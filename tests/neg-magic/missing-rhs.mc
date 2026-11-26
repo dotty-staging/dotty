@@ -1,3 +1,5 @@
+#> using options -Ystop-after:parser
+
 trait T:
     val x # error
     val (a, b) # error

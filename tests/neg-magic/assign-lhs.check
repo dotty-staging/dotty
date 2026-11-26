@@ -1,4 +1,4 @@
--- Error: tests/neg-magic/assign-lhs.mc:2:4 ----------------------------------------------------------------------------
-2 |    1 := 2          # error
+-- Error: tests/neg-magic/assign-lhs.mc:4:4 ----------------------------------------------------------------------------
+4 |    1 := 2          # error
   |    ^
   |    illegal left-hand side of assignment

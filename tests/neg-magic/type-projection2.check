@@ -1,8 +1,8 @@
--- [E040] Syntax Error: tests/neg-magic/type-projection2.mc:4:25 -------------------------------------------------------
-4 |    case (x: (_ <: String: A).B): C # error # error
+-- [E040] Syntax Error: tests/neg-magic/type-projection2.mc:6:25 -------------------------------------------------------
+6 |    case (x: (_ <: String: A).B): C # error # error
   |                         ^
   |                         ')' expected, but ':' found
--- [E040] Syntax Error: tests/neg-magic/type-projection2.mc:4:29 -------------------------------------------------------
-4 |    case (x: (_ <: String: A).B): C # error # error
+-- [E040] Syntax Error: tests/neg-magic/type-projection2.mc:6:29 -------------------------------------------------------
+6 |    case (x: (_ <: String: A).B): C # error # error
   |                             ^
   |                             ')' expected, but '.' found

@@ -1,4 +1,4 @@
--- [E040] Syntax Error: tests/neg-magic/case-guard-inline.mc:3:21 ------------------------------------------------------
-3 |    case z if inline match z: # error
+-- [E040] Syntax Error: tests/neg-magic/case-guard-inline.mc:5:21 ------------------------------------------------------
+5 |    case z if inline match z: # error
   |                     ^^^^^
   |                     ':' expected, but 'match' found

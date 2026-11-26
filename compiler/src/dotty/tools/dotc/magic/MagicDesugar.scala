@@ -22,13 +22,10 @@ import parsing.Parsers
 import magic.Tokens.symbolicCompareOperatorNames
 import util.chaining.*
 import collection.immutable.BitSet
+import desugar.*
 
-/** The desugarer for Magic units. There is a single instance, since the
- *  property keys defined in `desugar` must be the same in all typers.
- */
-object MagicDesugar extends MagicDesugar
-
-class MagicDesugar extends desugar:
+/** The desugarer for Magic units. */
+object MagicDesugar:
     import untpd.*
 
     /** `except T as x: rhs`  ==>  `case x: T => rhs`
@@ -99,42 +96,45 @@ class MagicDesugar extends desugar:
                     modul.info.member(nme.apply).hasAltWith: app =>
                         app.info.isVarArgsMethod
                 .orElse:
-                    if tree.seq then defn.IArrayModule
+                    if tree.seq then
+                        if ctx.mode.is(Mode.Pattern) then defn.SeqModule
+                        else defn.IArrayModule
                     else if isDict(tree) then defn.MapClass.companionModule
                     else defn.SetClass.companionModule
+            val coll = untpd.ref(collModule.symbol)
             untpd.Apply(
-                untpd.Select(untpd.ref(collModule.symbol), nme.apply),
-                    tree.exprs.map(toPair))
+                // In a pattern, `C.apply(...)` would look for an extractor in `C.apply`
+                if ctx.mode.is(Mode.Pattern) then coll else untpd.Select(coll, nme.apply),
+                tree.exprs.map(toPair))
 
     /** Move self def, derive clauses, and uses clauses in template
-     *  body to template fields, and then proceed as in Scala.
+     *  body to template fields.
      */
-    override def classDef(cdef: TypeDef)(using Context): Tree =
-        val (impl: Template) = cdef.rhs.runtimeChecked
-        var selfDef = impl.self
-        val derives = ListBuffer[Tree]()
-        val usages = ListBuffer[UseRef]()
-        val body1 = impl.body.filter:
-            case ValDef(nme.self, tpt, _) =>
-                selfDef = makeSelfDef(nme.WILDCARD, tpt)
-                false
-            case Derive(qualids) =>
-                derives ++= qualids
-                false
-            case use: UseRef =>
-                usages += use
-                false
-            case _ =>
-                true
-        super.classDef:
-            cpy.TypeDef(cdef)(
-                rhs = cpy.Template(impl)(
-                    derived = derives.toList ++ usages.toList,
-                    self = selfDef,
-                    body = body1))
+    def preprocessTemplate(impl: Template)(using Context): Template =
+        if ctx.compilationUnit.isMagic then
+            var selfDef = impl.self
+            val derives = ListBuffer[Tree]()
+            val usages = ListBuffer[UseRef]()
+            val body1 = impl.body.filter:
+                case ValDef(nme.self, tpt, _) =>
+                    selfDef = makeSelfDef(nme.WILDCARD, tpt)
+                    false
+                case Derive(qualids) =>
+                    derives ++= qualids
+                    false
+                case use: UseRef =>
+                    usages += use
+                    false
+                case _ =>
+                    true
+            cpy.Template(impl)(
+                derived = impl.derived ++ derives.toList ++ usages.toList,
+                self = selfDef,
+                body = body1)
+        else impl
 
     /** Main desugaring method */
-    override def apply(tree: Tree, pt: Type = NoType)(using Context): Tree =
+    def apply(tree: Tree, pt: Type = NoType)(using Context): Tree =
         tree match
         case Break() =>
             Apply(ref(defn.magicBreak), Nil).withSpan(tree.span)
@@ -151,7 +151,7 @@ class MagicDesugar extends desugar:
         case PostfixIf(expr, cond, elsep) =>
             If(cond, expr, elsep).withSpan(tree.span)
         case PostfixFor(expr: Tree, enums) =>
-            super.apply(ForYield(enums, expr).withSpan(tree.span))
+            desugar.apply(ForYield(enums, expr).withSpan(tree.span))
         case coll: CollectionLiteral =>
             collectionLiteral(coll, pt)
         case SetTypeTree(elems) =>
@@ -173,13 +173,13 @@ class MagicDesugar extends desugar:
             case nme.raw.STAR => // spread `*xs` in an argument or `*ps` in a pattern  ==>  `xs: _*`, `ps: _*`
                 Typed(t, Ident(tpnme.WILDCARD_STAR).withSpan(op.span)).withSpan(tree.span)
             case tpnme.raw.STAR => // repeated parameter type `*T`  ==>  `T*`
-                super.apply(PostfixOp(t, op).withSpan(tree.span), pt)
+                desugar.apply(PostfixOp(t, op).withSpan(tree.span), pt)
             case nme.not =>
                 Apply(ref(defn.Magic_not).withSpan(op.span), t).withSpan(tree.span)
             case _ =>
-                super.apply(tree, pt)
+                desugar.apply(tree, pt)
         case _ =>
-            super.apply(tree, pt)
+            desugar.apply(tree, pt)
 
 
 

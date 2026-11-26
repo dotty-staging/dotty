@@ -3,4 +3,4 @@ def f(x: Int) =
 
     x or (y and 1)  # error # error
 
-    x is x // ok
+    x is x # ok

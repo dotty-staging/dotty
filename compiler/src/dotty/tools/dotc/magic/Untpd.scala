@@ -28,7 +28,9 @@ import Trees.Untyped
  *   - `PostfixFor(e, enums)`            for comprehensions `[e for p in xs if g]` and
  *                                       generator arguments `f(e for ...)`. `enums`
  *                                       consists of `GenFrom`s and guard expressions.
- *   - `CollectionLiteral(elems)`        for `{...}` literals. Dict items are `Thicket(k, v)`.
+ *   - `CollectionLiteral(elems, seq)`   for `{...}` literals, and, if `seq` is true, for list
+ *                                       literals `[a, b]` and list patterns `[p, *ps]`.
+ *                                       Dict items are `Thicket(k, v)`.
  *   - `SetTypeTree(refs)`               for multi-singleton types such as `{1}` or `{`x`, 2}` and
  *                                       capture sets `{refs}` in types
  *   - `Retains(tpt, capset)`            for capturing types `T^{refs}`, where `capset` is
@@ -46,8 +48,6 @@ import Trees.Untyped
  *   - `Throw(EmptyTree)`                for a bare `raise`
  *   - `Throw(Thicket(exc, cause))`      for `raise exc from cause`
  *   - `If(cond, EmptyTree, elsep)`      for a statement-level check `if cond [else elsep]`
- *   - `SeqLiteral(elems, EmptyTree)`    for list literals `[a, b]`, where elements can also
- *                                       be `PostfixFor`s, and for list patterns `[p, *ps]`
  *   - `PrefixOp(Ident(*), t)`           for spreads: `*xs` in arguments, `*ps` in patterns,
  *                                       and `*T` in parameter types (with a type name `*`).
  *                                       Scala uses `Typed(t, Ident(_*))` and

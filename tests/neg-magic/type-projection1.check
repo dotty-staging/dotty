@@ -1,12 +1,12 @@
--- Error: tests/neg-magic/type-projection1.mc:3:12 ---------------------------------------------------------------------
-3 |type Bad = (_ <: String: A).B # error # error # error
+-- Error: tests/neg-magic/type-projection1.mc:5:12 ---------------------------------------------------------------------
+5 |type Bad = (_ <: String: A).B # error # error # error
   |            ^
   |            `_` can only be used in a type that occurs in a pattern
--- [E040] Syntax Error: tests/neg-magic/type-projection1.mc:3:23 -------------------------------------------------------
-3 |type Bad = (_ <: String: A).B # error # error # error
+-- [E040] Syntax Error: tests/neg-magic/type-projection1.mc:5:23 -------------------------------------------------------
+5 |type Bad = (_ <: String: A).B # error # error # error
   |                       ^
   |                       ')' expected, but ':' found
--- Error: tests/neg-magic/type-projection1.mc:3:27 ---------------------------------------------------------------------
-3 |type Bad = (_ <: String: A).B # error # error # error
+-- Error: tests/neg-magic/type-projection1.mc:5:27 ---------------------------------------------------------------------
+5 |type Bad = (_ <: String: A).B # error # error # error
   |                           ^
   |                           end of statement expected but '.' found

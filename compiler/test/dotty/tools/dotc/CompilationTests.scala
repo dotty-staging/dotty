@@ -29,7 +29,7 @@ class CompilationTests {
         compileFilesInDir("tests/pos-scala2", defaultOptions.and("-source", "3.0-migration")),
         compileFilesInDir("tests/pos-custom-args/captures", defaultOptions.and("-language:experimental.captureChecking", "-language:experimental.separationChecking")),
         compileFile("tests/pos-special/utf8encoded.scala", defaultOptions.and("-encoding", "UTF8")),
-        compileFilesInDir("tests/pos-magic", defaultOptions.and("-Ystop-after:parser")),
+        compileFilesInDir("tests/pos-magic", defaultOptions),
         compileFile("tests/pos-special/utf16encoded.scala", defaultOptions.and("-encoding", "UTF16")),
         compileDir("tests/pos-special/i18589", defaultOptions.and("-Wsafe-init").without("-Ycheck:all")),
         compileDir("tests/pos-special/i24547", defaultOptions.without("-Ycheck:all")),
@@ -182,7 +182,7 @@ class CompilationTests {
       compileFilesInDir("tests/neg", defaultOptions, FileFilter.exclude(TestSources.negScala2LibraryTastyExcludelisted)),
       compileFilesInDir("tests/neg-deep-subtype", allowDeepSubtypes),
       compileFilesInDir("tests/neg-custom-args/captures", defaultOptions.and("-language:experimental.captureChecking", "-language:experimental.separationChecking")),
-      compileFilesInDir("tests/neg-magic", defaultOptions.and("-Ystop-after:parser")),
+      compileFilesInDir("tests/neg-magic", defaultOptions),
       compileFile("tests/neg-custom-args/sourcepath/outer/nested/Test1.scala", defaultOptions.and("-sourcepath", "tests/neg-custom-args/sourcepath")),
       compileDir("tests/neg-custom-args/sourcepath2/hi", defaultOptions.and("-sourcepath", "tests/neg-custom-args/sourcepath2", "-Werror")),
       compileList("duplicate source", List(

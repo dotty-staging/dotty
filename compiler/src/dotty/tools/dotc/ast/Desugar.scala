@@ -23,7 +23,7 @@ import collection.immutable.BitSet
 
 import scala.annotation.{unchecked as _, *}, internal.sharable
 
-class desugar {
+object desugar {
   import untpd.*
   import DesugarEnums.*
 
@@ -2688,4 +2688,3 @@ class desugar {
     buf.toList
   }
 }
-object desugar extends desugar

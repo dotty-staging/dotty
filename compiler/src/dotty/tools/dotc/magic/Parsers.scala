@@ -1954,7 +1954,7 @@ object Parsers {
       case LBRACKET =>
         atSpan(in.offset):
           inBracketsWithCommas:
-            SeqLiteral(splicePatterns(), EmptyTree)
+            CollectionLiteral(splicePatterns(), seq = true)
       case _ =>
         if isLiteral then literal()
         else

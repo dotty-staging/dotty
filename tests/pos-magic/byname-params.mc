@@ -1,3 +1,6 @@
+#> using options -Ystop-after:typer
+# Does not work with capture checking yet.
+# By name parameters in closures are currently not supported in Scala.
 type T = (x: => Int) => Int
 type U = (=> Int) => Int
 val f = (x: => Int) => x

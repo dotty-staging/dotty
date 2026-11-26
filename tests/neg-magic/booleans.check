@@ -1,23 +1,21 @@
-expand <empty> to _root_.<empty>
-[31m[31m-- [E007] Type Mismatch Error: booleans.mc:2:16 --------------------------------[0m[0m
-[31m2 |[0m    [33mval[0m [36my[0m = not x   # error
-[31m[31m  |[0m                ^[0m
-[31m  |[0m                Found:    (x : Int)
-[31m  |[0m                Required: Boolean
-[31m  |[0m
-[31m  |[0m longer explanation available when compiling with `-explain`
-[31m[31m-- [E007] Type Mismatch Error: booleans.mc:4:4 ---------------------------------[0m[0m
-[31m4 |[0m    x or (y and [32m1[0m)  # error # error
-[31m[31m  |[0m    ^[0m
-[31m  |[0m    Found:    (x : Int)
-[31m  |[0m    Required: Boolean
-[31m  |[0m
-[31m  |[0m longer explanation available when compiling with `-explain`
-[31m[31m-- [E007] Type Mismatch Error: booleans.mc:4:16 --------------------------------[0m[0m
-[31m4 |[0m    x or (y and [32m1[0m)  # error # error
-[31m[31m  |[0m                ^[0m
-[31m  |[0m                Found:    ([32m1[0m : Int)
-[31m  |[0m                Required: Boolean
-[31m  |[0m
-[31m  |[0m longer explanation available when compiling with `-explain`
-3 errors found
+-- [E007] Type Mismatch Error: tests/neg-magic/booleans.mc:2:16 --------------------------------------------------------
+2 |    val y = not x   # error
+  |                ^
+  |                Found:    (x : Int)
+  |                Required: Boolean
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-magic/booleans.mc:4:4 ---------------------------------------------------------
+4 |    x or (y and 1)  # error # error
+  |    ^
+  |    Found:    (x : Int)
+  |    Required: Boolean
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-magic/booleans.mc:4:16 --------------------------------------------------------
+4 |    x or (y and 1)  # error # error
+  |                ^
+  |                Found:    (1 : Int)
+  |                Required: Boolean
+  |
+  | longer explanation available when compiling with `-explain`
