@@ -63,7 +63,7 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
 
 - Code that can't be translated is printed as Scala source inside `{{<...>}}`.
   Dropped Scala modifiers go into `#[...]#` comments, which nest. Examples are
-  `implicit`, `protected`, `infix` and constructor modifiers, as in
+  `implicit` on conversions and classes, `protected`, `infix` and constructor modifiers, as in
   `class C #[private[C]]# (x: Int)`, since Magic constructors take no modifiers.
 - Docstrings: a docstring follows the definition if the definition has no body or the
   whole body was on the definition's line in the Scala source. Otherwise it is the
@@ -82,6 +82,25 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   Scala, `import p.x` would also bind `x`, but in Python it binds `p`; the `from` form
   means the same in both. Exports always use the `from p export ...` form, since Magic
   has no `export p.x`. Scala's `export a as b` for an identifier `a` is untranslatable.
+- Magic resolves an import source `p` from the root and a relative source `.p` in scope,
+  as Scala resolves every import. So Scala imports become relative (`from .collection import
+  mutable`), except that `_root_.p` becomes `p`, and that sources starting with `scala`,
+  `java` or `javax` stay absolute. A renamed import with a relative source uses the
+  `from .p import x as y` form, since `import` takes no relative source.
+- Scala's `new C {}` becomes `new C:` followed by `pass`, since Magic's `new C` creates no
+  anonymous class. Scala's `new {}` stays `new AnyRef`.
+- Implicit vals, objects and methods become `witness` definitions, where an implicit
+  method qualifies only if all its term parameters are implicit. Other implicit methods
+  are implicit conversions, which keep `implicit` in a comment, as do implicit classes.
+- Scala's `(implicit ...)` parameter clauses become `(using ...)` clauses. Explicit
+  arguments for them stay `f(x)`; Magic would need `f(using x)`, but the printer can't
+  tell from the syntax which argument lists are passed to implicit parameters.
+- A selection on `new C` or `new C()` puts the instance creation in parentheses,
+  `(new C).f`, since Magic reads `new C.f` as an instance of `C.f`. `new C(x).f` stays.
+- A postfix operator applied to an infix expression puts the expression in
+  parentheses: `0 to 4 by 2 toList` becomes ``(0 `to` 4 `by` 2).toList``.
+- Long literals `123L` become `(123: Long)`, as float literals become `(1.5: Float)`. In
+  patterns they become `123`, since only variables can be typed in Magic patterns.
 - Magic has no anonymous givens. An anonymous Scala given gets the name Scala's
   desugarer invents for it (`desugar.inventGivenName`, e.g. `given_Ord_Int`), so
   references to it from other Scala code still resolve.

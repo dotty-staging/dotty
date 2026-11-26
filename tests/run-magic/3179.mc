@@ -1,0 +1,5 @@
+object Test:
+    def main(args: Array[String]): Unit =
+        match ("": Any):
+        case Test as a: 1
+        case _: 2

@@ -1,0 +1,4 @@
+object Test:
+    var st := LazyList(0)
+    for i in 1 `to` 10000: st := i +: st
+    def main(args: Array[String]): Unit = println(st.take(10000).sum)

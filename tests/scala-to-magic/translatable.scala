@@ -171,6 +171,17 @@ object Main {
     val y = 1
   }).traverse(2).toString
   val newSel3 = new Traverser {}.traverse(3)
+  val newSel4 = new Traverser().traverse(4)
+  object PostfixAfterInfix {
+    import scala.language.postfixOps
+    val xs = 0 to 4 by 2 toList
+  }
+  def implicitParams(x: Int)(implicit ord: Ordering[Int], s: String) = x
+  class ImplicitClassParams(implicit val ord: Ordering[Int])
+  implicit val implicitVal: Ordering[Int] = Ordering.Int
+  implicit def implicitDef[T](implicit o: Ordering[T]): Ordering[List[T]] = ???
+  implicit def implicitConversion(x: Int): String = x.toString
+  implicit object ImplicitObject
   def multiCond(xs: List[Int]) = {
     var i = 0
     while ({ i += 1; i < 10 }) ()

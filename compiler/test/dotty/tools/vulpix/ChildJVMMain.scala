@@ -2,6 +2,7 @@ package dotty.tools.vulpix
 
 import java.io.{BufferedReader, File, InputStreamReader}
 import java.net.{URL, URLClassLoader}
+import java.lang.reflect.Modifier
 import java.util.ArrayList
 
 object ChildJVMMain:
@@ -22,10 +23,10 @@ object ChildJVMMain:
         val urls = cp.toArray(Array.ofDim[URL](cp.size))
         URLClassLoader(urls)
 
-      val cls = loader.loadClass("Test")
-      cls.getMethod("main", classOf[Array[String]])
+      val cls = mainClass(loader, dir.split(sep).head)
+      (cls, cls.getMethod("main", classOf[Array[String]]))
     end meth
-    val m =
+    val (cls, m) =
       try meth
       catch t =>
         // Include the failure stack trace to the test output
@@ -33,8 +34,31 @@ object ChildJVMMain:
         t.printStackTrace()
         throw t
     System.out.println(MessageStart)
-    m.invoke(null, Array.empty[String])
+    // Access the object only now, since initializing it can print output
+    val receiver = if Modifier.isStatic(m.getModifiers) then null else cls.getField("MODULE$").get(null)
+    m.invoke(receiver, Array.empty[String])
   }
+
+  /** The class that defines the `main` method to run. Normally this is the top-level
+   *  class `Test` with its static `main`. But a Magic source file defines a module named
+   *  after the file, so an `object Test` in it is compiled to a nested object
+   *  `<module>$Test$` without a static forwarder. If there is no top-level `Test`,
+   *  look for such an object in the output directory `outDir`.
+   */
+  private def mainClass(loader: ClassLoader, outDir: String): Class[?] =
+    try loader.loadClass("Test")
+    catch case ex: ClassNotFoundException =>
+      val nested =
+        for
+          files <- Option(File(outDir).list()).toList
+          file <- files
+          if file.endsWith("$Test$.class")
+          module = file.stripSuffix("$Test$.class")
+          if files.contains(s"$module.class")
+        yield file.stripSuffix(".class")
+      nested match
+        case name :: Nil => loader.loadClass(name)
+        case _ => throw ex
 
   def main(args: Array[String]): Unit = {
     inline def savingSystem[T](inline body: => T): T =

@@ -1,0 +1,53 @@
+# scalajs: --skip
+
+from .collection.mutable import ListBuffer
+
+#object Test extends App {
+object Test extends App:
+    def newLB = ListBuffer(Symbol("a"), Symbol("b"), Symbol("c"), Symbol("d"), Symbol("e"))
+    val lb0 = newLB
+    println("Trying lb0 ...")
+    # Should not be thrown--nothing is deleted so nothing to do
+    try: lb0.remove(5, 0)
+    except IndexOutOfBoundsException as ex: println(ex)
+    checkNotCorrupted(lb0)
+    val lb1 = newLB
+    println("Trying lb1 ...")
+    # Not thrown in 2.11, is thrown in 2.12
+    try: lb1.remove(6, 6)
+    except IndexOutOfBoundsException as ex: println(ex)
+    checkNotCorrupted(lb1)
+    val lb2 = newLB
+    println("Trying lb2 ...")
+    # Not thrown in 2.11, is thrown in 2.12
+    try: lb2.remove(99, 6)
+    except IndexOutOfBoundsException as ex: println(ex)
+    checkNotCorrupted(lb2)
+    val lb3 = newLB
+    println("Trying lb3 ...")
+    # Not thrown in 2.11, is thrown in 2.12
+    try: lb3.remove(1, 9)
+    except IndexOutOfBoundsException as ex: println(ex)
+    checkNotCorrupted(lb3)
+    val lb4 = newLB
+    println("Trying lb4 ...")
+    # Not thrown in 2.11, is thrown in 2.12
+    try: lb4.remove(-1, 1)
+    except IndexOutOfBoundsException as ex: println(ex)
+    checkNotCorrupted(lb4)
+    val lb5 = newLB
+    println("Trying lb5 ...")
+    # Was thrown prior to 2.12 also
+    try: lb5.remove(1, -1)
+    except IllegalArgumentException as ex: println(ex)
+    checkNotCorrupted(lb5)
+
+    # buffer should neither be changed nor corrupted after calling remove with invalid arguments
+    def checkNotCorrupted(lb: ListBuffer[Symbol], expectedString: String = "ListBuffer(Symbol(a), Symbol(b), Symbol(c), Symbol(d), Symbol(e))", expectedLength: Int = 5) =
+        println("Checking ...")
+        replStr = scala.runtime.ScalaRunTime.replStringOf(lb, 100)
+        if (replStr == expectedString + "\n"): println("String OK.")
+        else: println("!!! replStringOf FAILED: " + replStr)
+        len = lb.length
+        if (len == expectedLength): println("Length OK.") else: println("!!! length FAILED: " + len)
+        println()

@@ -4990,7 +4990,6 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         try typed(sel, pt, locked) finally sel.removeAttachment(InsertedApply)
       else if ctx.mode is Mode.Pattern then
         checkEqualityEvidence(tree, pt)
-        tree
       else
         val meth = methPart(tree).symbol
         if meth.isAllOf(DeferredInline) && !Inlines.inInlineMethod then
@@ -5412,7 +5411,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
    *
    *  Overwritten to no-op in ReTyper.
    */
-  protected def checkEqualityEvidence(tree: tpd.Tree, pt: Type)(using Context) : Unit =
+  protected def checkEqualityEvidence(tree: tpd.Tree, pt: Type)(using Context) : Tree =
     tree match
       case _: RefTree | _: Literal
       if !isVarPattern(tree) && !(pt <:< tree.tpe) =>
@@ -5427,6 +5426,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             untpd.TypedSplice(dummyTreeOfType(pt)))
         typedExpr(cmp, defn.BooleanType)
       case _ =>
+    tree
 
   private def checkStatementPurity(tree: tpd.Tree)(original: untpd.Tree, exprOwner: Symbol, isUnitExpr: Boolean)
       (using Context): Unit =

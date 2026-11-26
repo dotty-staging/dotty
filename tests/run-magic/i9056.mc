@@ -1,0 +1,16 @@
+@main def Test =
+    ((): Any).isInstanceOf[Tuple]
+    assert((1, 2).isInstanceOf[Tuple])
+    assert((1, 2, 3).isInstanceOf[Tuple])
+    assert(not "".isInstanceOf[Tuple])
+    assert(not Some("").isInstanceOf[Tuple])
+    assert(not ((): Any).isInstanceOf[NonEmptyTuple])
+    assert((1, 2).isInstanceOf[NonEmptyTuple])
+    assert((1, 2, 3).isInstanceOf[NonEmptyTuple])
+    assert(not ("": Any).isInstanceOf[NonEmptyTuple])
+    assert(not (Some(""): Any).isInstanceOf[NonEmptyTuple])
+    assert(not ((): Any).isInstanceOf[? *: ?])
+    assert((1, 2).isInstanceOf[? *: ?])
+    assert((1, 2, 3).isInstanceOf[? *: ?])
+    assert(not ("": Any).isInstanceOf[? *: ?])
+    assert(not (Some(""): Any).isInstanceOf[? *: ?])

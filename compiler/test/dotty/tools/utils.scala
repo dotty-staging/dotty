@@ -127,11 +127,12 @@ def platformAndToolArgsFor(files: List[JPath], charset: Charset = UTF_8): (Platf
     }
   }
 
-/** Magic files write directives as `#> using ...`, since `#` starts a comment in Magic.
- *  Rewrite them to `//> using ...` so that the Scala directives parser understands them.
+/** Magic files write comments as `# ...` and directives as `#> using ...`. Rewrite
+ *  them to `// ...` and `//> using ...` so that the Scala directives parser understands
+ *  them, also when the directives follow other comments.
  */
 private def magicDirectivesAsScala(path: JPath, content: String): String =
-  if path.toString.endsWith(".mc") then content.replaceAll("(?m)^#>", "//>")
+  if path.toString.endsWith(".mc") then content.replaceAll("(?m)^#", "//")
   else content
 
 def toolArgsFor(tool: ToolName, filename: Option[String])(lines: List[String]): List[String] =

@@ -1,0 +1,13 @@
+#> using options -language:experimental.inlineTraits
+inline trait A(val x: Int)
+
+class B extends A(local:
+    println("I am a B!")
+    1
+)
+
+@main def Test: Unit =
+    b = B()
+    println(b.x)
+    println(b.x)
+    println(b.x)

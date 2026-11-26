@@ -1,0 +1,14 @@
+object Test:
+    val y = new collection.mutable.HashMap[String, Any]
+    val z = new collection.mutable.HashMap[String, Any]
+    y("msg") := Array[String]("1", "2")
+    val array: Array[String] = Array[String]("1", "2")
+    z("msg") := array
+
+    def main(args: Array[String]) =
+        assert(y("msg").isInstanceOf[Array[?]])
+        assert(z("msg").isInstanceOf[Array[?]])
+        # these work, without producing a match error
+
+        match (z.get("msg"): @unchecked):
+        case Some(_: Array[String]): ()

@@ -1,0 +1,6 @@
+object Test:
+    class T[A]:
+        def foo(f: (=> A) => Int) = f(???)
+
+    #new T[(Int, Int)].foo((x, y) => 0) // not allowed anymore
+    def main(args: Array[String]): Unit = new T[(Int, Int)].foo(ii => 0)

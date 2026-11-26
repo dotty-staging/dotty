@@ -10,7 +10,7 @@ object Main:
         #[abstract]# override def toString = ""
 
     #[abstract]# case class AC(x: Int)
-    #[implicit]# val i: Int = 3
+    witness val i: Int = 3
     val a = 1
     val b = 1
     var w: Int := {{<_>}}
