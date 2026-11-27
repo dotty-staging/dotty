@@ -36,11 +36,24 @@ import backend.sjs.JSDefinitions
 import util.Property
 
 object MagicTyper:
+    import Typer.BindingPrec
+
     /** The closest enclosing caught exception binder */
     private val CaughtExeption: Property.Key[Symbol] = Property.Key()
 
     private val disabledPredefConversionNames: Set[Name] =
       Set("tuple2ToZippedOps".toTermName, "tuple3ToZippedOps".toTermName)
+
+
+    case class BindingKind(prec: Typer.BindingPrec, priority: Int, isImport: Boolean = false):
+      def exists = priority != 0
+      def isExplicit = priority == 2
+
+    val NothingBound = BindingKind(BindingPrec.NothingBound, 0)
+    val WildImport = BindingKind(BindingPrec.WildImport, 1, isImport = true)
+    val NamedImport = BindingKind(BindingPrec.NamedImport, 2, isImport = true)
+    val Inheritance = BindingKind(BindingPrec.Inheritance, 1)
+    val Definition = BindingKind(BindingPrec.Definition, 2)
 
 class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
   import MagicTyper.*
@@ -66,15 +79,11 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
    *   @param extMethod  true if `resolve` is called from an expansion of
    *                     an extension method, i.e. when `e.m` is expanded to `m(e)` and
    *                     a reference for `m` is searched.
-   *   @param relImport  true if we resolve a relative import. In that case, we also
-   *                     consider modules in enclosing packages.
    */
   private def resolve(name: Name, required: FlagSet, excluded: FlagSet, pos: SrcPos,
-      extMethod: Boolean = false, relImport: Boolean = false)(using Context): Type =
-    import BindingPrec.*
+      extMethod: Boolean = false)(using Context): Type =
+    import BindingKind.*
     val refctx = ctx
-
-    def fail(msg: Message) = report.error(msg, pos)
 
     /** A symbol qualifies if it really exists and is not a package class.
      *  Package classes are part of their parent's scope, because otherwise
@@ -84,147 +93,153 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
     def qualifies(denot: Denotation): Boolean =
       reallyExists(denot) && !denot.symbol.is(PackageClass)
 
-    /** Find the denotation of enclosing `name` in given context `ctx`.
-     *  @param previous    A denotation that was found in a more deeply nested scope,
-     *                     or else `NoDenotation` if nothing was found yet.
-     *  @param prevPrec    The binding precedence of the previous denotation,
+    /** Can this scope contain new definitions relative to lastCtx, the context
+     *  immediately nested in it? This is the first context where either
+     *  the scope or the owner changes.
+     */
+    def isNewScope(ctx1: Context, ctx2: Context) =
+      (ctx1.scope eq EmptyScope) || (ctx1.scope ne ctx2.scope) || (ctx1.owner ne ctx2.owner)
+
+    /** Select import with given name */
+    def selection(imp: ImportInfo, name: Name): Type =
+      imp.importSym.info match
+        case ImportType(expr) =>
+          val pre = expr.tpe
+          def findMember(excluded: FlagSet) =
+            if ctx.isJava then
+              ctx.javaFindMember(name, pre, lookInCompanion = true, required, excluded)
+            else
+              pre.memberBasedOnFlags(name, required, excluded)
+          val denot0 = findMember(excluded)
+          var accessibleDenot = denot0.accessibleFrom(pre)(using refctx)
+            // Pass refctx so that any errors are reported in the context of the
+            // reference instead of the context of the import scope
+          if !accessibleDenot.exists && denot0.hasAltWith(_.symbol.is(Private)) then
+            // Tricky case where when selecting a member we find a private definition
+            // first, which is not accessible, but which shadows another definition.
+            // In this case, select by not looking at private members at all.
+            accessibleDenot =
+              findMember(excluded | Private).accessibleFrom(pre)(using refctx)
+          if accessibleDenot.exists then
+            def isScalaJsPseudoUnion =
+              accessibleDenot.name == tpnme.raw.BAR
+              && ctx.settings.scalajs.value
+              && accessibleDenot.symbol == JSDefinitions.jsdefn.PseudoUnionClass
+            // Just like Scala2Unpickler reinterprets Scala.js pseudo-unions
+            // as real union types, we want references to `A | B` in sources
+            // to be typed as a real union even if `js.|` has been imported,
+            // so we ignore that import.
+            if reallyExists(accessibleDenot) && !isScalaJsPseudoUnion then
+              if unimported.isEmpty || !unimported.contains(pre.termSymbol) then
+                return pre.select(name, accessibleDenot).makePackageObjPrefixExplicit
+        case _ =>
+          if imp.importSym.isCompleting then
+            report.warning(i"cyclic ${imp.importSym}, ignored", pos)
+      NoType
+
+    /** The type representing a named import with enclosing name when imported
+     *  from given `site` and `selectors`.
+     */
+    def namedImportRef(imp: ImportInfo)(using Context): Type = {
+      val termName = name.toTermName
+      def recur(selectors: List[untpd.ImportSelector]): Type = selectors match
+        case selector :: rest =>
+          def checkUnambiguous(found: Type) =
+            val other = recur(selectors.tail)
+            if other.exists && found.exists && found != other then
+              report.error(em"reference to `$name` is ambiguous; it is imported twice", pos)
+            found
+
+          if selector.rename == termName && !selector.isUnimport then
+            val memberName =
+              if selector.name == termName then name
+              else if name.isTypeName then selector.name.toTypeName
+              else selector.name
+            checkUnambiguous(selection(imp, memberName))
+          else
+            recur(rest)
+
+        case nil =>
+          NoType
+
+      recur(imp.selectors)
+    }
+
+    /** The type representing a wildcard import with enclosing name when imported
+     *  from given import info
+     */
+    def wildImportRef(imp: ImportInfo)(using Context): Type =
+      if !imp.importSym.isCompleting
+          && imp.isWildcardImport
+          && !imp.excluded.contains(name.toTermName)
+          && name != nme.CONSTRUCTOR
+      then selection(imp, name)
+      else NoType
+
+    /** Is `denot` the denotation of a self symbol? */
+    def isSelfDenot(denot: Denotation)(using Context) = denot match {
+      case denot: SymDenotation => denot.is(SelfName)
+      case _ => false
+    }
+
+    /** Does reference `tp` refer only to inherited symbols? */
+    def isInherited(denot: Denotation, curOwner: Symbol) =
+      def isCurrent(mbr: SingleDenotation): Boolean =
+        !mbr.symbol.exists || mbr.symbol.owner == curOwner
+      curOwner.isClass && denot.match
+        case denot: SingleDenotation => !isCurrent(denot)
+        case denot => !denot.hasAltWith(isCurrent)
+
+    def ambiguous(newFound: Type, newPrec: BindingKind, found: Type, foundPrec: BindingKind, foundCtx: Context)(using Context): Unit =
+      if !TypeComparer.isSameRef(newFound, found) then
+        report.error(
+          AmbiguousReference(name, newPrec.prec, foundPrec.prec, foundCtx,
+            isExtension = newFound.termSymbol.is(ExtensionMethod) && found.termSymbol.is(ExtensionMethod)),
+          pos)
+
+    def join(ref1: Type, ref2: Type) =
+      if TypeComparer.isSameRef(ref1, ref2) then ref1
+      else OrType(ref1, ref2, soft = false)
+
+    /** The main name resolution loop. (tail-)recursive instances searches one scope.
+     *  The scope might have matching definitions or imports.
+     *
+     *  @param scopeCtx    The context for the scope to search next.
+     *  @param prev        A reference type that was found in a more deeply nested scope,
+     *                     or else `NoType` if nothing was found yet.
+     *  @param prevKind    The binding kind of the previous denotation,
      *                     or else `NothingBound` if nothing was found yet.
      *  @param prevCtx     The context of the previous denotation,
      *                     or else `NoContext` if nothing was found yet.
      */
-    def resolveRecur(previous: Type, prevPrec: BindingPrec, prevCtx: Context)(using Context): Type =
-      //println(i"resolve $name $previous ${ctx.owner}, ${ctx.scope}")
+    @tailrec def loop(scopeCtx: Context, prev: Type, prevKind: BindingKind, prevCtx: Context): Type =
+      var curCtx: Context = scopeCtx
+      given [Dummy_so_its_a_Def] => Context = curCtx
+      var found: Type = prev
+      var foundKind = prevKind
+      var foundCtx = prevCtx
 
-      // Can this scope contain new definitions relative to lastCtx, the context
-      /// immediately nested in it? This is usually he first context where either
-      // the scope or the owner changes. But for package contexts, it's
-      // the opposite: the last context before the package changes. This distinction
-      // is made so that top-level imports following a package clause are
-      // logically nested in that package clause.
-      def isNewDefScopeEnclosing(lastCtx: Context)(using Context) =
-        if ctx.owner.is(Package) && !ctx.owner.isRoot
-        then ctx.owner ne ctx.outer.owner
-        else (ctx.scope ne lastCtx.scope) || (ctx.owner ne lastCtx.owner)
+      inline def disambiguate(newFound: Type, newKind: BindingKind): Unit =
+        assert(newKind.exists)
+        if newKind.priority > foundKind.priority then
+          if foundKind.exists && (foundCtx eq prevCtx) then
+            ambiguous(newFound, newKind, found, foundKind, foundCtx) // outer beats inner
+          else
+            found = newFound
+            foundKind = newKind
+            foundCtx = curCtx
+        else if newKind.priority == foundKind.priority && (foundCtx ne prevCtx) then
+          ambiguous(newFound, newKind, found, foundKind, foundCtx) // conflicting in same scope
+        // otherwise, we have same or lower priority in outer scope -> stay with found
 
-      /** Disambiguate previously found result from an inner context
-       *  with new result found in an outer context and call resolveRecur
-       *  with winning result and its precedence.
-       *  @param found     The newly found result
-       *  @param foundPrec   Its precedence
-       */
-      def foundRef(found: Type, foundPrec: BindingPrec)(using Context): Type =
-        //println(i"found: $name, $found, $foundPrec")
-        val outer = ctx.outer
-        if prevPrec.isExplicit && !foundPrec.isExplicit then
-          resolveRecur(previous, prevPrec, prevCtx)(using outer)
-        else if prevPrec == NothingBound
-            || !isNewDefScopeEnclosing(prevCtx) && foundPrec.isExplicit && !prevPrec.isExplicit
-        then
-          resolveRecur(found, foundPrec, ctx)(using outer)
-        else if TypeComparer.isSameRef(previous, found) then
-          resolveRecur(previous, prevPrec, prevCtx)(using outer)
-        else if extMethod && foundPrec.isImportPrec && foundPrec == prevPrec then
-          resolveRecur(OrType(previous, found, soft = false), foundPrec, ctx)(using outer)
-        else
-          fail(AmbiguousReference(name, foundPrec, prevPrec, prevCtx,
-            isExtension = previous.termSymbol.is(ExtensionMethod) && found.termSymbol.is(ExtensionMethod)))
-          resolveRecur(previous, prevPrec, prevCtx)(using outer)
-
-      def selection(imp: ImportInfo, name: Name): Type =
-        imp.importSym.info match
-          case ImportType(expr) =>
-            val pre = expr.tpe
-            def findMember(excluded: FlagSet) =
-              if ctx.isJava then
-                ctx.javaFindMember(name, pre, lookInCompanion = true, required, excluded)
-              else
-                pre.memberBasedOnFlags(name, required, excluded)
-            val denot0 = findMember(excluded)
-            var accessibleDenot = denot0.accessibleFrom(pre)(using refctx)
-              // Pass refctx so that any errors are reported in the context of the
-              // reference instead of the context of the import scope
-            if !accessibleDenot.exists && denot0.hasAltWith(_.symbol.is(Private)) then
-              // Tricky case where when selecting a member we find a private definition
-              // first, which is not accessible, but which shadows another definition.
-              // In this case, select by not looking at private members at all.
-              accessibleDenot =
-                findMember(excluded | Private).accessibleFrom(pre)(using refctx)
-            if accessibleDenot.exists then
-              def isScalaJsPseudoUnion =
-                accessibleDenot.name == tpnme.raw.BAR
-                && ctx.settings.scalajs.value
-                && accessibleDenot.symbol == JSDefinitions.jsdefn.PseudoUnionClass
-              // Just like Scala2Unpickler reinterprets Scala.js pseudo-unions
-              // as real union types, we want references to `A | B` in sources
-              // to be typed as a real union even if `js.|` has been imported,
-              // so we ignore that import.
-              if reallyExists(accessibleDenot) && !isScalaJsPseudoUnion then
-                if unimported.isEmpty || !unimported.contains(pre.termSymbol) then
-                  return pre.select(name, accessibleDenot).makePackageObjPrefixExplicit
-          case _ =>
-            if imp.importSym.isCompleting then
-              report.warning(i"cyclic ${imp.importSym}, ignored", pos)
-        NoType
-
-      /** The type representing a named import with enclosing name when imported
-       *  from given `site` and `selectors`.
-       */
-      def namedImportRef(imp: ImportInfo)(using Context): Type = {
-        val termName = name.toTermName
-        def recur(selectors: List[untpd.ImportSelector]): Type = selectors match
-          case selector :: rest =>
-            def checkUnambiguous(found: Type) =
-              val other = recur(selectors.tail)
-              if other.exists && found.exists && found != other then
-                fail(em"reference to `$name` is ambiguous; it is imported twice")
-              found
-
-            if selector.rename == termName && !selector.isUnimport then
-              val memberName =
-                if selector.name == termName then name
-                else if name.isTypeName then selector.name.toTypeName
-                else selector.name
-              checkUnambiguous(selection(imp, memberName))
-            else
-              recur(rest)
-
-          case nil =>
-            NoType
-
-        recur(imp.selectors)
-      }
-
-      /** The type representing a wildcard import with enclosing name when imported
-       *  from given import info
-       */
-      def wildImportRef(imp: ImportInfo)(using Context): Type =
-        if !imp.importSym.isCompleting
-            && imp.isWildcardImport
-            && !imp.excluded.contains(name.toTermName)
-            && name != nme.CONSTRUCTOR
-        then selection(imp, name)
-        else NoType
-
-      /** Is `denot` the denotation of a self symbol? */
-      def isSelfDenot(denot: Denotation)(using Context) = denot match {
-        case denot: SymDenotation => denot.is(SelfName)
-        case _ => false
-      }
-
-      // Does reference `tp` refer only to inherited symbols?
-      def isInherited(denot: Denotation, curOwner: Symbol) =
-        def isCurrent(mbr: SingleDenotation): Boolean =
-          !mbr.symbol.exists || mbr.symbol.owner == curOwner
-        curOwner.isClass && denot.match
-          case denot: SingleDenotation => !isCurrent(denot)
-          case denot => !denot.hasAltWith(isCurrent)
-
-      def foundDenot(defDenot: Denotation, curOwner: Symbol) =
+      if scopeCtx.scope eq EmptyScope then return prev
+      // Lookup definition
+      val defDenot = curCtx.denotNamed(name, required, excluded)
+      if qualifies(defDenot) then
+        val curOwner = curCtx.owner
         val found =
           if isSelfDenot(defDenot) then
-            if defDenot.symbol.maybeOwner.exists
-            then curOwner.enclosingClass.thisType
-            else defDenot.info.asInstanceOf[RecThis]
+            curOwner.enclosingClass.thisType
           else
             val effectiveOwner =
               if curOwner.isTerm && defDenot.symbol.maybeOwner.isType then
@@ -237,47 +252,53 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
         val foundPrec = found match
           case found: NamedType if isInherited(found.denot, curOwner) => Inheritance
           case _ => Definition
-        foundRef(found, foundPrec)
+        disambiguate(found, foundPrec)
 
-      @tailrec def loop(lastCtx: Context)(using Context): Type =
-        val curOwner = ctx.owner
-        val outer = ctx.outer
-        if ctx.scope eq EmptyScope then
-          return previous
-        if isNewDefScopeEnclosing(lastCtx) then
-          if prevPrec == Definition
-              || prevPrec == NamedImport && (!extMethod || curOwner.is(Package))
-          then
-            return previous
-          else
-            val defDenot = ctx.denotNamed(name, required, excluded)
-            if qualifies(defDenot) then
-              return foundDenot(defDenot, curOwner)
-
-        val curImport = ctx.importInfo
-        if curImport != null && (curImport ne outer.importInfo) then
+      // Search named imports and populate unimported
+      while
+        val curImport = curCtx.importInfoIfImportContext
+        if curImport != null then
           val namedImp = namedImportRef(curImport)
           if namedImp.exists then
-            foundRef(namedImp, NamedImport)
-          else
-            val wildImp = wildImportRef(curImport)
-            if wildImp.exists then
-              if curImport.isRootImport
-              then wildImp // for root imports, first result always wins
-              else foundRef(wildImp, WildImport)
+            if extMethod && foundKind == NamedImport then
+              found = join(found, namedImp)
             else
+              disambiguate(namedImp, NamedImport)
+
+        curCtx = curCtx.outer
+        !isNewScope(curCtx, scopeCtx)
+      do ()
+
+      if foundKind == Definition || foundKind == NamedImport && !extMethod then
+        found
+      else
+        if !foundKind.exists
+            || !foundKind.isExplicit && (foundCtx ne prevCtx) // e.g. inherited in same scope
+        then
+          // Search wildcard imports
+          curCtx = scopeCtx
+          while
+            val curImport = curCtx.importInfoIfImportContext
+            if curImport != null then
+              val wildImp = wildImportRef(curImport)
+              if wildImp.exists then
+                if extMethod && foundKind == WildImport then
+                  found = join(found, wildImp)
+                else
+                  disambiguate(wildImp, WildImport)
+                  if curImport.isRootImport then return found
               if curImport.unimported.exists then
                 unimported += curImport.unimported
-              loop(ctx)(using outer)
-        else loop(ctx)(using outer)
-      end loop
 
-      loop(NoContext)
-    end resolveRecur
+            curCtx = curCtx.outer
+            !isNewScope(curCtx, scopeCtx)
+          do ()
+        loop(curCtx, found, foundKind, foundCtx)
+    end loop
 
     val savedUnimported = unimported
     unimported = Set.empty
-    try resolveRecur(NoType, NothingBound, NoContext)
+    try loop(ctx, NoType, NothingBound, NoContext)
     finally unimported = savedUnimported
   end resolve
 
