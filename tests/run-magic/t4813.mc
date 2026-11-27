@@ -1,0 +1,29 @@
+# scalajs: --skip --pending
+
+from .collection.mutable import *
+from .reflect import *
+
+object Test extends App:
+    def runTest[T, U](col: T)(clone: T => U)(mod: T => Unit)(using ct: ClassTag[T]): Unit =
+        cloned = clone(col)
+        assert(cloned == col, s"cloned should be equal to original. {cloned} != {col}")
+        mod(col)
+        assert(cloned != col, s"cloned should not modify when original does: {ct}")
+
+    # Seqs
+    runTest(ArrayBuffer(1, 2, 3))(_.clone)(buf => buf `transform` (_ + 1))
+    runTest(ArraySeq(1, 2, 3))(_.clone)(buf => buf `transform` (_ + 1))
+    runTest(Buffer(1, 2, 3))(_.clone)(buf => buf `transform` (_ + 1))
+    runTest(IndexedSeq(1, 2, 3))(_.clone)(buf => buf `transform` (_ + 1))
+    runTest(ListBuffer(1, 2, 3))(_.clone)(buf => buf `transform` (_ + 1))
+    runTest(Queue(1, 2, 3))(_.clone)(buf => buf `transform` (_ + 1))
+    runTest(Stack(1, 2, 3))(_.clone)(buf => buf `transform` (_ + 1))
+    # Sets
+    runTest(BitSet(1, 2, 3))(_.clone)(buf => buf `add` 4)
+    runTest(HashSet(1, 2, 3))(_.clone)(buf => buf `add` 4)
+    runTest(Set(1, 2, 3))(_.clone)(buf => buf `add` 4)
+    runTest(SortedSet(1, 2, 3))(_.clone)(buf => buf `add` 4)
+    runTest(TreeSet(1, 2, 3))(_.clone)(buf => buf `add` 4)
+    # Maps
+    runTest(HashMap((1, 1), (2, 2), (3, 3)))(_.clone)(buf => buf `put` (4, 4))
+    runTest(WeakHashMap((1, 1), (2, 2), (3, 3)))(_.clone)(buf => buf `put` (4, 4))

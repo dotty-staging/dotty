@@ -1501,7 +1501,7 @@ class AmbiguousReference(
     if (prec.isImportPrec) {
       i"""$howVisible$qualifier by ${whereFound.importInfo}"""
     } else
-      i"""$howVisible$qualifier in ${whereFound.owner}"""
+      i"""$howVisible$qualifier in ${whereFound.owner.skipLocalDummy}"""
   }
 
   def importHint =

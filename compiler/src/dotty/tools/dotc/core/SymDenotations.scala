@@ -1261,6 +1261,9 @@ object SymDenotations {
     final def skipStrictValDef(using Context): Symbol =
       if isStrictValDef then owner.skipStrictValDef else symbol
 
+    final def skipLocalDummy(using Context): Symbol =
+      if isLocalDummy then owner else symbol
+
     /** The class containing this denotation.
      *  If this denotation is already a class, return itself
      *  Definitions flagged with JavaStatic are treated specially.

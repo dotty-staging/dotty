@@ -1,3 +1,6 @@
+# The cases with a named import and a definition of the same name in the same
+# scope are ambiguous in Magic. They are tested in tests/neg-magic/i18183.mc.
+
 case class Foo(n: Int)
 
 class Bar(n: Int):
@@ -6,11 +9,6 @@ class Bar(n: Int):
 class InMethod:
     def wild(bar: Bar): Unit =
         from .bar import *
-        witness val foo: Foo = new Foo(2)
-        assert(foo `eq` implicitly[Foo])
-
-    def named(bar: Bar): Unit =
-        from .bar import foo
         witness val foo: Foo = new Foo(2)
         assert(foo `eq` implicitly[Foo])
 
@@ -29,18 +27,11 @@ class InClassWild(bar: Bar):
     witness val foo: Foo = new Foo(2)
     assert(foo `eq` implicitly[Foo])
 
-class InClassNamed(bar: Bar):
-    from .bar import foo
-    witness val foo: Foo = new Foo(2)
-    assert(foo `eq` implicitly[Foo])
-
 object Test:
     def main(args: Array[String]): Unit =
         bar = new Bar(1)
         bar2 = new Bar(2)
         (new InMethod).wild(bar)  # was: error
-        (new InMethod).named(bar)  # was: error
         (new InMethod).namedWild(bar, bar2)  # was: error
         (new InMethod).wildNamed(bar, bar2)
         new InClassWild(bar)  # was: error
-        new InClassNamed(bar)  # was: error

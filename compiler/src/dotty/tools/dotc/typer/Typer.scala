@@ -67,9 +67,6 @@ object Typer {
 
     def isImportPrec = this == NamedImport || this == WildImport
 
-    def isExplicit: Boolean =
-      this == NamedImport || this == Definition
-
     /** special cases: definitions beat imports, and named imports beat
      *  wildcard imports, provided both are in contexts with same scope */
     def beats(prevPrec: BindingPrec): Boolean =
