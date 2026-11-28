@@ -8,7 +8,7 @@ from core import MissingType
 from core.NameOps import *
 from core.Names import *
 from core.StdNames import tpnme
-from Scala3 import *
+from Scala3 import *, witness *
 from scala.annotation import tailrec
 from scala.collection import mutable
 

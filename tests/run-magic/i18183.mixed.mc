@@ -27,11 +27,11 @@ class OldInMethod:
 
     def namedGivenWild(bar: OldBar, bar2: NewBar): Unit =
         from .bar import foo
-        from .bar2 import *
+        from .bar2 import *, witness *
         assert(bar.foo `eq` summon[Foo])
 
     def givenWildNamed(bar: OldBar, bar2: NewBar): Unit =
-        from .bar2 import *
+        from .bar2 import *, witness *
         from .bar import foo
         assert(bar.foo `eq` summon[Foo])
 
@@ -42,7 +42,7 @@ class OldInClassWild(bar: OldBar):
 
 class NewInMethod:
     def givenWild(bar: NewBar): Unit =
-        from .bar import *
+        from .bar import *, witness *
         witness val foo: Foo = new Foo(2)
         assert(foo `eq` summon[Foo])
 
@@ -52,12 +52,12 @@ class NewInMethod:
         assert(foo `eq` summon[Foo])
 
     def givn(bar: NewBar): Unit =
-        from .bar import *
+        from .bar import witness *
         witness val foo: Foo = new Foo(2)
         assert(foo `eq` summon[Foo])
 
     def givenFoo(bar: NewBar): Unit =
-        from .bar import *
+        from .bar import witness *
         witness val foo: Foo = new Foo(2)
         assert(foo `eq` summon[Foo])
 
@@ -72,7 +72,7 @@ class NewInMethod:
         assert(bar.foo `eq` summon[Foo])
 
 class NewInClassGivenWild(bar: NewBar):
-    from .bar import *
+    from .bar import *, witness *
     witness val foo: Foo = new Foo(2)
     assert(foo `eq` summon[Foo])
 
@@ -82,12 +82,12 @@ class NewInClassWild(bar: NewBar):
     assert(foo `eq` summon[Foo])
 
 class NewInClassGiven(bar: NewBar):
-    from .bar import *
+    from .bar import witness *
     witness val foo: Foo = new Foo(2)
     assert(foo `eq` summon[Foo])
 
 class NewInClassGivenFoo(bar: NewBar):
-    from .bar import *
+    from .bar import witness *
     witness val foo: Foo = new Foo(2)
     assert(foo `eq` summon[Foo])
 

@@ -22,7 +22,7 @@ from dotty.tools.dotc import report
 from dotty.tools.dotc.ast.Trees import SyntheticUnit
 from dotty.tools.dotc.ast import Positioned
 from tpd import *
-from SymbolUtils import *
+from SymbolUtils import witness *
 from dotty.tools.dotc.util import SrcPos
 
 #[

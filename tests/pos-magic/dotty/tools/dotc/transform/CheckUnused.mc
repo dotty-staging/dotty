@@ -784,7 +784,7 @@ object CheckUnused:
                             else if sym.`is`(Private): warnAt(sym.namePos)(UnusedSymbol.unsetPrivates)
 
         def checkImports() =
-            from scala.jdk.CollectionConverters import *
+            from scala.jdk.CollectionConverters import witness *
             type ImpSel = (Import, ImportSelector)
             def isUsed(sel: ImportSelector): Boolean = infos.sels.containsKey(sel)
 

@@ -244,6 +244,19 @@ object Parsers {
       if in.token == token then in.nextToken()
       offset
 
+    /** Consume an identifier with the specified name, or
+      * signal an error if it is not there.
+      *
+      * @return The offset at the start of the token to accept
+      */
+    def accept(name: Name): Int =
+      val offset = in.offset
+      if !isIdent(name) then
+        syntaxErrorOrIncomplete(em"`$name` expected")
+      if isIdent(name) then
+        in.nextToken()
+      offset
+
     /** Signal an error if next token is not in the specified set
      */
     def checkOneOf(tokens: Int*): Boolean =
@@ -2752,16 +2765,27 @@ object Parsers {
             case source: Ident =>
               mkImport(EmptyTree, ImportSelector(source, renamed) :: Nil, Import(_, _))
 
-    /** ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*')
+    /** ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*' | ['*' ','] 'witness' '*')
      */
     def importSelectors(): List[ImportSelector] =
       if in.isIdent(nme.raw.STAR) then
-        atSpan(in.offset)(ImportSelector(wildcardIdent())) :: Nil
+        atSpan(in.offset)(ImportSelector(wildcardIdent())) :: witnessSelectors()
+      else if in.isIdent(nme.witness) && in.lookahead.isIdent(nme.raw.STAR) then
+        witnessSelector() :: Nil
       else
         val sel = atSpan(in.offset)(ImportSelector(termIdent(), renaming()))
         if tryAccept(COMMA) then sel :: importSelectors()
         else
           sel :: Nil
+
+    def witnessSelector(): ImportSelector =
+      atSpan(accept(nme.witness)):
+        accept(nme.raw.STAR)
+        ImportSelector(Ident(nme.EMPTY), EmptyTree)
+
+    def witnessSelectors(): List[ImportSelector] =
+      if tryAccept(COMMA) then witnessSelector() :: Nil
+      else Nil
 
     /** Renaming  ::=  ['as' BoundName]
      */

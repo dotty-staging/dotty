@@ -5,6 +5,7 @@ import scala.collection.mutable
 import scala.util.{Try, Success as S, *}
 import scala.math.Ordering.given
 import scala.math.{max as mx, given Ordering[?]}
+import scala.concurrent.{given, *}
 
 abstract class Abs(x: Int) {
   protected def f: Int

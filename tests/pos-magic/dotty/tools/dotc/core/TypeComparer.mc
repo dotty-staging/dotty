@@ -3280,7 +3280,7 @@ object TypeComparer:
 
 object MatchReducer:
     from printing import *
-    from Texts import *
+    from Texts import *, witness *
 
     enum MatchResult extends Showable:
         case Reduced(tp: Type)
