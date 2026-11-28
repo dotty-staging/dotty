@@ -712,3 +712,10 @@ object ImportsExports:
         val g = A
         from self.g import y as w
         def h = w
+
+object TrailingUnderscores:
+    trait Foo__ :
+        type I_
+        def f_ : I_; val v_ : Int = 1
+
+    def g(y_ : Int) = (y_ : Int)
