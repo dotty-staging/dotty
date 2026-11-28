@@ -107,6 +107,8 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
 - Other translations:
   - raw strings become `r"..."`;
   - type projections `A#B` become `(_: A).B`;
+  - a block `{ ... }` used as a statement becomes a `local:` block, so that it
+    remains a scope of its own;
   - a `for ... yield e` whose `e` spans several lines becomes a call of `traverse`
     (in package `magic`), whose body adds `e` to the result with `yield: e`;
   - a postfix match `e.match { cases }` used as an operand becomes `e.matchWith:`

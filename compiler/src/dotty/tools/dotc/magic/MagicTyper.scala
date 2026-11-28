@@ -506,17 +506,23 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
     numericClasses.contains(conv.maybeOwner.companionClass)
     && numericClasses.contains(conv.info.finalResultType.classSymbol)
 
-  private def isPredefConversion(conv: Symbol)(using Context): Boolean =
-    defn.ScalaPredefModuleClass.derivesFrom(conv.maybeOwner)
+  /** Is `conv` a conversion defined in the standard library, in package `scala` or one of
+   *  its subpackages? Such conversions are extension methods in an older style, which
+   *  user code can't add to. Deprecated conversions are excluded.
+   */
+  private def isStdlibConversion(conv: Symbol)(using Context): Boolean =
+    conv.ownersIterator.contains(defn.ScalaPackageClass)
     && !conv.hasAnnotation(defn.DeprecatedAnnot)
     && !disabledPredefConversionNames.contains(conv.name)
 
-  /** Don't allow implicit conversions, unless `expected` is an into type. */
+  /** Don't allow implicit conversions, unless `expected` is an into type, or the
+   *  conversion is a numeric widening or comes from the standard library.
+   */
   override
   def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
     val sym = tree.symbol
     if expected.isConversionTargetType then true
-    else if isNumericConversion(sym) || isPredefConversion(sym) then true
+    else if isNumericConversion(sym) || isStdlibConversion(sym) then true
     else
       def conv =
         if sym.is(Implicit) then sym
