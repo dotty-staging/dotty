@@ -3139,13 +3139,13 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         excludeDeferredGiven(rhs, sym):
           typedExpr(_, tpt1.tpe.widenExpr)
     val vdef1 = assignType(cpy.ValDef(vdef)(name, tpt1, rhs1), sym)
-    postProcessInfo(vdef1, sym)
-    if (!ctx.isAfterInlining) vdef1.setDefTree
-
     migrate(ImplicitToGiven.valDef(vdef1))
 
+    val vdef2 = postProcessInfo(vdef1, sym)
+    if (!ctx.isAfterInlining) vdef2.setDefTree
+
     val nnInfo = rhs1.notNullInfo
-    vdef1.withNotNullInfo(if sym.is(Lazy) then nnInfo.retractedInfo else nnInfo)
+    vdef2.withNotNullInfo(if sym.is(Lazy) then nnInfo.retractedInfo else nnInfo)
   }
 
   private def retractDefDef(sym: Symbol)(using Context): Tree =
@@ -3286,7 +3286,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
    *  (2) Make sure the definition's symbol is `sym`.
    *  (3) Set the `defTree` of `sym` to be `mdef`.
    */
-  private def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
+  protected def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
     if (!sym.isOneOf(Synthetic | InlineProxy | Param) && sym.info.finalResultType.isRepeatedParam)
       report.error(em"Cannot return repeated parameter type ${sym.info.finalResultType}", sym.srcPos)
     mdef.ensureHasSym(sym)

@@ -491,9 +491,17 @@ extends MagicPrinterComments(sourceComments):
         else if isSimple || isSimpleLocal(tree) then ""
         else if isConstantFinalVal(tree) then "inline val "
         else "val "
-      val head = typedOpt(Doc(modsStr(mods, isWitness = true) + keyword + nameStr(tree)), tpt)
-      if tree.rhs.isEmpty then head
-      else tree.rhs match
+      // `final val x = 1L` becomes `inline val x: Long = 1`, since Magic has no literal suffixes
+      val (tpt1, rhs1) = tree.rhs match
+        case rhs @ Literal(const) if keyword == "inline val " && isLongOrFloatLiteral(rhs) =>
+          given util.SourceFile = tree.source
+          if const.tag == LongTag then
+            (Ident(tpnme.Long), Number(const.longValue.toString, NumberKind.Whole(10)))
+          else (Ident(tpnme.Float), Number(const.floatValue.toString, NumberKind.Decimal))
+        case rhs => (tpt, rhs)
+      val head = typedOpt(Doc(modsStr(mods, isWitness = true) + keyword + nameStr(tree)), tpt1)
+      if rhs1.isEmpty then head
+      else rhs1 match
         case Ident(nme.WILDCARD) if fromScala && mods.is(Mutable) =>
           head ~ s" := ${inBraces("_")}" // default initialization
         case rhs =>
@@ -502,12 +510,19 @@ extends MagicPrinterComments(sourceComments):
   /** Is `tree` a Scala `final val` that likely has a constant type? Magic has no
    *  `final`; it is printed as an `inline val`, which also has a constant type.
    *  A `final val` qualifies if it is not a parameter or an override, has an inferred
-   *  or literal type, and its right-hand side looks like a constant expression.
+   *  or literal type, and its right-hand side looks like a constant expression, or
+   *  if it has an inferred type and its right-hand side is a Long or Float literal.
+   *  In Magic, `inline val x: Long = 1` narrows the type of `x` to the constant type.
    */
   private def isConstantFinalVal(tree: ValDef): Boolean =
     fromScala && tree.mods.is(Final) && !tree.mods.isOneOf(Param | ParamAccessor | Override)
-    && (isInferred(tree.tpt) || tree.tpt.isInstanceOf[SingletonTypeTree] || tree.tpt.isInstanceOf[Literal])
-    && isConstantLike(tree.rhs)
+    && (isInferred(tree.tpt) && isLongOrFloatLiteral(tree.rhs)
+        || (isInferred(tree.tpt) || tree.tpt.isInstanceOf[SingletonTypeTree] || tree.tpt.isInstanceOf[Literal])
+           && isConstantLike(tree.rhs))
+
+  private def isLongOrFloatLiteral(tree: Tree): Boolean = tree match
+    case Literal(const) => const.tag == LongTag || const.tag == FloatTag
+    case _ => false
 
   /** Could `tree` be a constant expression? This is the case for literals, references,
    *  and operations on them, but not for calls, which might have side effects. Long and
