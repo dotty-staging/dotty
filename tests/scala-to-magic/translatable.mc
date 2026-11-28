@@ -255,12 +255,18 @@ object Main:
         inline val fl: Float = 1.5
         inline val neg: Long = -7
         val sum = (1: Long) + 2
+        inline val big: Long = 4294967296
 
         val withEffect =
             println("a")
             2
 
         val notConstant: List[Int] = List(1)
+
+    def bigLong(x: Any) =
+        match x:
+        case 4294967296: -4294967295
+        case _: (1: Long)
 
     trait Adder:
         def add(x: Int): Int

@@ -72,6 +72,15 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
 
   override def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel, topNames)
 
+  /** Magic has no `L` suffix for long literals. A whole number literal that
+   *  does not fit in an `Int` is a `Long` instead, unless the expected type
+   *  determines its type.
+   */
+  override protected def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
+    import scala.util.FromDigits.*
+    try super.defaultWholeNumber(digits, radix)
+    catch case _: NumberTooLarge => Constant(longFromDigits(digits, radix))
+
   /** A temporary data item valid for a single `findRef`:
    *  The set of all root import symbols that have been
    *  encountered as a qualifier of an import so far.

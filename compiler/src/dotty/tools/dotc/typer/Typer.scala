@@ -1198,6 +1198,12 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
     }
   }
 
+  /** The constant of a whole number literal whose expected type determines
+   *  no other numeric type. May throw a `FromDigitsException`.
+   */
+  protected def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
+    Constant(scala.util.FromDigits.intFromDigits(digits, radix))
+
   def typedNumber(tree: untpd.Number, pt: Type)(using Context): Tree = {
     import scala.util.FromDigits.*
     import untpd.NumberKind.*
@@ -1268,7 +1274,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         }
       // Otherwise convert to Int or Double according to digits format
       tree.kind match {
-        case Whole(radix) => lit(intFromDigits(digits, radix))
+        case Whole(radix) => Literal(defaultWholeNumber(digits, radix)).withSpan(tree.span).withAttachmentsFrom(tree)
         case _ => lit(doubleFromDigits(digits))
       }
     }

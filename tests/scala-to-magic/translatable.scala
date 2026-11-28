@@ -186,8 +186,13 @@ object Main {
     final val fl = 1.5f
     final val neg = -7L
     final val sum = 1L + 2
+    final val big = 4294967296L
     final val withEffect = { println("a"); 2 }
     final val notConstant: List[Int] = List(1)
+  }
+  def bigLong(x: Any) = x match {
+    case 4294967296L => 0xFFFFFFFF00000001L
+    case _ => 1L
   }
   trait Adder { def add(x: Int): Int }
   val inferredParent: Adder = new { def add(x: Int) = x + 1 }

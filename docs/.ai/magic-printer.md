@@ -111,6 +111,8 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   parentheses: `0 to 4 by 2 toList` becomes ``(0 `to` 4 `by` 2).toList``.
 - Long literals `123L` become `(123: Long)`, as float literals become `(1.5: Float)`. In
   patterns they become `123`, since only variables can be typed in Magic patterns.
+  Long literals outside the Int range become plain numbers such as `4294967296`, since
+  Magic types a whole number literal that does not fit in an Int as a Long.
 - Magic has no anonymous givens. An anonymous Scala given gets the name Scala's
   desugarer invents for it (`desugar.inventGivenName`, e.g. `given_Ord_Int`), so
   references to it from other Scala code still resolve.
@@ -125,8 +127,8 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
     has no `final` and both have a constant type. This is not done for parameters,
     overrides, and right-hand sides that are blocks with statements or instance creations.
     Since Magic has no literal suffixes, `final val x = 1L` becomes `inline val x: Long = 1`,
-    whose type Magic narrows to the constant type; other Long and Float literals become
-    ascriptions such as `(1: Long)`, which are not constant;
+    whose type Magic narrows to the constant type; other Long literals in the Int range
+    and Float literals become ascriptions such as `(1: Long)`, which are not constant;
   - a pair `a -> b` becomes `(a, b)`. In Magic the operand of an infix operation is
     always one argument, so `x op (a, b)` passes a tuple, as Scala's `x op ((a, b))`
     does, which is printed that way. Scala's `x op (a, b)` passes two arguments, unless
