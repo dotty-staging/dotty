@@ -1,5 +1,5 @@
 from scala.annotation import tailrec
-from scala.util.chaining import *
+from scala.util.chaining import witness *
 
 object Test:
     class Ctx

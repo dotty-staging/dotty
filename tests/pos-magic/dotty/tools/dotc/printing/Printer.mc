@@ -2,7 +2,7 @@
 # package dotc
 # package printing
 from core import *
-from Texts import *
+from Texts import *, witness *
 from ast.Trees import *
 from Types import Type, SingletonType, LambdaParam, LambdaType, NamedType, RefinedType
 from Symbols import Symbol

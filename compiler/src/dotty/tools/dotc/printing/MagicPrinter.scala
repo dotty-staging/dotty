@@ -766,21 +766,26 @@ extends MagicPrinterComments(sourceComments):
       case meths =>
         (head ~ ":").block(inStats(block = false)(statsDoc(meths, endOf(tree))))
 
-  /** The selectors of an import or export. Scala's given selectors become a
-   *  wildcard, since Magic imports givens with wildcards.
+  /** The selectors of an import or export. Scala's given selectors `given` and
+   *  `given T` all become a single `witness *` selector, which comes last, after
+   *  a wildcard `*` if there is one. Magic has no typed witness selectors, so
+   *  `given T` imports all witnesses, not just those of type `T`.
    */
   private def magicSelectors(tree: ImportOrExport): List[ImportSelector] =
     val selectors = tree.selectors
     if fromScala && selectors.exists(_.isGiven) then
-      selectors.filterNot(_.isWildcard)
-        :+ ImportSelector(Ident(nme.WILDCARD)(using tree.source))(using tree.source)
+      given util.SourceFile = tree.source
+      val (givens, others) = selectors.partition(_.isGiven)
+      val (wildcards, named) = others.partition(_.isWildcard)
+      named ++ wildcards :+ ImportSelector(Ident(nme.EMPTY).withSpan(givens.head.imported.span))
     else selectors
 
   private def importDoc(keyword: String, expr: Tree, selectors: List[ImportSelector]): Doc =
     def renamingStr(sel: ImportSelector) =
       if sel.renamed.isEmpty then "" else s" as ${expr2str(sel.renamed)}"
     def selectorStr(sel: ImportSelector) =
-      if sel.imported.name == nme.WILDCARD then "*"
+      if sel.isGiven then "witness *"
+      else if sel.imported.name == nme.WILDCARD then "*"
       else nameStr(sel.imported) + renamingStr(sel)
     val isImport = keyword == "import"
     val source = if isImport && fromScala then importSourceStr(expr) else qualStr(expr)

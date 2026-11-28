@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.semanticdb
 import dotty.tools.dotc.semanticdb as s
 from scala.collection import mutable
-from dotty.tools.dotc.semanticdb.Scala3 import *
+from dotty.tools.dotc.semanticdb.Scala3 import witness *
 from SymbolInformation.Kind import *
 from dotty.tools.dotc.util import SourceFile
 

@@ -7,7 +7,7 @@ from dotty.tools.dotc.core import NameKinds
 import dotty.tools.dotc.semanticdb as s
 
 private[semanticdb] class SyntheticsExtractor:
-    from Scala3 import *
+    from Scala3 import *, witness *
     val visited = collection.mutable.Set.empty[Tree]
 
     def tryFindSynthetic(tree: Tree)(using Context, SemanticSymbolBuilder, TypeOps): Option[s.Synthetic] =

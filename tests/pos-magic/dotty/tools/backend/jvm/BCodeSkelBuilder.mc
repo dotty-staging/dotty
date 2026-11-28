@@ -19,7 +19,7 @@ from dotty.tools.dotc.core.Types import *
 from dotty.tools.dotc.core.Contexts import *
 from dotty.tools.dotc.util.Spans import *
 from dotty.tools.dotc import report
-from SymbolUtils import *
+from SymbolUtils import witness *
 from dotty.tools.dotc.core.NameOps import isStaticConstructorName
 from dotty.tools.dotc.core.Phases import erasurePhase, mixinPhase
 from dotty.tools.dotc.transform import Mixin

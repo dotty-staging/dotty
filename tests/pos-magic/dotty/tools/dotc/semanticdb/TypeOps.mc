@@ -15,7 +15,7 @@ from dotty.tools.dotc.util.chaining import *
 
 private[semanticdb] class TypeOps:
     from SymbolScopeOps import *
-    from Scala3 import *
+    from Scala3 import witness *
     private val paramRefSymtab = mutable.Map.empty[(LambdaType, Name), Symbol]
     private val refinementSymtab = mutable.Map.empty[(RefinedType, Name), Symbol]
     # save generated fake symbols so we can insert them into symbols section of SemanticDB.

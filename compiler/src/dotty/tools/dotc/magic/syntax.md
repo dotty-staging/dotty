@@ -408,7 +408,7 @@ Import            ::=  ‘from’ ImportSource 'import' ImportSelectors
 Export            ::=  ‘from’ ImportSource 'export' ImportSelectors
 ImportSource      ::=  Singleton
                     |  '.' QualId
-ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*')
+ImportSelectors   ::=  {id Renaming ','} (id Renaming | '*' | ['*' ','] 'witness' '*')
 Renaming          ::=  ['as' BoundName]
 
 Check             ::=  SuiteExpr ['else' Suite]

@@ -17,7 +17,7 @@ from Names import *
 from NameOps import *
 from Flags import *
 from Decorators import *
-from Comments import *
+from Comments import *, witness *
 from NameKinds import DefaultGetterName, ModuleClassName
 from ProtoTypes import *
 from util.Spans import *

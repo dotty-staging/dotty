@@ -25,7 +25,7 @@ from dotty.tools.dotc.ast import tpd, untpd
 from ast.tpd import *
 from ast.untpd import Modifiers
 from backend.sjs import JSDefinitions
-from printing.Texts import *
+from printing.Texts import *, witness *
 from printing import Printer
 from io import AbstractFile
 from util.common import *

@@ -5,7 +5,7 @@ from core import *
 from Contexts import *
 from Symbols import *
 from Decorators import *
-from Comments import *
+from Comments import *, witness *
 from ast import tpd
 
 object Docstrings:

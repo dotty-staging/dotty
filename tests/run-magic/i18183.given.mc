@@ -13,27 +13,27 @@ class InMethod:
         assert(foo `eq` summon[Foo])
 
     def givenWild(bar: Bar): Unit =
-        from .bar import *
+        from .bar import *, witness *
         witness val foo: Foo = new Foo(2)
         assert(foo `eq` summon[Foo])
 
     def givn(bar: Bar): Unit =
-        from .bar import *
+        from .bar import witness *
         witness val foo: Foo = new Foo(2)
         assert(foo `eq` summon[Foo])
 
     def givenFoo(bar: Bar): Unit =
-        from .bar import *
+        from .bar import witness *
         witness val foo: Foo = new Foo(2)
         assert(foo `eq` summon[Foo])
 
     def namedGivenWild(bar: Bar, bar2: Bar): Unit =
         from .bar import foo
-        from .bar2 import *
+        from .bar2 import *, witness *
         assert(bar.foo `eq` summon[Foo])
 
     def givenWildNamed(bar: Bar, bar2: Bar): Unit =
-        from .bar2 import *
+        from .bar2 import *, witness *
         from .bar import foo
         assert(bar.foo `eq` summon[Foo])
 
@@ -53,17 +53,17 @@ class InClassWild(bar: Bar):
     assert(foo `eq` summon[Foo])
 
 class InClassGivenWild(bar: Bar):
-    from .bar import *
+    from .bar import *, witness *
     witness val foo: Foo = new Foo(2)
     assert(foo `eq` summon[Foo])
 
 class InClassGiven(bar: Bar):
-    from .bar import *
+    from .bar import witness *
     witness val foo: Foo = new Foo(2)
     assert(foo `eq` summon[Foo])
 
 class InClassGivenFoo(bar: Bar):
-    from .bar import *
+    from .bar import witness *
     witness val foo: Foo = new Foo(2)
     assert(foo `eq` summon[Foo])
 

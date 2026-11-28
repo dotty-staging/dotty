@@ -6,6 +6,6 @@ object Module:
     from Foo export *
 
 @main def Test =
-    from .Module import *
+    from .Module import witness *
     println(Module.Parameterised.apply(23))  # synthetic companion object is exported
     println(Module.Value)

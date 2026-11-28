@@ -2,8 +2,9 @@
 # package baz
 from scala.collection import mutable
 from scala.util import Try, Success as S, *
-from scala.math.Ordering import *
-from scala.math import max as mx, *
+from scala.math.Ordering import witness *
+from scala.math import max as mx, witness *
+from scala.concurrent import *, witness *
 
 trait Abs(x: Int):
     #[protected]# def f: Int
