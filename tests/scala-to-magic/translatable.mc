@@ -723,3 +723,10 @@ object TrailingUnderscores:
         def f_ : I_; val v_ : Int = 1
 
     def g(y_ : Int) = (y_ : Int)
+
+object QualifiedSuper:
+    class P:
+        def f = 1
+
+    class C extends P:
+        override def f = super.f + 1
