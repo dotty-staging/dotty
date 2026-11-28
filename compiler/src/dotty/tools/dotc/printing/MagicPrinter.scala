@@ -976,7 +976,32 @@ extends MagicPrinterComments(sourceComments):
   private def typ(tree: Tree): Doc = inMode(pattern = inPattern, tpe = true)(noBreaks(expr(tree)))
 
   /** A pattern, or an expression that is followed by more text on the same line */
-  private def pat(tree: Tree): Doc = inMode(pattern = true, tpe = false)(noBreaks(expr(tree)))
+  private def pat(tree: Tree): Doc =
+    val tree1 = if fromScala then bindKeywordVars(tree) else tree
+    inMode(pattern = true, tpe = false)(noBreaks(expr(tree1)))
+
+  /** Rewrites pattern variables whose names are keywords in Magic, such as `from`,
+   *  to binds of `_`. A backquoted name in a pattern is a stable identifier, so
+   *  `` case Pour(`from`, to) `` would not bind `from`, but `` case Pour(_ as `from`, to) ``
+   *  does. A typed variable `from: T` becomes `` (_: T) as `from` ``.
+   */
+  private def bindKeywordVars(tree: Tree): Tree =
+    given util.SourceFile = tree.source
+    def isKeywordVar(id: Ident) =
+      untpd.isVarPattern(id) && !isWildcard(id.name) && !isScalaSelf(id.name) && needsBackquotes(id.name)
+    def wildcard(span: util.Spans.Span) = Ident(nme.WILDCARD).withSpan(span)
+    tree match
+      case id: Ident if isKeywordVar(id) =>
+        Bind(id.name, wildcard(id.span)).withSpan(id.span)
+      case tree @ Typed(id: Ident, tpt) if isKeywordVar(id) =>
+        Bind(id.name, Parens(cpy.Typed(tree)(wildcard(id.span), tpt)).withSpan(tree.span)).withSpan(tree.span)
+      case tree @ Apply(fn, args) => cpy.Apply(tree)(fn, args.mapConserve(bindKeywordVars))
+      case tree @ Bind(name, body) => cpy.Bind(tree)(name, bindKeywordVars(body))
+      case tree @ Alternative(alts) => cpy.Alternative(tree)(alts.mapConserve(bindKeywordVars))
+      case tree @ Parens(t) => cpy.Parens(tree)(bindKeywordVars(t))
+      case tree @ Tuple(ts) => cpy.Tuple(tree)(ts.mapConserve(bindKeywordVars))
+      case tree @ InfixOp(l, op, r) => cpy.InfixOp(tree)(bindKeywordVars(l), op, bindKeywordVars(r))
+      case _ => tree
   private def prefixExpr(tree: Tree): Doc = singleLine(tree, noBreaks(expr(tree)))
 
   /** `qual` followed by `sel`. If `qual` is a call that spans several lines, ending in
