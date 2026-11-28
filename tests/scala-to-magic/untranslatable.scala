@@ -9,6 +9,8 @@ object Main {
   trait U { abstract override def toString = "" }
   abstract case class AC(x: Int)
   implicit val i: Int = 3
+  implicit def implicitConversion(x: Int): String = x.toString
+  implicit class RichInt(x: Int) { def twice = 2 * x }
   val a, b = 1
   var w: Int = _
   def local = { lazy val z = 1; z }

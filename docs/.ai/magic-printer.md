@@ -63,7 +63,7 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
 
 - Code that can't be translated is printed as Scala source inside `{{<...>}}`.
   Dropped Scala modifiers go into `#[...]#` comments, which nest. Examples are
-  `implicit` on conversions and classes, `protected`, `infix` and constructor modifiers, as in
+  `protected`, `infix` and constructor modifiers, as in
   `class C #[private[C]]# (x: Int)`, since Magic constructors take no modifiers.
 - Docstrings: a docstring follows the definition if the definition has no body or the
   whole body was on the definition's line in the Scala source. Otherwise it is the
@@ -91,7 +91,7 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   anonymous class. Scala's `new {}` stays `new AnyRef`.
 - Implicit vals, objects and methods become `witness` definitions, where an implicit
   method qualifies only if all its term parameters are implicit. Other implicit methods
-  are implicit conversions, which keep `implicit` in a comment, as do implicit classes.
+  are implicit conversions, which are untranslatable, as are implicit classes.
 - Scala's `(implicit ...)` parameter clauses become `(using ...)` clauses. Explicit
   arguments for them stay `f(x)`; Magic would need `f(using x)`, but the printer can't
   tell from the syntax which argument lists are passed to implicit parameters.
@@ -107,6 +107,10 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
 - Other translations:
   - raw strings become `r"..."`;
   - type projections `A#B` become `(_: A).B`;
+  - a `for ... yield e` whose `e` spans several lines becomes a call of `traverse`
+    (in package `magic`), whose body adds `e` to the result with `yield: e`;
+  - a postfix match `e.match { cases }` used as an operand becomes `e.matchWith:`
+    followed by the cases;
   - multi-line guards become `case p if:` followed by a suite and then `: body`;
   - multi-line comprehensions put each enumerator on its own line;
   - partial-function arguments become `local:` followed by the cases;

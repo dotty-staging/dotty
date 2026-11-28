@@ -1,10 +1,15 @@
 import scala.collection.{Seq, Set, Map}
+import scala.collection.IterableOps
+import scala.collection.mutable.{Growable, ListBuffer}
+
 package object magic:
 
     extension [A](x: A)
         infix def in (xs: Seq[A]) = xs.contains(x)
         infix def in (xs: Set[A]) = xs.contains(x)
         infix def in [B](xs: Map[A, B]) = xs.contains(x)
+
+        def matchWith[B](f: PartialFunction[A, B]): B = f(x)
 
     transparent inline def local[T](inline x: T): T = x
 
@@ -13,3 +18,35 @@ package object magic:
 
     extension (sc: StringContext)
         inline def r(args: Any*): String = sc.raw(args*)
+
+    /** The scope of a `traverse` call, to which `yield` adds elements */
+    final class TraverseScope[-B] private[magic] (private[magic] val buf: Growable[B])
+
+    extension [A, CC[_]](xs: IterableOps[A, CC, ?])
+        /** The collection of all elements that `f` yields for the elements of `xs`, in
+         *  the order they are yielded. `f` can yield any number of elements, so
+         *
+         *      xs.traverse: x =>
+         *          if p(x):
+         *              yield: g(x)
+         *
+         *  is the same as `for x <- xs if p(x) yield g(x)`.
+         */
+        def traverse[B](f: A => TraverseScope[B] ?=> Unit): CC[B] =
+            val b = xs.iterableFactory.newBuilder[B]
+            val scope = TraverseScope(b)
+            xs.foreach(x => f(x)(using scope))
+            b.result()
+
+    extension [A](xs: Option[A])
+        /** Like `traverse` on collections. If more than one element is yielded,
+         *  the result is the first one.
+         */
+        def traverse[B](f: A => TraverseScope[B] ?=> Unit): Option[B] =
+            val buf = ListBuffer[B]()
+            val scope = TraverseScope(buf)
+            xs.foreach(x => f(x)(using scope))
+            buf.headOption
+
+    /** Add `elem` to the result of the enclosing `traverse` */
+    def `yield`[B](elem: B)(using scope: TraverseScope[B]): Unit = scope.buf += elem
