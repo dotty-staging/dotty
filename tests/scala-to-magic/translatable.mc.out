@@ -9,7 +9,7 @@ from scala.concurrent import *, witness *
 trait Abs(x: Int):
     #[protected]# def f: Int
     #[protected[bar]]# def g: Int
-    val l = (123: Long)
+    inline val l: Long = 123
     val fl = (1.5: Float)
 
 class Base(val x: Int, y: String) extends Serializable:
@@ -251,6 +251,10 @@ object Main:
     object FinalVals:
         inline val f1 = 1
         inline val f2 = f1 + 1
+        inline val l: Long = 123
+        inline val fl: Float = 1.5
+        inline val neg: Long = -7
+        val sum = (1: Long) + 2
 
         val withEffect =
             println("a")
@@ -714,7 +718,7 @@ object ImportsExports:
         def h = w
 
 object TrailingUnderscores:
-    trait Foo__:
+    trait Foo__ :
         type I_
         def f_ : I_; val v_ : Int = 1
 

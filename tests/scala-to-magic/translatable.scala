@@ -182,6 +182,10 @@ object Main {
   object FinalVals {
     final val f1 = 1
     final val f2 = f1 + 1
+    final val l = 123L
+    final val fl = 1.5f
+    final val neg = -7L
+    final val sum = 1L + 2
     final val withEffect = { println("a"); 2 }
     final val notConstant: List[Int] = List(1)
   }

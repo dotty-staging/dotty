@@ -120,7 +120,10 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
     its parent from the expected type as in Scala; an empty `new {}` stays `new AnyRef`;
   - a `final val` with an inferred or literal type becomes an `inline val`, since Magic
     has no `final` and both have a constant type. This is not done for parameters,
-    overrides, and right-hand sides that are blocks with statements or instance creations;
+    overrides, and right-hand sides that are blocks with statements or instance creations.
+    Since Magic has no literal suffixes, `final val x = 1L` becomes `inline val x: Long = 1`,
+    whose type Magic narrows to the constant type; other Long and Float literals become
+    ascriptions such as `(1: Long)`, which are not constant;
   - a pair `a -> b` becomes `(a, b)`. In Magic the operand of an infix operation is
     always one argument, so `x op (a, b)` passes a tuple, as Scala's `x op ((a, b))`
     does, which is printed that way. Scala's `x op (a, b)` passes two arguments, unless

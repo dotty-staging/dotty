@@ -552,6 +552,21 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
     case _ =>
       tree
 
+  /** Given a `inline val x: T = rhs` if `rhs` is and `T` is a matching non-constant type,
+   *  narrow `T` to the type of `rhs`.
+   */
+  override def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
+    super.postProcessInfo(mdef, sym) match
+      case vdef: ValDef
+      if vdef.symbol.is(Inline)
+          && !vdef.tpt.tpe.isInstanceOf[ConstantType]
+          && vdef.rhs.tpe.isInstanceOf[ConstantType]
+          && vdef.rhs.tpe <:< vdef.tpt.tpe
+      =>
+        vdef.symbol.info = vdef.rhs.tpe
+        tpd.cpy.ValDef(vdef)(tpt = TypeTree(vdef.rhs.tpe).withSpan(vdef.tpt.span))
+      case mdef => mdef
+
   private def adaptStringToChar(tree: Tree, pt: Type)(using Context): Tree = tree match
     case Literal(Constant(str: String))
     if pt.derivesFrom(defn.CharClass) && str.length == 1 =>
