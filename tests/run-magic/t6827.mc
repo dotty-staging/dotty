@@ -13,7 +13,7 @@ object Test extends App:
             except ArrayIndexOutOfBoundsException as e: "OOB"
             except Exception as e: e.toString
 
-        println("%s: %s" `format` (label, status))
+        println("%s: %s".format(label, status))
 
     tryit("start at -5", -5, 10)
     tryit("start at -1", -1, 10)

@@ -489,6 +489,7 @@ extends MagicPrinterComments(sourceComments):
       val keyword =
         if mods.is(Mutable) then "var "
         else if isSimple || isSimpleLocal(tree) then ""
+        else if isConstantFinalVal(tree) then "inline val "
         else "val "
       val head = typedOpt(Doc(modsStr(mods, isWitness = true) + keyword + nameStr(tree)), tpt)
       if tree.rhs.isEmpty then head
@@ -497,6 +498,30 @@ extends MagicPrinterComments(sourceComments):
           head ~ s" := ${inBraces("_")}" // default initialization
         case rhs =>
           rhsDoc(head, if mods.is(Mutable) then ":=" else "=", rhs, leadingDoc(tree, isMultiLineBody(rhs)))
+
+  /** Is `tree` a Scala `final val` that likely has a constant type? Magic has no
+   *  `final`; it is printed as an `inline val`, which also has a constant type.
+   *  A `final val` qualifies if it is not a parameter or an override, has an inferred
+   *  or literal type, and its right-hand side looks like a constant expression.
+   */
+  private def isConstantFinalVal(tree: ValDef): Boolean =
+    fromScala && tree.mods.is(Final) && !tree.mods.isOneOf(Param | ParamAccessor | Override)
+    && (isInferred(tree.tpt) || tree.tpt.isInstanceOf[SingletonTypeTree] || tree.tpt.isInstanceOf[Literal])
+    && isConstantLike(tree.rhs)
+
+  /** Could `tree` be a constant expression? This is the case for literals, references,
+   *  and operations on them, but not for calls, which might have side effects. Long and
+   *  Float literals are excluded, since they are printed as ascriptions such as
+   *  `(1: Long)`, which are not constant.
+   */
+  private def isConstantLike(tree: Tree): Boolean = tree match
+    case Literal(const) => const.tag != LongTag && const.tag != FloatTag
+    case _: Number | _: Ident => true
+    case Select(qual, _) => isConstantLike(qual)
+    case InfixOp(l, _, r) => isConstantLike(l) && isConstantLike(r)
+    case PrefixOp(_, od) => isConstantLike(od)
+    case Parens(t) => isConstantLike(t)
+    case _ => false
 
   /** Is `tree` a `val x = e` in a block that can be written `x = e`? This requires
    *  a name that is an alphanumeric identifier, no modifiers or annotations, and no type.
@@ -1115,7 +1140,9 @@ extends MagicPrinterComments(sourceComments):
     case New(impl: Template) =>
       val parents =
         if impl.parents.isEmpty then
-          if fromScala then Doc(" AnyRef") else Doc("") // Scala's `new {}`
+          // Scala's `new { body }` takes its parent from the expected type, as Magic's
+          // `new:` does. An empty `new {}` stays `new AnyRef`, which can be written inside a line.
+          if fromScala && impl.body.isEmpty then Doc(" AnyRef") else Doc("")
         else Doc(" ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
       moduleDoc(Doc("new") ~ parents, impl, owner = null, endOf(tree), isNew = true)
     case Annotated(arg, annot) =>
@@ -1714,11 +1741,18 @@ extends MagicPrinterComments(sourceComments):
       val recv = if operandPrec(left) >= SimplePrec then left else Parens(left)(using left.source)
       val fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
       expr(Apply(fn, partialFunction(right).get :: Nil)(using tree.source).withSpan(tree.span))
+    case InfixOp(left, op, right @ Tuple(args))
+    if isMultiArgTuple(right) && !inType && !inPattern && !op.name.isRightAssocOperatorName =>
+      // Scala's `l op (a, b)` passes two arguments, Magic's passes one tuple
+      val recv = if operandPrec(left) >= SimplePrec then left else Parens(left)(using left.source)
+      val fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
+      expr(Apply(fn, args)(using tree.source).withSpan(tree.span))
     case InfixOp(left, op, right) =>
       val prec = infixPrec(op.name)
       val rightAssoc = op.name.isRightAssocOperatorName
-      val right1 = operand(right, prec, isLeft = false, rightAssoc)
-      infixDoc(operandDoc(operand(left, prec, isLeft = true, rightAssoc)), op, scalaOpPart(op, right1))
+      val left1 = operand(left, prec, isLeft = true, rightAssoc)
+      val right1 = operand(if rightAssoc then right else tupleArg(right), prec, isLeft = false, rightAssoc)
+      infixDoc(operandDoc(left1), op, scalaOpPart(op, right1))
     case PrefixOp(_, od) => notDoc(od)
     case PostfixOp(od, op) =>
       if inType && op.name.toTermName == nme.raw.STAR then Doc("*") ~ prefixExpr(od) // repeated parameter type
@@ -1830,6 +1864,12 @@ extends MagicPrinterComments(sourceComments):
       else Parens(left)(using left.source)
     val prefix = prefixExpr(left1) ~ s" ${opStr(op)} "
     if !fromScala then prefix ~ expr(right)
+    else if isMultiArgTuple(right) then
+      // Scala's `x += (a, b)` passes two arguments, Magic's passes one tuple
+      val Tuple(args) = right: @unchecked
+      val recv = if operandPrec(left) >= SimplePrec then left else Parens(left)(using left.source)
+      val fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
+      expr(Apply(fn, args)(using tree.source).withSpan(tree.span))
     else
       val right1 = right match
         case Parens(t) if !isAscription(t) => t
@@ -1842,6 +1882,20 @@ extends MagicPrinterComments(sourceComments):
         case _ if rightDoc.isSingleLine && !isBlockLike(right1) =>
           prefix ~ "(" ~ rightDoc ~ ")"
         case _ => prefix ~ localDoc(right1)
+
+  /** Is `tree` a Scala tuple `(a, b, ...)` that, as the operand of an infix operation,
+   *  passes several arguments?
+   */
+  private def isMultiArgTuple(tree: Tree): Boolean = tree match
+    case Tuple(args) => args.length > 1
+    case _ => false
+
+  /** The tuple `(a, b)` if `tree` is Scala's `((a, b))`. As the operand of an infix
+   *  operation, Magic's `(a, b)` is one tuple argument, as Scala's `((a, b))` is.
+   */
+  private def tupleArg(tree: Tree): Tree = tree match
+    case Parens(t: Tuple) if fromScala => t
+    case _ => tree
 
   /** The partial function literal `{ case ... }` that is `tree`, possibly in parentheses */
   private def partialFunction(tree: Tree): Option[Match] = tree match

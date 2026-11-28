@@ -109,6 +109,16 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   - type projections `A#B` become `(_: A).B`;
   - a block `{ ... }` used as a statement becomes a `local:` block, so that it
     remains a scope of its own;
+  - `new { body }` without parents becomes `new:` followed by the body, which takes
+    its parent from the expected type as in Scala; an empty `new {}` stays `new AnyRef`;
+  - a `final val` with an inferred or literal type becomes an `inline val`, since Magic
+    has no `final` and both have a constant type. This is not done for parameters,
+    overrides, and right-hand sides that are blocks with statements or instance creations;
+  - a pair `a -> b` becomes `(a, b)`. In Magic the operand of an infix operation is
+    always one argument, so `x op (a, b)` passes a tuple, as Scala's `x op ((a, b))`
+    does, which is printed that way. Scala's `x op (a, b)` passes two arguments, unless
+    `op` is unary, so it becomes the call `x.op(a, b)`, which Magic tuples automatically
+    if `op` is unary. This includes op-assignments: `x += (a, b)` becomes `x.+=(a, b)`;
   - a `for ... yield e` whose `e` spans several lines becomes a call of `traverse`
     (in package `magic`), whose body adds `e` to the result with `yield: e`;
   - a postfix match `e.match { cases }` used as an operand becomes `e.matchWith:`

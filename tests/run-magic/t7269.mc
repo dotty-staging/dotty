@@ -1,0 +1,24 @@
+from scala.jdk.CollectionConverters import *
+from scala.collection import mutable
+
+object Test extends App:
+    def testMap(): Unit =
+        mapJ = new java.util.HashMap[Int, String]
+        val mapS: mutable.Map[Int, String] = mapJ.asScala
+        (10 `to` 20).foreach(i => mapS += (i, i.toString))
+        assert(11 == mapS.size)
+        # ConcurrentModificationException thrown in the following line
+        mapS.filterInPlace((i, str) => i % 2 == 0)
+        assert(6 == mapS.size)
+
+    def testSet(): Unit =
+        mapJ = new java.util.HashSet[Int]
+        val mapS: mutable.Set[Int] = mapJ.asScala
+        (10 `to` 20).foreach(i => mapS += i)
+        assert(11 == mapS.size)
+        # ConcurrentModificationException thrown in the following line
+        mapS.filterInPlace(i => i % 2 == 0)
+        assert(6 == mapS.size)
+
+    testSet()
+    testMap()

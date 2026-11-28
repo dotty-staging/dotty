@@ -178,6 +178,22 @@ object Main {
   }
   def implicitParams(x: Int)(implicit ord: Ordering[Int], s: String) = x
   class ImplicitClassParams(implicit val ord: Ordering[Int])
+  object FinalVals {
+    final val f1 = 1
+    final val f2 = f1 + 1
+    final val withEffect = { println("a"); 2 }
+    final val notConstant: List[Int] = List(1)
+  }
+  trait Adder { def add(x: Int): Int }
+  val inferredParent: Adder = new { def add(x: Int) = x + 1 }
+  def pairs(m: scala.collection.mutable.Map[Int, Int]) = {
+    m += 1 -> 2
+    m += ((3, 4))
+    m.toList :+ (5 -> 6)
+    List(1, 2, 3) indexWhere (_ >= 2, 1)
+    val s = scala.collection.mutable.Set[Int]()
+    s += (1, 2, 3)
+  }
   def blockStats = {
     { val it = 1; println(it) }
     {

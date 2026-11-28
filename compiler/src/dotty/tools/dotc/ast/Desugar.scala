@@ -1773,8 +1773,12 @@ object desugar {
     *
     *     l op r     ==>    l.op(r)  if op is left-associative
     *                ==>    r.op(l)  if op is right-associative
+    *
+    *  If `singleOperand` is true, as it is for Magic, the operand `r` (or `l` for a
+    *  right-associative operator) is always a single argument. A tuple operand such as
+    *  `l op (a, b)` is then passed as a tuple, instead of as two arguments.
     */
-  def binop(left: Tree, op: Ident, right: Tree)(using Context): Apply = {
+  def binop(left: Tree, op: Ident, right: Tree, singleOperand: Boolean = false)(using Context): Apply = {
     def assignToNamedArg(arg: Tree) = arg match {
       case Assign(Ident(name), rhs) => cpy.NamedArg(arg)(name, rhs)
       case _ => arg
@@ -1786,6 +1790,8 @@ object desugar {
       arg match
         case Parens(arg) =>
           Apply(sel, assignToNamedArg(arg) :: Nil)
+        case _: Tuple if singleOperand =>
+          Apply(sel, arg :: Nil) // not an InfixTuple, so the tuple is never split into arguments
         case Tuple(args) if args.exists(_.isInstanceOf[Assign]) =>
           Apply(sel, args.mapConserve(assignToNamedArg))
         case Tuple(args) =>
