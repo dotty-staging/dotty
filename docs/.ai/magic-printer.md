@@ -85,6 +85,10 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
 - A colon after text that ends in an operator character or in `_` after an identifier
   character is preceded by a space (`trait Foo__ :`, `x_ : Int`, `??? :`), since Magic,
   like Scala, scans `Foo__:` as a single identifier. Setter names such as `x_=` need this rule.
+- A pattern variable whose name is a Magic keyword becomes a bind of `_`:
+  `case Pour(from, to)` becomes ``case Pour(_ as `from`, to)``, and `from: T` becomes
+  ``(_: T) as `from` ``, since a backquoted name in a pattern is a stable identifier
+  (see `bindKeywordVars`).
 - Scala's `C.super` becomes `super` if `C` is the innermost enclosing class or object.
   Otherwise it is untranslatable, since Magic's `super[M]` names a parent `M` and Magic
   cannot refer to the super of an outer class.

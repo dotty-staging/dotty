@@ -268,6 +268,12 @@ object Main:
         case 4294967296: -4294967295
         case _: (1: Long)
 
+    def keywordVars(p: Any) =
+        match p:
+        case (_ as `from`, to): `from`
+        case Some((_: Int) as `from`): `from`
+        case `from`.X: 0
+
     trait Adder:
         def add(x: Int): Int
 

@@ -194,6 +194,11 @@ object Main {
     case 4294967296L => 0xFFFFFFFF00000001L
     case _ => 1L
   }
+  def keywordVars(p: Any) = p match {
+    case (from, to) => from
+    case Some(from: Int) => from
+    case from.X => 0
+  }
   trait Adder { def add(x: Int): Int }
   val inferredParent: Adder = new { def add(x: Int) = x + 1 }
   def pairs(m: scala.collection.mutable.Map[Int, Int]) = {
