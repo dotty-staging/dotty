@@ -1080,7 +1080,9 @@ extends MagicPrinterComments(sourceComments):
       if tree.isType then params ~ " -> " ~ typ(body)
       else lambdaBody(params ~ " =>", body)
     case Block(Nil, e) => expr(e)
-    case tree: Block => blockDoc(tree)
+    case tree: Block =>
+      // A Scala block used as a statement is a scope of its own, as is a `local:` block
+      if fromScala then localDoc(tree) else blockDoc(tree)
     case tree: If =>
       if tree.thenp.isEmpty then checkDoc(tree)
       else ifDoc(tree, if tree.isInline then "inline if" else "if")

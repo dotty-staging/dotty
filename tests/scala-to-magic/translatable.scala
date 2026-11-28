@@ -178,6 +178,13 @@ object Main {
   }
   def implicitParams(x: Int)(implicit ord: Ordering[Int], s: String) = x
   class ImplicitClassParams(implicit val ord: Ordering[Int])
+  def blockStats = {
+    { val it = 1; println(it) }
+    {
+      val it = 2
+      println(it)
+    }
+  }
   implicit val implicitVal: Ordering[Int] = Ordering.Int
   implicit def implicitDef[T](implicit o: Ordering[T]): Ordering[List[T]] = ???
   implicit object ImplicitObject

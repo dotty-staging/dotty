@@ -246,6 +246,15 @@ object Main:
 
     def implicitParams(x: Int)(using ord: Ordering[Int], s: String) = x
     class ImplicitClassParams(using val ord: Ordering[Int])
+
+    def blockStats =
+        local:
+            it = 1
+            println(it)
+        local:
+            it = 2
+            println(it)
+
     witness val implicitVal: Ordering[Int] = Ordering.Int
     witness def implicitDef[T](using o: Ordering[T]): Ordering[List[T]] = ???
     witness object ImplicitObject
