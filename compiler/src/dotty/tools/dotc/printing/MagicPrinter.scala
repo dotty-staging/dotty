@@ -517,10 +517,13 @@ extends MagicPrinterComments(sourceComments):
 
   private def defDef(tree: DefDef): Doc =
     val DefDef(name, paramss, tpt, _) = tree
-    val head = typedOpt(
-      Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree)) + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
-    if tree.rhs.isEmpty then head
-    else rhsDoc(head, "=", tree.rhs, leadingDoc(tree, isMultiLineBody(tree.rhs)))
+    if fromScala && tree.mods.is(Implicit) && !isWitnessDef(tree) then
+      untranslatable(tree) // an implicit conversion
+    else
+      val head = typedOpt(
+        Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree)) + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
+      if tree.rhs.isEmpty then head
+      else rhsDoc(head, "=", tree.rhs, leadingDoc(tree, isMultiLineBody(tree.rhs)))
 
   /** Can `tree`, if it is an implicit method, be a `witness def`? This is the case if its
    *  term parameters are all implicit. Other implicit methods are implicit conversions.
@@ -600,6 +603,7 @@ extends MagicPrinterComments(sourceComments):
   private def typeDef(tree: TypeDef): Doc = tree.rhs match
     case impl: Template =>
       if tree.mods.isAllOf(EnumCase) then enumCase(tree, impl, tree.mods)
+      else if fromScala && tree.mods.is(Implicit) then untranslatable(tree) // an implicit class
       else
         val keyword =
           if tree.mods.is(Trait) then "trait "

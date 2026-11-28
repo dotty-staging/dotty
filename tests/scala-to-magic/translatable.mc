@@ -248,7 +248,6 @@ object Main:
     class ImplicitClassParams(using val ord: Ordering[Int])
     witness val implicitVal: Ordering[Int] = Ordering.Int
     witness def implicitDef[T](using o: Ordering[T]): Ordering[List[T]] = ???
-    #[implicit]# def implicitConversion(x: Int): String = x.toString
     witness object ImplicitObject
 
     def multiCond(xs: List[Int]) =

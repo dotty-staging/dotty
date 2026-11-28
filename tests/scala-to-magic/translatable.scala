@@ -180,7 +180,6 @@ object Main {
   class ImplicitClassParams(implicit val ord: Ordering[Int])
   implicit val implicitVal: Ordering[Int] = Ordering.Int
   implicit def implicitDef[T](implicit o: Ordering[T]): Ordering[List[T]] = ???
-  implicit def implicitConversion(x: Int): String = x.toString
   implicit object ImplicitObject
   def multiCond(xs: List[Int]) = {
     var i = 0
