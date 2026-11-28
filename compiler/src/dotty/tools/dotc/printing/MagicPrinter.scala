@@ -201,9 +201,10 @@ extends MagicPrinterComments(sourceComments):
     case NullTag => "None"
     case UnitTag => "()"
     case FloatTag if fromScala => s"(${const.floatValue}: Float)" // no literal suffixes in Magic
-    case LongTag if fromScala && !inPattern => s"(${const.longValue}: Long)" // only variables are typed in patterns
+    case LongTag if fromScala && !inPattern && const.longValue.isValidInt =>
+      s"(${const.longValue}: Long)" // only variables are typed in patterns
     case CharTag if fromScala => quoted(const.charValue.toString) // no chars in Magic, also not in types
-    case _ => const.value.toString // a Scala `123L` pattern becomes `123`
+    case _ => const.value.toString // a Scala `123L` pattern becomes `123`, as does `4294967296L`
 
   private def numberStr(digits: String, kind: NumberKind): String = kind match
     case NumberKind.Whole(16) => insertPrefix(digits, "0x")
@@ -535,12 +536,16 @@ extends MagicPrinterComments(sourceComments):
     case _ => false
 
   /** Could `tree` be a constant expression? This is the case for literals, references,
-   *  and operations on them, but not for calls, which might have side effects. Long and
-   *  Float literals are excluded, since they are printed as ascriptions such as
-   *  `(1: Long)`, which are not constant.
+   *  and operations on them, but not for calls, which might have side effects. Float
+   *  literals and Long literals in the Int range are excluded, since they are printed
+   *  as ascriptions such as `(1: Long)`, which are not constant. Larger Long literals
+   *  are printed as plain numbers, which Magic types as Long constants.
    */
   private def isConstantLike(tree: Tree): Boolean = tree match
-    case Literal(const) => const.tag != LongTag && const.tag != FloatTag
+    case Literal(const) => const.tag match
+      case LongTag => !const.longValue.isValidInt
+      case FloatTag => false
+      case _ => true
     case _: Number | _: Ident => true
     case Select(qual, _) => isConstantLike(qual)
     case InfixOp(l, _, r) => isConstantLike(l) && isConstantLike(r)
