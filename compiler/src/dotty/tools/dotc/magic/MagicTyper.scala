@@ -417,6 +417,9 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
       errorTree(tree, MissingIdent(tree, kind, name, pt))
   end typedIdent
 
+  /** In Magic, `l op (a, b)` always passes the tuple `(a, b)` as a single argument */
+  override protected def infixOperandIsSingle(using Context): Boolean = true
+
   override def typedInfixOp(tree: untpd.InfixOp, pt: Type)(using Context): Tree =
     MagicDesugar.infixOp(tree) match
       case tree1: untpd.InfixOp => super.typedInfixOp(tree1, pt)

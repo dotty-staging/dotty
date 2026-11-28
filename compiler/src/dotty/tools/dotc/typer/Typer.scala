@@ -3832,6 +3832,12 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
   override def typedAsFunction(tree: untpd.PostfixOp, pt: Type)(using Context): Tree =
     migrate(super.typedAsFunction(tree, pt))
 
+  /** Is the operand of an infix operation always a single argument, even if it is a
+   *  tuple `(a, b)`? In Scala it is not: `l op (a, b)` passes two arguments, unless all
+   *  alternatives of `op` take one parameter. Overridden in MagicTyper.
+   */
+  protected def infixOperandIsSingle(using Context): Boolean = false
+
   /** Translate infix operation expression `l op r` to
    *
    *    l.op(r)                 if `op` is left-associative
@@ -3852,7 +3858,8 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       else if (ctx.mode.is(Mode.Pattern))
         typedUnApply(cpy.Apply(tree)(op, l :: r :: Nil), pt)
       else {
-        val app = typedApply(desugar.binop(l, op, r).withAttachmentsFrom(tree), pt)
+        val app = typedApply(
+          desugar.binop(l, op, r, singleOperand = infixOperandIsSingle).withAttachmentsFrom(tree), pt)
         if op.name.isRightAssocOperatorName && !ctx.mode.is(Mode.QuotedExprPattern) then
           val defs = new mutable.ListBuffer[Tree]
           def lift(app: Tree): Tree = (app: @unchecked) match

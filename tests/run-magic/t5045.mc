@@ -3,7 +3,7 @@ from scala.language import postfixOps
 object Test extends App:
     from scala.util.matching import Regex, UnanchoredRegex
     val dateP1 = "(\\d\\d\\d\\d)-(\\d\\d)-(\\d\\d)".r.unanchored
-    val dateP2 = ("(\\d\\d\\d\\d)-(\\d\\d)-(\\d\\d)" `r` ("year", "month", "day")).unanchored
+    val dateP2 = ("(\\d\\d\\d\\d)-(\\d\\d)-(\\d\\d)".r("year", "month", "day")).unanchored
 
     val dateP3 =
         class _anonymous_ extends Regex("(\\d\\d\\d\\d)-(\\d\\d)-(\\d\\d)", "year", "month", "day"), UnanchoredRegex
