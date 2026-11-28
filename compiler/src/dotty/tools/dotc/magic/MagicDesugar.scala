@@ -29,15 +29,21 @@ object MagicDesugar:
     import untpd.*
 
     /** `except T as x: rhs`  ==>  `case x: T => rhs`
-     *  `except T: rhs`       ==>  `case _: T => rhs`
-     *  `except: rhs`         ==>  `case _ => rhs`
+     *  `except T: rhs`       ==>  `case ex$N: T => rhs`
+     *  `except: rhs`         ==>  `case ex$N @ _ => rhs`
+     *  where `ex$N` is a fresh name, which a bare `raise` in `rhs` rethrows.
      */
     def desugarExcept(tree: Except)(using Context): CaseDef =
         val id =
             if tree.id.name == nme.WILDCARD
             then cpy.Ident(tree.id)(ExceptionBinderName.fresh())
             else tree.id
-        val pat = if tree.tpt.isEmpty then id else Typed(id, tree.tpt)
+        val pat =
+            if tree.tpt.isEmpty then
+                // An explicit Bind, since the fresh binder name is not a variable
+                // pattern for `isVarPattern`, which accepts only simple names.
+                Bind(id.name, Ident(nme.WILDCARD).withSpan(id.span)).withSpan(id.span)
+            else Typed(id, tree.tpt)
         CaseDef(pat, EmptyTree, tree.rhs).withSpan(tree.span)
 
     def letBind(tree: Tree)(within: Tree => Tree)(using Context) =
