@@ -622,7 +622,7 @@ extends MagicPrinterComments(sourceComments):
             else s" as ${nameStr(ownName)}"
           typ(tycon) ~ asStr
         case cb => typ(cb)
-      boundsDoc(bounds) ~ ": " ~ (if cbs.length == 1 then cbs.head else Doc("(") ~ commaSep(cbs) ~ ")")
+      ascribed(boundsDoc(bounds)) ~ (if cbs.length == 1 then cbs.head else Doc("(") ~ commaSep(cbs) ~ ")")
     case _ => Doc("")
 
   private def typeDef(tree: TypeDef): Doc = tree.rhs match
@@ -636,9 +636,9 @@ extends MagicPrinterComments(sourceComments):
           else if tree.mods.is(Case) then "case class "
           else if fromScala && tree.mods.is(Abstract) then "trait "
           else "class "
-        Doc(modsStr(tree.mods) + keyword + nameStr(tree))
-          ~ constrDoc(impl.constr, tree.mods.is(Case))
-          ~ templateDoc(impl, tree, endOf(tree))
+        templateDoc(
+          Doc(modsStr(tree.mods) + keyword + nameStr(tree)) ~ constrDoc(impl.constr, tree.mods.is(Case)),
+          impl, tree, endOf(tree))
     case rhs =>
       val hat = if tree.hasAttachment(Trees.CaptureVar) then "^" else ""
       val head = Doc(modsStr(tree.mods) + "type " + nameStr(tree) + hat)
@@ -670,14 +670,15 @@ extends MagicPrinterComments(sourceComments):
       ~ (if mods.isEmpty then "" else " " + mods.trim + (if vparamss.isEmpty then "" else " "))
       ~ paramssDoc(vparamss, isClass = true, isCaseClass)
 
-  /** The template `impl` of the definition `owner`, whose docstring is printed at
-   *  the start of the body if the body spans several lines.
+  /** The template `impl` of the definition `owner`, which follows `head`, the
+   *  definition up to its parents. The docstring of `owner` is printed at the start
+   *  of the body if the body spans several lines.
    */
-  private def templateDoc(impl: Template, owner: MemberDef | Null = null, end: Int = NoEnd): Doc =
+  private def templateDoc(head: Doc, impl: Template, owner: MemberDef | Null = null, end: Int = NoEnd): Doc =
     val parents =
       if impl.parents.isEmpty then Doc("")
       else Doc(" extends ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
-    moduleDoc(parents, impl, owner, end)
+    moduleDoc(head ~ parents, impl, owner, end)
 
   /** `head`, followed by `:` and the module body of `impl` if it is not empty. If
    *  `owner` is given, its docstring is printed at the start of the body if the body
@@ -714,9 +715,9 @@ extends MagicPrinterComments(sourceComments):
     if body.isEmpty && leading.isEmpty then
       // Scala's `new C {}` creates an anonymous class, but Magic's `new C` does not.
       // Scala's `new {}` stays `new AnyRef`, which can also be written inside a line.
-      if isNew && fromScala && impl.parents.nonEmpty then (head ~ ":").block(Doc("pass"))
+      if isNew && fromScala && impl.parents.nonEmpty then colon(head).block(Doc("pass"))
       else head
-    else (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
+    else colon(head).block(Doc.lines(leading :+ bodyDoc))
 
   private def parentDoc(parent: Tree): Doc = parent match
     case Apply(fn, args) =>
@@ -730,14 +731,13 @@ extends MagicPrinterComments(sourceComments):
     if tree.mods.isAllOf(EnumCase) then enumCase(tree, tree.impl, tree.mods)
     else
       val keyword = if tree.mods.is(Case) then "case object " else "object "
-      Doc(modsStr(tree.mods, isWitness = true) + keyword + nameStr(tree))
-        ~ templateDoc(tree.impl, tree, endOf(tree))
+      templateDoc(Doc(modsStr(tree.mods, isWitness = true) + keyword + nameStr(tree)), tree.impl, tree, endOf(tree))
 
   private def enumCase(cas: NameTree, impl: Template, mods: Modifiers): Doc =
     val constr =
       if impl.constr.paramss.isEmpty && impl.constr.mods.flags.isEmpty then Doc("")
       else constrDoc(impl.constr, isCaseClass = true)
-    Doc(modsStr(mods) + "case " + nameStr(cas)) ~ constr ~ templateDoc(impl, end = endOf(cas))
+    templateDoc(Doc(modsStr(mods) + "case " + nameStr(cas)) ~ constr, impl, end = endOf(cas))
 
   private def patDef(tree: PatDef): Doc =
     val PatDef(mods, pats, tpt, rhs) = tree
@@ -762,9 +762,9 @@ extends MagicPrinterComments(sourceComments):
       case meth :: Nil =>
         val methDoc = stat(meth)
         if methDoc.isSingleLine then head ~ " " ~ methDoc
-        else (head ~ ":").block(methDoc)
+        else colon(head).block(methDoc)
       case meths =>
-        (head ~ ":").block(inStats(block = false)(statsDoc(meths, endOf(tree))))
+        colon(head).block(inStats(block = false)(statsDoc(meths, endOf(tree))))
 
   /** The selectors of an import or export. Scala's given selectors `given` and
    *  `given T` all become a single `witness *` selector, which comes last, after
@@ -1073,7 +1073,7 @@ extends MagicPrinterComments(sourceComments):
     case tree: Apply => applyDoc(tree)
     case TypeApply(fn, args) => funDoc(fn) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
     case AppliedTypeTree(tycon, args) => typ(tycon) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
-    case Typed(e, tpt) => prefixExpr(e) ~ ": " ~ typ(tpt)
+    case Typed(e, tpt) => ascribed(prefixExpr(e)) ~ typ(tpt)
     case tree @ NamedArg(_, arg) => Doc(nameStr(tree) + " = ") ~ elemExpr(arg)
     case Assign(lhs, rhs) => rhsDoc(prefixExpr(lhs), ":=", rhs)
     case tree @ InfixOp(_, op, _) if op.name.isOpAssignmentName => opAssignDoc(tree)
@@ -1087,7 +1087,7 @@ extends MagicPrinterComments(sourceComments):
     case Tuple(ts) => noBreaks:
       if inType then
         val elems = ts.map:
-          case t @ NamedArg(_, tpt) => Doc(nameStr(t) + ": ") ~ typ(tpt)
+          case t @ NamedArg(_, tpt) => ascribed(Doc(nameStr(t))) ~ typ(tpt)
           case t => typ(t)
         Doc("(") ~ commaSep(elems) ~ ")"
       else argsDoc(ts, using = false) // elements can span several lines, like arguments
@@ -1154,7 +1154,7 @@ extends MagicPrinterComments(sourceComments):
       if inType then prefixExpr(arg) ~ " " ~ annotStr(annot)
       else
         val (base, annots) = annotatedParts(tree)
-        prefixExpr(base) ~ ": " ~ annotsStr(annots)
+        ascribed(prefixExpr(base)) ~ annotsStr(annots)
     case As(pat, id) => expr(pat) ~ s" as ${nameStr(id)}"
     case Alternative(alts) => commaSep(alts.map(expr), " | ")
     case tree @ Bind(_, Typed(Ident(nme.WILDCARD), tpt)) => typedBind(tree, tpt)
@@ -1178,7 +1178,7 @@ extends MagicPrinterComments(sourceComments):
       if prefix.isEmpty then Doc("AnyRef") else typ(prefix)
     case RefinedTypeTree(prefix, decls) =>
       val prefixDoc = prefix match
-        case Typed(id: Ident, tpt) => Doc(nameStr(id) + ": ") ~ typ(tpt)
+        case Typed(id: Ident, tpt) => ascribed(Doc(nameStr(id))) ~ typ(tpt)
         case EmptyTree if fromScala => Doc("_: AnyRef") // Scala's `{ decls }`
         case tpt => Doc("_: ") ~ typ(tpt)
       val declDocs = decls.map(stat(_))
@@ -1223,7 +1223,7 @@ extends MagicPrinterComments(sourceComments):
   /** `x: T`, the pattern `Bind(x, Typed(_, T))` */
   private def typedBind(tree: Bind, tpt: Tree): Doc =
     val mods = if tree.mods.is(Given) then "witness " else ""
-    Doc(mods + nameStr(tree) + ": ") ~ typ(tpt)
+    ascribed(Doc(mods + nameStr(tree))) ~ typ(tpt)
 
   /** `left op right`, where `leftDoc` is the printed left operand, and `opPart`
    *  is `op right`. An operand that spans several lines ends in a suite. An operator
@@ -1322,7 +1322,7 @@ extends MagicPrinterComments(sourceComments):
     case _ => typ(arg)
 
   private def dictItem(item: Tree): Doc = item match
-    case Thicket(key :: value :: Nil) => expr(key) ~ ": " ~ expr(value)
+    case Thicket(key :: value :: Nil) => ascribed(expr(key)) ~ expr(value)
     case _ => expr(item)
 
   private def genFrom(pattern: Tree, rhs: Tree, checkMode: GenCheckMode, multiLine: Boolean = false): Doc =
@@ -1657,7 +1657,7 @@ extends MagicPrinterComments(sourceComments):
 
   private def typeCaseDef(tree: CaseDef): Doc =
     val CaseDef(pat, _, body) = tree
-    Doc("case ") ~ inMode(pattern = true, tpe = true)(expr(pat)) ~ ": " ~ typ(body)
+    Doc("case ") ~ ascribed(inMode(pattern = true, tpe = true)(expr(pat))) ~ typ(body)
 
 /* ------------- Translation from Scala ------------------------------------- */
 

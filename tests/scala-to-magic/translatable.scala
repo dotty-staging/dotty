@@ -516,3 +516,8 @@ object ImportsExports {
   import A.B as E
   class F { val g = A; import this.g.y as w; def h = w }
 }
+
+object TrailingUnderscores {
+  abstract class Foo__ { type I_ ; def f_ : I_ ; val v_ : Int = 1 }
+  def g(y_ : Int) = (y_ : Int)
+}

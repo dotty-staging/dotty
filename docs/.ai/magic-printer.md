@@ -82,6 +82,9 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   Scala, `import p.x` would also bind `x`, but in Python it binds `p`; the `from` form
   means the same in both. Exports always use the `from p export ...` form, since Magic
   has no `export p.x`. Scala's `export a as b` for an identifier `a` is untranslatable.
+- A colon after text that ends in an operator character or in `_` after an identifier
+  character is preceded by a space (`trait Foo__ :`, `x_ : Int`, `??? :`), since Magic,
+  like Scala, scans `Foo__:` as a single identifier. Setter names such as `x_=` need this rule.
 - Scala's given selectors `given` and `given T` become a single `witness *` selector, placed
   last, after a wildcard `*` if there is one: `import p.{x, given T, *}` becomes
   `from .p import x, *, witness *`. Magic has no typed witness selectors, so `given T`
