@@ -417,6 +417,20 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
       errorTree(tree, MissingIdent(tree, kind, name, pt))
   end typedIdent
 
+  /** Magic has no `abstract override` modifier. Instead, a member of a trait
+   *  that calls an abstract member it overrides via `super` is `abstract override`.
+   */
+  override def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
+    val tree1 = super.typedSelect(tree, pt)
+    tree1 match
+      case Select(Super(_, mix), _) if mix.name.isEmpty && tree1.symbol.is(Deferred) =>
+        val cls = ctx.owner.enclosingClass
+        if cls.is(Trait) then
+          val member = tree1.symbol.overridingSymbol(cls.asClass)
+          if member.exists && member.is(Method) then member.setFlag(AbsOverride)
+      case _ =>
+    tree1
+
   /** In Magic, `l op (a, b)` always passes the tuple `(a, b)` as a single argument */
   override protected def infixOperandIsSingle(using Context): Boolean = true
 

@@ -61,6 +61,16 @@ extends MagicPrinterComments(sourceComments):
     inBlock = block
     try op finally inBlock = saved
 
+  /** The name of the innermost enclosing class or object, or `None` inside an
+   *  anonymous class or outside of classes.
+   */
+  private var enclosingClass: Option[TypeName] = None
+
+  private def inClass[T](owner: MemberDef | Null)(op: => T): T =
+    val saved = enclosingClass
+    enclosingClass = if owner == null then None else Some(owner.name.toTypeName)
+    try op finally enclosingClass = saved
+
   /** Can lines be broken to keep them short? This is the case in tail positions
    *  of statements, where nothing follows on the same line.
    */
@@ -723,7 +733,7 @@ extends MagicPrinterComments(sourceComments):
             .withMods(Modifiers(Private, mods = Mod.Private() :: Nil)) :: Nil
         derive ++ uses ++ selfDef ++ selfAlias
     val body = scalaStats ++ impl.body.filterNot(_.isEmpty)
-    val bodyDoc = inStats(block = false)(statsDoc(body, end))
+    val bodyDoc = inClass(owner)(inStats(block = false)(statsDoc(body, end)))
     val leading =
       if owner == null then Nil
       else leadingDoc(owner, isMultiLineInSource(body).getOrElse(!bodyDoc.isSingleLine))
@@ -1070,12 +1080,12 @@ extends MagicPrinterComments(sourceComments):
       else selectDoc(qual, "." + nameStr(tree))
     case This(qual) =>
       Doc(if qual.name.isEmpty then "self" else s"self[${nameStr(qual)}]")
-    case Super(This(qual), mix) if fromScala && !qual.name.isEmpty && !mix.name.isEmpty =>
-      untranslatable(tree) // `C.super[M]`
-    case Super(This(qual), mix) =>
-      val qualStr = if qual.name.isEmpty then "" else s"[${nameStr(qual)}]"
+    case Super(This(qual), mix)
+    if fromScala && !qual.name.isEmpty && !enclosingClass.contains(qual.name.toTypeName) =>
+      untranslatable(tree) // `C.super` for an outer class `C`, which Magic cannot express
+    case Super(_, mix) => // `C.super` for the innermost enclosing class `C` is `super`
       val mixStr = if mix.name.isEmpty then "" else s"[${nameStr(mix)}]"
-      Doc(s"super$qualStr$mixStr")
+      Doc(s"super$mixStr")
     case Literal(const) => Doc(literalStr(const))
     case Number(digits, kind) => Doc(numberStr(digits, kind))
     case tree @ InterpolatedString(id, segments) =>

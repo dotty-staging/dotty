@@ -29,3 +29,11 @@ object Main:
 object ExportRenamedIdent:
     import scala.math as m
     {{<export m as n>}}
+
+object OuterSuper:
+    class P:
+        def f = 1
+
+    class C extends P:
+        class D:
+            def g = {{<C.super>}}.f

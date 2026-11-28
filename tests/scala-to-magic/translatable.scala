@@ -525,3 +525,8 @@ object TrailingUnderscores {
   abstract class Foo__ { type I_ ; def f_ : I_ ; val v_ : Int = 1 }
   def g(y_ : Int) = (y_ : Int)
 }
+
+object QualifiedSuper {
+  class P { def f = 1 }
+  class C extends P { override def f = C.super.f + 1 }
+}
