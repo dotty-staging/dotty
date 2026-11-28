@@ -36,32 +36,41 @@ import backend.sjs.JSDefinitions
 import util.Property
 
 object MagicTyper:
-    import Typer.BindingPrec
+  import Typer.BindingPrec
 
-    /** The closest enclosing caught exception binder */
-    private val CaughtExeption: Property.Key[Symbol] = Property.Key()
+  /** The closest enclosing caught exception binder */
+  private val CaughtExeption: Property.Key[Symbol] = Property.Key()
 
-    private val disabledPredefConversionNames: Set[Name] =
-      Set("tuple2ToZippedOps".toTermName, "tuple3ToZippedOps".toTermName)
+  private val disabledPredefConversionNames: Set[Name] =
+    Set("tuple2ToZippedOps".toTermName, "tuple3ToZippedOps".toTermName)
 
 
-    case class BindingKind(prec: Typer.BindingPrec, priority: Int, isImport: Boolean = false):
-      def exists = priority != 0
-      def isExplicit = priority == 2
+  case class BindingKind(prec: Typer.BindingPrec, priority: Int, isImport: Boolean = false):
+    def exists = priority != 0
+    def isExplicit = priority == 2
 
-    val NothingBound = BindingKind(BindingPrec.NothingBound, 0)
-    val WildImport = BindingKind(BindingPrec.WildImport, 1, isImport = true)
-    val NamedImport = BindingKind(BindingPrec.NamedImport, 2, isImport = true)
-    val Inheritance = BindingKind(BindingPrec.Inheritance, 1)
-    val Definition = BindingKind(BindingPrec.Definition, 2)
+  val NothingBound = BindingKind(BindingPrec.NothingBound, 0)
+  val WildImport = BindingKind(BindingPrec.WildImport, 1, isImport = true)
+  val NamedImport = BindingKind(BindingPrec.NamedImport, 2, isImport = true)
+  val Inheritance = BindingKind(BindingPrec.Inheritance, 1)
+  val Definition = BindingKind(BindingPrec.Definition, 2)
 
-class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
+  /** A class to cache toplevel names visible for name resolution once the
+   *  definitions of the top level objects have been looked up. Used as an
+   *  optimization to avoid fruitless traversals of top-level imports for
+   *  ruling out conflicts with definitions from inner scopes.
+   */
+  class TopLevelNameCache:
+    private[MagicTyper] var topCtx: Context = NoContext
+    private[MagicTyper] val defined: mutable.Set[TermName] = mutable.Set()
+
+class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache = TopLevelNameCache()) extends Typer(nestingLevel):
   import MagicTyper.*
   import Typer.*
   import tpd.{cpy as _, *}
   import untpd.cpy
 
-  override def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel)
+  override def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel, topNames)
 
   /** A temporary data item valid for a single `findRef`:
    *  The set of all root import symbols that have been
@@ -70,6 +79,24 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
    *  We should check that this has no performance degradation, however.
    */
   private var unimported: Set[Symbol] = Set.empty
+
+  /** The names introduced by-named imports in scopes outside the toplevel module
+   *  or owned by the toplevel module, plus the name of the toplevel module itself.
+   */
+  private def allTopLevelNames(using Context): collection.Set[TermName] =
+    assert(ctx.owner.isTopLevelClass)
+    if topNames.topCtx ne ctx then
+      topNames.topCtx = ctx
+      topNames.defined.clear()
+      topNames.defined += ctx.owner.name.toTermName
+      var curCtx = ctx
+      while curCtx.scope ne EmptyScope do
+        val curImport = curCtx.importInfoIfImportContext
+        if curImport != null then
+          for sel <- curImport.selectors do
+            topNames.defined += sel.rename.toTermName
+        curCtx = curCtx.outer
+    topNames.defined
 
   /** Find the type of an identifier with given `name` in given context `ctx`.
    *   @param name       the name of the identifier
@@ -207,9 +234,9 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
      *  @param scopeCtx    The context for the scope to search next.
      *  @param prev        A reference type that was found in a more deeply nested scope,
      *                     or else `NoType` if nothing was found yet.
-     *  @param prevKind    The binding kind of the previous denotation,
+     *  @param prevKind    The binding kind of the previously found result,
      *                     or else `NothingBound` if nothing was found yet.
-     *  @param prevCtx     The context of the previous denotation,
+     *  @param prevCtx     The context in which the previous result was found,
      *                     or else `NoContext` if nothing was found yet.
      */
     @tailrec def loop(scopeCtx: Context, prev: Type, prevKind: BindingKind, prevCtx: Context): Type =
@@ -219,20 +246,22 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
       var foundKind = prevKind
       var foundCtx = prevCtx
 
+      inline def foundHere = foundCtx ne prevCtx
+
       inline def disambiguate(newFound: Type, newKind: BindingKind): Unit =
         assert(newKind.exists)
         if newKind.priority > foundKind.priority then
-          if foundKind.exists && (foundCtx eq prevCtx) then
+          if foundKind.exists && !foundHere then
             ambiguous(newFound, newKind, found, foundKind, foundCtx) // outer beats inner
           else
             found = newFound
             foundKind = newKind
             foundCtx = curCtx
-        else if newKind.priority == foundKind.priority && (foundCtx ne prevCtx) then
+        else if newKind.priority == foundKind.priority && foundHere then
           ambiguous(newFound, newKind, found, foundKind, foundCtx) // conflicting in same scope
         // otherwise, we have same or lower priority in outer scope -> stay with found
 
-      if scopeCtx.scope eq EmptyScope then return prev
+      if scopeCtx.scope eq EmptyScope then return found
       // Lookup definition
       val defDenot = curCtx.denotNamed(name, required, excluded)
       if qualifies(defDenot) then
@@ -254,6 +283,15 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
           case _ => Definition
         disambiguate(found, foundPrec)
 
+      if found.exists && !foundHere && !extMethod
+          && curCtx.owner.isTopLevelClass
+          && !allTopLevelNames.contains(name.toTermName)
+      then
+        // we have found something before coming into the scope
+        // of the toplevel class, which would trump all following
+        // results since we will not see an explicit result anymore.
+        return found
+
       // Search named imports and populate unimported
       while
         val curImport = curCtx.importInfoIfImportContext
@@ -273,7 +311,7 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
         found
       else
         if !foundKind.exists
-            || !foundKind.isExplicit && (foundCtx ne prevCtx) // e.g. inherited in same scope
+            || !foundKind.isExplicit && foundHere // e.g. inherited in same scope
         then
           // Search wildcard imports
           curCtx = scopeCtx
@@ -293,6 +331,7 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
             curCtx = curCtx.outer
             !isNewScope(curCtx, scopeCtx)
           do ()
+
         loop(curCtx, found, foundKind, foundCtx)
     end loop
 
