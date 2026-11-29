@@ -1105,6 +1105,8 @@ extends MagicPrinterComments(sourceComments):
     case _ if fromScala && isScalaOnly(tree) => scalaExpr(tree)
     case tree @ Select(qual, name) if inType && name.isTypeName && !qual.isEmpty && (fromScala || qual.isType) =>
       typeSelectDoc(tree)
+    case Select(Literal(const), nme.toInt) if fromScala && const.tag == CharTag =>
+      Doc(s"ord(${literalStr(const)})") // Magic has no chars; `"a".toInt` would parse the string
     case tree @ Select(qual, name) =>
       if qual.isEmpty then Doc("." + nameStr(tree))
       else selectDoc(qual, "." + nameStr(tree))

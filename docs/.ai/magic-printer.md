@@ -113,6 +113,9 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   `(new C).f`, since Magic reads `new C.f` as an instance of `C.f`. `new C(x).f` stays.
 - A postfix operator applied to an infix expression puts the expression in
   parentheses: `0 to 4 by 2 toList` becomes ``(0 `to` 4 `by` 2).toList``.
+- Char literals become one-character strings, since Magic has no chars. A selection
+  `'a'.toInt` becomes `ord("a")` (from package `magic`), since `"a".toInt` would parse
+  the string.
 - Long literals `123L` become `(123: Long)`, as float literals become `(1.5: Float)`. In
   patterns they become `123`, since only variables can be typed in Magic patterns.
   Long literals outside the Int range become plain numbers such as `4294967296`, since

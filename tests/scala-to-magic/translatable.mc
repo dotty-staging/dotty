@@ -273,6 +273,7 @@ object Main:
         def +(c: Cyc): Cyc = c
 
     def cyc(c: Cyc, d: Cyc) = c.`🌀=`(d + d)
+    def charCode = ord("a") + ord("\n")
 
     def keywordVars(p: Any) =
         match p:
