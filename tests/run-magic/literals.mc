@@ -1,0 +1,97 @@
+from scala.util import Failure, Success, Try
+
+object Test:
+    def check_success[A](name: String, closure: => A, expected: A): Unit =
+        match Try(closure):
+        case Success(actual):
+            assert(actual == expected, s"test {name} failed: expected {expected}, found {actual}")
+        case Failure(error): raise new AssertionError(s"test {name} raised exception {error}")
+
+    def main(args: Array[String]): Unit =
+        # char
+
+        #unicode escapes escape in char literals
+        check_success("'\\u0024' == '$'", "$", "$")
+        check_success("'\\u005f' == '_'", "_", "_")
+        #unicode escapes escape in interpolations
+        check_success("\"\\u0024\" == \"$\"", s"\u0024", "$")
+        check_success("\"\"\"\\u0024\"\"\" == \"$\"", s"\u0024", "$")
+        #Int#asInstanceOf[Char] gets the char at the codepont
+        check_success("65.asInstanceOf[Char] == 'A'", 65.asInstanceOf[Char], ("A": Char))
+        # boolean
+        check_success("(65 : Byte) == 'A'", (65: Byte) == ("A": Char), True)  # contrib #176
+        # int
+        check_success("0X01 == 1", 0x01, 1)
+        check_success("0x01 == 1", 0x01, 1)
+        check_success("0x10 == 16", 0x10, 16)
+        check_success("0xa == 10", 0xa, 10)
+        check_success("0x0a == 10", 0x0a, 10)
+        check_success("+0x01 == 1", +0x01, 1)
+        check_success("+0x10 == 16", +0x10, 16)
+        check_success("+0xa == 10", +0xa, 10)
+        check_success("+0x0a == 10", +0x0a, 10)
+        check_success("-0x01 == -1", -0x01, -1)
+        check_success("-0x10 == -16", -0x10, -16)
+        check_success("-0xa == -10", -0xa, -10)
+        check_success("-0x0a == -10", -0x0a, -10)
+        check_success("0x7fffffff == 2147483647", 0x7fffffff, 2147483647)
+        check_success("0x80000000 == -2147483648", 0x80000000, -2147483648)
+        check_success("0xffffffff == -1", 0xffffffff, -1)
+        # long
+        check_success("1l == 1L", (1: Long), (1: Long))
+        check_success("1L == 1l", (1: Long), (1: Long))
+        check_success("1.asInstanceOf[Long] == 1L", 1.asInstanceOf[Long], (1: Long))
+        check_success(
+            "0x7fffffffffffffffL == 9223372036854775807L",
+            9223372036854775807,
+            9223372036854775807
+        )
+        check_success(
+            "0x8000000000000000L == -9223372036854775808L",
+            -9223372036854775808,
+            -9223372036854775808
+        )
+        check_success("0xffffffffffffffffL == -1L", (-1: Long), (-1: Long))
+        # see JLS at address:
+        # http://java.sun.com/docs/books/jls/second_edition/html/lexical.doc.html#230798
+
+        # float
+        check_success("1e1f == 10.0f", (10.0: Float), (10.0: Float))
+        check_success(".3f == 0.3f", (0.3: Float), (0.3: Float))
+        check_success("0f == 0.0f", (0.0: Float), (0.0: Float))
+        check_success("0f == -0.000000000000000000e+00f", (0.0: Float), (-0.0: Float))
+        check_success("0f == -0.000000000000000000e+00F", (0.0: Float), (-0.0: Float))
+        check_success("0f == -0.0000000000000000e14f", (0.0: Float), (-0.0: Float))
+        check_success("01.23f == 1.23f", (1.23: Float), (1.23: Float))
+        check_success("3.14f == 3.14f", (3.14: Float), (3.14: Float))
+        check_success("6.022e23f == 6.022e23f", (6.022E23: Float), (6.022E23: Float))
+        check_success("9f == 9.0f", (9.0: Float), (9.0: Float))
+        check_success("09f == 9.0f", (9.0: Float), (9.0: Float))
+        check_success(
+            "1.00000017881393421514957253748434595763683319091796875001f == 1.0000001f",
+            (1.0000001: Float),
+            (1.0000001: Float)
+        )
+        check_success("3.4028235E38f == Float.MaxValue", (3.4028235E38: Float), Float.MaxValue)
+        check_success("1.asInstanceOf[Float] == 1.0", 1.asInstanceOf[Float], (1.0: Float))
+        check_success("1L.asInstanceOf[Float] == 1.0", (1: Long).asInstanceOf[Float], (1.0: Float))
+        # double
+        check_success("1e1 == 10.0", 1e1, 10.0)
+        check_success(".3 == 0.3", .3, 0.3)
+        check_success("0.0 == 0.0", 0.0, 0.0)
+        check_success("0d == 0.0", 0.0, 0.0)
+        check_success("0d == 0.000000000000000000e+00d", 0.0, 0.0)
+        check_success("0d == -0.000000000000000000e+00d", 0.0, -0.0)
+        check_success("0d == -0.000000000000000000e+00D", 0.0, -0.0)
+        check_success("0.0 == 0.000000000000000000e+00", 0.0, 0.000000000000000000e+00)
+        check_success("0.0 == -0.000000000000000000e+00", 0.0, -0.000000000000000000e+00)
+        check_success("1.23 == 1.23", 1.23, 1.23)
+        check_success("01.23 == 1.23", 01.23, 1.23)
+        check_success("01.23d == 1.23d", 1.23, 1.23)
+        check_success("3.14 == 3.14", 3.14, 3.14)
+        check_success("1e-9d == 1.0e-9", 1.0E-9, 1.0e-9)
+        check_success("1e137 == 1.0e137", 1e137, 1.0e137)
+        check_success("1.7976931348623157e308d == Double.MaxValue", 1.7976931348623157E308, Double.MaxValue)
+        check_success("1.asInstanceOf[Double] == 1.0", 1.asInstanceOf[Double], 1.0)
+        check_success("1L.asInstanceOf[Double] == 1.0", (1: Long).asInstanceOf[Double], 1.0)
+        check_success("\"\".length()", "\u001a".length(), 1)

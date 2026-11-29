@@ -5,6 +5,6 @@ object Test extends App {
   val xs: Array[Int] = new Array[Int](3)
   foo(xs*)
 
-  val ys: Seq[Int] = new Array[Int](3)
+  val ys: into Seq[Int] = new Array[Int](3)
   foo(ys*)
 }
