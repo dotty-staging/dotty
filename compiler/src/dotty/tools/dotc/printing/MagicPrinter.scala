@@ -329,8 +329,24 @@ extends MagicPrinterComments(sourceComments):
    *  `uses` clause is a statement of its own. Consecutive references are printed as
    *  one `uses` clause if they fit on a line.
    */
+  /** Is `sel` the selector `captureChecking` or `separationChecking` of a Scala import
+   *  from `language.experimental`? Such selectors are dropped, since capture checking
+   *  and separation checking are always on in Magic.
+   */
+  private def isCaptureCheckingSelector(imp: Import, sel: ImportSelector): Boolean =
+    fromScala
+    && (sel.imported.name == nme.captureChecking || sel.imported.name == nme.separationChecking)
+    && languageImport(imp.expr).contains(nme.experimental)
+
+  /** Is `tree` a Scala import of only `captureChecking` and `separationChecking`
+   *  from `language.experimental`?
+   */
+  private def isCaptureCheckingImport(tree: Tree): Boolean = tree match
+    case imp: Import => imp.selectors.forall(isCaptureCheckingSelector(imp, _))
+    case _ => false
+
   private def statsDoc(stats: List[Tree], end: Int = NoEnd): Doc =
-    val stats1 = stats.filterNot(_.isEmpty)
+    val stats1 = stats.filterNot(stat => stat.isEmpty || isCaptureCheckingImport(stat))
     val docs = commentedAll(stats1, end)(stat)
     def layout(joinLines: Boolean): Doc =
       var result: Doc | Null = null
@@ -414,7 +430,8 @@ extends MagicPrinterComments(sourceComments):
     case tree: ModuleDef => moduleDef(tree)
     case tree: PatDef => patDef(tree)
     case tree: ExtMethods => extMethods(tree)
-    case tree: Import => importDoc("import", tree.expr, magicSelectors(tree))
+    case tree: Import =>
+      importDoc("import", tree.expr, magicSelectors(tree).filterNot(isCaptureCheckingSelector(tree, _)))
     case tree: Export =>
       // Magic exports always have the form `from p export ...`, so there is
       // no translation for Scala's `export a as b`, where `a` is an identifier.
@@ -2070,10 +2087,12 @@ extends MagicPrinterComments(sourceComments):
   private def capturesDoc(annot: Tree): Option[Doc] =
     def refs(tpt: Tree): List[Tree] = tpt match
       case InfixOp(left, _, right) => refs(left) ++ refs(right)
+      case AppliedTypeTree(_, left :: right :: Nil) => refs(left) ++ refs(right) // `untpd.makeOrType`
       case SingletonTypeTree(ref) => ref :: Nil
       case _ => Nil // `Nothing` represents the empty set
     annot match
-      case Apply(Select(New(AppliedTypeTree(_, tpt :: Nil)), _), Nil) if annot.hasAttachment(RetainsAnnot) =>
+      case Apply(TypeApply(Select(New(_), _), tpt :: Nil), Nil) if annot.hasAttachment(RetainsAnnot) =>
+        // the annotation the Scala parser makes for a capture set `^{refs}`
         Some(Doc("^{") ~ commaSep(refs(tpt).map(expr)) ~ "}")
       case Apply(Select(New(Select(_, tpnme.retainsCap)), _), Nil) =>
         Some(Doc("^"))

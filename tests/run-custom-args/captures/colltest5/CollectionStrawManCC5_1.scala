@@ -36,10 +36,6 @@ object CollectionStrawMan5 {
     def fromIterable[B](it: Iterable[B]^{this, any}): C[B]^{it}
   }
 
-  type FromIterableOf[+CC[X] <: Iterable[X]^] = FromIterable {
-    type C[X] <: CC[X]
-  }
-
   /** Base trait for companion objects of collections */
   trait IterableFactory extends FromIterable {
     def empty[A]: C[A] = fromIterable(View.Empty)
@@ -146,9 +142,7 @@ object CollectionStrawMan5 {
     }
     def drop(n: Int): Repr^{this} = fromLikeIterable(View.Drop(coll, n))
 
-    def to[C[X] <: Iterable[X]](fi: FromIterableOf[C]): C[A @uncheckedVariance]^{this} =
-      // variance seems sound because `to` could just as well have been added
-      // as a decorator. We should investigate this further to be sure.
+    def to(fi: FromIterable): fi.C[A @uncheckedVariance]^{this} =
       fi.fromIterable(coll)
   }
 
@@ -182,7 +176,7 @@ object CollectionStrawMan5 {
     }
     override def drop(n: Int): Repr = fromLikeIterable(View.Drop(coll, n))
 
-    override def to[C[X] <: Iterable[X]](fi: FromIterableOf[C]): C[A @uncheckedVariance] =
+    override def to(fi: FromIterable): fi.C[A @uncheckedVariance] =
       // variance seems sound because `to` could just as well have been added
       // as a decorator. We should investigate this further to be sure.
       fi.fromIterable(coll)
@@ -295,11 +289,10 @@ object CollectionStrawMan5 {
   }
 
   /** Concrete collection type: ArrayBuffer */
-  class ArrayBuffer[A] private (@untrackedCaptures initElems: Array[AnyRef]^, initLength: Int)
+  class ArrayBuffer[A] (@untrackedCaptures initElems: Array[AnyRef]^, initLength: Int)
   extends Seq[A] with SeqLike[A] with Builder[A, ArrayBuffer[A]] {
     //this: ArrayBuffer[A] =>
     type C[X] = ArrayBuffer[X]
-    def this() = this(new Array[AnyRef](16), 0)
     @untrackedCaptures private var elems: Array[AnyRef]^ = initElems
     @untrackedCaptures private var start = 0
     @untrackedCaptures private var end = initLength
@@ -334,7 +327,7 @@ object CollectionStrawMan5 {
         val elems = new Array[AnyRef](length + xs.length)
         Array.copy(this.elems, this.start, elems, 0, this.length)
         Array.copy(xs.elems, xs.start, elems, this.length, xs.length)
-        new ArrayBuffer(elems, elems.length)
+        ArrayBuffer(elems, elems.length)
       case _ => fromIterable(View.Concat(this, xs))
     }
 
@@ -348,14 +341,17 @@ object CollectionStrawMan5 {
         val elems = new Array[AnyRef](coll.knownLength)
         val it = coll.iterator
         for (i <- 0 until elems.length) elems(i) = it.next().asInstanceOf[AnyRef]
-        new ArrayBuffer[B](elems, elems.length): ArrayBuffer[B]
+        ArrayBuffer[B](elems, elems.length): ArrayBuffer[B]
       }
       else {
-        val buf = new ArrayBuffer[B]
+        val buf = ArrayBuffer[B]()
         val it = coll.iterator
         while (it.hasNext) buf += it.next()
         buf: ArrayBuffer[B]
       }
+    private def apply[A](@untrackedCaptures initElems: Array[AnyRef]^, initLength: Int): ArrayBuffer[A] =
+      new ArrayBuffer[A](initElems, initLength)
+    def apply[A](): ArrayBuffer[A] = ArrayBuffer(new Array[AnyRef](16), 0)
   }
 
   class ArrayBufferView[A](@untrackedCaptures val elems: Array[AnyRef]^, val start: Int, val end: Int) extends RandomAccessView[A] {
