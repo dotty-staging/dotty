@@ -1039,15 +1039,19 @@ object Scanners {
       var cp = 0
       nextStrChar()
       var digit = digit2int(ch, 16)
-      while count > 0 && digit >= 0 do
-        cp = cp << 4 | ch
+      while n > 0 && digit >= 0 do
+        cp = cp << 4 | digit
         nextStrChar()
         digit = digit2int(ch, 16)
         n -= 1
       if n > 0 then
         val unicode = if count == 2 then "" else "unicode "
         error(em"invalid character in ${unicode}escape sequence", charOffset - 1)
-      putChar(cp.asInstanceOf[Char])
+      else if !Character.isValidCodePoint(cp) then
+        error(em"invalid code point in unicode escape sequence", charOffset - 1)
+      else
+        // a code point above 0xFFFF, from `\U`, is two UTF-16 chars
+        for c <- Character.toChars(cp) do putChar(c)
 
     private def getLitChars(delimiter: Char) =
       while (ch != delimiter && !isAtEnd && (ch != SU && ch != CR && ch != LF || isUnicodeEscape))
