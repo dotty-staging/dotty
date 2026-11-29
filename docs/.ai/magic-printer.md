@@ -92,6 +92,10 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
 - Scala's `C.super` becomes `super` if `C` is the innermost enclosing class or object.
   Otherwise it is untranslatable, since Magic's `super[M]` names a parent `M` and Magic
   cannot refer to the super of an outer class.
+- Imports of `captureChecking` and `separationChecking` from `language.experimental` are dropped,
+  since both checks are always on in Magic. Other selectors of the same import stay.
+  Capture sets `T^{a, b}`, which the Scala parser turns into `retains` annotations, are
+  printed back as capture sets.
 - Scala's given selectors `given` and `given T` become a single `witness *` selector, placed
   last, after a wildcard `*` if there is one: `import p.{x, given T, *}` becomes
   `from .p import x, *, witness *`. Magic has no typed witness selectors, so `given T`
