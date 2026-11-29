@@ -1,0 +1,6 @@
+scala.runtime.Scala3RunTime$.assertFailed(Scala3RunTime.scala:10)
+Test$.main(Test.mc:5)
+
+scala.runtime.Scala3RunTime$.assertFailed(Scala3RunTime.scala:13)
+Test$.main(Test.mc:7)
+

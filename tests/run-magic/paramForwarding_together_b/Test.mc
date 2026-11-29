@@ -1,0 +1,14 @@
+object Test:
+    def printFields(cls: Class[?]) =
+        println(cls.getDeclaredFields.map(_.toString).sorted.toList.mkString("\n"))
+
+    def main(args: Array[String]): Unit =
+        a = new A(10)
+        subA = new SubA(11)
+        b = new B(12)
+        println("# Fields in A:")
+        printFields(classOf[A])
+        println("# Fields in SubA:")
+        printFields(classOf[SubA])
+        println("# Fields in B:")
+        printFields(classOf[B])
