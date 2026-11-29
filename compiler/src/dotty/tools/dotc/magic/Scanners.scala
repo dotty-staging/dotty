@@ -58,6 +58,9 @@ object Scanners {
     /** the number of leading delimiters of a string, relevant only for STRINGLIT tokens */
     var delimCount = 0
 
+    /** is the string being read a raw string `r"..."`, whose escapes are not processed? */
+    var rawString = false
+
     def copyFrom(td: TokenData): Unit = {
       this.token = td.token
       this.offset = td.offset
@@ -68,6 +71,7 @@ object Scanners {
       this.base = td.base
       this.delimChar = td.delimChar
       this.delimCount = td.delimCount
+      this.rawString = td.rawString
     }
 
     def isStatSep = token == NEWLINE || token == SEMI
@@ -267,7 +271,7 @@ object Scanners {
           case _ =>
       case STRINGLIT =>
         currentRegion match {
-          case InString(_, _, outer) => currentRegion = outer
+          case InString(_, _, _, outer) => currentRegion = outer
           case _ =>
         }
       case _ =>
@@ -601,6 +605,7 @@ object Scanners {
      */
     protected final def fetchToken(): Unit = {
       offset = charOffset - 1
+      rawString = false
       lineOffset = if (lastOffset < lineStartOffset) lineStartOffset else -1
       (ch: @switch) match
         case ' ' | '\t' | CR | LF | FF =>
@@ -656,7 +661,7 @@ object Scanners {
           nextChar(); token = RPAREN
         case '}' =>
           currentRegion match
-            case InBraces(InString(_, count, _)) if count >= 3 => nextRawChar()
+            case InBraces(InString(_, count, _, _)) if count >= 3 => nextRawChar()
             case _ => nextChar()
           token = RBRACE
         case '[' =>
@@ -853,7 +858,7 @@ object Scanners {
 
 // String Parsing -----------------------------------------------------------------
 
-    def isRaw = token == INTERPOLATIONID && name.nn == nme.r
+    def isRaw = rawString
 
     private def unclosedStringLit(): Unit =
       error(em"unclosed string literal")
@@ -938,7 +943,7 @@ object Scanners {
       getStringPart()
       // don't edit the region if we recovered from a parsing error by inserting a semicolon
       if token != SEMI then
-        currentRegion = InString(delimChar, delimCount, currentRegion)
+        currentRegion = InString(delimChar, delimCount, rawString, currentRegion)
 
     private def emptyString() =
       if delimChar == '\'' then
@@ -967,6 +972,7 @@ object Scanners {
     def fetchString() =
       delimChar = ch
       delimCount = 1
+      rawString = token == INTERPOLATIONID && name.nn == nme.r
       if token == INTERPOLATIONID then
         nextStrChar()
         if ch == delimChar then
@@ -999,6 +1005,7 @@ object Scanners {
     def fetchStringPart(r: InString) =
       delimChar = r.delimChar
       delimCount = r.delimCount
+      rawString = r.raw
       offset = charOffset - 1
       getStringPart()
 
@@ -1242,7 +1249,7 @@ object Scanners {
       toList.map(r => s"(${r.indentWidth}, ${r.delimiter})").mkString(" in ")
   end Region
 
-  case class InString(delimChar: Char, delimCount: Int, outer: Region) extends Region(RBRACE)
+  case class InString(delimChar: Char, delimCount: Int, raw: Boolean, outer: Region) extends Region(RBRACE)
   case class InParens(prefix: Token, outer: Region) extends Region(prefix + 1)
   case class InBraces(outer: Region) extends Region(RBRACE)
 

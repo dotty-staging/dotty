@@ -3,7 +3,7 @@
 import java.lang.reflect.Modifier
 
 class Car
-final class Volvo extends Car
+class Volvo extends Car
 
 object Car {
   val car = new Car {}
