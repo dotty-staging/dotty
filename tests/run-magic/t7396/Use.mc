@@ -1,0 +1,31 @@
+object Test:
+    def main(args: Array[String]): Unit =
+        l = new L(0)
+        assert(l.hashCode == 0)
+        assert(l.toString == "L@0")
+        m = new M(None)
+        assert(m.hashCode == 0)
+        assert(m.toString == "M@0")
+        assert(m == new M(None))
+        mm = new M("")
+        assert(mm.toString == "M@0")
+        assert(mm.hashCode == 0)
+        assert(m != mm)
+        n = new N(new N(new M(None)))
+        assert(n.hashCode == 0)
+        assert(n.toString == "N@0")
+        assert(n != new N(new M(None)))
+        o = O(None)
+        assert(o.hashCode == 0)
+        assert(o.toString == "O(null)")
+        assert(o == O(None))
+        oo = O("")
+        assert(oo.hashCode == 0)
+        assert(oo.toString == "O()")
+        assert(o != oo)
+        map = collection.mutable.HashMap.empty[M, Int]
+        map(m) := 1
+        map(mm) := 2
+        assert(map(m) == 1)
+        assert(map(new M(None)) == 1)
+        assert(map(new M("")) == 2)
