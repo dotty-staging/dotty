@@ -1924,9 +1924,14 @@ extends MagicPrinterComments(sourceComments):
       else Parens(left)(using left.source)
     val prefix = prefixExpr(left1) ~ s" ${opStr(op)} "
     if !fromScala then prefix ~ expr(right)
-    else if isMultiArgTuple(right) then
-      // Scala's `x += (a, b)` passes two arguments, Magic's passes one tuple
-      val Tuple(args) = right: @unchecked
+    else if isMultiArgTuple(right) || needsBackquotes(op.name) then
+      // Scala's `x += (a, b)` passes two arguments, Magic's passes one tuple.
+      // A backquoted operator is not an op-assignment in Magic but an infix
+      // operator with the precedence of its first character, so `` x `op=` y ``
+      // would bind tighter than in Scala.
+      val args = right match
+        case Tuple(args) if isMultiArgTuple(right) => args
+        case _ => right :: Nil
       val recv = if operandPrec(left) >= SimplePrec then left else Parens(left)(using left.source)
       val fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
       expr(Apply(fn, args)(using tree.source).withSpan(tree.span))

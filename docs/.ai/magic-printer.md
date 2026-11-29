@@ -138,6 +138,10 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
     does, which is printed that way. Scala's `x op (a, b)` passes two arguments, unless
     `op` is unary, so it becomes the call `x.op(a, b)`, which Magic tuples automatically
     if `op` is unary. This includes op-assignments: `x += (a, b)` becomes `x.+=(a, b)`;
+  - an op-assignment whose operator needs backquotes in Magic, such as `c 🌀= d + d`
+    (the scanner rejects supplementary characters), becomes the call ``c.`🌀=`(d + d)``,
+    since a backquoted operator is an ordinary infix operator in Magic, with the
+    precedence of its first character, not the lowest precedence of op-assignments;
   - a `for ... yield e` whose `e` spans several lines becomes a call of `traverse`
     (in package `magic`), whose body adds `e` to the result with `yield: e`;
   - a postfix match `e.match { cases }` used as an operand becomes `e.matchWith:`

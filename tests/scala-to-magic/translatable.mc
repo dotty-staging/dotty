@@ -268,6 +268,12 @@ object Main:
         case 4294967296: -4294967295
         case _: (1: Long)
 
+    class Cyc:
+        def `🌀=`(c: Cyc): Cyc = c
+        def +(c: Cyc): Cyc = c
+
+    def cyc(c: Cyc, d: Cyc) = c.`🌀=`(d + d)
+
     def keywordVars(p: Any) =
         match p:
         case (_ as `from`, to): `from`
