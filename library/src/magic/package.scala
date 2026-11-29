@@ -16,6 +16,17 @@ package object magic:
     /** A statement that does nothing, for instance the body of an anonymous class */
     inline def pass: Unit = ()
 
+    def ord(s: String): Int =
+        require(s.length == 1)
+        s(0)
+
+    /** The string consisting of the character with Unicode code point `x`.
+     *  A code point above 0xFFFF gives a string of two UTF-16 chars.
+     */
+    def chr(x: Int): String =
+        require(Character.isValidCodePoint(x), s"chr() arg not in range(0x110000): $x")
+        String(Character.toChars(x))
+
     extension (sc: StringContext)
         inline def r(args: Any*): String = sc.raw(args*)
 
@@ -50,3 +61,4 @@ package object magic:
 
     /** Add `elem` to the result of the enclosing `traverse` */
     def `yield`[B](elem: B)(using scope: TraverseScope[B]): Unit = scope.buf += elem
+

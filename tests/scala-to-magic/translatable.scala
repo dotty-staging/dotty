@@ -196,6 +196,7 @@ object Main {
   }
   class Cyc { def 🌀=(c: Cyc): Cyc = c; def +(c: Cyc): Cyc = c }
   def cyc(c: Cyc, d: Cyc) = c 🌀= d + d
+  def charCode = 'a'.toInt + '\n'.toInt
   def keywordVars(p: Any) = p match {
     case (from, to) => from
     case Some(from: Int) => from
