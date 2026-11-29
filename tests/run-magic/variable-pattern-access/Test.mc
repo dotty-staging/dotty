@@ -1,0 +1,12 @@
+object Test:
+    def printFields(cls: Class[?]) =
+        println(cls.getDeclaredFields.map(_.toString).sorted.toList.mkString("\n"))
+
+    def printMethods(cls: Class[?]) =
+        println(cls.getDeclaredMethods.map(_.toString).sorted.toList.mkString("\n"))
+
+    def main(args: Array[String]): Unit =
+        println("# Fields of A:")
+        printFields(classOf[A])
+        println("# Methods of A:")
+        printMethods(classOf[A])
