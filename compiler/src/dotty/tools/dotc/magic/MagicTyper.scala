@@ -572,6 +572,8 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
     case tree: untpd.ModuleDef =>
       cpy.ModuleDef(tree)(tree.name,
       MagicDesugar.preprocessTemplate(tree.impl))
+    case tree: untpd.PatDef =>
+      cpy.PatDef(tree)(tree.mods, tree.pats.mapConserve(MagicDesugar.bindAsPatterns), tree.tpt, tree.rhs)
     case _ =>
       tree
 

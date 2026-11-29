@@ -142,6 +142,26 @@ object MagicDesugar:
                 body = body1)
         else impl
 
+    /** The pattern `pat as id` as a bind of `id` */
+    def asToBind(tree: As)(using Context): Tree =
+        val As(pat, id) = tree
+        pat match
+        case pat @ Bind(nme.WILDCARD, pat1: Typed) if pat.mods.is(Given) =>
+            Bind(id.name, pat1).withMods(pat.mods).withSpan(tree.span)
+        case pat =>
+            Bind(id.name, pat).withSpan(tree.span)
+
+    /** `pat` with all `p as id` patterns replaced by binds. Needed for the patterns
+     *  of pattern definitions, since `desugar.makePatDef` finds their variables
+     *  among the binds before the patterns are typed.
+     */
+    def bindAsPatterns(pat: Tree)(using Context): Tree =
+        val mapper = new UntypedTreeMap():
+            override def transform(tree: Tree)(using Context): Tree = tree match
+                case tree: As => asToBind(magicCpy.As(tree)(transform(tree.expr), tree.id).asInstanceOf[As])
+                case _ => super.transform(tree)
+        mapper.transform(pat)
+
     /** Main desugaring method */
     def apply(tree: Tree, pt: Type = NoType)(using Context): Tree =
         tree match
@@ -149,12 +169,8 @@ object MagicDesugar:
             Apply(ref(defn.magicBreak), Nil).withSpan(tree.span)
         case Continue() =>
             Apply(ref(defn.magicContinue), Nil).withSpan(tree.span)
-        case As(pat, id) =>
-            pat match
-            case pat @ Bind(nme.WILDCARD, pat1: Typed) if pat.mods.is(Given) =>
-                Bind(id.name, pat1).withMods(pat.mods).withSpan(tree.span)
-            case pat =>
-                Bind(id.name, pat).withSpan(tree.span)
+        case tree: As =>
+            asToBind(tree)
         case TryExcept(expr, excepts, fin) =>
             Try(expr, excepts.map(desugarExcept), fin).withSpan(tree.span)
         case PostfixIf(expr, cond, elsep) =>
