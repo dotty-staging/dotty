@@ -1,1 +1,1 @@
-class C1 extends T2
+open class C1 extends T2

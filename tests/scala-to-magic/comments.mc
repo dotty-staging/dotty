@@ -7,7 +7,7 @@ from scala.collection import mutable  # for buffers
 #[ A block comment
  * spanning lines
 ]#
-class C(x: Int #[ the x ]#, y: Int):  # C's body
+open class C(x: Int #[ the x ]#, y: Int):  # C's body
     # before f
     def f = x + 1  # trailing f
 

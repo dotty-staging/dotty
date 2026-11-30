@@ -1,3 +1,2 @@
-
-
-inline val x: Long = 123
+open class C:
+    open def f(x: Int) = x + 1

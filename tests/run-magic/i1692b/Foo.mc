@@ -1,1 +1,1 @@
-class Foo(val x: String)
+open class Foo(val x: String)

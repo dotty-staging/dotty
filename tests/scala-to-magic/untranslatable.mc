@@ -31,9 +31,9 @@ object ExportRenamedIdent:
     {{<export m as n>}}
 
 object OuterSuper:
-    class P:
+    open class P:
         def f = 1
 
-    class C extends P:
-        class D:
+    open class C extends P:
+        open class D:
             def g = {{<C.super>}}.f

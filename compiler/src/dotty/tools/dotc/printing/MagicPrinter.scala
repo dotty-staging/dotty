@@ -66,10 +66,17 @@ extends MagicPrinterComments(sourceComments):
    */
   private var enclosingClass: Option[TypeName] = None
 
+  /** The names of all enclosing classes and objects, innermost first */
+  private var enclosingClasses: List[TypeName] = Nil
+
   private def inClass[T](owner: MemberDef | Null)(op: => T): T =
     val saved = enclosingClass
+    val savedAll = enclosingClasses
     enclosingClass = if owner == null then None else Some(owner.name.toTypeName)
-    try op finally enclosingClass = saved
+    if owner != null then enclosingClasses = owner.name.toTypeName :: enclosingClasses
+    try op finally
+      enclosingClass = saved
+      enclosingClasses = savedAll
 
   /** Can lines be broken to keep them short? This is the case in tail positions
    *  of statements, where nothing follows on the same line.
@@ -672,6 +679,22 @@ extends MagicPrinterComments(sourceComments):
       ascribed(boundsDoc(bounds)) ~ (if cbs.length == 1 then cbs.head else Doc("(") ~ commaSep(cbs) ~ ")")
     case _ => Doc("")
 
+  /** Should the Scala class `tree` be printed as `open`? A Scala class can be extended
+   *  in other compilation units unless it is final or sealed, whereas Magic seals a class
+   *  that is visible in other compilation units unless it is `open` (see
+   *  `MagicTyper.typedClassDef`). Not visible in other units are private classes, local
+   *  classes, and classes that are `private[C]` for an enclosing class or object `C`.
+   *  Traits, enums, and abstract classes, which are printed as traits, need no `open`,
+   *  and case classes are sealed in Magic.
+   */
+  private def needsOpen(tree: TypeDef): Boolean =
+    val mods = tree.mods
+    fromScala
+    && !inBlock
+    && !mods.isOneOf(Trait | Enum | Case | Final | Sealed | Open | Abstract)
+    && !(mods.is(Private) && mods.privateWithin.isEmpty)
+    && !(!mods.privateWithin.isEmpty && enclosingClasses.contains(mods.privateWithin))
+
   private def typeDef(tree: TypeDef): Doc = tree.rhs match
     case impl: Template =>
       if tree.mods.isAllOf(EnumCase) then enumCase(tree, impl, tree.mods)
@@ -683,8 +706,9 @@ extends MagicPrinterComments(sourceComments):
           else if tree.mods.is(Case) then "case class "
           else if fromScala && tree.mods.is(Abstract) then "trait "
           else "class "
+        val openStr = if needsOpen(tree) then "open " else ""
         templateDoc(
-          Doc(modsStr(tree.mods) + keyword + nameStr(tree)) ~ constrDoc(impl.constr, tree.mods.is(Case)),
+          Doc(modsStr(tree.mods) + openStr + keyword + nameStr(tree)) ~ constrDoc(impl.constr, tree.mods.is(Case)),
           impl, tree, endOf(tree))
     case rhs =>
       val hat = if tree.hasAttachment(Trees.CaptureVar) then "^" else ""

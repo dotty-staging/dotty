@@ -107,6 +107,11 @@ run `compiler/test/dotty/tools/dotc/printing/ScalaToMagicConversion.scala`.
   `from .p import x as y` form, since `import` takes no relative source.
 - Scala's `new C {}` becomes `new C:` followed by `pass`, since Magic's `new C` creates no
   anonymous class. Scala's `new {}` stays `new AnyRef`.
+- A Scala class that other compilation units can extend becomes an `open` class, since
+  Magic seals such classes unless they are `open` (`MagicTyper.typedClassDef`). This
+  excludes traits, enums, case classes (sealed in Magic), abstract classes (printed as
+  traits), final and sealed classes, private classes, local classes, and classes that
+  are `private[C]` for an enclosing class or object `C` (see `needsOpen`).
 - Implicit vals, objects and methods become `witness` definitions, where an implicit
   method qualifies only if all its term parameters are implicit. Other implicit methods
   are implicit conversions, which are untranslatable, as are implicit classes.
