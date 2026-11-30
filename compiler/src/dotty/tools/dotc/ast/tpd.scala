@@ -431,6 +431,7 @@ object tpd extends Trees.Instance[Type] with TypedTreeInfo {
       else parents
     var flags = Synthetic | Final
     if Feature.ccEnabled then flags |= CaptureChecked
+    if Feature.magicEnabled then flags |= Magic
     val cls = newNormalizedClassSymbol(owner, tpnme.ANON_CLASS, flags, parents1, coord = coord)
     val constr = newConstructor(cls, Synthetic, Nil, Nil).entered
     val cdef = ClassDef(cls, DefDef(constr), body(cls), Nil, adaptVarargs)

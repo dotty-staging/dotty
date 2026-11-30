@@ -273,8 +273,9 @@ class Namer { typer: Typer =>
         else NoSymbol
 
       var flags1 = flags
-      if name.isTypeName && Feature.ccEnabled then
-        flags1 |= CaptureChecked
+      if name.isTypeName then
+        if Feature.ccEnabled then flags1 |= CaptureChecked
+        if Feature.magicEnabled then flags1 |= Magic
       var privateWithin = privateWithinClass(tree.mods)
       val effectiveOwner = owner.skipWeakOwner
       if (flags.is(Private) && effectiveOwner.is(Package)) {
