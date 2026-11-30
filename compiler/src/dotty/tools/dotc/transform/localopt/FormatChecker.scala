@@ -106,11 +106,15 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
         else if !cv.isLiteral && !cv.isIndexed then errorLeading(cv)
     end checkPart
 
+    // The Magic scanner already processed the escapes in the parts of a Magic `f` string
+    val isMagic = partsElems.headOption.exists(_.source.ext.isMagic)
+
     @tailrec
     def loop(remaining: List[String], n: Int): Unit = remaining match
       case part0 :: remaining =>
         val part =
-          try StringContext.processEscapes(part0)
+          if isMagic then part0
+          else try StringContext.processEscapes(part0)
           catch case t: Throwable @annotation.nowarn =>
             report.partError(t.getMessage, index = n, offset = 0)
             ""
