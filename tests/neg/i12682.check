@@ -8,21 +8,18 @@
   | Explanation (enabled by `-explain`)
   |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   | The identifier m is ambiguous because a name binding of lower precedence
-  | in an inner scope cannot shadow a binding with higher precedence in
-  | an outer scope.
+  | in an inner scope cannot shadow a binding with higher precedence in an outer scope.
   |
-  | The precedence of the different kinds of name bindings, from highest to lowest, is:
+  | There are two precedences. At the higher precedence are
   |  - Definitions in an enclosing scope
-  |  - Inherited definitions and top-level definitions in packages
   |  - Names introduced by import of a specific name
+  | At the lower predendece are all other kinds of bindings:
+  |  - Inherited definitions
   |  - Names introduced by wildcard import
   |  - Definitions from packages in other files
   | Note:
-  |  - As a rule, definitions take precedence over imports.
-  |  - Definitions in an enclosing scope take precedence over inherited definitions,
-  |    which can result in ambiguities in nested classes.
   |  - When importing, you can avoid naming conflicts by renaming:
-  |    import scala.{m => mTick}
+  |    from ... import m as mTick
    ---------------------------------------------------------------------------------------------------------------------
 -- [E049] Reference Error: tests/neg/i12682.scala:13:10 ----------------------------------------------------------------
 13 |  def d = m(42) // error
@@ -36,16 +33,14 @@
    | The identifier m is ambiguous because two name bindings of equal precedence
    | were introduced in the same scope.
    |
-   | The precedence of the different kinds of name bindings, from highest to lowest, is:
+   | There are two precedences. At the higher precedence are
    |  - Definitions in an enclosing scope
-   |  - Inherited definitions and top-level definitions in packages
    |  - Names introduced by import of a specific name
+   | At the lower predendece are all other kinds of bindings:
+   |  - Inherited definitions
    |  - Names introduced by wildcard import
    |  - Definitions from packages in other files
    | Note:
-   |  - As a rule, definitions take precedence over imports.
-   |  - Definitions in an enclosing scope take precedence over inherited definitions,
-   |    which can result in ambiguities in nested classes.
    |  - When importing, you can avoid naming conflicts by renaming:
-   |    import scala.{m => mTick}
+   |    from ... import m as mTick
     --------------------------------------------------------------------------------------------------------------------
