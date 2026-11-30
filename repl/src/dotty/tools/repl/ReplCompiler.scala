@@ -142,17 +142,17 @@ class ReplCompiler extends Compiler:
                 fields.lastOption match
                   case Some(field) => Right(field.symbol.info.widen.show)
                   case None =>
-                    Left(List(new Diagnostic.Error(
+                    Left(List(Diagnostic.Error(
                       s"Couldn't compute the type of your expression",
                       src.atSpan(Span(0, expr.length)))))
               else
-                Left(List(new Diagnostic.Error(
+                Left(List(Diagnostic.Error(
                   s"Couldn't compute the type of your expression",
                   src.atSpan(Span(0, expr.length)))))
             }
         )
       case SyntaxErrors(_, errs, _) => Left(errs)
-      case _ => Left(List(new Diagnostic.Error(
+      case _ => Left(List(Diagnostic.Error(
         s"Couldn't parse '$expr' to valid scala",
         src.atSpan(Span(0, expr.length)))))
 
@@ -231,7 +231,7 @@ class ReplCompiler extends Compiler:
           if (errorsAllowed) Right(wrap(trees))
           else Left(reported)
         case _ => Left(List(
-          new Diagnostic.Error(
+          Diagnostic.Error(
             s"Couldn't parse '$expr' to valid scala",
             sourceFile.atSpan(Span(0, expr.length))
           )
@@ -240,7 +240,7 @@ class ReplCompiler extends Compiler:
     }
 
     def error[Tree <: untpd.Tree](sourceFile: SourceFile): Either[List[Diagnostic], Tree] =
-      Left(List(new Diagnostic.Error(s"Invalid scala expression", sourceFile.atSpan(Span(0, sourceFile.textContent().length)))))
+      Left(List(Diagnostic.Error(s"Invalid scala expression", sourceFile.atSpan(Span(0, sourceFile.textContent().length)))))
 
     def unwrappedTypeTree(tree: tpd.Tree, sourceFile0: SourceFile)(using Context): Either[List[Diagnostic], tpd.ValDef] = {
       import tpd.*

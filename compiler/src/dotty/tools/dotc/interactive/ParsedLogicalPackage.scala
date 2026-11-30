@@ -23,9 +23,6 @@ class ParsedLogicalPackage(
     s"Unexpected package name `$name` and parent `$parent`."
   )
 
-  def this(name: String, parent: ParsedLogicalPackage) =
-    this(name, Some(parent))
-
   private val subpackages =
     mutable.LinkedHashMap.empty[String, ParsedLogicalPackage]
   private val directSources = mutable.ListBuffer.empty[AbstractFile]
@@ -47,7 +44,7 @@ class ParsedLogicalPackage(
     subpackages.get(name) match {
       case Some(p) => p
       case None =>
-        val p = new ParsedLogicalPackage(name, this)
+        val p = ParsedLogicalPackage(name, this)
         subpackages(name) = p
         p
     }
@@ -75,6 +72,9 @@ class ParsedLogicalPackage(
 }
 
 object ParsedLogicalPackage{
+
+  def apply(name: String, parent: ParsedLogicalPackage): ParsedLogicalPackage =
+    new ParsedLogicalPackage(name, Some(parent))
 
   def fromMbtIndex(
       packages: java.util.Map[String, java.util.Set[java.nio.file.Path]]

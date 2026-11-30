@@ -41,7 +41,7 @@ object AbstractFileClassLoader:
     }
 
 class AbstractFileClassLoader(root: AbstractFile, jarVersion: String, parent: ClassLoader, interruptInstrumentation: InterruptInstrumentation)
-  extends io.AbstractFileClassLoader(root, jarVersion, parent):
+  extends io.AbstractFileClassLoader(Seq(root), jarVersion, parent):
   private val stopReplName = classOf[StopRepl].getName
 
   override protected def defineClass(name: String, bytes: Array[Byte]): Class[?] =

@@ -74,17 +74,17 @@ class JSCodeGen()(using genCtx: Context) {
   private val generatedClasses = mutable.ListBuffer.empty[js.ClassDef]
   private val generatedStaticForwarderClasses = mutable.ListBuffer.empty[(Symbol, js.ClassDef)]
 
-  val currentClassSym = new ScopedVar[Symbol]
-  private val delambdafyTargetDefDefs = new ScopedVar[MutableSymbolMap[DefDef]]
-  private val methodsAllowingJSAwait = new ScopedVar[mutable.Set[Symbol]]
-  private val currentMethodSym = new ScopedVar[Symbol]
-  private val localNames = new ScopedVar[LocalNameGenerator]
-  private val thisLocalVarName = new ScopedVar[Option[LocalName]]
-  private val isModuleInitialized = new ScopedVar[ScopedVar.VarBox[Boolean]]
-  private val undefinedDefaultParams = new ScopedVar[mutable.Set[Symbol]]
+  val currentClassSym = ScopedVar[Symbol]()
+  private val delambdafyTargetDefDefs = ScopedVar[MutableSymbolMap[DefDef]]()
+  private val methodsAllowingJSAwait = ScopedVar[mutable.Set[Symbol]]()
+  private val currentMethodSym = ScopedVar[Symbol]()
+  private val localNames = ScopedVar[LocalNameGenerator]()
+  private val thisLocalVarName = ScopedVar[Option[LocalName]]()
+  private val isModuleInitialized = ScopedVar[ScopedVar.VarBox[Boolean]]()
+  private val undefinedDefaultParams = ScopedVar[mutable.Set[Symbol]]()
 
   /* Contextual JS class value for some operations of nested JS classes that need one. */
-  private val contextualJSClassValue = new ScopedVar[Option[js.Tree]](None)
+  private val contextualJSClassValue = ScopedVar[Option[js.Tree]](None)
 
   /** Resets all of the scoped state in the context of `body`. */
   private def resetAllScopedVars[T](body: => T): T = {

@@ -11,12 +11,18 @@ import scala.collection.mutable
 
 object SemanticdbInputStream {
 
-  def newInstance(input: InputStream): SemanticdbInputStream = new SemanticdbInputStream(input)
+  def newInstance(input: InputStream): SemanticdbInputStream =
+    val result = new SemanticdbInputStream(new Array[Byte](BUFFER_SIZE), input)
+    result.totalBytesRetired = 0
+    result
 
   def newInstance(buf: Array[Byte]): SemanticdbInputStream = newInstance(buf, 0, buf.length)
 
   def newInstance(buf: Array[Byte], off: Int, len: Int): SemanticdbInputStream = {
-    val result = new SemanticdbInputStream(buf, off, len)
+    val result = new SemanticdbInputStream(buf, null)
+    result.bufferPos = off
+    result.bufferSize = off + len
+    result.totalBytesRetired = -off
     result.pushLimit(len)
     result
   }
@@ -94,18 +100,6 @@ class SemanticdbInputStream private (buffer: Array[Byte], input: InputStream | N
   private var bufferSizeAfterLimit = 0
 
   private var lastTag = 0
-
-  def this(buffer: Array[Byte], offset: Int, len: Int) = {
-    this(buffer, null)
-    bufferPos = offset
-    bufferSize = offset + len
-    totalBytesRetired = -offset
-  }
-
-  def this(is: InputStream) = {
-    this(new Array[Byte](SemanticdbInputStream.BUFFER_SIZE), is)
-    totalBytesRetired = 0
-  }
 
   /**
     * Ensures that at least {@code n} bytes are available in the buffer, reading

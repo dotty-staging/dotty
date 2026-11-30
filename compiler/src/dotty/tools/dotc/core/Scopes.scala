@@ -196,13 +196,6 @@ object Scopes {
   class MutableScope protected[Scopes](initElems: ScopeEntry | Null, initSize: Int, val nestingLevel: Int)
       extends Scope {
 
-    /** Scope shares elements with `base` */
-    protected[Scopes] def this(base: Scope)(using Context) =
-      this(base.lastEntry, base.size, base.nestingLevel + 1)
-      ensureCapacity(MinHashedScopeSize)
-
-    def this(nestingLevel: Int) = this(null, 0, nestingLevel)
-
     private[dotc] var lastEntry: ScopeEntry | Null = initElems
 
     /** The size of the scope */
@@ -224,7 +217,7 @@ object Scopes {
     /** Use specified synthesize for this scope */
     def useSynthesizer(s: SymbolSynthesizer): Unit = synthesize = s
 
-    protected def newScopeLikeThis(): MutableScope = new MutableScope(nestingLevel)
+    protected def newScopeLikeThis(): MutableScope = newScope(nestingLevel)
 
     /** Clone scope, taking care not to force the denotations of any symbols in the scope.
      */
@@ -446,9 +439,9 @@ object Scopes {
 
   /** Create a new scope */
   def newScope(using Context): MutableScope =
-    new MutableScope(ctx.nestingLevel + 1)
+    newScope(ctx.nestingLevel + 1)
 
-  def newScope(nestingLevel: Int): MutableScope = new MutableScope(nestingLevel)
+  def newScope(nestingLevel: Int): MutableScope = new MutableScope(null, 0, nestingLevel)
 
   /** Create a new scope with given initial elements */
   def newScopeWith(elems: Symbol*)(using Context): MutableScope = {

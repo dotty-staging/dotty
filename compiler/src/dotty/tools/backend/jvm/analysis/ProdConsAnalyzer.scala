@@ -54,9 +54,6 @@ import dotty.tools.backend.jvm.BCodeUtils.{FrameExtensions, isLoad, isStore, isL
  * See also the doc comment in the package object `analysis`.
  */
 class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalName: String, budget: AnalysisBudget) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new InitialProducerSourceInterpreter(budget))) {
-  /** An analyzer without a budget; see [[AnalysisBudget.prodConsAnalyzer]] for a budgeted one. */
-  def this(methodNode: MethodNode, classInternalName: String) = this(methodNode, classInternalName, AnalysisBudget.unlimited)
-
   override protected def analysisStarting(): Unit = budget.analysisStarting(methodNode, classInternalName)
 
   /**
@@ -417,6 +414,12 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
 
   private val _initialProducersCache = mutable.Map.empty[(AbstractInsnNode, Int), Set[AbstractInsnNode]]
   private val _ultimateConsumersCache = mutable.Map.empty[(AbstractInsnNode, Int), Set[AbstractInsnNode]]
+}
+
+object ProdConsAnalyzer {
+  /** An analyzer without a budget; see [[AnalysisBudget.prodConsAnalyzer]] for a budgeted one. */
+  def apply(methodNode: MethodNode, classInternalName: String): ProdConsAnalyzer =
+    new ProdConsAnalyzer(methodNode, classInternalName, AnalysisBudget.unlimited)
 }
 
 /**

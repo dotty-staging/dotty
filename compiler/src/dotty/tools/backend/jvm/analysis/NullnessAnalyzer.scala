@@ -147,12 +147,6 @@ final class NullnessInterpreter(knownNonNullInvocation: MethodInsnNode => Boolea
 class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessValue](nLocals, nStack) {
   private var ifNullAliases: AliasSet | Null = null
 
-  // Auxiliary constructor required for implementing `NullnessAnalyzer.newFrame`
-  def this(src: Frame[? <: NullnessValue]) = {
-    this(src.getLocals, src.getMaxStackSize)
-    init(src)
-  }
-
   private def setNullness(s: AliasSet | Null, v: NullnessValue): Unit = {
     val it = s.nn.iterator
     while (it.hasNext)
@@ -244,11 +238,20 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
   }
 }
 
+object NullnessFrame {
+  /** A copy of `src`, required for implementing `NullnessAnalyzer.newFrame` */
+  def apply(src: Frame[? <: NullnessValue]): NullnessFrame = {
+    val frame = new NullnessFrame(src.getLocals, src.getMaxStackSize)
+    frame.init(src)
+    frame
+  }
+}
+
 class NullnessAnalyzerImpl(methodNode: MethodNode, knownNonNullInvocation: MethodInsnNode => Boolean, modulesNonNull: Boolean)
   extends Analyzer[NullnessValue](new NullnessInterpreter(knownNonNullInvocation, modulesNonNull, methodNode)) {
   // override the `newFrame` methods to make sure the analyzer uses NullnessFrames.
   override def newFrame(nLocals: Int, nStack: Int): NullnessFrame = new NullnessFrame(nLocals, nStack)
-  override def newFrame(src: Frame[? <: NullnessValue]): NullnessFrame = new NullnessFrame(src)
+  override def newFrame(src: Frame[? <: NullnessValue]): NullnessFrame = NullnessFrame(src)
 }
 
 class NullnessAnalyzer(methodNode: MethodNode, classInternalName: String, knownNonNullInvocation: MethodInsnNode => Boolean, modulesNonNull: Boolean)

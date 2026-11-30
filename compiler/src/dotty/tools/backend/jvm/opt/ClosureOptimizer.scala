@@ -109,7 +109,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
 
         if (Limits.sizeOKForSourceValue(method)) {
           val closureInits = callGraph.getClosureInstantiations(method)
-            val prodCons = new ProdConsAnalyzer(method, ownerClass)
+            val prodCons = ProdConsAnalyzer(method, ownerClass)
 
             for (init <- closureInits.valuesIterator) closureCallsites(init, prodCons) foreach {
               case Left(warning) =>

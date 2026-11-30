@@ -60,7 +60,7 @@ class DottyUnpickler(
   import tpd.*
   import DottyUnpickler.*
 
-  val unpickler: TastyUnpickler = new TastyUnpickler(tastyFile.toByteArray, isBestEffortTasty)
+  val unpickler: TastyUnpickler = TastyUnpickler(tastyFile.toByteArray, isBestEffortTasty)
 
   val tastyAttributes: Attributes =
     unpickler.unpickle(new AttributesSectionUnpickler)

@@ -1,12 +1,9 @@
 package dotty.tools.backend.sjs
 
-final class ScopedVar[A <: AnyRef] private (init: A | Null, internal: Boolean) {
+final class ScopedVar[A <: AnyRef] private (init: A | Null) {
   import ScopedVar.Assignment
 
   private[ScopedVar] var value: A | Null = init
-
-  def this(init: A) = this(init, true)
-  def this() = this(null, true)
 
   def get: A =
     val v = value
@@ -19,6 +16,9 @@ final class ScopedVar[A <: AnyRef] private (init: A | Null, internal: Boolean) {
 }
 
 object ScopedVar {
+  def apply[A <: AnyRef](init: A): ScopedVar[A] = new ScopedVar[A](init)
+  def apply[A <: AnyRef](): ScopedVar[A] = new ScopedVar[A](null)
+
   class Assignment[T <: AnyRef] private[ScopedVar] (scVar: ScopedVar[T], value: T | Null) {
     private[ScopedVar] def push(): AssignmentStackElement[T] = {
       val stack = new AssignmentStackElement(scVar, scVar.value)

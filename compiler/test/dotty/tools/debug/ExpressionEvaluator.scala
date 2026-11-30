@@ -67,7 +67,7 @@ class ExpressionEvaluator(
     val packageName = getPackageName(location.declaringType)
     val outputClassName = getUniqueClassName()
     val errorBuilder = StringBuilder()
-    val config = ExpressionCompilerConfig(
+    val config = new ExpressionCompilerConfig(
       packageName = packageName,
       outputClassName = outputClassName,
       breakpointLine = location.lineNumber,

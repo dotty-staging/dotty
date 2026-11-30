@@ -19,8 +19,6 @@ import java.net.{URL, URLConnection}
 import scala.jdk.CollectionConverters.IteratorHasAsJava
 
 class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: String, parent: ClassLoader) extends ClassLoader(parent):
-  def this(dir: AbstractFile, jarVersion: String, parent: ClassLoader) = this(Seq(dir), jarVersion, parent)
-
   private var _searchLocations = entries.flatMap(open)
 
   // Needs to be publicly exposed to be consumed by the eldritch horror that is ClasspathFromClassloader
