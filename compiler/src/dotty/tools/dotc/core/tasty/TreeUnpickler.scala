@@ -567,8 +567,9 @@ class TreeUnpickler(reader: TastyReader,
         flags |= (if (tag == VALDEF) ModuleValCreationFlags else ModuleClassCreationFlags)
       if flags.is(Enum, butNot = Method) && name.isTermName then
         flags |= StableRealizable
-      if name.isTypeName && withCaptureChecks then
-        flags |= CaptureChecked
+      if name.isTypeName then
+      	if withCaptureChecks then flags |= CaptureChecked
+      	if isMagic then flags |= Magic
       if (ctx.owner.isClass) {
         if (tag == TYPEPARAM) flags |= Param
         else if (tag == PARAM) {
@@ -706,8 +707,9 @@ class TreeUnpickler(reader: TastyReader,
         case _ =>
       }
       if (isClass) {
-        if sym.owner.is(Package) && withCaptureChecks then
-          sym.setFlag(CaptureChecked)
+        if sym.owner.is(Package) then
+          if withCaptureChecks then sym.setFlag(CaptureChecked)
+          if isMagic then sym.setFlag(Magic)
         sym.completer.withDecls(newScope)
         forkAt(templateStart).indexTemplateParams()(using localContext(sym))
       }

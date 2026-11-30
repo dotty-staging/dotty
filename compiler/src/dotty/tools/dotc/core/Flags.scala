@@ -475,7 +475,7 @@ object Flags {
     commonFlags(Module, Param, Synthetic, Package, Local, Mutable, Trait)
 
   /** Flag sets needed in the Magic parser */
-  val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override
+  val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override | Open
   val MagicDefParamModifierFlags: FlagSet = commonFlags(Inline, Erased, MagicConsume)
   val MagicLocalModifierFlags: FlagSet =
     commonFlags(Case, Sealed, Open, Given, Inline, Transparent, Lazy, Into, Erased, Mutable, MagicConsume)
@@ -591,6 +591,7 @@ object Flags {
   val DeferredMethod: FlagSet                = Deferred | Method
   val DeferredOrLazy: FlagSet                = Deferred | Lazy
   val DeferredOrLazyOrMethod: FlagSet        = Deferred | Lazy | Method
+  val DeferredOrOpen: FlagSet                = Deferred | Open
   val DeferredOrTermParamOrAccessor: FlagSet = Deferred | ParamAccessor | TermParam           // term symbols without right-hand sides
   val DeferredOrTypeParam: FlagSet           = Deferred | TypeParam                           // type symbols without right-hand sides
   val DeferredGivenFlags: FlagSet            = Deferred | Given | HasDefault

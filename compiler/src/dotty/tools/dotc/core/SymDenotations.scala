@@ -1317,11 +1317,14 @@ object SymDenotations {
 
     /** A class is effectively sealed if has the `final` or `sealed` modifier, or it
      *  is defined in Scala 3 and is neither abstract nor open.
+     *  A member of a Magic class is effectively sealed if it is a concrete term member
+     *  that is not declared open.
      */
     final def isEffectivelySealed(using Context): Boolean =
       isOneOf(FinalOrSealed)
       || isClass
         && (!isOneOf(EffectivelyOpenFlags) || isLocalToCompilationUnit)
+      || isTerm && !isOneOf(DeferredOrOpen) && owner.is(Magic)
 
     /** Is symbol visible only in the current compilation unit? */
     final def isLocalToCompilationUnit(using Context): Boolean =

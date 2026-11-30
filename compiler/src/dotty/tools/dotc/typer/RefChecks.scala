@@ -588,6 +588,10 @@ object RefChecks {
         overrideError("cannot be used here - classes can only override abstract types")
       else if (other.isEffectivelyFinal && !isInlinedFromInlineTrait) then // (1.2)
         overrideError(i"cannot override final member ${other.showLocated}")
+      else if (other.isEffectivelySealed && !isInlinedFromInlineTrait)
+          && member.owner.associatedFile != other.owner.associatedFile
+      then
+        overrideError(i"cannot override ${other.showLocated} because it is not declared open")
       else if (member.is(ExtensionMethod) && !other.is(ExtensionMethod)) // (1.3)
         overrideError("is an extension method, cannot override a normal method")
       else if (other.is(ExtensionMethod) && !member.is(ExtensionMethod)) // (1.3)

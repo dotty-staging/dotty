@@ -1,0 +1,5 @@
+-- [E164] Declaration Error: tests/neg-magic/open-defs/Test.mc:3:17 ----------------------------------------------------
+3 |    override def closed() = ()    # error
+  |                 ^
+  |         error overriding method closed in class C of type (): Unit;
+  |           method closed of type (): Unit cannot override method closed in class C because it is not declared open
