@@ -580,7 +580,6 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
   /** In addition to what Typer does:
    *   - Given a `inline val x: T = rhs` if `rhs` is and `T` is a matching non-constant type,
    *     narrow `T` to the type of `rhs`.
-   *   - Make non-open classes sealed.
    */
   override def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
     super.postProcessInfo(mdef, sym) match
@@ -593,16 +592,6 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
         vdef.symbol.info = vdef.rhs.tpe
         tpd.cpy.ValDef(vdef)(tpt = TypeTree(vdef.rhs.tpe).withSpan(vdef.tpt.span))
       case mdef => mdef
-
-  override def typedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): Tree =
-    def noSealedNeeded =
-        cls.isOneOf(Open | Trait | Private)
-        || cls.privateWithin.exists && !cls.privateWithin.is(Package)
-        || cls.name.isAnonymousClassName
-        || cls.owner.isTerm
-    try super.typedClassDef(cdef, cls)
-    finally
-      if !noSealedNeeded then cls.setFlag(Sealed)
 
   private def adaptStringToChar(tree: Tree, pt: Type)(using Context): Tree = tree match
     case Literal(Constant(str: String))

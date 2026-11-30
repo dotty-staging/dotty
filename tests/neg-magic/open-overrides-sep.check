@@ -2,9 +2,17 @@
 5 |    override def g() = ()                # error
   |                 ^
   |                 error overriding method g in class C of type (): Unit;
-  |                   method g of type (): Unit cannot override method g in class C because it is not declared open
+  |                   method g of type (): Unit cannot override method g in class C in separate source file because
+  |                 it is not declared open.
+  |
+  |                 (This restriction may be lifted by enabling the language import
+  |                 `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides-sep/Use_2.mc:6:17 ------------------------------------------
 6 |    override val v = 3                   # error
   |                 ^
   |                 error overriding value v in class C of type Int;
-  |                   value v of type Int cannot override value v in class C because it is not declared open
+  |                   value v of type Int cannot override value v in class C in separate source file because
+  |                 it is not declared open.
+  |
+  |                 (This restriction may be lifted by enabling the language import
+  |                 `adhocExtensions` in the source file of the overriding definition)

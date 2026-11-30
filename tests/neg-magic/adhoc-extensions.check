@@ -1,0 +1,12 @@
+-- [E112] Syntax Error: tests/neg-magic/adhoc-extensions/Disabled.mc:4:6 -----------------------------------------------
+4 |class Disabled extends Plain             # error
+  |      ^
+  |      class Plain cannot be extended in a separate file unless it is declared `open`.
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E112] Syntax Error: tests/neg-magic/adhoc-extensions/WithoutImport.mc:3:6 ------------------------------------------
+3 |class WithoutImport extends Plain        # error
+  |      ^
+  |      class Plain cannot be extended in a separate file unless it is declared `open`.
+  |
+  | longer explanation available when compiling with `-explain`

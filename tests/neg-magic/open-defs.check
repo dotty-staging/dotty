@@ -2,4 +2,8 @@
 3 |    override def closed() = ()    # error
   |                 ^
   |         error overriding method closed in class C of type (): Unit;
-  |           method closed of type (): Unit cannot override method closed in class C because it is not declared open
+  |           method closed of type (): Unit cannot override method closed in class C in separate source file because
+  |         it is not declared open.
+  |
+  |         (This restriction may be lifted by enabling the language import
+  |         `adhocExtensions` in the source file of the overriding definition)

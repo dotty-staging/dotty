@@ -563,6 +563,7 @@ object StdNames {
     val local: N                = "local"
     val longHash: N             = "longHash"
     val macroThis : N           = "_this"
+    val magic: N                = "magic"
     val macroContext : N        = "c"
     val main: N                 = "main"
     val manifest: N             = "manifest"

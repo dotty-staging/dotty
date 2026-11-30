@@ -10,37 +10,37 @@ trait Abs(x: Int):
     #[protected]# def f: Int
     #[protected[bar]]# def g: Int
     inline val l: Long = 123
-    val fl = (1.5: Float)
+    open val fl = (1.5: Float)
 
-open class Base(val x: Int, y: String) extends Serializable:
+open class Base(open val x: Int, y: String) extends Serializable:
     """ A class with a self alias.
         The docstring has two lines.
     """
     val self: Serializable
     private val outer: {self} = self
-    def f(xs: *Int): Int = g(*xs)
-    def g(xs: Seq[Int]): Int = xs.sum
-    def h(b: => Boolean, f: Int => Int): Boolean = not b and f(1) == 2 or x > 3
-    def i = (not (x == 1)) == True
-    def j = (x & 1) == 0 and (x | 2) != 3
-    def k = x `max` 3
-    def m = s"value: {x}, {x + 1} \n {{braces}}"
-    def n = outer.toString
-    def o = List((1, "a"), (2, "b"))
-    def p = (??? : Int)
-    def q = ((new Base(1, "")): Serializable)
-    def r = List(*(1 `to` 3))
+    open def f(xs: *Int): Int = g(*xs)
+    open def g(xs: Seq[Int]): Int = xs.sum
+    open def h(b: => Boolean, f: Int => Int): Boolean = not b and f(1) == 2 or x > 3
+    open def i = (not (x == 1)) == True
+    open def j = (x & 1) == 0 and (x | 2) != 3
+    open def k = x `max` 3
+    open def m = s"value: {x}, {x + 1} \n {{braces}}"
+    open def n = outer.toString
+    open def o = List((1, "a"), (2, "b"))
+    open def p = (??? : Int)
+    open def q = ((new Base(1, "")): Serializable)
+    open def r = List(*(1 `to` 3))
 
     open class Inner:
-        def get = outer.x
+        open def get = outer.x
 
 open class SelfC:
     """ A self alias named `self`"""
     val self: SelfD
     private val _self_ : {self} = self
-    def foo = 2
-    def bar = self.foo
-    val baz = _self_.foo
+    open def foo = 2
+    open def bar = self.foo
+    open val baz = _self_.foo
 
 open class SelfD extends SelfC
 
@@ -219,10 +219,10 @@ object Main:
 
     trait SelfAlias:
         private val _self_ : {self} = self
-        def me = _self_
+        open def me = _self_
 
     open class Traverser:
-        def traverse(x: Int) = x
+        open def traverse(x: Int) = x
 
     val newSel1 =
         new Traverser:
@@ -269,8 +269,8 @@ object Main:
         case _: (1: Long)
 
     open class Cyc:
-        def `🌀=`(c: Cyc): Cyc = c
-        def +(c: Cyc): Cyc = c
+        open def `🌀=`(c: Cyc): Cyc = c
+        open def +(c: Cyc): Cyc = c
 
     def cyc(c: Cyc, d: Cyc) = c.`🌀=`(d + d)
     def charCode = ord("a") + ord("\n")
@@ -524,12 +524,12 @@ open class Documented(x: Int):
     """ A class with
         a multi-line doc
     """
-    def f = x + 1
+    open def f = x + 1
     """ One-line body
         with two doc lines
     """
 
-    def g =
+    open def g =
         """ Multi-line body"""
         y = x
         y * 2
@@ -550,9 +550,9 @@ object OneLine:
 trait EmptyBodies[T]:
     def f1: AnyRef
     def f2(a: T): Unit
-    def it = new AnyRef
+    open def it = new AnyRef
 
-    val x =
+    open val x =
         match ((new AnyRef): Any):
         case _: 1
 
@@ -689,11 +689,11 @@ object Comprehensions:
 
 object PartialFunctionArgs:
     open class TypeMap:
-        def apply(tp: Int): Int = tp
-        def mapOver(tp: Int) = tp
+        open def apply(tp: Int): Int = tp
+        open def mapOver(tp: Int) = tp
 
     open class TreeTypeMap(typeMap: TypeMap, treeMap: PartialFunction[String, String]):
-        def apply(t: String) = t
+        open def apply(t: String) = t
 
     def f(t: String) =
         new TreeTypeMap(
@@ -716,7 +716,7 @@ object PartialFunctionArgs:
 
 object ConstructorModifiers:
     open class A #[private]# (x: Int)
-    open class B[T] #[private[ConstructorModifiers]]# (val y: T)
+    open class B[T] #[private[ConstructorModifiers]]# (open val y: T)
     case class C #[protected]# (z: Int)
 
 object ImportsExports:
@@ -732,23 +732,23 @@ object ImportsExports:
     from .A import B as E
 
     open class F:
-        val g = A
+        open val g = A
         from self.g import y as w
-        def h = w
+        open def h = w
 
 object TrailingUnderscores:
     trait Foo__ :
         type I_
-        def f_ : I_; val v_ : Int = 1
+        def f_ : I_; open val v_ : Int = 1
 
     def g(y_ : Int) = (y_ : Int)
 
 object QualifiedSuper:
     open class P:
-        def f = 1
+        open def f = 1
 
     open class C extends P:
-        override def f = super.f + 1
+        override open def f = super.f + 1
 
 object OpenClasses:
     open class Plain

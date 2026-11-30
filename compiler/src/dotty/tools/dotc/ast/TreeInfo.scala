@@ -331,7 +331,7 @@ trait TreeInfo[T <: Untyped] { self: Trees.Instance[T] =>
     case p1: RefTree if p1.name == nme.language =>
       p1.qualifier match
         case EmptyTree => Some(EmptyTermName)
-        case p2: RefTree if p2.name == nme.scala =>
+        case p2: RefTree if p2.name == nme.scala || p2.name == nme.magic =>
           p2.qualifier match
             case EmptyTree => Some(EmptyTermName)
             case Ident(nme.ROOTPKG) => Some(EmptyTermName)

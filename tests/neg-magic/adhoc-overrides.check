@@ -1,0 +1,27 @@
+-- [E164] Declaration Error: tests/neg-magic/adhoc-overrides/ScalaWithout.scala:2:15 -----------------------------------
+2 |  override def g() = 2             // error
+  |               ^
+  |               error overriding method g in class C of type (): Int;
+  |                 method g of type (): Int cannot override method g in class C in separate source file because
+  |               it is not declared open.
+  |
+  |               (This restriction may be lifted by enabling the language import
+  |               `adhocExtensions` in the source file of the overriding definition)
+-- [E164] Declaration Error: tests/neg-magic/adhoc-overrides/WithoutImport.mc:4:17 -------------------------------------
+4 |    override def g() = 2                 # error
+  |                 ^
+  |                 error overriding method g in class C of type (): Int;
+  |                   method g of type (): Int cannot override method g in class C in separate source file because
+  |                 it is not declared open.
+  |
+  |                 (This restriction may be lifted by enabling the language import
+  |                 `adhocExtensions` in the source file of the overriding definition)
+-- [E164] Declaration Error: tests/neg-magic/adhoc-overrides/WithoutImport.mc:5:17 -------------------------------------
+5 |    override val v = 3                   # error
+  |                 ^
+  |                 error overriding value v in class C of type Int;
+  |                   value v of type Int cannot override value v in class C in separate source file because
+  |                 it is not declared open.
+  |
+  |                 (This restriction may be lifted by enabling the language import
+  |                 `adhocExtensions` in the source file of the overriding definition)
