@@ -12,7 +12,7 @@ trait Abs(x: Int):
     inline val l: Long = 123
     val fl = (1.5: Float)
 
-class Base(val x: Int, y: String) extends Serializable:
+open class Base(val x: Int, y: String) extends Serializable:
     """ A class with a self alias.
         The docstring has two lines.
     """
@@ -31,10 +31,10 @@ class Base(val x: Int, y: String) extends Serializable:
     def q = ((new Base(1, "")): Serializable)
     def r = List(*(1 `to` 3))
 
-    class Inner:
+    open class Inner:
         def get = outer.x
 
-class SelfC:
+open class SelfC:
     """ A self alias named `self`"""
     val self: SelfD
     private val _self_ : {self} = self
@@ -42,7 +42,7 @@ class SelfC:
     def bar = self.foo
     val baz = _self_.foo
 
-class SelfD extends SelfC
+open class SelfD extends SelfC
 
 trait Ord:
     type Self
@@ -221,7 +221,7 @@ object Main:
         private val _self_ : {self} = self
         def me = _self_
 
-    class Traverser:
+    open class Traverser:
         def traverse(x: Int) = x
 
     val newSel1 =
@@ -246,7 +246,7 @@ object Main:
         val xs = (0 `to` 4 `by` 2).toList
 
     def implicitParams(x: Int)(using ord: Ordering[Int], s: String) = x
-    class ImplicitClassParams(using val ord: Ordering[Int])
+    open class ImplicitClassParams(using val ord: Ordering[Int])
 
     object FinalVals:
         inline val f1 = 1
@@ -268,7 +268,7 @@ object Main:
         case 4294967296: -4294967295
         case _: (1: Long)
 
-    class Cyc:
+    open class Cyc:
         def `🌀=`(c: Cyc): Cyc = c
         def +(c: Cyc): Cyc = c
 
@@ -520,7 +520,7 @@ object Main:
 
         (a, b)
 
-class Documented(x: Int):
+open class Documented(x: Int):
     """ A class with
         a multi-line doc
     """
@@ -540,7 +540,7 @@ class Documented(x: Int):
         with a blank line
     """
 
-class NoBody(y: Int)
+open class NoBody(y: Int)
 """ No body"""
 
 object OneLine:
@@ -557,7 +557,7 @@ trait EmptyBodies[T]:
         case _: 1
 
 object Schemes:
-    trait A; trait B; class C(x: Int)
+    trait A; trait B; open class C(x: Int)
     def g(x: Any) = x
 
     val m =
@@ -620,7 +620,7 @@ object Escapes:
 object Projections:
     trait A:
         type B
-        class C
+        open class C
 
     type T = (_: A).B
     type U = List[(_: A).C]
@@ -688,11 +688,11 @@ object Comprehensions:
         ]
 
 object PartialFunctionArgs:
-    class TypeMap:
+    open class TypeMap:
         def apply(tp: Int): Int = tp
         def mapOver(tp: Int) = tp
 
-    class TreeTypeMap(typeMap: TypeMap, treeMap: PartialFunction[String, String]):
+    open class TreeTypeMap(typeMap: TypeMap, treeMap: PartialFunction[String, String]):
         def apply(t: String) = t
 
     def f(t: String) =
@@ -715,8 +715,8 @@ object PartialFunctionArgs:
         , 1, 2)
 
 object ConstructorModifiers:
-    class A #[private]# (x: Int)
-    class B[T] #[private[ConstructorModifiers]]# (val y: T)
+    open class A #[private]# (x: Int)
+    open class B[T] #[private[ConstructorModifiers]]# (val y: T)
     case class C #[protected]# (z: Int)
 
 object ImportsExports:
@@ -731,7 +731,7 @@ object ImportsExports:
     from A export B as D
     from .A import B as E
 
-    class F:
+    open class F:
         val g = A
         from self.g import y as w
         def h = w
@@ -744,8 +744,21 @@ object TrailingUnderscores:
     def g(y_ : Int) = (y_ : Int)
 
 object QualifiedSuper:
-    class P:
+    open class P:
         def f = 1
 
-    class C extends P:
+    open class C extends P:
         override def f = super.f + 1
+
+object OpenClasses:
+    open class Plain
+    class Fin
+    sealed class Sea
+    case class Cas(x: Int)
+    private class Priv
+    private[OpenClasses] class PrivEnclosing
+    private[somepkg] open class PrivPackage
+
+    def local =
+        class Local
+        new Local

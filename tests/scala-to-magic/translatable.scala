@@ -543,3 +543,14 @@ object QualifiedSuper {
   class P { def f = 1 }
   class C extends P { override def f = C.super.f + 1 }
 }
+
+object OpenClasses {
+  class Plain
+  final class Fin
+  sealed class Sea
+  case class Cas(x: Int)
+  private class Priv
+  private[OpenClasses] class PrivEnclosing
+  private[somepkg] class PrivPackage
+  def local = { class Local; new Local }
+}

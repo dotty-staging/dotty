@@ -1,6 +1,6 @@
 from java.lang.reflect import Modifier
 
-class Car
+open class Car
 
 object Car:
     val car =

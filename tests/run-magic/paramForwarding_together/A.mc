@@ -1,2 +1,2 @@
-class A(val member: Int):
+open class A(val member: Int):
     def getAMember = member
