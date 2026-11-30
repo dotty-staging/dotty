@@ -20,14 +20,19 @@ case class CommonTastyHeader(
   minorVersion: Int,
   experimentalVersion: Int,
   toolingVersion: String
-):
-  def this(h: TastyHeader) =
-    this(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)
-  def this(h: BestEffortTastyHeader) =
-    this(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)
+)
+
+object CommonTastyHeader:
+  def apply(h: TastyHeader): CommonTastyHeader =
+    CommonTastyHeader(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)
+  def apply(h: BestEffortTastyHeader): CommonTastyHeader =
+    CommonTastyHeader(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)
 
 object TastyUnpickler {
   type NameTable = mutable.ArrayBuffer[TermName]
+
+  def apply(bytes: Array[Byte], isBestEffortTasty: Boolean = false): TastyUnpickler =
+    new TastyUnpickler(new TastyReader(bytes), isBestEffortTasty)
 
   def getUuidBytes(tasty: Array[Byte]): Array[Byte] =
     val uuid = new TastyHeaderUnpickler(TastyUnpickler.scala3CompilerConfig, tasty).readHeader()
@@ -80,9 +85,6 @@ import TastyUnpickler.*
 
 class TastyUnpickler(protected val reader: TastyReader, isBestEffortTasty: Boolean) {
   import reader.*
-
-  def this(bytes: Array[Byte]) = this(new TastyReader(bytes), false)
-  def this(bytes: Array[Byte], isBestEffortTasty: Boolean) = this(new TastyReader(bytes), isBestEffortTasty)
 
   private val sectionReader = mutable.Map.empty[String, TastyReader]
   val nameAtRef: mutable.ArrayBuffer[TermName] = new mutable.ArrayBuffer[TermName]
@@ -142,9 +144,9 @@ class TastyUnpickler(protected val reader: TastyReader, isBestEffortTasty: Boole
   // This advances the reader position, it cannot be a lazy val or def!
   val header: CommonTastyHeader =
     if isBestEffortTasty then
-      new CommonTastyHeader(new BestEffortTastyHeaderUnpickler(scala3CompilerConfig, reader).readFullHeader())
+      CommonTastyHeader(new BestEffortTastyHeaderUnpickler(scala3CompilerConfig, reader).readFullHeader())
     else
-      new CommonTastyHeader(new TastyHeaderUnpickler(reader).readFullHeader())
+      CommonTastyHeader(new TastyHeaderUnpickler(reader).readFullHeader())
 
   def readNames(): Unit =
     until(readEnd()) { nameAtRef += readNameContents() }

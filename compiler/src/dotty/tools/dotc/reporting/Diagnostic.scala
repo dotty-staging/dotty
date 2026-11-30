@@ -53,8 +53,7 @@ object Diagnostic:
   class Error(
     msg: Message,
     pos: SourcePosition
-  ) extends Diagnostic(msg, pos, ERROR):
-    def this(str: => String, pos: SourcePosition) = this(str.toMessage, pos)
+  ) extends Diagnostic(msg, pos, ERROR)
 
   def Error(msg: Message, pos: SourcePosition): Error =
     val msg1 = magic.reportingOverlay.messages.byID.get(msg.errorId) match
@@ -62,7 +61,7 @@ object Diagnostic:
       case None => msg
     new Error(msg1, pos)
 
-  def Error(str: => String, pos: SourcePosition): Error = new Error(str, pos)
+  def Error(str: => String, pos: SourcePosition): Error = new Error(str.toMessage, pos)
 
   /** A sticky error is an error that should not be hidden by backtracking and
    *  trying some alternative path. Typically, errors issued after catching
@@ -99,8 +98,11 @@ object Diagnostic:
   class Info(
     msg: Message,
     pos: SourcePosition
-  ) extends Diagnostic(msg, pos, INFO):
-    def this(str: => String, pos: SourcePosition) = this(str.toMessage, pos)
+  ) extends Diagnostic(msg, pos, INFO)
+
+  object Info:
+    def apply(msg: Message, pos: SourcePosition): Info = new Info(msg, pos)
+    def apply(str: => String, pos: SourcePosition): Info = new Info(str.toMessage, pos)
 
   abstract class ConditionalWarning(
     msg: Message,

@@ -36,9 +36,6 @@ class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReade
   import BestEffortTastyHeaderUnpickler._
   import reader._
 
-  def this(reader: TastyReader) = this(UnpicklerConfig.generic, reader)
-  def this(bytes: Array[Byte]) = this(new TastyReader(bytes))
-
   def readFullHeader(): BestEffortTastyHeader = {
     val hasBestEffortHeader = {
       val readHeader = (for (i <- 0 until header.length) yield readByte()).toArray
@@ -74,6 +71,12 @@ class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReade
 // to add any more methods just to support an experimental feature
 // (like best-effort compilation options).
 object BestEffortTastyHeaderUnpickler {
+
+  def apply(reader: TastyReader): BestEffortTastyHeaderUnpickler =
+    new BestEffortTastyHeaderUnpickler(UnpicklerConfig.generic, reader)
+
+  def apply(bytes: Array[Byte]): BestEffortTastyHeaderUnpickler =
+    apply(new TastyReader(bytes))
 
   private def check(cond: Boolean, msg: => String): Unit = {
     if (!cond) throw new UnpickleException(msg)

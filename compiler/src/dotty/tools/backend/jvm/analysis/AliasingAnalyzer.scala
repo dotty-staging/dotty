@@ -34,12 +34,6 @@ import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
 class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLocals, nStack) {
   import Opcodes.*
 
-  // Auxiliary constructor required for implementing `AliasingAnalyzer.newFrame`
-  def this(src: Frame[? <: V]) = {
-    this(src.getLocals, src.getMaxStackSize)
-    init(src)
-  }
-
   override def toString: String = super.toString + " - " + aliases.toList.filter(s => s != null && s.size > 1).map(_.toString).distinct.mkString(",")
 
   /**
@@ -403,13 +397,22 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
   }
 }
 
+object AliasingFrame {
+  /** A copy of `src`, required for implementing `AliasingAnalyzer.newFrame` */
+  def apply[V <: Value](src: Frame[? <: V]): AliasingFrame[V] = {
+    val frame = new AliasingFrame[V](src.getLocals, src.getMaxStackSize)
+    frame.init(src)
+    frame
+  }
+}
+
 /**
  * An analyzer that uses AliasingFrames instead of bare Frames. This can be used when an analysis
  * needs to track aliases, but doesn't require a more specific Frame subclass.
  */
 class AliasingAnalyzer[V <: Value](interpreter: Interpreter[V]) extends Analyzer[V](interpreter) {
   override def newFrame(nLocals: Int, nStack: Int): AliasingFrame[V] = new AliasingFrame(nLocals, nStack)
-  override def newFrame(src: Frame[? <: V]): AliasingFrame[V] = new AliasingFrame(src)
+  override def newFrame(src: Frame[? <: V]): AliasingFrame[V] = AliasingFrame(src)
 }
 
 class BasicAliasingAnalyzer(methodNode: MethodNode, classInternalName: String)

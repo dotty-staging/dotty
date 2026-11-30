@@ -21,17 +21,6 @@ class ExpressionCompilerConfig private[debug] (
   private[debug] val testMode: Boolean,
   private[debug] val oldSyntax: Boolean
 ):
-  def this() = this(
-    packageName = "",
-    outputClassName = "",
-    breakpointLine = -1,
-    expression = "",
-    localVariables = ju.Collections.emptySet,
-    errorReporter = _ => (),
-    testMode = false,
-    oldSyntax = false,
-  )
-
   def withPackageName(packageName: String): ExpressionCompilerConfig = copy(packageName = packageName)
   def withOutputClassName(outputClassName: String): ExpressionCompilerConfig = copy(outputClassName = outputClassName)
   def withBreakpointLine(breakpointLine: Int): ExpressionCompilerConfig = copy(breakpointLine = breakpointLine)
@@ -65,4 +54,16 @@ class ExpressionCompilerConfig private[debug] (
     errorReporter,
     testMode,
     oldSyntax
+  )
+
+object ExpressionCompilerConfig:
+  def apply(): ExpressionCompilerConfig = new ExpressionCompilerConfig(
+    packageName = "",
+    outputClassName = "",
+    breakpointLine = -1,
+    expression = "",
+    localVariables = ju.Collections.emptySet,
+    errorReporter = _ => (),
+    testMode = false,
+    oldSyntax = false,
   )

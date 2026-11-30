@@ -72,9 +72,7 @@ object TastyPrinter:
 
 class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickler: Boolean) {
 
-  def this(bytes: Array[Byte]) = this(bytes, isBestEffortTasty = false, testPickler = false)
-
-  class TastyPrinterUnpickler extends TastyUnpickler(bytes, isBestEffortTasty) {
+  class TastyPrinterUnpickler extends TastyUnpickler(new TastyReader(bytes), isBestEffortTasty) {
     var namesStart: Addr = uninitialized
     var namesEnd: Addr = uninitialized
     override def readNames() = {

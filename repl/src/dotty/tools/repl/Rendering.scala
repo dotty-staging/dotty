@@ -366,11 +366,11 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
   end renderError
 
   private def infoDiagnostic(msg: fansi.Str, d: Denotation)(using Context): Diagnostic = {
-    new Diagnostic.Info(msg.render, d.symbol.sourcePos)
+    Diagnostic.Info(msg.render, d.symbol.sourcePos)
   }
 
   private def infoDiagnostic(msg: String, d: Denotation)(using Context): Diagnostic =
-    new Diagnostic.Info(SyntaxHighlighting.highlight(msg), d.symbol.sourcePos)
+    Diagnostic.Info(SyntaxHighlighting.highlight(msg), d.symbol.sourcePos)
 
 object Rendering:
   final val REPL_WRAPPER_NAME_PREFIX = str.REPL_SESSION_LINE

@@ -204,9 +204,11 @@ object Pickler {
   }
 
   class EarlyFileWriter private (writer: TastyWriter):
-    def this(dest: AbstractFile)(using @constructorOnly ctx: ReadOnlyContext) = this(TastyWriter(dest))
-
     export writer.{writeTasty, close}
+
+  object EarlyFileWriter:
+    def apply(dest: AbstractFile)(using ReadOnlyContext): EarlyFileWriter =
+      new EarlyFileWriter(TastyWriter(dest))
 
 
   sealed trait DelayedReporter {

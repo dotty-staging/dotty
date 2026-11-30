@@ -169,7 +169,7 @@ object Plugin {
     // a path element can be either a plugin.jar or an exploded dir.
     def findDescriptor(ps: List[Path]) = {
       def loop(qs: List[Path]): Try[String] = qs match {
-        case Nil       => Failure(new MissingPluginException(ps))
+        case Nil       => Failure(MissingPluginException(ps))
         case p :: rest =>
           if (p.isDirectory) loadDescriptionFromDir(p.toDirectory) `orElse` loop(rest)
           else if (p.isFile) loadDescriptionFromJar(p.toFile) `orElse` loop(rest)
@@ -207,10 +207,10 @@ object Plugin {
   def instantiate(clazz: AnyClass): Plugin = clazz.getConstructor().newInstance().asInstanceOf[Plugin]
 }
 
-class PluginLoadException(val path: String, message: String, cause: Exception | Null) extends Exception(message, cause) {
-  def this(path: String, message: String) = this(path, message, null)
-}
+class PluginLoadException(val path: String, message: String, cause: Exception | Null = null) extends Exception(message, cause)
 
-class MissingPluginException(path: String) extends PluginLoadException(path, s"No plugin in path $path") {
-  def this(paths: List[Path]) = this(paths mkString File.pathSeparator)
-}
+class MissingPluginException(path: String) extends PluginLoadException(path, s"No plugin in path $path")
+
+object MissingPluginException:
+  def apply(paths: List[Path]): MissingPluginException =
+    new MissingPluginException(paths.mkString(File.pathSeparator))

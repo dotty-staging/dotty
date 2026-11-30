@@ -14,8 +14,6 @@ import config.Feature
  */
 class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe) {
 
-  def this(cls: ClassSymbol, args: Type*)(using Context) = this(cls.typeRef.appliedTo(args.toList))
-
   /** Sanitize @retains arguments to approximate illegal types that could cause a compilation
    *  time blowup before they are dropped ot detected. This means mapping all all skolems
    *  (?n: T) to (?n: Any), and mapping all recursive captures that are not on CapSet to `^`.
@@ -51,6 +49,11 @@ class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe) {
     myCaptureSet.nn
 }
 object RetainingAnnotation {
+
+  def apply(tpe: Type): RetainingAnnotation = new RetainingAnnotation(tpe)
+
+  def apply(cls: ClassSymbol, args: Type*)(using Context): RetainingAnnotation =
+    new RetainingAnnotation(cls.typeRef.appliedTo(args.toList))
 
   /** Convert annotation with retains as symbol to a RetainingAnnotation */
   def fromAnnotation(ann: Annotation)(using Context): RetainingAnnotation = ann match
