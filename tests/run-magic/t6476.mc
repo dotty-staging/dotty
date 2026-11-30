@@ -1,0 +1,21 @@
+object Test:
+    def main(args: Array[String]): Unit =
+        person = "Alice"
+        println(s"\"Hello\", {person}")
+        println(s"\"Hello\", {person}")
+        println()
+        println(f"\"Hello\", {person}")
+        println(f"\"Hello\", {person}")
+        println()
+        println(r"""\"Hello\", {person}""")
+        println(r"""\"Hello\", {person}""")
+        println()
+        println(s"\\TILT\\")
+        println(f"\\TILT\\")
+        println(r"\\TILT\\")
+        println()
+        println(s"\\TILT\\")
+        println(f"\\TILT\\")
+        println(r"\\TILT\\")
+        println()
+        println(r"\TILT\")

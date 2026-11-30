@@ -36,6 +36,13 @@ class StringInterpolatorOpt extends MiniPhase:
           i"$tree in ${ctx.owner.showLocated} should have been rewritten by phase $phaseName")
       case _ =>
 
+  /** Is `tree` from a Magic source? The Magic scanner processes escapes in the parts of
+   *  interpolated strings like in other strings, so `s` and `f` must not process them again.
+   *  The source of the tree, not the compilation unit, decides, since inlined code keeps
+   *  the source it comes from.
+   */
+  private def isMagicSource(tree: Tree): Boolean = tree.source.ext.isMagic
+
   /** Matches a list of constant literals */
   private object Literals:
     def unapply(tree: SeqLiteral)(using Context): Option[List[Literal]] =
@@ -77,7 +84,7 @@ class StringInterpolatorOpt extends MiniPhase:
     def unapply(tree: Apply)(using Context): Option[(List[Literal], List[Tree])] =
       tree match
         case SOrRawInterpolator(strs, elems) =>
-          if tree.symbol == defn.StringContext_raw then Some(strs, elems)
+          if tree.symbol == defn.StringContext_raw || isMagicSource(tree) then Some(strs, elems)
           else // tree.symbol == defn.StringContextS
             import dotty.tools.dotc.util.SourcePosition
             var stringPosition: SourcePosition = strs.head.sourcePos // ok because strs is non-empty
@@ -195,7 +202,7 @@ class StringInterpolatorOpt extends MiniPhase:
           mkConcat(strs, elems)
         case Apply(intp, args :: Nil) =>
           if sym eq defn.StringContext_f then transformF(intp, args)
-          else transformS(intp, args, isRaw = sym eq defn.StringContext_raw)
+          else transformS(intp, args, isRaw = (sym eq defn.StringContext_raw) || isMagicSource(tree))
     else
       tree.tpe match
         case _: ConstantType => tree
