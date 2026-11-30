@@ -28,6 +28,7 @@ import reporting.*
 import config.Feature.{sourceVersion, modularity}
 import config.SourceVersion.*
 import rewrites.Rewrites.patch
+import magic.reportingOverlay.messages.UnableToExtendNonOpenClass
 
 import scala.compiletime.uninitialized
 
@@ -1763,7 +1764,9 @@ class Namer { typer: Typer =>
             if pclazz.is(Final) && !(pclazz.is(Enum) && pclazz.isDerivedValueClass) then
               report.error(ExtendFinalClass(cls, pclazz), cls.srcPos)
             else if pclazz.isEffectivelySealed && pclazz.associatedFile != cls.associatedFile then
-              if pclazz.is(Sealed) && !pclazz.is(JavaDefined) then
+              if Feature.magicEnabled && !Feature.enabled(nme.adhocExtensions) then
+                report.error(UnableToExtendNonOpenClass(pclazz), cls.srcPos)
+              else if pclazz.is(Sealed) && !pclazz.is(JavaDefined) then
                 report.error(UnableToExtendSealedClass(pclazz), cls.srcPos)
               else if sourceVersion.isAtLeast(future) then
                 checkFeature(nme.adhocExtensions,

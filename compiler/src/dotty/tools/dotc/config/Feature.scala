@@ -215,6 +215,14 @@ object Feature:
     ccEnabledBySetting
     || ctx.originalCompilationUnit.needsCaptureChecking
 
+  /** Is `adhocExtensions` enabled by a setting or by a language import in the
+   *  current compilation unit? Used for checks after typer, where imports are
+   *  no longer known.
+   */
+  def adhocExtensionsEnabled(using Context) =
+    enabledBySetting(nme.adhocExtensions)
+    || ctx.originalCompilationUnit.adhocExtensions
+
   /** Is separation checking enabled for this compilation unit? */
   def sepChecksEnabled(using Context) =
     enabledBySetting(separationChecking)
@@ -323,14 +331,21 @@ object Feature:
    *  snippet compiler so they take effect across inputs (i16250).
    */
   val globalLanguageImports: Set[TermName] =
-    Set(pureFunctions, captureChecking, separationChecking, safe, inlineTraits)
+    Set(pureFunctions, captureChecking, separationChecking, safe, inlineTraits, nme.adhocExtensions)
+
+  /** The name of the feature imported by `import language.<prefix>.<imported>`
+   *  where `prefix` may be empty.
+   */
+  def featureName(prefix: TermName, imported: Name): TermName =
+    if prefix.isEmpty then imported.asTermName
+    else QualifiedName(prefix, imported.asTermName)
 
   /** Handle a global language import `import language.<prefix>.<imported>`.
    *  Sets the compilation unit's and current run's fields accordingly.
    *  @return true iff the import was handled
    */
   def handleGlobalLanguageImport(prefix: TermName, imported: Name)(using Context): Boolean =
-    QualifiedName(prefix, imported.asTermName) match
+    featureName(prefix, imported) match
       case `pureFunctions` =>
         ctx.compilationUnit.knowsPureFuns = true
         if ctx.run != null then ctx.run.nn.pureFunsImportEncountered = true
@@ -355,6 +370,9 @@ object Feature:
       case `inlineTraits` =>
         ctx.compilationUnit.knowsInlineTraits = true
         if ctx.run != null then ctx.run.nn.inlineTraitsImportEncountered = true
+        true
+      case nme.adhocExtensions =>
+        ctx.compilationUnit.adhocExtensions = true
         true
       case _ =>
         false

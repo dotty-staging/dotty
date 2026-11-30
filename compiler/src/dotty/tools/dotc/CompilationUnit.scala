@@ -99,6 +99,11 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
   /** Will be set to true if the unit contains a pureFunctions language import */
   var knowsPureFuns: Boolean = isMagic
 
+  /** Will be set to true if the unit contains an adhocExtensions language import.
+   *  Its classes may then override non-open members of Magic classes in other source files.
+   */
+  var adhocExtensions: Boolean = false
+
   /** Will be set to true if the unit contains an inlineTrait language import */
   var knowsInlineTraits: Boolean = false
 

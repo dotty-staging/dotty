@@ -67,8 +67,8 @@ object WrappedSnippet:
 
   /** Matches import lines for global language features that must be at the toplevel. */
   private val globalLanguageImport =
-    val names = Feature.globalLanguageImports.map(_.toString.stripPrefix("experimental."))
-    raw"import\s+language\s*\.\s*experimental\s*\.\s*(${names.mkString("|")})\b".r.unanchored
+    val names = Feature.globalLanguageImports.map(_.toString.split('.').mkString(raw"\s*\.\s*"))
+    raw"import\s+language\s*\.\s*(${names.mkString("|")})\b".r.unanchored
 
   private def isGlobalLanguageImport(line: String): Boolean =
     globalLanguageImport.matches(line.trim)

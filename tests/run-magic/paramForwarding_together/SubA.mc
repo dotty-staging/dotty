@@ -1,2 +1,2 @@
-class SubA(member: Int) extends A(member):
+open class SubA(member: Int) extends A(member):
     def getSubAMember = member

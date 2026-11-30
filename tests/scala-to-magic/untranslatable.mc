@@ -7,7 +7,7 @@ object Main:
     witness val given_Ordering_Base: Ordering[Base[List, Int]] = Ordering.by(_.f)
 
     trait U:
-        #[abstract]# override def toString = ""
+        #[abstract]# override open def toString = ""
 
     #[abstract]# case class AC(x: Int)
     witness val i: Int = 3
@@ -32,8 +32,8 @@ object ExportRenamedIdent:
 
 object OuterSuper:
     open class P:
-        def f = 1
+        open def f = 1
 
     open class C extends P:
         open class D:
-            def g = {{<C.super>}}.f
+            open def g = {{<C.super>}}.f

@@ -1,18 +1,18 @@
 -- [E112] Syntax Error: tests/neg-magic/open-classes/Use.mc:1:6 --------------------------------------------------------
 1 |class A extends Plain                    # error
   |      ^
-  |      Cannot extend sealed class Plain in a different source file
+  |      class Plain cannot be extended in a separate file unless it is declared `open`.
   |
   | longer explanation available when compiling with `-explain`
 -- [E112] Syntax Error: tests/neg-magic/open-classes/Use.mc:3:6 --------------------------------------------------------
 3 |class C(x: Int) extends Cas(x)           # error
   |      ^
-  |      Cannot extend sealed class Cas in a different source file
+  |      class Cas cannot be extended in a separate file unless it is declared `open`.
   |
   | longer explanation available when compiling with `-explain`
 -- [E112] Syntax Error: tests/neg-magic/open-classes/Use.mc:6:4 --------------------------------------------------------
 6 |    new Plain:                           # error
   |    ^
-  |    Cannot extend sealed class Plain in a different source file
+  |    class Plain cannot be extended in a separate file unless it is declared `open`.
   |
   | longer explanation available when compiling with `-explain`

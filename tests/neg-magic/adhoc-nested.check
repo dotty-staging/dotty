@@ -1,0 +1,4 @@
+-- Error: tests/neg-magic/adhoc-nested.mc:4:31 -------------------------------------------------------------------------
+4 |    from magic.language import adhocExtensions   # error
+  |                               ^^^^^^^^^^^^^^^
+  |                               this language import is only allowed at the toplevel

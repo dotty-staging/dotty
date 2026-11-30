@@ -9,16 +9,16 @@ from scala.collection import mutable  # for buffers
 ]#
 open class C(x: Int #[ the x ]#, y: Int):  # C's body
     # before f
-    def f = x + 1  # trailing f
+    open def f = x + 1  # trailing f
 
-    def g(z: Int): Int =
+    open def g(z: Int): Int =
         """ Doc of g"""
         # inside g
         a = z * 2  # double
         a + 1
         # end of g's block
 
-    def h(n: Int) =
+    open def h(n: Int) =
         match n:
         # first case
         case 0: "zero"  # zero
@@ -26,7 +26,7 @@ open class C(x: Int #[ the x ]#, y: Int):  # C's body
         case _: "other"
 
     # [bracket] comment
-    val v = 1  #[ inline block ]#
+    open val v = 1  #[ inline block ]#
     # end of C
 # after C
 

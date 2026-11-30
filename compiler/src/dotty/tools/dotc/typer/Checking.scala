@@ -1172,7 +1172,8 @@ trait Checking {
           if prefix == nme.experimental then defn.LanguageExperimentalModule
           else if prefix == nme.deprecated then defn.LanguageDeprecatedModule
           else defn.LanguageModule
-        if path.symbol != required then
+        // `magic.language` is an alias of `scala.language`
+        if path.symbol != required && !(path.tpe frozen_<:< required.termRef) then
           report.error(em"import looks like a language import, but refers to something else: ${path.symbol.showLocated}", path.srcPos)
       case None =>
         val foundClasses = path.tpe.classSymbols

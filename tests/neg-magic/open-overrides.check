@@ -2,44 +2,80 @@
 3 |    override def g() = ()                # error
   |                 ^
   |                 error overriding method g in class C of type (): Unit;
-  |                   method g of type (): Unit cannot override method g in class C because it is not declared open
+  |                   method g of type (): Unit cannot override method g in class C in separate source file because
+  |                 it is not declared open.
+  |
+  |                 (This restriction may be lifted by enabling the language import
+  |                 `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides/Use.mc:4:17 ------------------------------------------------
 4 |    override val v = 3                   # error
   |                 ^
   |                 error overriding value v in class C of type Int;
-  |                   value v of type Int cannot override value v in class C because it is not declared open
+  |                   value v of type Int cannot override value v in class C in separate source file because
+  |                 it is not declared open.
+  |
+  |                 (This restriction may be lifted by enabling the language import
+  |                 `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides/Use.mc:6:22 ------------------------------------------------
 6 |    override lazy val lv = 5             # error
   |                      ^
   |              error overriding lazy value lv in class C of type Int;
-  |                lazy value lv of type Int cannot override lazy value lv in class C because it is not declared open
+  |                lazy value lv of type Int cannot override lazy value lv in class C in separate source file because
+  |              it is not declared open.
+  |
+  |              (This restriction may be lifted by enabling the language import
+  |              `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides/Use.mc:9:22 ------------------------------------------------
 9 |class D1(override val p: Int) extends C(p, 2)   # error
   |                      ^
   |                      error overriding value p in class C of type Int;
-  |                        value p of type Int cannot override value p in class C because it is not declared open
+  |                        value p of type Int cannot override value p in class C in separate source file because
+  |                      it is not declared open.
+  |
+  |                      (This restriction may be lifted by enabling the language import
+  |                      `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides/Use.mc:13:17 -----------------------------------------------
 13 |    override def t = 2                   # error
    |                 ^
    |                 error overriding method t in trait T of type -> Int;
-   |                   method t of type -> Int cannot override method t in trait T because it is not declared open
+   |                   method t of type -> Int cannot override method t in trait T in separate source file because
+   |                 it is not declared open.
+   |
+   |                 (This restriction may be lifted by enabling the language import
+   |                 `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides/Use.mc:16:17 -----------------------------------------------
 16 |    override val tv = 2                  # error
    |                 ^
    |                 error overriding value tv in trait T of type Int;
-   |                   value tv of type Int cannot override value tv in trait T because it is not declared open
+   |                   value tv of type Int cannot override value tv in trait T in separate source file because
+   |                 it is not declared open.
+   |
+   |                 (This restriction may be lifted by enabling the language import
+   |                 `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides/Use.mc:21:17 -----------------------------------------------
 21 |    override def f(x: Int) = x + 4       # error
    |                 ^
    |            error overriding method f in class B of type (x: Int): Int;
-   |              method f of type (x: Int): Int cannot override method f in class B because it is not declared open
+   |              method f of type (x: Int): Int cannot override method f in class B in separate source file because
+   |            it is not declared open.
+   |
+   |            (This restriction may be lifted by enabling the language import
+   |            `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides/Use.mc:27:17 -----------------------------------------------
 27 |    override def g() = ()                # error
    |                 ^
    |                 error overriding method g in class C of type (): Unit;
-   |                   method g of type (): Unit cannot override method g in class C because it is not declared open
+   |                   method g of type (): Unit cannot override method g in class C in separate source file because
+   |                 it is not declared open.
+   |
+   |                 (This restriction may be lifted by enabling the language import
+   |                 `adhocExtensions` in the source file of the overriding definition)
 -- [E164] Declaration Error: tests/neg-magic/open-overrides/Use.mc:31:21 -----------------------------------------------
 31 |        override def g() = ()            # error
    |                     ^
    |                 error overriding method g in class C of type (): Unit;
-   |                   method g of type (): Unit cannot override method g in class C because it is not declared open
+   |                   method g of type (): Unit cannot override method g in class C in separate source file because
+   |                 it is not declared open.
+   |
+   |                 (This restriction may be lifted by enabling the language import
+   |                 `adhocExtensions` in the source file of the overriding definition)

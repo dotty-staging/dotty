@@ -13,6 +13,11 @@ package object magic:
 
     transparent inline def local[T](inline x: T): T = x
 
+    /** The language features. `magic.language` is the same object as `scala.language`,
+     *  so features can be imported from either, e.g. `from magic.language import adhocExtensions`.
+     */
+    final val language: scala.language.type = scala.language
+
     /** A statement that does nothing, for instance the body of an anonymous class */
     inline def pass: Unit = ()
 

@@ -349,12 +349,11 @@ class ReplDriver(settings: Array[String],
    *  so subsequent parses and compilations see them (i16250).
    */
   private def propagateLanguageImports(trees: List[untpd.Tree]): Unit =
-    import dotc.core.NameKinds.QualifiedName
     for case untpd.Import(expr, selectors) <- trees do
       untpd.languageImport(expr) match
         case Some(prefix) =>
           for case untpd.ImportSelector(untpd.Ident(imported), untpd.EmptyTree, _) <- selectors do
-            val qual = QualifiedName(prefix, imported.asTermName)
+            val qual = Feature.featureName(prefix, imported)
             if Feature.globalLanguageImports.contains(qual) then
               enableLanguageFeature(qual.toString)
         case _ =>

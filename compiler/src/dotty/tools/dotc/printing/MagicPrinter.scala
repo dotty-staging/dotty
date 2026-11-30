@@ -56,10 +56,30 @@ extends MagicPrinterComments(sourceComments):
    */
   private var keepVals = false
 
+  /** Are we inside a block, possibly in a class nested in it? Classes and members
+   *  defined there are local, so they cannot be extended or overridden in other
+   *  compilation units.
+   */
+  private var inLocalScope = false
+
+  /** Are we printing the constructor or the body of a Scala class or trait that other
+   *  compilation units can extend? Its overridable members are printed as `open`.
+   */
+  private var inExtensibleClass = false
+
   private def inStats[T](block: Boolean)(op: => T): T =
     val saved = inBlock
+    val savedLocal = inLocalScope
     inBlock = block
-    try op finally inBlock = saved
+    if block then inLocalScope = true
+    try op finally
+      inBlock = saved
+      inLocalScope = savedLocal
+
+  private def inExtensible[T](extensible: Boolean)(op: => T): T =
+    val saved = inExtensibleClass
+    inExtensibleClass = extensible
+    try op finally inExtensibleClass = saved
 
   /** The name of the innermost enclosing class or object, or `None` inside an
    *  anonymous class or outside of classes.
@@ -250,7 +270,7 @@ extends MagicPrinterComments(sourceComments):
    *  becomes `witness` if `isWitness`. Otherwise it goes into a comment.
    */
   private def modsStr(mods: Modifiers, isUsingParam: Boolean = false, inComments: Boolean = true,
-      isWitness: Boolean = false): String =
+      isWitness: Boolean = false, addOpen: Boolean = false): String =
     def commented(str: String) = if inComments then inComment(str) else str
     val annots = mods.annotations.map(annotStr)
     val keywords = mods.mods.flatMap:
@@ -281,7 +301,14 @@ extends MagicPrinterComments(sourceComments):
       case _: Mod.Infix => Some(commented("infix"))
       case _: Mod.Tracked => Some(commented("tracked"))
       case _ => None // `var` and `case` are printed with the definition keyword
-    (annots ++ keywords).map(_ + " ").mkString
+    val keywords1 =
+      if !addOpen then keywords
+      else
+        // `open` follows access modifiers, commented modifiers and `override`, and precedes `lazy` and the like
+        val (before, after) = keywords.span(kw =>
+          kw.startsWith("private") || kw.startsWith("#[") || kw == "override")
+        before ++ ("open" :: after)
+    (annots ++ keywords1).map(_ + " ").mkString
 
   private def annotStr(annot: Tree): String =
     def recur(t: Tree): String = t match
@@ -534,7 +561,8 @@ extends MagicPrinterComments(sourceComments):
             (Ident(tpnme.Long), Number(const.longValue.toString, NumberKind.Whole(10)))
           else (Ident(tpnme.Float), Number(const.floatValue.toString, NumberKind.Decimal))
         case rhs => (tpt, rhs)
-      val head = typedOpt(Doc(modsStr(mods, isWitness = true) + keyword + nameStr(tree)), tpt1)
+      val addOpen = keyword == "val " && needsOpenMember(mods, hasRhs = !tree.rhs.isEmpty)
+      val head = typedOpt(Doc(modsStr(mods, isWitness = true, addOpen = addOpen) + keyword + nameStr(tree)), tpt1)
       if rhs1.isEmpty then head
       else rhs1 match
         case Ident(nme.WILDCARD) if fromScala && mods.is(Mutable) =>
@@ -600,7 +628,9 @@ extends MagicPrinterComments(sourceComments):
       untranslatable(tree) // an implicit conversion
     else
       val head = typedOpt(
-        Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree)) + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
+        Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree),
+              addOpen = name != nme.CONSTRUCTOR && needsOpenMember(tree.mods, hasRhs = !tree.rhs.isEmpty))
+            + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
       if tree.rhs.isEmpty then head
       else rhsDoc(head, "=", tree.rhs, leadingDoc(tree, isMultiLineBody(tree.rhs)))
 
@@ -643,8 +673,10 @@ extends MagicPrinterComments(sourceComments):
       else ""
     val default = if param.rhs.isEmpty then Doc("") else Doc(" = ") ~ prefixExpr(param.rhs)
     val name = nameStr(param)
+    val addOpen = keyword == "val " && needsOpenMember(mods, hasRhs = true)
     anchored(param,
-      ascribed(Doc(modsStr(mods, isUsingParam = true) + keyword + name)) ~ typ(param.tpt) ~ default)
+      ascribed(Doc(modsStr(mods, isUsingParam = true, addOpen = addOpen) + keyword + name))
+        ~ typ(param.tpt) ~ default)
 
   /** A type parameter. Magic allows variances only for parameters of classes. */
   private def typeParam(tparam: TypeDef, varianceOK: Boolean = true): Doc =
@@ -679,21 +711,40 @@ extends MagicPrinterComments(sourceComments):
       ascribed(boundsDoc(bounds)) ~ (if cbs.length == 1 then cbs.head else Doc("(") ~ commaSep(cbs) ~ ")")
     case _ => Doc("")
 
-  /** Should the Scala class `tree` be printed as `open`? A Scala class can be extended
-   *  in other compilation units unless it is final or sealed, whereas Magic seals a class
-   *  that is visible in other compilation units unless it is `open` (see
-   *  `MagicTyper.typedClassDef`). Not visible in other units are private classes, local
-   *  classes, and classes that are `private[C]` for an enclosing class or object `C`.
-   *  Traits, enums, and abstract classes, which are printed as traits, need no `open`,
-   *  and case classes are sealed in Magic.
+  /** Is a definition with modifiers `mods` visible in other compilation units? This is
+   *  not the case for private and local definitions, and for definitions that are
+   *  `private[C]` for an enclosing class or object `C`.
    */
-  private def needsOpen(tree: TypeDef): Boolean =
-    val mods = tree.mods
-    fromScala
-    && !inBlock
-    && !mods.isOneOf(Trait | Enum | Case | Final | Sealed | Open | Abstract)
+  private def isVisibleElsewhere(mods: Modifiers): Boolean =
+    !inLocalScope
     && !(mods.is(Private) && mods.privateWithin.isEmpty)
     && !(!mods.privateWithin.isEmpty && enclosingClasses.contains(mods.privateWithin))
+
+  /** Can the Scala class or trait with modifiers `mods` be extended in other compilation
+   *  units? This is the case if it is visible there and is not final or sealed. Enums
+   *  cannot be extended, and case classes are sealed in Magic.
+   */
+  private def isExtensibleElsewhere(mods: Modifiers): Boolean =
+    fromScala && !mods.isOneOf(Enum | Case | Final | Sealed) && isVisibleElsewhere(mods)
+
+  /** Should the Scala class `tree` be printed as `open`? A Scala class can be extended
+   *  in other compilation units unless it is final or sealed, whereas Magic requires
+   *  such a class to be `open` (see `Namer`). Traits and abstract classes, which are
+   *  printed as traits, need no `open`.
+   */
+  private def needsOpen(tree: TypeDef): Boolean =
+    isExtensibleElsewhere(tree.mods) && !tree.mods.isOneOf(Trait | Open | Abstract)
+
+  /** Should a Scala member with modifiers `mods` be printed as `open`? Magic requires
+   *  a concrete val or method to be `open` if it is overridden in another compilation
+   *  unit (see `RefChecks`). This applies to the members of classes and traits that
+   *  other units can extend, unless the member is final, private, inline, mutable, or
+   *  a given or implicit, which are rarely overridden.
+   */
+  private def needsOpenMember(mods: Modifiers, hasRhs: Boolean): Boolean =
+    inExtensibleClass && !inBlock && hasRhs
+    && !mods.isOneOf(Final | Open | Inline | Given | Implicit | Mutable | Deferred)
+    && isVisibleElsewhere(mods)
 
   private def typeDef(tree: TypeDef): Doc = tree.rhs match
     case impl: Template =>
@@ -707,8 +758,9 @@ extends MagicPrinterComments(sourceComments):
           else if fromScala && tree.mods.is(Abstract) then "trait "
           else "class "
         val openStr = if needsOpen(tree) then "open " else ""
+        val constr = inExtensible(isExtensibleElsewhere(tree.mods))(constrDoc(impl.constr, tree.mods.is(Case)))
         templateDoc(
-          Doc(modsStr(tree.mods) + openStr + keyword + nameStr(tree)) ~ constrDoc(impl.constr, tree.mods.is(Case)),
+          Doc(modsStr(tree.mods) + openStr + keyword + nameStr(tree)) ~ constr,
           impl, tree, endOf(tree))
     case rhs =>
       val hat = if tree.hasAttachment(Trees.CaptureVar) then "^" else ""
@@ -779,7 +831,10 @@ extends MagicPrinterComments(sourceComments):
             .withMods(Modifiers(Private, mods = Mod.Private() :: Nil)) :: Nil
         derive ++ uses ++ selfDef ++ selfAlias
     val body = scalaStats ++ impl.body.filterNot(_.isEmpty)
-    val bodyDoc = inClass(owner)(inStats(block = false)(statsDoc(body, end)))
+    val extensible = owner match
+      case owner: TypeDef => isExtensibleElsewhere(owner.mods)
+      case _ => false // objects, anonymous classes, and enum cases
+    val bodyDoc = inClass(owner)(inExtensible(extensible)(inStats(block = false)(statsDoc(body, end))))
     val leading =
       if owner == null then Nil
       else leadingDoc(owner, isMultiLineInSource(body).getOrElse(!bodyDoc.isSingleLine))

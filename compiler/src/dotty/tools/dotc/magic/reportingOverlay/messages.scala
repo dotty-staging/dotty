@@ -8,6 +8,7 @@ import Names.*
 import typer.Typer.BindingPrec
 import Contexts.Context
 import ErrorMessageID.*
+import Symbols.Symbol
 import Decorators.i
 import printing.Formatting.{delay, hl}
 
@@ -43,3 +44,17 @@ object messages:
                 |   ${hl("from")} ... import $name as ${name.show}Tick
                 |"""
 
+    class UnableToExtendNonOpenClass(pclazz: Symbol)(using Context)
+    extends SyntaxMsg(UnableToExtendSealedClassID):
+        // We re-use an existingErrID for now. Should be changed when we start to have Magic-specific ErrIDs.
+        def msg(using Context) =
+            i"$pclazz cannot be extended in a separate file unless it is declared `open`."
+        def explain(using Context) =
+            """A class can only be extended in a different file as its declaration if it is declared
+              |`open`. This restriction may be lifted by enabling the language import `adhocExtensions`
+              |for the extending class, for instance like this:
+              |
+              |    from magic.language import adhocExtensions
+              |
+              |See the documentation of adhocExtensions for possible use cases.
+              """
