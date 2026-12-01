@@ -3062,13 +3062,15 @@ object Parsers {
           val dir = io.Path(jpath).toAbsolute.parent
           if isPackageDir(dir) then pkgPath(dir, Nil) else Nil
 
-      pkgNames match
+      def wrap(pkgNames: List[String]): PackageDef = pkgNames match
         case Nil =>
           PackageDef(Ident(nme.EMPTY_PACKAGE), ts)
+        case name :: Nil =>
+          PackageDef(Ident(name.toTermName), ts)
         case name :: names =>
-          val pid = names.foldLeft[RefTree](Ident(name.toTermName)): (qual, name) =>
-            Select(qual, name.toTermName)
-          PackageDef(pid, ts)
+          PackageDef(Ident(name.toTermName), wrap(names) :: Nil)
+
+      wrap(pkgNames)
     end wrapInPackage
 
     def maybeWrapInModule(modul: Template): List[Tree] =

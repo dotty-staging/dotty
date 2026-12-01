@@ -61,7 +61,22 @@ class ScalaToMagicConversion extends DottyTest:
       .filter(_.toString.endsWith(".scala")).toList.sortBy(_.toString)
     ctx = ctx.fresh.setSetting(ctx.settings.language, Nil) // the compiler uses no language imports
     convert(paths, path => outRoot.resolve(srcRoot.relativize(path).toString.stripSuffix(".scala") + ".mc"))
+    addPackageFiles(outRoot)
     println(s"translations written to $outRoot")
+
+  /** Make `root` and all directories below it Magic packages, by adding a `package.mc`
+   *  file to each directory that has none, which is any directory whose Scala sources
+   *  have no `package.scala`. Magic derives the package of a source from the directories
+   *  that have a `package.mc` file, up to the outermost one, the root of the project,
+   *  whose name is not part of the package. So the parent of `root` gets a `package.mc`
+   *  file as well, which makes the package of `root/a/b/C.mc` be `root.a.b`.
+   */
+  private def addPackageFiles(root: Path): Unit =
+    val dirs = Files.walk(root).iterator.asScala.filter(Files.isDirectory(_)).toList
+    for dir <- root.toAbsolutePath.getParent :: dirs do
+      val file = dir.resolve("package.mc")
+      if !Files.exists(file) then
+        Files.writeString(file, "# Marks this directory as a Magic package\n")
 
   /** The outcome of translating a source */
   private enum Result:

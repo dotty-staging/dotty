@@ -448,19 +448,6 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
       case tree1: untpd.InfixOp => super.typedInfixOp(tree1, pt)
       case tree1 => typedUnadapted(tree1, pt)
 
-  /** Map relative imports '.p' to 'p'
-   *  Map absolute imports and package clauses `p` to `_root_.p`.
-   */
-  def anchorQualid(tree: untpd.Tree)(using Context): untpd.Tree = tree match
-    case Select(EmptyTree, name) =>
-      cpy.Ident(tree)(name)
-    case Ident(name) =>
-      cpy.Select(tree)(untpd.ref(defn.RootPackage), name)
-    case Select(qual, name) =>
-      cpy.Select(tree)(anchorQualid(qual), name)
-    case _ =>
-      tree
-
   override def typedCase(tree: untpd.CaseDef, sel: Tree, wideSelType: Type, pt: Type)(using Context): CaseDef =
     val originalCtx = ctx
     val gadtCtx: Context = ctx.fresh.setFreshGADTBounds
@@ -491,15 +478,6 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
       case _ =>
         super.typedThrow(tree)
 
-
-  override
-  def typedImportQualifier(imp: untpd.Import, typd: (untpd.Tree, Type) => Tree)(using Context): Tree =
-    imp.expr match
-      case untpd.EmptyTree =>
-        super.typedImportQualifier(imp, typd)
-      case _ =>
-        typd(anchorQualid(imp.expr), AnySelectionProto)
-
   override
   def typedRefinedTypeTree(tree: untpd.RefinedTypeTree)(using Context): TypTree =
     val RefinedTypeTree(tpt, refinements) = tree.runtimeChecked
@@ -524,8 +502,34 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
   end typedRefinedTypeTree
 
   override
+  def typedImportQualifier(imp: untpd.Import, typd: (untpd.Tree, Type) => Tree)(using Context): Tree =
+    imp.expr match
+      case untpd.EmptyTree =>
+        super.typedImportQualifier(imp, typd)
+      case _ =>
+        typd(anchorQualid(imp.expr), AnySelectionProto)
+
+  /** Map relative imports '.p' to 'p'
+   *  Map absolute imports and package clauses `p` to `_root_.p`.
+   */
+  def anchorQualid(tree: untpd.Tree)(using Context): untpd.Tree = tree match
+    case Select(EmptyTree, name) =>
+      cpy.Ident(tree)(name)
+    case Ident(name) =>
+      cpy.Select(tree)(untpd.ref(defn.RootPackage), name)
+    case Select(qual, name) =>
+      cpy.Select(tree)(anchorQualid(qual), name)
+    case _ =>
+      tree
+
+  /** The outermost package clause is anchored at the root. A nested package clause,
+   *  which the parser generates for each further directory of a source's path, is
+   *  relative to its enclosing package.
+   */
+  override
   def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
-    typedExpr(anchorQualid(tree), AnySelectionProto)
+    val anchored = if ctx.owner.isEffectiveRoot then anchorQualid(tree) else tree
+    typedExpr(anchored, AnySelectionProto)
 
   private def isNumericConversion(conv: Symbol)(using Context): Boolean =
     val numericClasses = defn.ScalaExtendedNumericClasses()
