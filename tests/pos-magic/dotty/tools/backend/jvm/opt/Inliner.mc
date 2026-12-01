@@ -16,15 +16,15 @@
 from scala.annotation import tailrec
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb import asm
-from org.objectweb.asm.Opcodes import *
-from org.objectweb.asm import Opcodes, Type
-from org.objectweb.asm.tree import *
-from org.objectweb.asm.tree.analysis import Value
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm.analysis import *
-from AnalysisUtils import LambdaMetaFactoryCall
-from BCodeUtils import *
+from .org.objectweb import asm
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm import Opcodes, Type
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm.tree.analysis import Value
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm.analysis import *
+from .AnalysisUtils import LambdaMetaFactoryCall
+from .BCodeUtils import *
 
 trait Inliner:
     def inlineCallsites(method: MethodNode, toInline: Iterable[MethodInsnNode]): Unit
@@ -345,7 +345,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                    instruction in the callsite method.
         """
         callsiteCallee = callsite.callee
-        from callsiteCallee import callee, calleeDeclarationClass, sourceFilePath
+        from .callsiteCallee import callee, calleeDeclarationClass, sourceFilePath
         isStatic = isStaticMethod(callee)
         # Inlining requires the callee not to have unreachable code, the analyzer used below should not
         # return any `null` frames. Note that inlining a method can create unreachable code. Example:
@@ -981,13 +981,13 @@ object Inliner:
 
         classIsAccessible(memberDeclClass, `from`) and memberIsAccessibleImpl  # B0
 
-class UndoLog(callGraph: OptimizerCallGraph):
+open class UndoLog(callGraph: OptimizerCallGraph):
     import java.util.ArrayList as JArrayList
     private var actions := List.empty[() => Unit]
-    def apply(a: => Unit): Unit = actions := (() => a) :: actions
-    def rollback(): Unit = actions.foreach(_.apply())
+    open def apply(a: => Unit): Unit = actions := (() => a) :: actions
+    open def rollback(): Unit = actions.foreach(_.apply())
 
-    def saveMethodState(ownerClass: ClassBType, methodNode: MethodNode): Unit =
+    open def saveMethodState(ownerClass: ClassBType, methodNode: MethodNode): Unit =
         currentInstructions = methodNode.instructions.toArray
         currentLocalVariables = new JArrayList(methodNode.localVariables)
         currentTryCatchBlocks = new JArrayList(methodNode.tryCatchBlocks)
@@ -1131,7 +1131,7 @@ class MethodInlinerState(optLogInline: Option[String]):
         impl(call, `None`)
 
 class InlineLog(optLogInline: Option[String]):
-    from InlineLog import *
+    from .InlineLog import *
     private var _active := False
     var roots: mutable.ArrayBuffer[InlineLogResult] | Null := None
     var downstream: mutable.Map[Callsite, mutable.ArrayBuffer[InlineLogResult]] | Null := None

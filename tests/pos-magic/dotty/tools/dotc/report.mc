@@ -1,15 +1,15 @@
 # package dotty.tools.dotc
-from ast import *
-from core import *
-from Contexts import *
-from Flags import *
-from Symbols import *
-from Decorators import *
-from config.Feature import sourceVersion
-from config import MigrationVersion, SourceVersion
-from reporting import *
-from Diagnostic import *
-from util import SourcePosition, NoSourcePosition, SrcPos
+from .ast import *
+from .core import *
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .Decorators import *
+from .config.Feature import sourceVersion
+from .config import MigrationVersion, SourceVersion
+from .reporting import *
+from .Diagnostic import *
+from .util import SourcePosition, NoSourcePosition, SrcPos
 from java.lang.System import currentTimeMillis
 
 object report:
@@ -162,8 +162,8 @@ object report:
     # don't introduce new errors trying to report errors, so swallow exceptions
 
     private def enrichErrorMessage1(errorMessage: String)(using Context): String =
-        from untpd import *
-        from config.Settings import *
+        from .untpd import *
+        from .config.Settings import *
         def formatExplain(pairs: List[(String, Any)]) = pairs.map((k, v) => f"{k}%20s: {v}").mkString("\n")
         settings = ctx.settings.userSetSettings(ctx.settingsState).sortBy(_.name)
 

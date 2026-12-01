@@ -1,15 +1,15 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Contexts import *
-from Types import *
-from MegaPhase import *
-from ast.Trees import *
-from Symbols import *
-from Decorators import *
-from Flags import *
+from .core import *
+from .Contexts import *
+from .Types import *
+from .MegaPhase import *
+from .ast.Trees import *
+from .Symbols import *
+from .Decorators import *
+from .Flags import *
 
-class ExplicitSelf extends MiniPhase:
+open class ExplicitSelf extends MiniPhase:
     """ Transform references of the form
 
            C.this.m
@@ -24,9 +24,9 @@ class ExplicitSelf extends MiniPhase:
 
         Also replaces idents referring to the self type with ThisTypes.
     """
-    from ast.tpd import *
-    override def phaseName: String = ExplicitSelf.name
-    override def description: String = ExplicitSelf.description
+    from .ast.tpd import *
+    override open def phaseName: String = ExplicitSelf.name
+    override open def description: String = ExplicitSelf.description
 
     private def needsCast(tree: RefTree, cls: ClassSymbol)(using Context) =
         not cls.`is`(Package) and cls.givenSelfType.exists and tree.symbol.exists
@@ -38,7 +38,7 @@ class ExplicitSelf extends MiniPhase:
             report.error(em"self type {selfType} of {cls} may not be a value class", thiz.srcPos)
         cpy.Select(tree)(thiz.cast(AndType(selfType, thiz.tpe)), tree.name)
 
-    override def transformIdent(tree: Ident)(using Context): Tree =
+    override open def transformIdent(tree: Ident)(using Context): Tree =
         match tree.tpe:
         case (tp: ThisType):
             report.debuglog(s"owner = {ctx.owner}, context = {ctx}")
@@ -48,7 +48,7 @@ class ExplicitSelf extends MiniPhase:
             if needsCast(tree, cls): castQualifier(tree, cls, This(cls)) else: tree
         case _: tree
 
-    override def transformSelect(tree: Select)(using Context): Tree =
+    override open def transformSelect(tree: Select)(using Context): Tree =
         match tree:
         case Select(thiz: This, name) if name.isTermName:
             cls = thiz.symbol.asClass

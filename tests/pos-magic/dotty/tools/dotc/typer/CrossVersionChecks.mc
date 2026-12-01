@@ -1,27 +1,27 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Annotations import Annotation
-from Symbols import *
-from Types import *
-from Contexts import *
-from Flags import *
-from Decorators import *
-from StdNames import *
-from reporting import *
-from NullOpsDecorator import *
-from util import SrcPos
-from config import ScalaVersion, NoScalaVersion, Feature
-from MegaPhase import MiniPhase
+from .core import *
+from .Annotations import Annotation
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .Decorators import *
+from .StdNames import *
+from .reporting import *
+from .NullOpsDecorator import *
+from .util import SrcPos
+from .config import ScalaVersion, NoScalaVersion, Feature
+from .MegaPhase import MiniPhase
 from scala.util import Failure, Success
-from ast import tpd
+from .ast import tpd
 
-class CrossVersionChecks extends MiniPhase:
-    from tpd import *
-    from CrossVersionChecks import *
-    override def phaseName: String = CrossVersionChecks.name
-    override def description: String = CrossVersionChecks.description
+open class CrossVersionChecks extends MiniPhase:
+    from .tpd import *
+    from .CrossVersionChecks import *
+    override open def phaseName: String = CrossVersionChecks.name
+    override open def description: String = CrossVersionChecks.description
 
     # Note: if a symbol has both @deprecated and @migration annotations and both
     # warnings are enabled, only the first one checked here will be emitted.
@@ -74,7 +74,7 @@ class CrossVersionChecks extends MiniPhase:
                     tree.srcPos
                 )
 
-    def checkDeprecatedInheritance(parents: List[Tree])(using Context): Unit =
+    open def checkDeprecatedInheritance(parents: List[Tree])(using Context): Unit =
         """ ???"""
         for parent in parents:
             val psym = parent.tpe.classSymbol
@@ -97,41 +97,41 @@ class CrossVersionChecks extends MiniPhase:
             normSym = if sym.`is`(ModuleVal): sym.moduleClass else: sym
             unrollError(normSym.srcPos)
 
-    override def transformValDef(tree: ValDef)(using Context): ValDef =
+    override open def transformValDef(tree: ValDef)(using Context): ValDef =
         checkUnrollMemberDef(tree)
         checkDeprecatedOvers(tree)
         checkExperimentalAndDeprecatedAnnots(tree.symbol)
         tree
 
-    override def transformDefDef(tree: DefDef)(using Context): DefDef =
+    override open def transformDefDef(tree: DefDef)(using Context): DefDef =
         checkUnrollMemberDef(tree)
         checkDeprecatedOvers(tree)
         checkExperimentalAndDeprecatedAnnots(tree.symbol)
         tree
 
-    override def transformTypeDef(tree: TypeDef)(using Context): TypeDef =
+    override open def transformTypeDef(tree: TypeDef)(using Context): TypeDef =
         # TODO do we need to check checkDeprecatedOvers(tree)?
         checkUnrollMemberDef(tree)
         checkExperimentalAndDeprecatedAnnots(tree.symbol)
         tree
 
-    override def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
+    override open def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
         checkDeprecatedInheritance(tree.parents)
         tree
 
-    override def transformIdent(tree: Ident)(using Context): Ident =
+    override open def transformIdent(tree: Ident)(using Context): Ident =
         checkUndesiredProperties(tree.symbol, tree.srcPos)
         tree
 
-    override def transformSelect(tree: Select)(using Context): Select =
+    override open def transformSelect(tree: Select)(using Context): Select =
         checkUndesiredProperties(tree.symbol, tree.srcPos)
         tree
 
-    override def transformNew(tree: New)(using Context): New =
+    override open def transformNew(tree: New)(using Context): New =
         checkUndesiredProperties(tree.tpe.typeSymbol, tree.srcPos)
         tree
 
-    override def transformTypeTree(tree: TypeTree)(using Context): TypeTree =
+    override open def transformTypeTree(tree: TypeTree)(using Context): TypeTree =
         tpe = tree.tpe
         tpe.foreachPart:
             case TypeRef(_, sym: Symbol):
@@ -146,7 +146,7 @@ class CrossVersionChecks extends MiniPhase:
             case _: ()
         tree
 
-    override def transformOther(tree: Tree)(using Context): Tree =
+    override open def transformOther(tree: Tree)(using Context): Tree =
         inPackage = ctx.owner.`is`(Package) or ctx.owner.isPackageObject
         if not (inPackage and tree.isInstanceOf[ImportOrExport] and Feature.isExperimentalEnabledByImport):  # Find references in type trees and imports
             tree.foreachSubTree:

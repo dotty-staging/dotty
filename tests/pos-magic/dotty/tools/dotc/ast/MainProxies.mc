@@ -1,16 +1,16 @@
 # package dotty.tools.dotc
 # package ast
-from core import *
-from Symbols import *
-from Types import *
-from Contexts import *
-from Decorators import *
-from util.Spans import *
-from Flags import *
-from Constants import *
-from StdNames import nme
-from printing.Formatting import hl
-from ast.Trees import *
+from .core import *
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .Decorators import *
+from .util.Spans import *
+from .Flags import *
+from .Constants import *
+from .StdNames import nme
+from .printing.Formatting import hl
+from .ast.Trees import *
 
 object MainProxies:
     def proxies(stats: List[tpd.Tree])(using Context): List[untpd.Tree] =
@@ -32,7 +32,7 @@ object MainProxies:
                    catch case err: ParseError => showError(err)
                  }
         """
-        from tpd import *
+        from .tpd import *
 
         def mainMethods(stats: List[Tree]): List[Symbol] =
             stats.flatMap:
@@ -42,7 +42,7 @@ object MainProxies:
 
         mainMethods(stats).flatMap(mainProxy)
 
-    from untpd import *
+    from .untpd import *
 
     private def mainProxy(mainFun: Symbol)(using Context): List[TypeDef] =
         mainAnnotSpan = mainFun.getAnnotation(defn.MainAnnot).get.tree.span

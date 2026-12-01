@@ -3,29 +3,29 @@
 # package core
 from java.io import IOException, File
 from java.nio.channels import ClosedByInterruptException
-from dotty.tools.dotc.classpath import ClassPath, ClassRepresentation, PackageNameUtils
-from dotty.tools.io import AbstractFile
-from Contexts import *
-from Symbols import *
-from Flags import *
-from SymDenotations import *
-from Types import *
-from Scopes import *
-from Names import *
-from NameOps import *
-from StdNames import *
-from classfile import ClassfileParser
-from Decorators import *
-from util import NoSourcePosition, Stats
-from reporting import Diagnostic, Message, trace
-from ast import desugar
-from parsing.JavaParsers import OutlineJavaParser
-from parsing.Parsers import OutlineParser
-from dotty.tools.tasty import UnpickleException
-from dotty.tools.tasty.besteffort import BestEffortTastyHeaderUnpickler
+from .dotty.tools.dotc.classpath import ClassPath, ClassRepresentation, PackageNameUtils
+from .dotty.tools.io import AbstractFile
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .SymDenotations import *
+from .Types import *
+from .Scopes import *
+from .Names import *
+from .NameOps import *
+from .StdNames import *
+from .classfile import ClassfileParser
+from .Decorators import *
+from .util import NoSourcePosition, Stats
+from .reporting import Diagnostic, Message, trace
+from .ast import desugar
+from .parsing.JavaParsers import OutlineJavaParser
+from .parsing.Parsers import OutlineParser
+from .dotty.tools.tasty import UnpickleException
+from .dotty.tools.tasty.besteffort import BestEffortTastyHeaderUnpickler
 
 object SymbolLoaders:
-    from ast.untpd import *
+    from .ast.untpd import *
 
     trait SecondCompleter
     """ A marker trait for a completer that replaces the original
@@ -215,15 +215,15 @@ object SymbolLoaders:
     def needCompile(bin: AbstractFile, src: AbstractFile): Boolean =
         src.lastModified >= bin.lastModified
 
-    class PackageLoader(_sourceModule: TermSymbol, classPath: ClassPath) extends SymbolLoader:
+    open class PackageLoader(_sourceModule: TermSymbol, classPath: ClassPath) extends SymbolLoader:
         """ Load contents of a package"""
-        def compilationUnitInfo: CompilationUnitInfo | Null = None
-        override def sourceModule(using Context): TermSymbol = _sourceModule
-        def description(using Context): String = "package loader " + sourceModule.fullName
+        open def compilationUnitInfo: CompilationUnitInfo | Null = None
+        override open def sourceModule(using Context): TermSymbol = _sourceModule
+        open def description(using Context): String = "package loader " + sourceModule.fullName
         private var enterFlatClasses: Option[() => Context ?=> Unit] := `None`
         Stats.record("package scopes")
 
-        class PackageScope extends MutableScope(0):
+        class PackageScope extends MutableScope(None, 0, 0):
             """ The scope of a package. This is different from a normal scope
                 in that names of scope entries are kept in mangled form.
             """
@@ -243,24 +243,24 @@ object SymbolLoaders:
             override def ensureComplete()(using Context): Unit = for enter in enterFlatClasses: enter()
             override def newScopeLikeThis(): PackageScope = new PackageScope
 
-        private[core] val currentDecls: MutableScope = new PackageScope
+        private[core] open val currentDecls: MutableScope = new PackageScope
 
         private def isFlatName(name: SimpleName): Boolean =
             idx = name.lastIndexOf("$", name.length - 2)
             idx >= 0
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
-        def hasFlatName(classRep: ClassRepresentation): Boolean =
+        open def hasFlatName(classRep: ClassRepresentation): Boolean =
             """ Name of class contains `$`, excepted names ending in `$package`"""
             name = classRep.name
             idx = name.lastIndexOf("$", name.length - 2)
             idx >= 0
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
-        def maybeModuleClass(classRep: ClassRepresentation): Boolean =
+        open def maybeModuleClass(classRep: ClassRepresentation): Boolean =
             classRep.name.nonEmpty and classRep.name.last == "$"
 
-        def enterClasses(root: SymDenotation, packageName: String, flat: Boolean, forceAbsentCheck: Boolean = False)(using Context) =
+        open def enterClasses(root: SymDenotation, packageName: String, flat: Boolean, forceAbsentCheck: Boolean = False)(using Context) =
             """ Enter classes from the classpath into the given package.
 
                @param root The package denotation to enter classes into
@@ -284,7 +284,7 @@ object SymbolLoaders:
                     if (maybeModuleClass(classRep) and hasFlatName(classRep) == flat and isAbsent(classRep)):
                         initializeFromClassPath(root.symbol, classRep)
 
-        def doComplete(root: SymDenotation)(using Context): Unit =
+        open def doComplete(root: SymDenotation)(using Context): Unit =
             assert(root.`is`(PackageClass), root)
             pre = root.owner.thisType
             root.info := ClassInfo(pre, root.symbol.asClass, Nil, currentDecls, pre.select(sourceModule))
@@ -362,7 +362,7 @@ trait SymbolLoader extends LazyType:
         being processed by this loader
     """
 
-    def proxy: SymbolLoader =
+    open def proxy: SymbolLoader =
         """ A proxy to this loader that keeps the doComplete operation
             but provides fresh slots for scope/sourceModule/moduleClass
         """
@@ -380,7 +380,7 @@ trait SymbolLoader extends LazyType:
 
         ctx.profiler.onCompletion(sym, associatedFileName)(body)
 
-    override def complete(root: SymDenotation)(using Context): Unit =
+    override open def complete(root: SymDenotation)(using Context): Unit =
         profileCompletion(root):
             def loadingMessage(ex: IOException): Message =
                 if (ctx.debug): ex.printStackTrace()
@@ -422,7 +422,7 @@ trait SymbolLoader extends LazyType:
                 postProcess(root, other)
                 if (not root.isRoot): postProcess(other, root.symbol)
 
-    #[protected]# def rootDenots(rootDenot: ClassDenotation)(using Context): (ClassDenotation, ClassDenotation) =
+    #[protected]# open def rootDenots(rootDenot: ClassDenotation)(using Context): (ClassDenotation, ClassDenotation) =
         linkedDenot =
             match rootDenot.scalacLinkedClass.denot:
             case (d: ClassDenotation): d
@@ -439,32 +439,32 @@ trait SymbolLoader extends LazyType:
 
         if (rootDenot.`is`(ModuleClass)): (linkedDenot, rootDenot) else: (rootDenot, linkedDenot)
 
-class ClassfileLoader(val classfile: AbstractFile) extends SymbolLoader:
-    def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(classfile)
-    def description(using Context): String = "class file " + classfile.toString
+open class ClassfileLoader(open val classfile: AbstractFile) extends SymbolLoader:
+    open def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(classfile)
+    open def description(using Context): String = "class file " + classfile.toString
 
-    override def doComplete(root: SymDenotation)(using Context): Unit =
+    override open def doComplete(root: SymDenotation)(using Context): Unit =
         val (classRoot, moduleRoot) = rootDenots(root.asClass)
         classfileParser = new ClassfileParser(classfile, classRoot, moduleRoot)(ctx)
         classfileParser.run()
 
-class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
+open class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
     private val isBestEffortTasty = tastyFile.ext.isBetasty
 
     private lazy val unpickler: tasty.DottyUnpickler =
         handleUnpicklingExceptions(new tasty.DottyUnpickler(tastyFile, isBestEffortTasty))
     # reads header and name table
 
-    def compilationUnitInfo: CompilationUnitInfo =
+    open def compilationUnitInfo: CompilationUnitInfo =
         # It's important for performance that we only materialize `unpickler` if tasty info is actually requested,
         # not for every compilation unit info
         CompilationUnitInfo(tastyFile, () => unpickler.compilationUnitInfo.tastyInfo)
 
-    def description(using Context): String =
+    open def description(using Context): String =
         if isBestEffortTasty: "Best Effort TASTy file " + tastyFile.toString
         else: "TASTy file " + tastyFile.toString
 
-    override def doComplete(root: SymDenotation)(using Context): Unit =
+    override open def doComplete(root: SymDenotation)(using Context): Unit =
         handleUnpicklingExceptions:
             val (classRoot, moduleRoot) = rootDenots(root.asClass)
             if (not isBestEffortTasty or ctx.withBestEffortTasty):
@@ -497,16 +497,19 @@ class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
     private def mayLoadTreesFromTasty(using Context): Boolean =
         ctx.settings.YretainTrees.value or ctx.settings.fromTasty.value
 
-class SourcefileLoader(srcfile: AbstractFile) extends SymbolLoader:
-    def description(using Context): String = "source file " + srcfile.toString
-    def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(srcfile)
+open class SourcefileLoader(srcfile: AbstractFile) extends SymbolLoader:
+    open def description(using Context): String = "source file " + srcfile.toString
+    open def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(srcfile)
 
-    def doComplete(root: SymDenotation)(using Context): Unit =
+    open def doComplete(root: SymDenotation)(using Context): Unit =
         ctx.run.nn.lateCompile(srcfile, typeCheck = ctx.settings.YretainTrees.value)
 
-class NoLoader extends SymbolLoader, NoCompleter:
+open class NoLoader extends SymbolLoader, NoCompleter:
     """ A NoCompleter which is also a SymbolLoader."""
-    def description(using Context): String = "NoLoader"
-    def compilationUnitInfo: CompilationUnitInfo | Null = None
-    override def complete(root: SymDenotation)(using Context): Unit = super[NoCompleter].complete(root)
-    def doComplete(root: SymDenotation)(using Context): Unit = unsupported("doComplete")
+    open def description(using Context): String = "NoLoader"
+    open def compilationUnitInfo: CompilationUnitInfo | Null = None
+
+    override open def complete(root: SymDenotation)(using Context): Unit =
+        super[NoCompleter].complete(root)
+
+    open def doComplete(root: SymDenotation)(using Context): Unit = unsupported("doComplete")

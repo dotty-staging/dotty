@@ -1,54 +1,54 @@
 # package dotty.tools
 # package dotc
 # package transform
-from ast import Trees
-from core.Phases import *
-from core.DenotTransformers import *
-from core.Denotations import *
-from core.SymDenotations import *
-from core.Symbols import *
-from core.Contexts import *
-from core.Types import *
-from core.Names import *
-from core.StdNames import *
-from core.NameOps import *
-from core.Periods import currentStablePeriod
-from core.NameKinds import AdaptedClosureName, BodyRetainerName, DirectMethName, IndirectBodyRetainerSuffix
-from core.Scopes import newScopeWith
-from core.Decorators import *
-from core.Constants import *
-from core.Definitions import *
-from core.Annotations import BodyAnnotation
-from core import MissingType
-from typer import NoChecking
-from inlines import Inlines
-from typer.ProtoTypes import *
-from typer.ErrorReporting import errorTree
-from core.TypeErasure import *
-from core.Decorators import *
-from dotty.tools.dotc.ast import tpd, untpd
-from ast import TreeTypeMap
-from dotty.tools.dotc.core import Constants, Flags
-from ValueClasses import *
-from ContextFunctionResults import *
-from ExplicitOuter import *
-from core import Mode
-from util import Property
-from reporting import *
+from .ast import Trees
+from .core.Phases import *
+from .core.DenotTransformers import *
+from .core.Denotations import *
+from .core.SymDenotations import *
+from .core.Symbols import *
+from .core.Contexts import *
+from .core.Types import *
+from .core.Names import *
+from .core.StdNames import *
+from .core.NameOps import *
+from .core.Periods import currentStablePeriod
+from .core.NameKinds import AdaptedClosureName, BodyRetainerName, DirectMethName, IndirectBodyRetainerSuffix
+from .core.Scopes import newScopeWith
+from .core.Decorators import *
+from .core.Constants import *
+from .core.Definitions import *
+from .core.Annotations import BodyAnnotation
+from .core import MissingType
+from .typer import NoChecking
+from .inlines import Inlines
+from .typer.ProtoTypes import *
+from .typer.ErrorReporting import errorTree
+from .core.TypeErasure import *
+from .core.Decorators import *
+from .dotty.tools.dotc.ast import tpd, untpd
+from .ast import TreeTypeMap
+from .dotty.tools.dotc.core import Constants, Flags
+from .ValueClasses import *
+from .ContextFunctionResults import *
+from .ExplicitOuter import *
+from .core import Mode
+from .util import Property
+from .reporting import *
 from scala.annotation import tailrec
-from dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc.ast.tpd import *
 
-class Erasure extends Phase, DenotTransformer:
-    override def phaseName: String = Erasure.name
-    override def description: String = Erasure.description
+open class Erasure extends Phase, DenotTransformer:
+    override open def phaseName: String = Erasure.name
+    override open def description: String = Erasure.description
 
-    override def runsAfter: Set[String] = Set(InterceptedMethods.name, ElimRepeated.name)
+    override open def runsAfter: Set[String] = Set(InterceptedMethods.name, ElimRepeated.name)
     """ List of names of phases that should precede this phase"""
 
-    override def changesMembers: Boolean = True  # the phase adds bridges
-    override def changesParents: Boolean = True  # the phase drops Any
+    override open def changesMembers: Boolean = True  # the phase adds bridges
+    override open def changesParents: Boolean = True  # the phase drops Any
 
-    def transform(ref: SingleDenotation)(using Context): SingleDenotation =
+    open def transform(ref: SingleDenotation)(using Context): SingleDenotation =
         try:
             match ref:
             case (ref: SymDenotation):
@@ -126,7 +126,7 @@ class Erasure extends Phase, DenotTransformer:
 
     private val eraser = new Erasure.Typer(self)
 
-    #[protected]# def run(using Context): Unit =
+    #[protected]# open def run(using Context): Unit =
         unit = ctx.compilationUnit
         unit.tpdTree := eraser.typedExpr(unit.tpdTree)(using ctx.fresh.setTyper(eraser).setPhase(self.next))
 
@@ -137,7 +137,7 @@ class Erasure extends Phase, DenotTransformer:
             decls = newScopeWith(newConstructor(cls, Flags.EmptyFlags, Nil, Nil))
         )
 
-    override def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
         assertErased(tree)
         match tree:
         case (_: tpd.Import): assert(False, i"illegal tree: {tree}")
@@ -157,7 +157,7 @@ class Erasure extends Phase, DenotTransformer:
             )
         case _: ()
 
-    def assertErased(tree: tpd.Tree)(using Context): Unit =
+    open def assertErased(tree: tpd.Tree)(using Context): Unit =
         """ Assert that tree type and its widened underlying type are erased.
             Also assert that term refs have fixed symbols (so we are sure
             they need not be reloaded using member; this would likely fail as signatures
@@ -174,7 +174,7 @@ class Erasure extends Phase, DenotTransformer:
                 )
             case _: ()
 
-    def assertErased(tp: Type, tree: tpd.Tree = tpd.EmptyTree)(using Context): Unit =
+    open def assertErased(tp: Type, tree: tpd.Tree = tpd.EmptyTree)(using Context): Unit =
         def isAllowed(cls: Symbol, sourceName: String) =
             tp.typeSymbol == cls and ctx.compilationUnit.source.name == sourceName
 
@@ -184,8 +184,8 @@ class Erasure extends Phase, DenotTransformer:
         )
 
 object Erasure:
-    from tpd import *
-    from TypeTestsCasts import *
+    from .tpd import *
+    from .TypeTestsCasts import *
     val name: String = "erasure"
     val description: String = "rewrite types to JVM model"
 
@@ -432,10 +432,10 @@ object Erasure:
         end adaptClosure
     end Boxing
 
-    class Typer(erasurePhase: DenotTransformer) extends typer.ReTyper, NoChecking:
-        from Boxing import *
+    open class Typer(erasurePhase: DenotTransformer) extends typer.ReTyper, NoChecking:
+        from .Boxing import *
 
-        def isErased(tree: Tree)(using Context): Boolean =
+        open def isErased(tree: Tree)(using Context): Boolean =
             sym = tree.symbol
             match tree:
             case TypeApply(Select(qual, _), _) if sym == defn.Any_typeCast: isErased(qual)
@@ -475,7 +475,7 @@ object Erasure:
             tree
         end checkNotErased
 
-        def checkPureErased(tree: untpd.Tree, isArgument: Boolean, isImplicit: Boolean = False)(using Context): Unit =
+        open def checkPureErased(tree: untpd.Tree, isArgument: Boolean, isImplicit: Boolean = False)(using Context): Unit =
             """ Check that initializers of erased vals and arguments to erased parameters
                 are pure expressions.
             """
@@ -484,7 +484,7 @@ object Erasure:
                 if not tpd.isPureExpr(tree1):
                     report.error(ErasedNotPure(tree1, isArgument, isImplicit), tree1.srcPos)
 
-        def erasedDef(sym: Symbol)(using Context): Tree =
+        open def erasedDef(sym: Symbol)(using Context): Tree =
             if sym.isClass:
                 # We cannot simply drop erased classes, since then they would not generate classfiles
                 # and would not be visible under separate compilation. So we transform them to
@@ -494,24 +494,24 @@ object Erasure:
                 if sym.owner.isClass: sym.dropAfter(erasurePhase)
                 tpd.EmptyTree
 
-        def erasedType(tree: untpd.Tree)(using Context): Type =
+        open def erasedType(tree: untpd.Tree)(using Context): Type =
             tp = tree.typeOpt
             if (tree.isTerm): erasedRef(tp) else: valueErasure(tp)
 
-        override def promote(tree: untpd.Tree)(using Context): tree.ThisTree[Type] =
+        override open def promote(tree: untpd.Tree)(using Context): tree.ThisTree[Type] =
             assert(tree.hasType)
             erasedTp = erasedType(tree)
             report.log(s"promoting {tree.show}: {erasedTp.showWithUnderlying()}")
             tree.withType(erasedTp)
 
-        override def typedTypeTree(tree: untpd.TypeTree, pt: Type)(using Context): TypeTree =
+        override open def typedTypeTree(tree: untpd.TypeTree, pt: Type)(using Context): TypeTree =
             """ When erasing most TypeTrees we should not semi-erase value types.
                 This is not the case for `DefDef#tpt`, `ValDef#tpt` and `Typed#tpt`, they
                 are handled separately by [[typedDefDef]], [[typedValDef]] and [[typedTyped]].
             """
             tree.withType(erasure(tree.typeOpt))
 
-        override def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
+        override open def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
             """ This override is only needed to semi-erase type ascriptions"""
             val Typed(expr, tpt) = tree
             if tpt.typeOpt.typeSymbol == defn.UnitClass: typed(expr, defn.UnitType)
@@ -525,15 +525,15 @@ object Erasure:
                 expr1 = typed(expr, tpt2.tpe)
                 assignType(untpd.cpy.Typed(tree)(expr1, tpt2), tpt2)
 
-        override def typedLiteral(tree: untpd.Literal)(using Context): Tree =
+        override open def typedLiteral(tree: untpd.Literal)(using Context): Tree =
             if (tree.typeOpt.isRef(defn.UnitClass)): tree.withType(tree.typeOpt)
             else if (tree.const.tag == Constants.ClazzTag): clsOf(tree.const.typeValue)
             else: super.typedLiteral(tree)
 
-        override def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
+        override open def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
             checkNotErased(super.typedIdent(tree, pt))
 
-        override def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
+        override open def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
             """ Type check select nodes, applying the following rewritings exhaustively
                 on selections `e.m`, where `OT` is the type of the owner of `m` and `ET`
                 is the erased type of the selection's original qualifier expression.
@@ -678,14 +678,14 @@ object Erasure:
 
             checkNotErased(recur(qual1))
 
-        override def typedThis(tree: untpd.This)(using Context): Tree =
+        override open def typedThis(tree: untpd.This)(using Context): Tree =
             if (tree.symbol == ctx.owner.lexicallyEnclosingClass or tree.symbol.isStaticOwner): promote(tree)
             else:
                 report.log:
                     i"computing outer path from {ctx.owner.ownersIterator.toList}%, % to {tree.symbol}, encl class = {ctx.owner.enclosingClass}"
                 outer.path(toCls = tree.symbol)
 
-        override def typedTypeApply(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
+        override open def typedTypeApply(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
             ntree =
                 atPhase(erasurePhase):
                     # Use erased-type semantic to intercept TypeApply in explicit nulls
@@ -711,7 +711,7 @@ object Erasure:
                 case _: fun1
             case _: typedExpr(ntree, pt)
 
-        override def typedBlock(tree: untpd.Block, pt: Type)(using Context): Tree =
+        override open def typedBlock(tree: untpd.Block, pt: Type)(using Context): Tree =
             " Erase anonymous instances of specialized traits to \\$impl\\$ classes.\n Erase polymorphic closure literals to the erasure of their bodies."
             match tree.asInstanceOf[Block]:
             case AnonymousClassInstance(anon):
@@ -740,11 +740,11 @@ object Erasure:
                 super.typed(rhs, pt).changeOwnerAfter(mdef.symbol, ctx.owner, erasurePhase)
             case _: super.typedBlock(tree, pt)
 
-        override def typedBind(tree: untpd.Bind, pt: Type)(using Context): Bind =
+        override open def typedBind(tree: untpd.Bind, pt: Type)(using Context): Bind =
             atPhase(erasurePhase)(checkBind(promote(tree)))
             super.typedBind(tree, pt)
 
-        override def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
+        override open def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
             """ Besides normal typing, this method does uncurrying and collects parameters
                 to anonymous functions of arity > 22.
             """
@@ -798,18 +798,18 @@ object Erasure:
         # The following four methods take as the proto-type the erasure of the pre-existing type,
         # if the original proto-type is not a value type.
         # This makes all branches be adapted to the correct type.
-        override def typedSeqLiteral(tree: untpd.SeqLiteral, pt: Type)(using Context): SeqLiteral =
+        override open def typedSeqLiteral(tree: untpd.SeqLiteral, pt: Type)(using Context): SeqLiteral =
             super.typedSeqLiteral(tree, erasure(tree.typeOpt))
 
         # proto type of typed seq literal is original type;
 
-        override def typedIf(tree: untpd.If, pt: Type)(using Context): Tree =
+        override open def typedIf(tree: untpd.If, pt: Type)(using Context): Tree =
             super.typedIf(tree, adaptProto(tree, pt))
 
-        override def typedMatch(tree: untpd.Match, pt: Type)(using Context): Tree =
+        override open def typedMatch(tree: untpd.Match, pt: Type)(using Context): Tree =
             super.typedMatch(tree, adaptProto(tree, pt))
 
-        override def typedTry(tree: untpd.Try, pt: Type)(using Context): Try =
+        override open def typedTry(tree: untpd.Try, pt: Type)(using Context): Try =
             super.typedTry(tree, adaptProto(tree, pt))
 
         private def adaptProto(tree: untpd.Tree, pt: Type)(using Context) =
@@ -817,11 +817,11 @@ object Erasure:
             else if (tree.typeOpt.derivesFrom(ctx.definitions.UnitClass)): tree.typeOpt
             else: valueErasure(tree.typeOpt)
 
-        override def typedInlined(tree: untpd.Inlined, pt: Type)(using Context): Tree =
+        override open def typedInlined(tree: untpd.Inlined, pt: Type)(using Context): Tree =
             match super.typedInlined(tree, pt):
             case (tree: Inlined): Inlines.dropInlined(tree)
 
-        override def typedValDef(vdef: untpd.ValDef, sym: Symbol)(using Context): Tree =
+        override open def typedValDef(vdef: untpd.ValDef, sym: Symbol)(using Context): Tree =
             if sym.isEffectivelyErased:
                 checkPureErased(vdef.rhs, isArgument = False)
                 erasedDef(sym)
@@ -832,7 +832,7 @@ object Erasure:
                         sym
                     )
 
-        override def typedAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
+        override open def typedAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
             """ Type check assignments, erasing those to erased variables."""
             val untpd.Assign(lhs, rhs) = tree
             if lhs.symbol.`is`(Flags.Erased):
@@ -840,7 +840,7 @@ object Erasure:
                 EmptyTree
             else: super.typedAssign(tree, pt)
 
-        override def typedDefDef(ddef: untpd.DefDef, sym: Symbol)(using Context): Tree =
+        override open def typedDefDef(ddef: untpd.DefDef, sym: Symbol)(using Context): Tree =
             """ Besides normal typing, this function also compacts anonymous functions
                 with more than `MaxImplementedFunctionArity` parameters to use a single
                 parameter of type `[]Object`.
@@ -966,15 +966,15 @@ object Erasure:
                     cpy.DefDef(stat)(rhs = mapBody.transform(rdef.rhs))
                 case stat: stat
 
-        override def typedClosure(tree: untpd.Closure, pt: Type)(using Context): Tree =
+        override open def typedClosure(tree: untpd.Closure, pt: Type)(using Context): Tree =
             xxl = defn.isXXLFunctionClass(tree.typeOpt.typeSymbol)
             var implClosure := super.typedClosure(tree, pt).asInstanceOf[Closure]
             if (xxl): implClosure := cpy.Closure(implClosure)(tpt = TypeTree(defn.FunctionXXLClass.typeRef))
             adaptClosure(implClosure)
 
-        override def typedTypeDef(tdef: untpd.TypeDef, sym: Symbol)(using Context): Tree = EmptyTree
+        override open def typedTypeDef(tdef: untpd.TypeDef, sym: Symbol)(using Context): Tree = EmptyTree
 
-        def typedSpecializedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): TypeDef =
+        open def typedSpecializedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): TypeDef =
             # drop Foo[Int] leading to duplicate Foo$sp$Int
             val TypeDef(_, implInit: Template) = (cdef: @unchecked)
             # Match corresponding class info erasure in TypeErasure::apply ClassInfo case
@@ -1013,7 +1013,7 @@ object Erasure:
 
             cpy.TypeDef(cdef.asInstanceOf[TypeDef])(rhs = cpy.Template(implInit.asInstanceOf[Template])(parents = newParents))
 
-        override def typedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): Tree =
+        override open def typedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): Tree =
             cdef1 = if ctx.compilationUnit.hasSpecializations: typedSpecializedClassDef(cdef, cls) else: cdef
             val TypeDef(name, Template(constr, _, _self_, _) as impl) as typedTree =
                 (super.typedClassDef(cdef1, cls): @unchecked)
@@ -1032,10 +1032,10 @@ object Erasure:
             newParents = if impl.parents.tail `eq` newTraits: impl.parents else: impl.parents.head :: newTraits
             cpy.TypeDef(typedTree)(rhs = cpy.Template(impl)(parents = newParents))
 
-        override def typedAnnotated(tree: untpd.Annotated, pt: Type)(using Context): Tree =
+        override open def typedAnnotated(tree: untpd.Annotated, pt: Type)(using Context): Tree =
             typed(tree.arg, pt)
 
-        override def typedStats(stats: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[Tree], Context) =
+        override open def typedStats(stats: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[Tree], Context) =
             # discard Imports first, since Bridges will use tree's symbol
             stats00 = stats.filter(not _.isInstanceOf[untpd.Import])
             stats0 = addRetainedInlineBodies(implementIndirectlyOverriddenInlines(stats00))(using preErasureCtx)
@@ -1088,13 +1088,13 @@ object Erasure:
 
             stats ++ newOverrides
 
-        override def typedImport(tree: untpd.Import)(using Context) = EmptyTree
+        override open def typedImport(tree: untpd.Import)(using Context) = EmptyTree
         """ Finally drops all (language-) imports in erasure.
             Since some of the language imports change the subtyping,
             we cannot check the trees before erasure.
         """
 
-        override def adapt(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+        override open def adapt(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
             trace(i"adapting {tree.showSummary()}: {tree.tpe} to {pt}", show = True):
                 if ctx.phase != erasurePhase and ctx.phase != erasurePhase.next:
                     # this can happen when reading annotations loaded during erasure,
@@ -1105,7 +1105,7 @@ object Erasure:
                 else: adaptToType(tree, pt)
         # TODO: replace with assertion once pattern matcher is active
 
-        override def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} = tree
+        override open def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} = tree
         #[ debug help
         override def typed(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
           trace(i"erasing $tree, pt = $pt", show = true):

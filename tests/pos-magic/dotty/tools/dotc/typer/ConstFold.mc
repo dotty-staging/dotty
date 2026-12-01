@@ -1,17 +1,17 @@
 # package dotty.tools.dotc
 # package typer
 from java.lang import ArithmeticException
-from ast import *
-from core import *
-from Symbols import *
-from Types import *
-from Constants import *
-from Names import *
-from StdNames import *
-from Contexts import *
+from .ast import *
+from .core import *
+from .Symbols import *
+from .Types import *
+from .Constants import *
+from .Names import *
+from .StdNames import *
+from .Contexts import *
 
 object ConstFold:
-    from tpd import *
+    from .tpd import *
 
     private val foldedBinops =
         Set[Name](

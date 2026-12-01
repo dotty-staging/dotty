@@ -1,47 +1,47 @@
 # package dotty.tools
 # package dotc
 # package inlines
-from ast import *
-from core import *
-from Flags import *
-from Symbols import *
-from Types import *
-from Decorators import *
-from Constants import *
-from Contexts import *
-from TypeOps import *
-from Names import Name
-from StdNames import str, tpnme, nme
-from NameOps import *
-from typer import *
-from NameKinds import BodyRetainerName
-from SymDenotations import SymDenotation
-from config.Printers import inlining
-from ErrorReporting import errorTree
-from dotty.tools.dotc.util import SourceFile, SourcePosition, SrcPos
-from dotty.tools.dotc.transform import *
-from dotty.tools.dotc.transform import MegaPhase
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
-from parsing.Parsers import Parser
-from transform import PostTyper, Inlining, CrossVersionChecks
-from staging import StagingLevel
-from cc import CleanupRetains
-from collection import mutable
-from reporting import NotConstant, trace
-from util import Property
-from util.Spans import Span, spanCoord
-from dotty.tools.dotc.core.Periods import PhaseId
-from dotty.tools.dotc.util.chaining import *
-from NameOps import expandedName
-from dotty.tools.dotc.reporting import OverrideError
-from dotty.tools.dotc.typer.RefChecks import OverridingPairsChecker
-from dotty.tools.dotc.typer.ErrorReporting import err
-from dotty.tools.dotc.core.NameKinds import DefaultGetterName
-from dotty.tools.dotc.core.Phases import Phase
+from .ast import *
+from .core import *
+from .Flags import *
+from .Symbols import *
+from .Types import *
+from .Decorators import *
+from .Constants import *
+from .Contexts import *
+from .TypeOps import *
+from .Names import Name
+from .StdNames import str, tpnme, nme
+from .NameOps import *
+from .typer import *
+from .NameKinds import BodyRetainerName
+from .SymDenotations import SymDenotation
+from .config.Printers import inlining
+from .ErrorReporting import errorTree
+from .dotty.tools.dotc.util import SourceFile, SourcePosition, SrcPos
+from .dotty.tools.dotc.transform import *
+from .dotty.tools.dotc.transform import MegaPhase
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .parsing.Parsers import Parser
+from .transform import PostTyper, Inlining, CrossVersionChecks
+from .staging import StagingLevel
+from .cc import CleanupRetains
+from .collection import mutable
+from .reporting import NotConstant, trace
+from .util import Property
+from .util.Spans import Span, spanCoord
+from .dotty.tools.dotc.core.Periods import PhaseId
+from .dotty.tools.dotc.util.chaining import *
+from .NameOps import expandedName
+from .dotty.tools.dotc.reporting import OverrideError
+from .dotty.tools.dotc.typer.RefChecks import OverridingPairsChecker
+from .dotty.tools.dotc.typer.ErrorReporting import err
+from .dotty.tools.dotc.core.NameKinds import DefaultGetterName
+from .dotty.tools.dotc.core.Phases import Phase
 
 object Inlines:
     """ Support for querying inlineable methods and for inlining calls to such methods"""
-    from tpd import *
+    from .tpd import *
 
     private[dotc] val TransparentInlinedCall: Property.Key[String] = new Property.Key
     """ Method name of the transparent inline call.
@@ -50,7 +50,7 @@ object Inlines:
         precise type isn't available in transparent inline call inside an inline method.
     """
 
-    private[dotc] class MissingInlineInfo extends Exception
+    private[dotc] open class MissingInlineInfo extends Exception
     """ An exception signalling that an inline info cannot be computed due to a
         cyclic reference. i14772.scala shows a case where this happens.
     """
@@ -561,7 +561,7 @@ object Inlines:
         else: Ident(topLevelCls.typeRef).withSpan(pos.span)
 
     private object Intrinsics:
-        from dotty.tools.dotc.reporting.Diagnostic import Error
+        from .dotty.tools.dotc.reporting.Diagnostic import Error
 
         private enum ErrorKind:
             case Parser, Typer
@@ -707,8 +707,8 @@ object Inlines:
             @param  call         the original call to an inlineable method
             @param  rhsToInline  the body of the inlineable method that replaces the call.
         """
-        from tpd import *
-        from Inlines import *
+        from .tpd import *
+        from .Inlines import *
 
         def expand(rhsToInline: Tree): Tree =
             """ The Inlined node representing the inlined call"""
@@ -858,8 +858,8 @@ object Inlines:
     end InlineCall
 
     private class InlineParentTrait(parent: tpd.Tree)(using Context) extends Inliner(parent):
-        from tpd import *
-        from Inlines import *
+        from .tpd import *
+        from .Inlines import *
         private val parentSym = symbolFromParent(parent)
         private val paramAccessorsMapper = ParamAccessorsMapper()
         private val child = ctx.owner
@@ -903,14 +903,14 @@ object Inlines:
 
             defs.map(ttmap(_))
 
-        #[protected]# class InlineTraitTypeMap extends InlinerTypeMap:
-            override def apply(t: Type) =
+        #[protected]# open class InlineTraitTypeMap extends InlinerTypeMap:
+            override open def apply(t: Type) =
                 match super.apply(t):
                 case (t: ThisType) if t.cls == parentSym: childThisType
                 case t: mapOver(t)
 
-        #[protected]# class InlineTraitTreeMap extends InlinerTreeMap:
-            override def apply(tree: Tree) =
+        #[protected]# open class InlineTraitTreeMap extends InlinerTreeMap:
+            override open def apply(tree: Tree) =
                 match super.apply(tree):
                 case (tree: This) if tree.symbol == parentSym:
                     Inlined(EmptyTree, Nil, childThisTree).withSpan(parent.span)
@@ -1069,7 +1069,7 @@ object Inlines:
                             symbolMap(tree.symbol) := newSym
                             ctx.inlineTraitState.registerInlineOrigin(newSym, child, parentSym)
                             tpd.ClassDefWithParents(newSym.asClass, ctor, tmpl1.parents, tmpl1.body)
-                        case Return(expr, `from`) as tree if ctx.owner.`is`(Method) and ctx.owner.overriddenSymbol(`from`.symbol.enclosingClass.asClass) == `from`.symbol: cpy.Return(tree)(expr = expr, `from` = Ident(ctx.owner.termRef))
+                        case Return(expr, _ as `from`) as tree if ctx.owner.`is`(Method) and ctx.owner.overriddenSymbol(`from`.symbol.enclosingClass.asClass) == `from`.symbol: cpy.Return(tree)(expr = expr, `from` = Ident(ctx.owner.termRef))
                         case tree: tree
                     )
 
@@ -1119,13 +1119,13 @@ object Inlines:
     # For symbols created during inlining of an inline trait, the chain of inlined symbols which produced it.
     # The order is not important as this is used as a "seen list" for cycle checking.
     # Persists across invocations of InlineParentTrait.
-    class InlineTraitState(val inlineOrigins: mutable.Map[Symbol, Set[Symbol]] = mutable.Map.empty[Symbol, Set[Symbol]].withDefaultValue(Set.empty), val inlineTraitsPhase: InlineTraitState.InlineContext = InlineTraitState.InlineContext.`None`):
-        def registerInlineOrigin(newSym: Symbol, owner: Symbol, parentSym: Symbol): Unit =
+    open class InlineTraitState(open val inlineOrigins: mutable.Map[Symbol, Set[Symbol]] = mutable.Map.empty[Symbol, Set[Symbol]].withDefaultValue(Set.empty), open val inlineTraitsPhase: InlineTraitState.InlineContext = InlineTraitState.InlineContext.`None`):
+        open def registerInlineOrigin(newSym: Symbol, owner: Symbol, parentSym: Symbol): Unit =
             inlineOrigins(newSym) := inlineOrigins(owner) + parentSym
 
-        def registerInlineOrigin(newSym: Symbol, parentSym: Symbol): Unit =
+        open def registerInlineOrigin(newSym: Symbol, parentSym: Symbol): Unit =
             inlineOrigins(newSym) += parentSym
 
-        def copyInPhase(phase: InlineTraitState.InlineContext) = InlineTraitState(inlineOrigins, phase)
+        open def copyInPhase(phase: InlineTraitState.InlineContext) = InlineTraitState(inlineOrigins, phase)
     end InlineTraitState
 end Inlines

@@ -1,16 +1,16 @@
 # package dotty.tools
 # package dotc
 # package reporting
-from core import *
-from Contexts import Context, ctx
-from Symbols import Symbol, NoSymbol
-from collection import mutable
-from util import EqHashMap, NoSourcePosition
-from util.Spans import Span, NoSpan
-from Decorators import i
-from parsing.Scanners import Scanner
-from io import AbstractFile
-from annotation.internal import sharable
+from .core import *
+from .Contexts import Context, ctx
+from .Symbols import Symbol, NoSymbol
+from .collection import mutable
+from .util import EqHashMap, NoSourcePosition
+from .util.Spans import Span, NoSpan
+from .Decorators import i
+from .parsing.Scanners import Scanner
+from .io import AbstractFile
+from .annotation.internal import sharable
 
 trait Profile:
     def unitProfile(unit: CompilationUnit): Profile.Info
@@ -30,14 +30,14 @@ object Profile:
     case class MethodInfo(meth: Symbol, size: Int, span: Span)
     @sharable object NoInfo extends MethodInfo(NoSymbol, 0, NoSpan)
 
-    class Info(details: Int):
+    open class Info(details: Int):
         var lineCount: Int := 0
         var tokenCount: Int := 0
         var tastySize: Int := 0
-        def complexity: Float = chunks(tastySize).toFloat / lineCount
-        val leading: Array[MethodInfo] = Array.fill[MethodInfo](details)(NoInfo)
+        open def complexity: Float = chunks(tastySize).toFloat / lineCount
+        open val leading: Array[MethodInfo] = Array.fill[MethodInfo](details)(NoInfo)
 
-        def recordMethodSize(meth: Symbol, size: Int, span: Span): Unit =
+        open def recordMethodSize(meth: Symbol, size: Int, span: Span): Unit =
             var i := leading.length
             while i > 0 and leading(i - 1).size < size:
                 if i < leading.length: leading(i) := leading(i - 1)
@@ -46,7 +46,7 @@ object Profile:
     end Info
 end Profile
 
-class ActiveProfile(details: Int) extends Profile:
+open class ActiveProfile(details: Int) extends Profile:
     private val pinfo = new EqHashMap[CompilationUnit, Profile.Info]
     private val junkInfo = new Profile.Info(0)
 
@@ -55,17 +55,17 @@ class ActiveProfile(details: Int) extends Profile:
         if unit == None or unit.source.file == None or unit.source.file.isVirtual: junkInfo
         else: unitProfile(unit)
 
-    def unitProfile(unit: CompilationUnit): Profile.Info =
+    open def unitProfile(unit: CompilationUnit): Profile.Info =
         pinfo.getOrElseUpdate(unit, new Profile.Info(details))
 
-    def recordNewLine()(using Context): Unit = curInfo.lineCount += 1
-    def recordNewToken()(using Context): Unit = curInfo.tokenCount += 1
-    def recordTasty(size: Int)(using Context): Unit = curInfo.tastySize += size
+    open def recordNewLine()(using Context): Unit = curInfo.lineCount += 1
+    open def recordNewToken()(using Context): Unit = curInfo.tokenCount += 1
+    open def recordTasty(size: Int)(using Context): Unit = curInfo.tastySize += size
 
-    def recordMethodSize(meth: Symbol, size: Int, span: Span)(using Context): Unit =
+    open def recordMethodSize(meth: Symbol, size: Int, span: Span)(using Context): Unit =
         curInfo.recordMethodSize(meth, size, span)
 
-    def printSummary()(using Context): Unit =
+    open def printSummary()(using Context): Unit =
         units =
             rawUnits = pinfo.keysIterator.toArray
             match ctx.settings.VprofileSortedBy.value:

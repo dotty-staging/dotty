@@ -1,26 +1,26 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Contexts import *
-from Symbols import *
-from Flags import *
-from Decorators import *
-from MegaPhase import *
-from Names import *
-from Constants import Constant
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .Decorators import *
+from .MegaPhase import *
+from .Names import *
+from .Constants import Constant
 from scala.compiletime import uninitialized
 
-class Instrumentation extends MiniPhase:
+open class Instrumentation extends MiniPhase:
     """ The phase is enabled if the -Yinstrument option is set.
         If enabled, it counts the number of closures or allocations for each source position.
         It does this by generating a call to dotty.tools.dotc.util.Stats.doRecord.
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    override def phaseName: String = Instrumentation.name
-    override def description: String = Instrumentation.description
-    override def isEnabled(using Context) = ctx.settings.Yinstrument.value
+    from .ast.tpd import *
+    override open def phaseName: String = Instrumentation.name
+    override open def description: String = Instrumentation.description
+    override open def isEnabled(using Context) = ctx.settings.Yinstrument.value
 
     private val collectionNamesOfInterest =
         List(
@@ -80,7 +80,7 @@ class Instrumentation extends MiniPhase:
     private var Stats_doRecordSize: Symbol := uninitialized
     private var CollectionIterableClass: ClassSymbol := uninitialized
 
-    override def prepareForUnit(tree: Tree)(using Context): Context =
+    override open def prepareForUnit(tree: Tree)(using Context): Context =
         namesToRecord := namesOfInterest.map(_.toTermName).toSet
         collectionNamesToRecord := collectionNamesOfInterest.map(_.toTermName).toSet
         StatsModule = requiredModule("dotty.tools.dotc.util.Stats")
@@ -106,7 +106,7 @@ class Instrumentation extends MiniPhase:
     private def ok(using Context) =
         not ctx.owner.ownersIterator.exists(_.name.toString.startsWith("Stats"))
 
-    override def transformDefDef(tree: DefDef)(using Context): Tree =
+    override open def transformDefDef(tree: DefDef)(using Context): Tree =
         sym = tree.symbol
         if ctx.settings.YinstrumentDefs.value and ok and sym.exists and not sym.isOneOf(Synthetic | Artifact):
             def icall = record(i"method/{sym.fullName}", tree)
@@ -120,14 +120,14 @@ class Instrumentation extends MiniPhase:
             cpy.DefDef(tree)(rhs = rhs1)
         else: tree
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         match tree.fun:
         case Select(nu: New, _): cpy.Block(tree)(record(i"alloc/{nu.tpe}", tree) :: Nil, tree)
         case (ref: RefTree) if namesToRecord.contains(ref.name) and ok:
             cpy.Block(tree)(record(i"call/{ref.name}", tree) :: Nil, recordSize(tree))
         case _: tree
 
-    override def transformBlock(tree: Block)(using Context): Block =
+    override open def transformBlock(tree: Block)(using Context): Block =
         match tree.expr:
         case (_: Closure): cpy.Block(tree)(record("closure/", tree) :: tree.stats, tree.expr)
         case _: tree

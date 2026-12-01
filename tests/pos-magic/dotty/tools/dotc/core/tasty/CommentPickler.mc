@@ -1,9 +1,9 @@
 # package dotty.tools.dotc.core.tasty
-from dotty.tools.dotc.ast import tpd, untpd
-from dotty.tools.dotc.core.Comments import Comment
-from dotty.tools.tasty import TastyBuffer
-from TastyBuffer import Addr, NoAddr
-from dotty.tools.tasty.TastyFormat import CommentsSection
+from .dotty.tools.dotc.ast import tpd, untpd
+from .dotty.tools.dotc.core.Comments import Comment
+from .dotty.tools.tasty import TastyBuffer
+from .TastyBuffer import Addr, NoAddr
+from .dotty.tools.tasty.TastyFormat import CommentsSection
 from java.nio.charset import StandardCharsets
 
 object CommentPickler:

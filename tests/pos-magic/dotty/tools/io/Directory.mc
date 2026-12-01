@@ -19,7 +19,7 @@ object Directory:
     def apply(path: String): Directory = apply(Paths.get(path))
     def apply(path: JPath): Directory = new Directory(path)
 
-class Directory(jpath: JPath) extends Path(jpath):
+open class Directory(jpath: JPath) extends Path(jpath):
     """ An abstraction for directories.
 
         @author  Paul Phillips
@@ -27,12 +27,12 @@ class Directory(jpath: JPath) extends Path(jpath):
 
         ''Note:  This is library is considered experimental and should not be used unless you know what you are doing.''
     """
-    override def toAbsolute: Directory = if (isAbsolute): self else: super.toAbsolute.toDirectory
-    override def toDirectory: Directory = self
-    override def toFile: File = new File(jpath)
-    override def normalize: Directory = super.normalize.toDirectory
+    override open def toAbsolute: Directory = if (isAbsolute): self else: super.toAbsolute.toDirectory
+    override open def toDirectory: Directory = self
+    override open def toFile: File = new File(jpath)
+    override open def normalize: Directory = super.normalize.toDirectory
 
-    def list: Iterator[Path] =
+    open def list: Iterator[Path] =
         """ An iterator over the contents of this directory."""
         if (isDirectory):
             fileStream = Files.list(jpath)
@@ -41,13 +41,13 @@ class Directory(jpath: JPath) extends Path(jpath):
             files.iterator.map(Path.apply)
         else: Iterator.empty
 
-    def dirs: Iterator[Directory] =
+    open def dirs: Iterator[Directory] =
         list.collect:
             case (x: Directory): x
 
-    def files: Iterator[File] =
+    open def files: Iterator[File] =
         list.collect:
             case (x: File): x
 
-    override def walkFilter(cond: Path => Boolean): Iterator[Path] =
+    override open def walkFilter(cond: Path => Boolean): Iterator[Path] =
         list.filter(cond).flatMap(_.walkFilter(cond))

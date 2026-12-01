@@ -1,14 +1,14 @@
 # package dotty.tools
 # package dotc
 # package interactive
-from ast import tpd
-from core import *
-from Contexts import *
-from NameOps import *
-from Symbols import *
-from StdNames import *
-from util import *
-from util.Spans import *
+from .ast import tpd
+from .core import *
+from .Contexts import *
+from .NameOps import *
+from .Symbols import *
+from .StdNames import *
+from .util import *
+from .util.Spans import *
 
 case class SourceTree(tree: tpd.Import | tpd.NameTree, source: SourceFile):
     """A `tree` coming from `source`
@@ -54,7 +54,7 @@ object SourceTree:
     def fromSymbol(sym: ClassSymbol, id: String = "")(using Context): List[SourceTree] =
         if (sym == defn.SourceFileAnnot or #[ FIXME: No SourceFile annotation on SourceFile itself ]# not sym.source.exists): #[ FIXME: We cannot deal with external projects yet ]# Nil
         else:
-            from ast.Trees import *
+            from .ast.Trees import *
 
             def sourceTreeOfClass(tree: tpd.Tree): Option[SourceTree] =
                 match tree:

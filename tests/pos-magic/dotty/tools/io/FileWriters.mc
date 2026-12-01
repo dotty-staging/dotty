@@ -1,7 +1,7 @@
 # package dotty.tools.io
-from dotty.tools.io import AbstractFile
-from dotty.tools.io import JarArchive
-from dotty.tools.io import PlainFile
+from .dotty.tools.io import AbstractFile
+from .dotty.tools.io import JarArchive
+from .dotty.tools.io import PlainFile
 from java.io import BufferedOutputStream
 from java.io import FileOutputStream
 from java.io import IOException
@@ -172,7 +172,7 @@ object FileWriters:
         override def close(): Unit = self.synchronized(jarWriter.close())
 
     private class DirEntryWriter(base: Path) extends FileWriter:
-        from DirEntryWriter import *
+        from .DirEntryWriter import *
         private val builtPaths = new ConcurrentHashMap[Path, java.lang.Boolean]
 
         private def ensureDirForPath(baseDir: Path, filePath: Path): Unit =
@@ -254,5 +254,5 @@ object FileWriters:
 
         override def close(): Unit = ()
 
-    class FileConflictException(msg: String, cause: Throwable | Null = None) extends IOException(msg, cause)
+    open class FileConflictException(msg: String, cause: Throwable | Null = None) extends IOException(msg, cause)
     """ Can't output a file due to the state of the file system."""

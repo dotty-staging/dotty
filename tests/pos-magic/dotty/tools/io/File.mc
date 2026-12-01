@@ -16,10 +16,10 @@ object File:
     """''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
     def pathSeparator: String = JavaIoFile.pathSeparator
     def separator: String = JavaIoFile.separator
-    def apply(path: String)(#[implicit]# codec: Codec): File = apply(Paths.get(path))
-    def apply(path: JPath)(#[implicit]# codec: Codec): File = new File(path)
+    def apply(path: String)(using codec: Codec): File = apply(Paths.get(path))
+    def apply(path: JPath)(using codec: Codec): File = new File(path)
 
-class File(jpath: JPath)(#[implicit]# constructorCodec: Codec) extends Path(jpath):
+open class File(jpath: JPath)(using constructorCodec: Codec) extends Path(jpath):
     """ An abstraction for files.  For character data, a Codec
         can be supplied at either creation time or when a method
         involving character data is called (with the latter taking
@@ -31,19 +31,19 @@ class File(jpath: JPath)(#[implicit]# constructorCodec: Codec) extends Path(jpat
 
         ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
     """
-    override def toAbsolute: File = if (isAbsolute): self else: super.toAbsolute.toFile
-    override def toDirectory: Directory = new Directory(jpath)
-    override def toFile: File = self
-    override def normalize: File = super.normalize.toFile
-    override def length: Long = super[Path].length
+    override open def toAbsolute: File = if (isAbsolute): self else: super.toAbsolute.toFile
+    override open def toDirectory: Directory = new Directory(jpath)
+    override open def toFile: File = self
+    override open def normalize: File = super.normalize.toFile
+    override open def length: Long = super[Path].length
 
-    override def walkFilter(cond: Path => Boolean): Iterator[Path] =
+    override open def walkFilter(cond: Path => Boolean): Iterator[Path] =
         if (cond(self)): Iterator.single(self) else: Iterator.empty
 
-    def inputStream(): InputStream = Files.newInputStream(jpath)
+    open def inputStream(): InputStream = Files.newInputStream(jpath)
     """ Obtains an InputStream."""
 
-    def outputStream(append: Boolean = False): OutputStream =
+    open def outputStream(append: Boolean = False): OutputStream =
         """ Obtains a OutputStream."""
         if (append): Files.newOutputStream(jpath, CREATE, APPEND, LinkOption.NOFOLLOW_LINKS)
         else: Files.newOutputStream(jpath, CREATE, TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)
@@ -55,17 +55,17 @@ class File(jpath: JPath)(#[implicit]# constructorCodec: Codec) extends Path(jpat
         """
         new OutputStreamWriter(outputStream(append), codec.charSet)
 
-    def bufferedWriter(): BufferedWriter = bufferedWriter(append = False)
+    open def bufferedWriter(): BufferedWriter = bufferedWriter(append = False)
     """ Wraps a BufferedWriter around the result of writer()."""
 
-    def bufferedWriter(append: Boolean): BufferedWriter = bufferedWriter(append, constructorCodec)
+    open def bufferedWriter(append: Boolean): BufferedWriter = bufferedWriter(append, constructorCodec)
 
-    def bufferedWriter(append: Boolean, codec: Codec): BufferedWriter =
+    open def bufferedWriter(append: Boolean, codec: Codec): BufferedWriter =
         new BufferedWriter(writer(append, codec))
 
-    def printWriter(): PrintWriter = new PrintWriter(bufferedWriter(), True)
+    open def printWriter(): PrintWriter = new PrintWriter(bufferedWriter(), True)
 
-    def writeAll(strings: *String): Unit =
+    open def writeAll(strings: *String): Unit =
         """ Creates a new file and writes all the Strings to it."""
         out = bufferedWriter()
         try: strings.foreach(out.write(_))

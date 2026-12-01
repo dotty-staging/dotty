@@ -1934,7 +1934,9 @@ extends MagicPrinterComments(sourceComments):
       if inType then typ(parent) ~ capturesDoc(annot).get
       else Doc("(") ~ noBreaks(elemExpr(tree)) ~ ")"
     case InfixOp(left, op, right) if !inType && op.name == nme.PUREARROW =>
-      Doc("(") ~ noBreaks(elemExpr(left)) ~ ", " ~ noBreaks(elemExpr(right)) ~ ")" // `->` is a Magic keyword
+      // `->` is a Magic keyword, so `a -> b` is the pair `(a, b)`, whose elements are
+      // printed like arguments. For instance, a partial function becomes a `local:` block.
+      expr(Tuple(left :: right :: Nil)(using tree.source).withSpan(tree.span))
     case tree @ InfixOp(_, op, _) if op.name.isOpAssignmentName => opAssignDoc(tree)
     case tree @ InfixOp(left, op, right)
     if !op.name.isOperatorName && !inType && !inPattern && partialFunction(right).isDefined =>

@@ -1,16 +1,16 @@
 # package dotty.tools.dotc
 # package transform.localopt
-from dotty.tools.dotc.ast.desugar import TrailingForMap, TuplingMigrationForMap
-from dotty.tools.dotc.ast.tpd import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.ast.desugar import TrailingForMap, TuplingMigrationForMap
+from .dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
-class DropForMap extends MiniPhase:
+open class DropForMap extends MiniPhase:
     """ Drop unused trailing map calls in for comprehensions.
 
         We can drop the map call if:
@@ -19,11 +19,11 @@ class DropForMap extends MiniPhase:
 
         The latter condition is checked in `Desugar.scala#makeFor`
     """
-    override def phaseName: String = DropForMap.name
-    override def description: String = DropForMap.description
-    from DropForMap import Converted, Unmapped
+    override open def phaseName: String = DropForMap.name
+    override open def description: String = DropForMap.description
+    from .DropForMap import Converted, Unmapped
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         """ r.map(x => x)(using y) --> r
                  ^ TrailingForMap
         """
@@ -54,7 +54,7 @@ class DropForMap extends MiniPhase:
                 case _: tree
         case tree: tree
 
-    override def transformInlined(tree: Inlined)(using Context): Tree =
+    override open def transformInlined(tree: Inlined)(using Context): Tree =
         """ If the map was inlined, fetch the binding for the receiver,
             then find the tree in the expansion that refers to the binding.
             That is the expansion of the result Inlined node.
@@ -138,7 +138,7 @@ object DropForMap:
         def unapply(tree: Tree)(using Context): Option[Tree] =
             match tree:
             case Apply(Apply(_, _) as fn, _): unapply(fn)
-            case Apply(fn, r :: Nil) if fn.symbol.`is`(Implicit) or fn.symbol.name == nme.apply and fn.symbol.owner.derivesFrom(defn.ConversionClass):
+            case Apply(fn, r :: Nil) if fn.symbol.`is`(Implicit) or fn.symbol.name == nme.apply and fn.symbol.owner.isConversionClass:
                 Some(r)
             case TypeApply(fn, _): unapply(fn)
             case _: `None`

@@ -1,9 +1,9 @@
 # package dotty.tools.debug
-from dotty.tools.dotc import Compiler
-from dotty.tools.dotc.core.Phases import Phase
-from dotty.tools.dotc.transform import ElimByName
+from .dotty.tools.dotc import Compiler
+from .dotty.tools.dotc.core.Phases import Phase
+from .dotty.tools.dotc.transform import ElimByName
 
-class ExpressionCompiler(config: ExpressionCompilerConfig) extends Compiler:
+open class ExpressionCompiler(config: ExpressionCompilerConfig) extends Compiler:
     """The expression compiler powers the debug console in Metals and the IJ Scala plugin,
        enabling evaluation of arbitrary Scala expressions at runtime (even macros).
        It produces class files that can be loaded by the running Scala program,
@@ -14,11 +14,11 @@ class ExpressionCompiler(config: ExpressionCompilerConfig) extends Compiler:
         - ExtractExpression: extract the typed expression and places it in the new expression class
         - ResolveReflectEval: resolves local variables or inaccessible members using reflection calls
     """
-    override #[protected]# def frontendPhases: List[List[Phase]] =
+    override #[protected]# open def frontendPhases: List[List[Phase]] =
         val parser :: others = (super.frontendPhases: @unchecked)
         parser :: List(InsertExpression(config)) :: others
 
-    override #[protected]# def transformPhases: List[List[Phase]] =
+    override #[protected]# open def transformPhases: List[List[Phase]] =
         store = ExpressionStore()
         # the ExtractExpression phase should be after ElimByName and ExtensionMethods, and before LambdaLift
         transformPhases = super.transformPhases

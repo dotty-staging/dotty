@@ -1,9 +1,9 @@
 # package dotty.tools.backend.jvm
-from org.objectweb.asm import Type, Handle
-from org.objectweb.asm.tree import *
+from .org.objectweb.asm import Type, Handle
+from .org.objectweb.asm.tree import *
 from scala.collection import mutable
 from scala.annotation import *
-from BTypes import InternalName
+from .BTypes import InternalName
 
 # Backported from scala/scala, commit sha: 724be0e9425b9ad07c244d25efdad695d75abbcf
 # https://github.com/scala/scala/blob/724be0e9425b9ad07c244d25efdad695d75abbcf/src/compiler/scala/tools/nsc/backend/jvm/analysis/BackendUtils.scala#L928
@@ -17,17 +17,17 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
 
     def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit
 
-    def visitClassSignature(sig: String): Unit =
+    open def visitClassSignature(sig: String): Unit =
         if (sig != None):
             p = new Parser(sig, nestedOnly)
             p.classSignature()
 
-    def visitMethodSignature(sig: String): Unit =
+    open def visitMethodSignature(sig: String): Unit =
         if (sig != None):
             p = new Parser(sig, nestedOnly)
             p.methodSignature()
 
-    def visitFieldSignature(sig: String): Unit =
+    open def visitFieldSignature(sig: String): Unit =
         if (sig != None):
             p = new Parser(sig, nestedOnly)
             p.fieldSignature()
@@ -142,10 +142,10 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
 trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVisitor(nestedOnly):
     def declaredNestedClasses(internalName: InternalName): List[T]
     def getClassIfNested(internalName: InternalName): Option[T]
-    val declaredInnerClasses = mutable.Set.empty[T]
-    val referredInnerClasses = mutable.Set.empty[T]
+    open val declaredInnerClasses = mutable.Set.empty[T]
+    open val referredInnerClasses = mutable.Set.empty[T]
 
-    def visit(classNode: ClassNode): Unit =
+    open def visit(classNode: ClassNode): Unit =
         visitInternalName(classNode.name)
         declaredInnerClasses ++= declaredNestedClasses(classNode.name)
         visitInternalName(classNode.superName)
@@ -196,7 +196,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
         ix = s.indexOf(char, beginIndex)
         beginIndex <= ix and ix < endIndex
 
-    def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit =
+    open def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit =
         if (internalName != None and containsChar(internalName, beginIndex, endIndex, "$")):
             for c in getClassIfNested(internalName.substring(beginIndex, endIndex)):
                 if (not declaredInnerClasses.contains(c)): referredInnerClasses += c
@@ -204,7 +204,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
     # either an internal/Name or [[Linternal/Name; -- there are certain references in classfiles
     # that are either an internal name (without the surrounding `L;`) or an array descriptor
     # `[Linternal/Name;`.
-    def visitInternalNameOrArrayReference(ref: String): Unit =
+    open def visitInternalNameOrArrayReference(ref: String): Unit =
         if (ref != None):
             bracket = ref.lastIndexOf("[")
             if (bracket == -1): visitInternalName(ref)
@@ -212,7 +212,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
 
     # we are only interested in the class references in the descriptor, so we can skip over
     # primitives and the brackets of array descriptors
-    def visitDescriptor(desc: String): Unit =
+    open def visitDescriptor(desc: String): Unit =
         match (desc.charAt(0): @switch):
         case "(":
             # skips over '[', ')', primitives
@@ -229,7 +229,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
         case "[": visitInternalNameOrArrayReference(desc)
         case _: ()  # skip over primitive types
 
-    def visitConstant(const: AnyRef): Unit =
+    open def visitConstant(const: AnyRef): Unit =
         match const:
         case (t: Type): visitDescriptor(t.getDescriptor)
         case _: ()
@@ -238,7 +238,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
     # constant pool, not as class references. however, the java compiler still includes nested
     # annotation classes in the innerClass table, so we do the same. explained in detail in the
     # large comment in class BTypes.
-    def visitAnnotation(annot: AnnotationNode): Unit =
+    open def visitAnnotation(annot: AnnotationNode): Unit =
         visitDescriptor(annot.desc)
         if (annot.values != None): annot.values.forEach(visitConstant)
 

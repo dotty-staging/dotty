@@ -1,24 +1,24 @@
 # package dotty.tools.dotc
 # package transform
-from ast import tpd
-from ast.Trees import *
-import config.Printers.macroAnnot as debug
-from core.Annotations import *
-from core.Contexts import *
-from core.Decorators import *
-from core.DenotTransformers import DenotTransformer
-from core.Flags import *
-from core import MacroClassLoader
-from core.Symbols import *
-from core.Types import *
-from quoted import *
+from .ast import tpd
+from .ast.Trees import *
+from .config.Printers import macroAnnot as debug
+from .core.Annotations import *
+from .core.Contexts import *
+from .core.Decorators import *
+from .core.DenotTransformers import DenotTransformer
+from .core.Flags import *
+from .core import MacroClassLoader
+from .core.Symbols import *
+from .core.Types import *
+from .quoted import *
 from scala.quoted.runtime.impl import QuotesImpl, SpliceScope
 from scala.quoted import Quotes
 from scala.util.control import NonFatal
 from java.lang.reflect import InvocationTargetException
 
 object MacroAnnotations:
-    from tpd import *
+    from .tpd import *
 
     extension (annot: Annotation):
         def isMacroAnnotation(using Context): Boolean =

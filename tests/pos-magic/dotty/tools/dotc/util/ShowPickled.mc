@@ -5,11 +5,11 @@ from java.nio.charset import StandardCharsets
 from java.lang.Long import toHexString
 from java.lang.Float import intBitsToFloat
 from java.lang.Double import longBitsToDouble
-from core.unpickleScala2 import PickleBuffer
-from core.Names import *
+from .core.unpickleScala2 import PickleBuffer
+from .core.Names import *
 
 object ShowPickled:
-    from core.unpickleScala2.PickleFormat import *
+    from .core.unpickleScala2.PickleFormat import *
 
     case class PickleBufferEntry(num: Int, startIndex: Int, tag: Int, bytes: Array[Byte]):
         def isName: Boolean = tag == TERMname or tag == TYPEname
@@ -95,13 +95,13 @@ object ShowPickled:
     def readNat(data: Array[Byte], index: Int): Int =
         """ Extremely regrettably, essentially copied from PickleBuffer."""
         var idx := index
-        var result := 0
-        var b := 0
+        var result := (0: Long)
+        var b := (0: Long)
         while:
             b := data(idx)
             idx += 1
             result := (result << 7) + (b & 0x7f)
-            (b & 0x80) != 0
+            (b & 0x80) != (0: Long)
         : ()
         result.toInt
 
@@ -205,7 +205,7 @@ object ShowPickled:
             case POLYtpe:
                 printTypeRef()
                 buf.until(end, () => printSymbolRef())
-            case LITERALboolean: out.print(if (buf.readLong(len) == 0): " false" else: " true")
+            case LITERALboolean: out.print(if (buf.readLong(len) == (0: Long)): " false" else: " true")
             case LITERALbyte: out.print(" " + buf.readLong(len).toByte)
             case LITERALshort: out.print(" " + buf.readLong(len).toShort)
             case LITERALchar: out.print(" " + buf.readLong(len).toChar)

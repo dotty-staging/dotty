@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package reporting
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
-from dotty.tools.dotc.interfaces import SourceFile
-from dotty.tools.dotc.reporting.MessageFilter import SourcePattern
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.util import NoSourcePosition, SourcePosition
+from .dotty.tools.dotc.interfaces import SourceFile
+from .dotty.tools.dotc.reporting.MessageFilter import SourcePattern
 from java.util.regex import PatternSyntaxException
 from scala.PartialFunction import cond
 from scala.annotation.internal import sharable
@@ -12,7 +12,7 @@ from scala.util.matching import Regex
 
 enum MessageFilter:
     def matches(message: Diagnostic): Boolean =
-        from Diagnostic import *
+        from .Diagnostic import *
         match self:
         case Any: True
         case Configuration: message.isInstanceOf[ConfigurationWarning]
@@ -53,8 +53,8 @@ case class WConf(confs: List[(List[MessageFilter], Action)]):
         .getOrElse(Action.Default)
 
 object WConf:
-    from Action import *
-    from MessageFilter import *
+    from .Action import *
+    from .MessageFilter import *
     private type Conf = (List[MessageFilter], Action)
 
     def parseAction(s: String): Either[List[String], Action] =
@@ -142,17 +142,17 @@ object WConf:
             val (parseErrorss, configs) = parsedConfs.partitionMap(identity)
             if (parseErrorss.nonEmpty): Left(parseErrorss.flatten) else: Right(WConf(configs))
 
-class Suppression(val annotPos: SourcePosition, val filters: List[MessageFilter], val start: Int, val end: Int, val verbose: Boolean):
+open class Suppression(open val annotPos: SourcePosition, open val filters: List[MessageFilter], open val start: Int, open val end: Int, open val verbose: Boolean):
     inline def unusedState = 0
     inline def usedState = 1
     inline def supersededState = 2
     private var _used := unusedState
-    def used: Boolean = _used == usedState
-    def superseded: Boolean = _used == supersededState
-    def markUsed(): Unit = _used := usedState
-    def markSuperseded(): Unit = _used := supersededState
+    open def used: Boolean = _used == usedState
+    open def superseded: Boolean = _used == supersededState
+    open def markUsed(): Unit = _used := usedState
+    open def markSuperseded(): Unit = _used := supersededState
 
-    def matches(dia: Diagnostic): Boolean =
+    open def matches(dia: Diagnostic): Boolean =
         pos = dia.pos
 
         def posMatches =
@@ -161,5 +161,6 @@ class Suppression(val annotPos: SourcePosition, val filters: List[MessageFilter]
 
         pos.exists and posMatches and filters.forall(_.matches(dia))
 
-    override def toString = s"Suppress in {annotPos.source} {start}..{end} [{filters.mkString(", ")}]"
+    override open def toString =
+        s"Suppress in {annotPos.source} {start}..{end} [{filters.mkString(", ")}]"
 end Suppression

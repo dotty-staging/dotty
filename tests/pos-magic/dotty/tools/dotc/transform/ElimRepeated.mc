@@ -1,39 +1,39 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from StdNames import nme
-from Types import *
-from transform.MegaPhase import *
-from Flags import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from Denotations import *
-from SymDenotations import *
-from DenotTransformers import *
-from NullOpsDecorator import *
-from util.Spans import Span
+from .core import *
+from .StdNames import nme
+from .Types import *
+from .transform.MegaPhase import *
+from .Flags import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .Denotations import *
+from .SymDenotations import *
+from .DenotTransformers import *
+from .NullOpsDecorator import *
+from .util.Spans import Span
 
 object ElimRepeated:
     val name: String = "elimRepeated"
     val description: String = "rewrite vararg parameters and arguments"
 
-class ElimRepeated extends MiniPhase, InfoTransformer:
+open class ElimRepeated extends MiniPhase, InfoTransformer:
     """ A transformer that eliminates repeated parameters (T*) from all types, replacing
         them with Seq or Array types and adapting repeated arguments to conform to
         the transformed type if needed.
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    override def phaseName: String = ElimRepeated.name
-    override def description: String = ElimRepeated.description
-    override def changesMembers: Boolean = True  # the phase adds vararg forwarders
+    from .ast.tpd import *
+    override open def phaseName: String = ElimRepeated.name
+    override open def description: String = ElimRepeated.description
+    override open def changesMembers: Boolean = True  # the phase adds vararg forwarders
 
-    def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
+    open def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         elimRepeated(tp, sym.`is`(JavaDefined))
 
-    override def transform(ref: SingleDenotation)(using Context): SingleDenotation =
+    override open def transform(ref: SingleDenotation)(using Context): SingleDenotation =
         """ Create forwarder symbols for the methods that are annotated
             with `@varargs` or that override java varargs.
 
@@ -73,7 +73,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
             else: ref1
         case ref1: ref1
 
-    override def infoMayChange(sym: Symbol)(using Context): Boolean = sym.`is`(Method)
+    override open def infoMayChange(sym: Symbol)(using Context): Boolean = sym.`is`(Method)
 
     private def overridesJava(sym: Symbol)(using Context) =
         """ Does `sym` override a symbol defined in a Java class? One might think that
@@ -117,7 +117,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
             tp.derivedLambdaType(tp.paramNames, tp.paramInfos, elimRepeated(tp.resultType, isJava))
         case tp: tp
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         args =
             tree.args.mapConserve: arg =>
                 if isSpread(arg):
@@ -134,7 +134,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
 
         cpy.Apply(tree)(tree.fun, args)
 
-    private def adaptToArray(tree: Tree)(#[implicit]# ctx: Context): Tree =
+    private def adaptToArray(tree: Tree)(using ctx: Context): Tree =
         match tree:
         case SeqLiteral(elems, elemtpt): JavaSeqLiteral(elems, elemtpt).withSpan(tree.span)
         case _:
@@ -159,7 +159,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         """ Convert an Array into a scala.Seq"""
         wrapArray(tree, tree.tpe.elemType)
 
-    override def transformDefDef(tree: DefDef)(using Context): Tree =
+    override open def transformDefDef(tree: DefDef)(using Context): Tree =
         """ Generate the method definitions for the varargs forwarders created in transform"""
         # If transform reported an error, don't go further
         if ctx.reporter.hasErrors: return tree

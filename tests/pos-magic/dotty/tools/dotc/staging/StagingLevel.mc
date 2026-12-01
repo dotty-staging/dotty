@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package staging
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.util import Property
-from dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.util import Property
+from .dotty.tools.dotc.util import SrcPos
 from scala.collection import mutable
 
 object StagingLevel:

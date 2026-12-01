@@ -1,25 +1,25 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from TypeApplications import *
-from util import SimpleIdentitySet, SimpleIdentityMap
-from collection import mutable
-from printing import Printer
-from printing.Texts import *
-from config import Config
-from config.Printers import constr
-from reflect import ClassTag
-from annotation import tailrec
-from annotation.internal import sharable
-from cc import CapturingType, derivedCapturingType
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .TypeApplications import *
+from .util import SimpleIdentitySet, SimpleIdentityMap
+from .collection import mutable
+from .printing import Printer
+from .printing.Texts import *
+from .config import Config
+from .config.Printers import constr
+from .reflect import ClassTag
+from .annotation import tailrec
+from .annotation.internal import sharable
+from .cc import CapturingType, derivedCapturingType
 from scala.compiletime import uninitialized
 
 object OrderingConstraint:
-    private val optimizeReplace = True
+    private inline val optimizeReplace = True
     """ If true, use reverse dependencies in `replace` to avoid checking the bounds
         of all parameters in the constraint. This can speed things up, but there are some
         rare corner cases where reverse dependencies miss a parameter. Specifically,
@@ -125,9 +125,9 @@ object OrderingConstraint:
             SimpleIdentitySet.empty
         )
 
-from OrderingConstraint import *
+from .OrderingConstraint import *
 
-class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMap: ParamOrdering, private val upperMap: ParamOrdering, private val hardVars: TypeVars) extends Constraint:
+open class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMap: ParamOrdering, private val upperMap: ParamOrdering, private val hardVars: TypeVars) extends Constraint:
     """ Constraint over undetermined type parameters that keeps separate maps to
         reflect parameter orderings.
         @param boundsMap a map from TypeLambda to arrays.
@@ -149,7 +149,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                      undergo a `widenUnion` when instantiated to their lower bound.
     """
     private val thisConstraint: {self} = self
-    from UnificationDirection import *
+    from .UnificationDirection import *
     type This = OrderingConstraint
 
     private def newConstraint(boundsMap: ParamBounds = self.boundsMap, lowerMap: ParamOrdering = self.lowerMap, upperMap: ParamOrdering = self.upperMap, hardVars: TypeVars = self.hardVars)(using Context): OrderingConstraint =
@@ -171,20 +171,20 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         """ The type variable corresponding to parameter numbered `n`, null if none was created"""
         entries(paramCount(entries) + n)
 
-    def entry(param: TypeParamRef): Type =
+    open def entry(param: TypeParamRef): Type =
         """ The `boundsMap` entry corresponding to `param`"""
         entries = boundsMap(param.binder)
         if (entries == None): NoType else: entries(param.paramNum)
 
     # ----------- Contains tests --------------------------------------------------
 
-    def contains(pt: TypeLambda): Boolean = boundsMap(pt) != None
+    open def contains(pt: TypeLambda): Boolean = boundsMap(pt) != None
 
-    def contains(param: TypeParamRef): Boolean =
+    open def contains(param: TypeParamRef): Boolean =
         entries = boundsMap(param.binder)
         entries != None and isBounds(entries(param.paramNum))
 
-    def contains(tvar: TypeVar): Boolean =
+    open def contains(tvar: TypeVar): Boolean =
         origin = tvar.origin
         entries = boundsMap(origin.binder)
         pnum = origin.paramNum
@@ -192,33 +192,38 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
     # ---------- Dependency handling ----------------------------------------------
 
-    def lower(param: TypeParamRef): List[TypeParamRef] = lowerLens(self, param.binder, param.paramNum)
-    def upper(param: TypeParamRef): List[TypeParamRef] = upperLens(self, param.binder, param.paramNum)
+    open def lower(param: TypeParamRef): List[TypeParamRef] =
+        lowerLens(self, param.binder, param.paramNum)
 
-    def minLower(param: TypeParamRef): List[TypeParamRef] =
+    open def upper(param: TypeParamRef): List[TypeParamRef] =
+        upperLens(self, param.binder, param.paramNum)
+
+    open def minLower(param: TypeParamRef): List[TypeParamRef] =
         all = lower(param)
         all.filterNot(p => all.exists(isLess(p, _)))
 
-    def minUpper(param: TypeParamRef): List[TypeParamRef] =
+    open def minUpper(param: TypeParamRef): List[TypeParamRef] =
         all = upper(param)
         all.filterNot(p => all.exists(isLess(_, p)))
 
-    def exclusiveLower(param: TypeParamRef, butNot: TypeParamRef): List[TypeParamRef] =
+    open def exclusiveLower(param: TypeParamRef, butNot: TypeParamRef): List[TypeParamRef] =
         lower(param).filterNot(isLess(_, butNot))
 
-    def exclusiveUpper(param: TypeParamRef, butNot: TypeParamRef): List[TypeParamRef] =
+    open def exclusiveUpper(param: TypeParamRef, butNot: TypeParamRef): List[TypeParamRef] =
         upper(param).filterNot(isLess(butNot, _))
 
-    def bounds(param: TypeParamRef)(using Context): TypeBounds =
+    open def bounds(param: TypeParamRef)(using Context): TypeBounds =
         e = entry(param)
         if (e.exists): e.bounds else: param.binder.paramInfos(param.paramNum)
 
     # ---------- Info related to TypeParamRefs -------------------------------------------
 
-    def isLess(param1: TypeParamRef, param2: TypeParamRef): Boolean = upper(param1).contains(param2)
-    def nonParamBounds(param: TypeParamRef)(using Context): TypeBounds = entry(param).bounds
+    open def isLess(param1: TypeParamRef, param2: TypeParamRef): Boolean =
+        upper(param1).contains(param2)
 
-    def typeVarOfParam(param: TypeParamRef): Type =
+    open def nonParamBounds(param: TypeParamRef)(using Context): TypeBounds = entry(param).bounds
+
+    open def typeVarOfParam(param: TypeParamRef): Type =
         entries = boundsMap(param.binder)
         if entries == None: NoType
         else:
@@ -244,12 +249,12 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
     """
 
     extension (deps: ReverseDeps):
-        def at(param: TypeParamRef): SimpleIdentitySet[TypeParamRef] =
+        open def at(param: TypeParamRef): SimpleIdentitySet[TypeParamRef] =
             """ Null-safe indexing"""
             result = deps(param)
             if None == result: SimpleIdentitySet.empty else: result  # swapped operand order important since `==` is overloaded in `SimpleIdentitySet`
 
-    override def dependsOn(tv: TypeVar, `except`: TypeVars, co: Boolean)(using Context): Boolean =
+    override open def dependsOn(tv: TypeVar, `except`: TypeVars, co: Boolean)(using Context): Boolean =
         def origin(tv: TypeVar) =
             assert(not instType(tv).exists)
             tv.origin
@@ -331,7 +336,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                 case _: traverseChildren(t)
     end Adjuster
 
-    def adjustDeps(entry: Type | Null, prevEntry: Type | Null, srcParam: TypeParamRef, ignoreBinding: TypeParamRef | Null = None)(using Context): {self} =
+    open def adjustDeps(entry: Type | Null, prevEntry: Type | Null, srcParam: TypeParamRef, ignoreBinding: TypeParamRef | Null = None)(using Context): {self} =
         """ Adjust dependencies to account for the delta of previous entry `prevEntry`
             and the new bound `entry` for the type parameter `srcParam`.
         """
@@ -387,7 +392,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         self
     end adjustDeps
 
-    def adjustDeps(poly: TypeLambda, entries: Array[Type], add: Boolean)(using Context): {self} =
+    open def adjustDeps(poly: TypeLambda, entries: Array[Type], add: Boolean)(using Context): {self} =
         """ Adjust dependencies to account for adding or dropping all `entries` associated
             with `poly`.
             @param add   if true, entries is added, otherwise it is dropped
@@ -397,12 +402,12 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             else: adjustDeps(NoType, entries(n), poly.paramRefs(n))
         self
 
-    def dropDeps(param: TypeParamRef)(using Context): Unit =
+    open def dropDeps(param: TypeParamRef)(using Context): Unit =
         """ Remove all reverse dependencies of `param`"""
         coDeps := coDeps.remove(param)
         contraDeps := contraDeps.remove(param)
 
-    def depsToString(using Context): String =
+    open def depsToString(using Context): String =
         """ A string representing the two dependency maps"""
         def depsStr(deps: ReverseDeps): String =
             def depStr(param: TypeParamRef) = i"{param} --> {deps.at(param).toList}%, %"
@@ -459,7 +464,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             if (tp1.exists): if (tp2.exists): tp.derivedOrType(tp1, tp2) else: tp1 else: tp2
         case _: tp
 
-    def add(poly: TypeLambda, tvars: List[TypeVar])(using Context): This =
+    open def add(poly: TypeLambda, tvars: List[TypeVar])(using Context): This =
         assert(not contains(poly))
         nparams = poly.paramNames.length
         entries1 = new Array[Type](nparams * 2)
@@ -489,7 +494,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
     # ---------- Updates ------------------------------------------------------------
 
-    def validBoundFor(param: TypeParamRef, bound: Type, isUpper: Boolean)(using Context): Type =
+    open def validBoundFor(param: TypeParamRef, bound: Type, isUpper: Boolean)(using Context): Type =
         def recur(tp: Type): Type =
             match tp:
             case (tp: AndOrType):
@@ -523,13 +528,13 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         recur(bound)
     end validBoundFor
 
-    def validBoundsFor(param: TypeParamRef, bounds: TypeBounds)(using Context): Type =
+    open def validBoundsFor(param: TypeParamRef, bounds: TypeBounds)(using Context): Type =
         bounds.derivedTypeBounds(
             validBoundFor(param, bounds.lo, isUpper = False),
             validBoundFor(param, bounds.hi, isUpper = True)
         )
 
-    def order(current: This, param1: TypeParamRef, param2: TypeParamRef, direction: UnificationDirection = NoUnification)(using Context): This =
+    open def order(current: This, param1: TypeParamRef, param2: TypeParamRef, direction: UnificationDirection = NoUnification)(using Context): This =
         """ Add the fact `param1 <: param2` to the constraint `current` and propagate
             `<:<` relationships between parameters ("edges") but not bounds.
         """
@@ -599,15 +604,15 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         case _: ()
         current1
 
-    def updateEntry(param: TypeParamRef, tp: Type)(using Context): This =
+    open def updateEntry(param: TypeParamRef, tp: Type)(using Context): This =
         updateEntry(self, param, tp).checkWellFormed()
 
-    def addLess(param1: TypeParamRef, param2: TypeParamRef, direction: UnificationDirection)(using Context): This =
+    open def addLess(param1: TypeParamRef, param2: TypeParamRef, direction: UnificationDirection)(using Context): This =
         order(self, param1, param2, direction).checkWellFormed()
 
     # ---------- Replacements and Removals -------------------------------------
 
-    def replace(param: TypeParamRef, tp: Type)(using Context): OrderingConstraint =
+    open def replace(param: TypeParamRef, tp: Type)(using Context): OrderingConstraint =
         """ A new constraint which is derived from this constraint by removing
             the type parameter `param` from the domain and replacing all top-level occurrences
             of the parameter elsewhere in the constraint by type `tp`.
@@ -687,7 +692,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             current.checkWellFormed()
     end replace
 
-    def hardenTypeVars(tp: Type)(using Context): OrderingConstraint =
+    open def hardenTypeVars(tp: Type)(using Context): OrderingConstraint =
         match tp.dealiasKeepRefiningAnnots:
         case (tp: TypeVar) if contains(tp.origin): withHard(tp)
         case (tp: TypeParamRef) if contains(tp): hardenTypeVars(typeVarOfParam(tp))
@@ -695,7 +700,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         case FlexibleType(hi): hardenTypeVars(hi)
         case _: self
 
-    def remove(pt: TypeLambda)(using Context): This =
+    open def remove(pt: TypeLambda)(using Context): This =
         def removeFromOrdering(po: ParamOrdering) =
             def removeFromBoundss(key: TypeLambda, bndss: Array[List[TypeParamRef]]): Array[List[TypeParamRef]] =
                 bndss1 = bndss.map(_.filterConserve(_.binder `ne` pt))
@@ -706,7 +711,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         hardVars1 = pt.paramRefs.foldLeft(hardVars)((hvs, param) => hvs - typeVarOfParam(param))
         newConstraint(boundsMap.remove(pt), removeFromOrdering(lowerMap), removeFromOrdering(upperMap), hardVars1).adjustDeps(pt, boundsMap(pt).nn, add = False).checkWellFormed()
 
-    def isRemovable(pt: TypeLambda): Boolean =
+    open def isRemovable(pt: TypeLambda): Boolean =
         entries = boundsMap(pt).nn
 
         @tailrec def allRemovable(last: Int): Boolean =
@@ -722,11 +727,11 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
     # Since TypeVars are allocated in bulk for each type lambda, we only have
     # to check the first one to find out if some of them are different.
-    def hasConflictingTypeVarsFor(tl: TypeLambda, that: Constraint): Boolean =
+    open def hasConflictingTypeVarsFor(tl: TypeLambda, that: Constraint): Boolean =
         contains(tl) and that.contains(tl)
         and (self.typeVarOfParam(tl.paramRefs(0)) `ne` that.typeVarOfParam(tl.paramRefs(0)))
 
-    def subst(`from`: TypeLambda, to: TypeLambda)(using Context): OrderingConstraint =
+    open def subst(`from`: TypeLambda, to: TypeLambda)(using Context): OrderingConstraint =
         def swapKey[T](m: ArrayValuedMap[T]) =
             info = m(`from`)
             if info == None: m else: m.remove(`from`).updated(to, info)
@@ -740,16 +745,16 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         constr.println(i"renamed {self} to {current}")
         current.checkWellFormed()
 
-    def isHard(tv: TypeVar) = hardVars.contains(tv)
-    def withHard(tv: TypeVar)(using Context) = newConstraint(hardVars = self.hardVars + tv)
+    open def isHard(tv: TypeVar) = hardVars.contains(tv)
+    open def withHard(tv: TypeVar)(using Context) = newConstraint(hardVars = self.hardVars + tv)
 
-    def instType(tvar: TypeVar): Type =
+    open def instType(tvar: TypeVar): Type =
         match entry(tvar.origin):
         case (_: TypeBounds): NoType
         case (tp: TypeParamRef): typeVarOfParam(tp).orElse(tp)
         case tp: tp
 
-    def ensureFresh(tl: TypeLambda)(using Context): TypeLambda =
+    open def ensureFresh(tl: TypeLambda)(using Context): TypeLambda =
         if (contains(tl)):
             var paramInfos := tl.paramInfos
             if (tl.isInstanceOf[HKLambda]):
@@ -760,13 +765,13 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             ensureFresh(tl.newLikeThis(tl.paramNames, paramInfos, tl.resultType))
         else: tl
 
-    def checkConsistentVars()(using Context): Unit =
+    open def checkConsistentVars()(using Context): Unit =
         for param in domainParams:
             match typeVarOfParam(param):
             case (tvar: TypeVar): assert(tvar.origin == param, i"mismatch {tvar}, {param}")
             case _: ()
 
-    def occursAtToplevel(param: TypeParamRef, inst: Type)(using Context): Boolean =
+    open def occursAtToplevel(param: TypeParamRef, inst: Type)(using Context): Boolean =
         def occurs(tp: Type)(using Context): Boolean =
             match tp:
             case (tp: AndOrType): occurs(tp.tp1) or occurs(tp.tp2)
@@ -786,19 +791,19 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
     # ---------- Exploration --------------------------------------------------------
 
-    def domainLambdas: List[TypeLambda] = boundsMap.keys
+    open def domainLambdas: List[TypeLambda] = boundsMap.keys
 
-    def domainParams: List[TypeParamRef] =
+    open def domainParams: List[TypeParamRef] =
         [poly.paramRefs(n) for (poly, entries) in boundsMap.toList for n in 0 `until` paramCount(entries) if entries(n).exists]
 
-    def forallParams(p: TypeParamRef => Boolean): Boolean =
+    open def forallParams(p: TypeParamRef => Boolean): Boolean =
         boundsMap.forallBinding: (poly, entries) =>
             not 0.until(paramCount(entries)).exists(i => isBounds(entries(i)) and not p(poly.paramRefs(i)))
 
-    def foreachParam(p: (TypeLambda, Int) => Unit): Unit =
+    open def foreachParam(p: (TypeLambda, Int) => Unit): Unit =
         boundsMap.foreachBinding((poly, entries) => 0.until(poly.paramNames.length).foreach(p(poly, _)))
 
-    def foreachTypeVar(op: TypeVar => Unit): Unit =
+    open def foreachTypeVar(op: TypeVar => Unit): Unit =
         boundsMap.foreachBinding: (poly, entries) =>
             var i := 0
             limit = paramCount(entries)
@@ -810,7 +815,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
     private var myUninstVars: mutable.ArrayBuffer[TypeVar] | Null := None
 
-    def uninstVars: collection.Seq[TypeVar] =
+    open def uninstVars: collection.Seq[TypeVar] =
         """ The uninstantiated typevars of this constraint"""
         match myUninstVars:
         case (uv: mutable.ArrayBuffer[TypeVar]) if not uv.exists(_.isPermanentlyInstantiated): uv
@@ -826,7 +831,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
     # ---------- Checking -----------------------------------------------
 
-    def checkWellFormed()(using Context): {self} =
+    open def checkWellFormed()(using Context): {self} =
         def checkBackward(deps: ReverseDeps, depsName: String, v: Int)(using Context): Unit =
             """ Check that each dependency A -> B in coDeps and contraDeps corresponds to
                 a reference to A at the right variance in the entry of B.
@@ -900,7 +905,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         self
     end checkWellFormed
 
-    override def checkClosed()(using Context): Unit =
+    override open def checkClosed()(using Context): Unit =
         def isFreeTypeParamRef(tp: Type) =
             match tp:
             case TypeParamRef(binder: TypeLambda, _): not contains(binder)
@@ -920,9 +925,9 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
     # ---------- Printing -----------------------------------------------------
 
-    override def toText(printer: Printer): Text = printer.toText(self)
+    override open def toText(printer: Printer): Text = printer.toText(self)
 
-    override def toString: String =
+    override open def toString: String =
         def entryText(tp: Type): String =
             match tp:
             case (tp: TypeBounds): tp.toString

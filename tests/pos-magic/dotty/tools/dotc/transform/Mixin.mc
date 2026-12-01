@@ -1,22 +1,22 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from MegaPhase import *
-from Contexts import *
-from Flags import *
-from Symbols import *
-from SymDenotations import *
-from Types import *
-from Decorators import *
-from DenotTransformers import *
-from StdNames import *
-from Names import *
-from NameKinds import *
-from NameOps import *
-from Phases import erasurePhase, mixinPhase
-from ast.Trees import *
-from dotty.tools.dotc.transform.sjs.JSSymUtils import isJSType
+from .core import *
+from .MegaPhase import *
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .SymDenotations import *
+from .Types import *
+from .Decorators import *
+from .DenotTransformers import *
+from .StdNames import *
+from .Names import *
+from .NameKinds import *
+from .NameOps import *
+from .Phases import erasurePhase, mixinPhase
+from .ast.Trees import *
+from .dotty.tools.dotc.transform.sjs.JSSymUtils import isJSType
 
 object Mixin:
     val name: String = "mixin"
@@ -35,7 +35,7 @@ object Mixin:
         getter.name.`is`(ExpandedName)
         or atPhase(mixinPhase)(cls.info.nonPrivateMember(getter.name).hasAltWith(_.symbol == getter))
 
-class Mixin extends MiniPhase, SymTransformer:
+open class Mixin extends MiniPhase, SymTransformer:
     """ This phase performs the following transformations:
 
          1. (done in `traitDefs` and `transformSym`) For every concrete trait getter
@@ -137,9 +137,9 @@ class Mixin extends MiniPhase, SymTransformer:
         are symbolic.
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
+    from .ast.tpd import *
 
-    val mixinGenericInfos = MutableSymbolMap[Type]()
+    open val mixinGenericInfos = MutableSymbolMap[Type]()
     """ Infos before erasure of generated mixin trees.
 
         These will be used to generate Java generic signatures.
@@ -148,15 +148,15 @@ class Mixin extends MiniPhase, SymTransformer:
         their type history does not have anything recorded for before erasure.
     """
 
-    override def phaseName: String = Mixin.name
-    override def description: String = Mixin.description
-    override def relaxedTypingInGroup: Boolean = True
+    override open def phaseName: String = Mixin.name
+    override open def description: String = Mixin.description
+    override open def relaxedTypingInGroup: Boolean = True
     # Because it changes number of parameters in trait initializers
 
-    override def runsAfter: Set[String] = Set(Erasure.name, CompleteJavaEnums.name)  # This phase changes constructor parameters which Mixin translates into super-calls
-    override def changesMembers: Boolean = True  # the phase adds implementions of mixin accessors
+    override open def runsAfter: Set[String] = Set(Erasure.name, CompleteJavaEnums.name)  # This phase changes constructor parameters which Mixin translates into super-calls
+    override open def changesMembers: Boolean = True  # the phase adds implementions of mixin accessors
 
-    override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
+    override open def transformSym(sym: SymDenotation)(using Context): SymDenotation =
         def ownerIsTrait: Boolean = was(sym.owner, Trait, butNot = JavaDefined)
         if (sym.`is`(Accessor, butNot = Deferred) and ownerIsTrait):
             sym1 =
@@ -208,10 +208,10 @@ class Mixin extends MiniPhase, SymTransformer:
             info = MethodType(getter.info.resultType :: Nil, defn.UnitType)
         )
 
-    override def transformTemplate(impl: Template)(using Context): Template =
+    override open def transformTemplate(impl: Template)(using Context): Template =
         cls = impl.symbol.owner.asClass
         ops = new MixinOps(cls, thisPhase)
-        from ops import *
+        from .ops import *
 
         def traitDefs(stats: List[Tree]): List[Tree] =
             stats.flatMap:
@@ -307,7 +307,10 @@ class Mixin extends MiniPhase, SymTransformer:
                                 # since otherwise it might refer to private classes
                                 if atPhase(erasurePhase)(not getter.`is`(Private)):
                                     mixinGenericInfos(forwarder) := atPhase(erasurePhase)(cls.thisType.memberInfo(getter))
-                                transformFollowing(DefDef(forwarder, rhs))
+                                # A trait argument such as a closure may define symbols owned by the
+                                # primary constructor, where it was typed. It is now the forwarder's body.
+                                transformFollowing:
+                                    DefDef(forwarder, rhs.changeOwnerAfter(cls.primaryConstructor, forwarder, thisPhase))
                             else: EmptyTree
                         else if wasOneOf(getter, ParamAccessor):
                             if (mixin.isInlineTrait):

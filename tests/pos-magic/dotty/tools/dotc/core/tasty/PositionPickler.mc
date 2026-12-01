@@ -2,21 +2,21 @@
 # package dotc
 # package core
 # package tasty
-from dotty.tools.tasty.TastyFormat import SOURCE, PositionsSection
-from dotty.tools.tasty import TastyBuffer
-from TastyBuffer import *
-from ast import *
-from Trees import WithLazyFields
-from util import SourceFile, NoSource
-from core import *
-from Annotations import *
-from Decorators import *
-from collection import mutable
-from util.Spans import *
-from reporting import Message
+from .dotty.tools.tasty.TastyFormat import SOURCE, PositionsSection
+from .dotty.tools.tasty import TastyBuffer
+from .TastyBuffer import *
+from .ast import *
+from .Trees import WithLazyFields
+from .util import SourceFile, NoSource
+from .core import *
+from .Annotations import *
+from .Decorators import *
+from .collection import mutable
+from .util.Spans import *
+from .reporting import Message
 
 object PositionPickler:
-    from ast.tpd import *
+    from .ast.tpd import *
 
     # Note: This could be just TreeToAddr => Addr if functions are specialized to value classes.
     # We use a SAM type to avoid boxing of Addr

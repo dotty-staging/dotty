@@ -1,27 +1,27 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from Types import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from Constants import *
-from annotation import tailrec
-from StdNames import nme
-from util import Property
-from Names import Name
-from util.Spans import Span
-from Flags import *
-from NullOpsDecorator import *
-from collection import mutable
-from config.Printers import nullables
-from ast import tpd, untpd
-from ast.Trees import mods
+from .core import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .Constants import *
+from .annotation import tailrec
+from .StdNames import nme
+from .util import Property
+from .Names import Name
+from .util.Spans import Span
+from .Flags import *
+from .NullOpsDecorator import *
+from .collection import mutable
+from .config.Printers import nullables
+from .ast import tpd, untpd
+from .ast.Trees import mods
 
 object Nullables:
     """ Operations for implementing a flow analysis for nullability"""
-    from ast.tpd import *
+    from .ast.tpd import *
 
     def importUnsafeNulls(using Context): Import =
         Import(
@@ -447,7 +447,7 @@ object Nullables:
             Note: we track the local variables through their offset and not through their name
             because of shadowing.
         """
-        from ast.untpd import *
+        from .ast.untpd import *
 
         object populate extends UntypedTreeTraverser:
             var tracked: Map[Int, List[Span]] := Map.empty

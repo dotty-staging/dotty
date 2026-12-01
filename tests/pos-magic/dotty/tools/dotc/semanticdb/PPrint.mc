@@ -1,38 +1,38 @@
 # package dotty.tools.dotc.semanticdb
-import dotty.tools.dotc.semanticdb as s
+from .dotty.tools.dotc import semanticdb as s
 from scala.collection import mutable
-from dotty.tools.dotc.semanticdb.Scala3 import witness *
-from SymbolInformation.Kind import *
-from dotty.tools.dotc.util import SourceFile
+from .dotty.tools.dotc.semanticdb.Scala3 import witness *
+from .SymbolInformation.Kind import *
+from .dotty.tools.dotc.util import SourceFile
 
-private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
-    val notes = InfoNotes()
-    val infoPrinter = InfoPrinter(notes)
+private[semanticdb] open class SymbolInformationPrinter(symtab: PrinterSymtab):
+    open val notes = InfoNotes()
+    open val infoPrinter = InfoPrinter(notes)
 
-    def pprintSymbolInformation(info: SymbolInformation): String =
+    open def pprintSymbolInformation(info: SymbolInformation): String =
         sb = new StringBuilder
         sb.append(info.symbol).append(" => ")
         sb.append(infoPrinter.pprint(info))
         sb.toString
 
-    class InfoNotes:
+    open class InfoNotes:
         private val noteSymtab = mutable.Map[String, SymbolInformation]()
 
-        def enter(info: SymbolInformation) =
+        open def enter(info: SymbolInformation) =
             if (symtab.info(info.symbol).isEmpty and info.kind != UNKNOWN_KIND): noteSymtab(info.symbol) := info
 
-        def visit(sym: String): SymbolInformation =
+        open def visit(sym: String): SymbolInformation =
             symtabInfo = noteSymtab.get(sym).orElse(symtab.info(sym))
             symtabInfo.getOrElse:
                 displayName = if sym.isGlobal: sym.desc.value else: sym
                 SymbolInformation(symbol = sym, displayName = displayName)
     end InfoNotes
 
-    class InfoPrinter(notes: InfoNotes):
+    open class InfoPrinter(notes: InfoNotes):
         private enum SymbolStyle:
             case Reference, Definition
 
-        def pprint(info: SymbolInformation): String =
+        open def pprint(info: SymbolInformation): String =
             sb = new StringBuilder
             annotStr = info.annotations.map(pprint).mkString(" ")
             if annotStr.nonEmpty: sb.append(annotStr + " ")
@@ -84,7 +84,7 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
             notes.enter(info)
             pprint(info.symbol, SymbolStyle.Definition)
 
-        def pprintRef(sym: String): String = pprint(sym, SymbolStyle.Reference)
+        open def pprintRef(sym: String): String = pprint(sym, SymbolStyle.Reference)
         private def pprintDef(sym: String): String = pprint(sym, SymbolStyle.Definition)
 
         private def pprint(sym: String, style: SymbolStyle): String =
@@ -128,7 +128,7 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
             case ValueSignature(tpe): pprint(tpe)
             case _: "<?>"
 
-        #[protected]# def pprint(tpe: Type): String =
+        #[protected]# open def pprint(tpe: Type): String =
             def prefix(tpe: Type): String =
                 match tpe:
                 case TypeRef(pre, sym, args):
@@ -189,7 +189,7 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
             case Type.Empty: s"@<?>"
             case tpe: s"@{pprint(tpe)}"
 
-        #[protected]# def pprint(const: Constant): String =
+        #[protected]# open def pprint(const: Constant): String =
             match const:
             case Constant.Empty: "<?>"
             case UnitConstant(): "()"
@@ -250,8 +250,8 @@ private[semanticdb] def processRange(sb: StringBuilder, range: Range): Unit =
     sb.append("[").append(range.startLine).append(":").append(range.startCharacter).append("..").append(range.endLine).append(":").append(range.endCharacter).append:
         "):"
 
-private[semanticdb] class SyntheticPrinter(symtab: PrinterSymtab, source: SourceFile) extends SymbolInformationPrinter(symtab):
-    def pprint(synth: Synthetic): String =
+private[semanticdb] open class SyntheticPrinter(symtab: PrinterSymtab, source: SourceFile) extends SymbolInformationPrinter(symtab):
+    open def pprint(synth: Synthetic): String =
         sb = new StringBuilder
         notes = InfoNotes()
         treePrinter = TreePrinter(source, synth.range, notes)
@@ -285,8 +285,8 @@ private[semanticdb] class SyntheticPrinter(symtab: PrinterSymtab, source: Source
             source.textContent().substring(start, end)
 
     # def pprint(tree: s.Tree, range: Option[Range]): String =
-    class TreePrinter(source: SourceFile, originalRange: Option[Range], notes: InfoNotes) extends InfoPrinter(notes):
-        def pprint(tree: Tree): String =
+    open class TreePrinter(source: SourceFile, originalRange: Option[Range], notes: InfoNotes) extends InfoPrinter(notes):
+        open def pprint(tree: Tree): String =
             sb = new StringBuilder
             processTree(tree)(using sb)
             sb.toString

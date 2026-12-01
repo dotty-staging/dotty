@@ -1,11 +1,11 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Contexts import *
-from Symbols import *
-from Flags import *
-from Decorators import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .Decorators import *
 
 object MatchTypes:
     #[ Concreteness checking

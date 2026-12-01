@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Contexts import *
-from Flags import *
-from Symbols import *
-from MegaPhase import MiniPhase
-from StdNames import nme
-from ast import tpd
+from .core import *
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .MegaPhase import MiniPhase
+from .StdNames import nme
+from .ast import tpd
 
-class UninitializedDefs extends MiniPhase:
+open class UninitializedDefs extends MiniPhase:
     """ This phase replaces `compiletime.uninitialized` on the right hand side of a mutable field definition by `_`.
         This avoids a
         ```scala
@@ -18,11 +18,11 @@ class UninitializedDefs extends MiniPhase:
 
         @syntax markdown
     """
-    from tpd import *
-    override def phaseName: String = UninitializedDefs.name
-    override def description: String = UninitializedDefs.description
+    from .tpd import *
+    override open def phaseName: String = UninitializedDefs.name
+    override open def description: String = UninitializedDefs.description
 
-    override def transformValDef(tree: ValDef)(using Context): Tree =
+    override open def transformValDef(tree: ValDef)(using Context): Tree =
         if not hasUninitializedRHS(tree): tree
         else: cpy.ValDef(tree)(rhs = cpy.Ident(tree.rhs)(nme.WILDCARD).withType(tree.tpt.tpe))
 

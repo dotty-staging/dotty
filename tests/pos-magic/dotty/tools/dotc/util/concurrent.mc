@@ -3,28 +3,28 @@ from scala.util import Try, Failure
 from scala.collection.mutable import ArrayBuffer
 
 object concurrent:
-    class NoCompletion extends RuntimeException
+    open class NoCompletion extends RuntimeException
 
-    class Future[T](exec: Executor[T]):
+    open class Future[T](exec: Executor[T]):
         private var result: Option[Try[T]] := `None`
 
-        def force: Try[T] =
+        open def force: Try[T] =
             synchronized:
                 while result.isEmpty and exec.isAlive: wait(1000 #[ms]#)
                 result.getOrElse(Failure(NoCompletion()))
 
-        def complete(r: Try[T]): Unit =
+        open def complete(r: Try[T]): Unit =
             synchronized:
                 result := Some(r)
                 notifyAll()
     end Future
 
-    class Executor[T] extends Thread:
+    open class Executor[T] extends Thread:
         private type WorkItem = (Future[T], () => T)
         private var allScheduled := False
         private val pending = new ArrayBuffer[WorkItem]
 
-        def schedule(op: () => T): Future[T] =
+        open def schedule(op: () => T): Future[T] =
             synchronized:
                 assert(not allScheduled)
                 f = Future[T](self)
@@ -32,7 +32,7 @@ object concurrent:
                 notifyAll()
                 f
 
-        def close(): Unit =
+        open def close(): Unit =
             synchronized:
                 allScheduled := True
                 notifyAll()
@@ -46,7 +46,7 @@ object concurrent:
                     pending.dropInPlace(1)
                     Some(item)
 
-        override def run(): Unit =
+        override open def run(): Unit =
             while:
                 match nextPending():
                 case Some((f, op)):

@@ -1,29 +1,29 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from DenotTransformers import IdentityDenotTransformer
-from Contexts import *
-from Symbols import *
-from Scopes import *
-from MegaPhase import MiniPhase
+from .core import *
+from .DenotTransformers import IdentityDenotTransformer
+from .Contexts import *
+from .Symbols import *
+from .Scopes import *
+from .MegaPhase import MiniPhase
 
-class RestoreScopes extends MiniPhase, IdentityDenotTransformer:
+open class RestoreScopes extends MiniPhase, IdentityDenotTransformer:
     """ The preceding lambda lift and flatten phases move symbols to different scopes
         and rename them. This miniphase cleans up afterwards and makes sure that all
         class scopes contain the symbols defined in them.
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    override def phaseName: String = RestoreScopes.name
-    override def description: String = RestoreScopes.description
-    override def changesMembers: Boolean = True  # the phase affects scopes, applying tree transformations of previous phases
+    from .ast.tpd import *
+    override open def phaseName: String = RestoreScopes.name
+    override open def description: String = RestoreScopes.description
+    override open def changesMembers: Boolean = True  # the phase affects scopes, applying tree transformations of previous phases
 
     #[ Note: We need to wait until we see a package definition because
      * DropEmptyConstructors changes template members when analyzing the
      * enclosing package definitions. So by the time RestoreScopes gets to
      * see a typedef or template, it still might be changed by DropEmptyConstructors.
     ]#
-    override def transformPackageDef(pdef: PackageDef)(using Context): PackageDef =
+    override open def transformPackageDef(pdef: PackageDef)(using Context): PackageDef =
         pdef.stats.foreach(restoreScope)
         pdef
 

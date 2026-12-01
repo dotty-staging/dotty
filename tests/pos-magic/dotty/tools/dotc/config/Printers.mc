@@ -1,10 +1,10 @@
 # package dotty.tools.dotc
 # package config
-from core.Contexts import Context, ctx
+from .core.Contexts import Context, ctx
 
 object Printers:
-    class Printer:
-        def println(msg: => String): Unit = System.out.println(msg)
+    open class Printer:
+        open def println(msg: => String): Unit = System.out.println(msg)
 
     object noPrinter extends Printer:
         inline override def println(msg: => String): Unit = ()

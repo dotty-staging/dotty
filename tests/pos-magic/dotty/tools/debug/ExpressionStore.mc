@@ -1,11 +1,11 @@
 # package dotty.tools.debug
-from dotty.tools.dotc.ast.tpd import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core import SymUtils
+from .dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core import SymUtils
 
 private class ExpressionStore:
     var symbol: TermSymbol | Null := None

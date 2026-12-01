@@ -201,6 +201,7 @@ object Main {
     case (from, to) => from
     case Some(from: Int) => from
     case from.X => 0
+    case from :: rest => from
   }
   trait Adder { def add(x: Int): Int }
   val inferredParent: Adder = new { def add(x: Int) = x + 1 }
@@ -553,4 +554,11 @@ object OpenClasses {
   private[OpenClasses] class PrivEnclosing
   private[somepkg] class PrivPackage
   def local = { class Local; new Local }
+}
+
+object PairWithPartialFunction {
+  val byKey: Map[Int, Any => Int] = Map(
+    1 -> { case s: String => s.length }
+  )
+  val pair = 1 -> 2
 }

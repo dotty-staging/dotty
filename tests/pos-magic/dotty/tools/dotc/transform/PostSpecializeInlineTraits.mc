@@ -1,23 +1,23 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Flags import *
-from Contexts import *
-from Symbols import *
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.ast.Trees import *
-from dotty.tools.dotc.core.Phases import Phase
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.dotc import CompilationUnit
-from dotty.tools.dotc.config.Feature import inlineTraitsEnabledSomewhere
+from .core import *
+from .Flags import *
+from .Contexts import *
+from .Symbols import *
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.ast.Trees import *
+from .dotty.tools.dotc.core.Phases import Phase
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.dotc import CompilationUnit
+from .dotty.tools.dotc.config.Feature import inlineTraitsEnabledSomewhere
 
-class PostSpecializeInlineTraits extends Phase:
-    from tpd import *
-    override def phaseName: String = PostSpecializeInlineTraits.name
-    override def description: String = PostSpecializeInlineTraits.description
-    override def isEnabled(using Context): Boolean = inlineTraitsEnabledSomewhere
+open class PostSpecializeInlineTraits extends Phase:
+    from .tpd import *
+    override open def phaseName: String = PostSpecializeInlineTraits.name
+    override open def description: String = PostSpecializeInlineTraits.description
+    override open def isEnabled(using Context): Boolean = inlineTraitsEnabledSomewhere
 
-    override #[protected]# def run(using Context): Unit =
+    override #[protected]# open def run(using Context): Unit =
         unit = ctx.compilationUnit
         if unit.hasSpecializations:
             inlinedMembers =

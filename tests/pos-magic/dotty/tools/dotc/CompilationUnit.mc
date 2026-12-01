@@ -1,42 +1,42 @@
 # package dotty.tools
 # package dotc
-from core import *
-from Contexts import *
-from SymDenotations import ClassDenotation
-from Symbols import *
-from Comments import Comment
-from util import FreshNameCreator, SourceFile, NoSource
-from util.Spans import Span
-from ast import tpd, untpd
-from tpd import Tree, TreeTraverser
-from ast.Trees import Import, Ident
-from typer import Nullables
-from core.Decorators import *
-from config import SourceVersion, Feature
+from .core import *
+from .Contexts import *
+from .SymDenotations import ClassDenotation
+from .Symbols import *
+from .Comments import Comment
+from .util import FreshNameCreator, SourceFile, NoSource
+from .util.Spans import Span
+from .ast import tpd, untpd
+from .tpd import Tree, TreeTraverser
+from .ast.Trees import Import, Ident
+from .typer import Nullables
+from .core.Decorators import *
+from .config import SourceVersion, Feature
 from scala.annotation.internal import sharable
 from scala.util.control import NoStackTrace
-from transform.MacroAnnotations import isMacroAnnotation
+from .transform.MacroAnnotations import isMacroAnnotation
 from scala.io import Codec
 
-class CompilationUnit #[protected]# (val source: SourceFile, val info: CompilationUnitInfo | Null):
-    override def toString: String = source.toString
+open class CompilationUnit #[protected]# (open val source: SourceFile, open val info: CompilationUnitInfo | Null):
+    override open def toString: String = source.toString
     var untpdTree: untpd.Tree := untpd.EmptyTree
     var tpdTree: tpd.Tree := tpd.EmptyTree
     private val myIsJava: Boolean = source.ext.isJava  # `source` and `ext` are immutable, so cache the answer
     private val myIsMagic: Boolean = source.ext.isMagic
 
-    def isJava: Boolean = myIsJava
+    open def isJava: Boolean = myIsJava
     """ Is this the compilation unit of a Java file"""
 
-    def isMagic: Boolean = myIsMagic
+    open def isMagic: Boolean = myIsMagic
     """ Is this the compilation unit of a Java file"""
 
-    def typedAsJava: Boolean =
+    open def typedAsJava: Boolean =
         """ Is this the compilation unit of a Java file, or TASTy derived from a Java file"""
         ext = source.ext
         ext.isJava or ext.isTasty and tastyInfo.exists(_.attributes.isJava)
 
-    def tastyInfo: Option[TastyInfo] =
+    open def tastyInfo: Option[TastyInfo] =
         local = info
         if local == None: `None` else: local.tastyInfo
 
@@ -46,7 +46,7 @@ class CompilationUnit #[protected]# (val source: SourceFile, val info: Compilati
     var pickled: Map[ClassSymbol, () => Array[Byte]] := Map.empty
     """ Pickled TASTY binaries, indexed by class."""
 
-    val freshNames: FreshNameCreator = new FreshNameCreator.Default
+    open val freshNames: FreshNameCreator = new FreshNameCreator.Default
     """ The fresh name creator for the current unit.
         FIXME(#7661): This is not fine-grained enough to enable reproducible builds,
         see https://github.com/scala/scala/commit/f50ec3c866263448d803139e119b33afb04ec2bc
@@ -64,7 +64,7 @@ class CompilationUnit #[protected]# (val source: SourceFile, val info: Compilati
     """
 
     var hasMacroAnnotations: Boolean := False
-    def hasUnrollDefs: Boolean = unrolledClasses.nonEmpty
+    open def hasUnrollDefs: Boolean = unrolledClasses.nonEmpty
     var unrolledClasses: Set[Symbol] := Set.empty
 
     var needsMirrorSupport: Boolean := False
@@ -92,24 +92,29 @@ class CompilationUnit #[protected]# (val source: SourceFile, val info: Compilati
     var knowsPureFuns: Boolean := isMagic
     """ Will be set to true if the unit contains a pureFunctions language import"""
 
+    var adhocExtensions: Boolean := False
+    """ Will be set to true if the unit contains an adhocExtensions language import.
+        Its classes may then override non-open members of Magic classes in other source files.
+    """
+
     var knowsInlineTraits: Boolean := False
     """ Will be set to true if the unit contains an inlineTrait language import"""
 
     var suspended: Boolean := False
     var suspendedAtInliningPhase: Boolean := False
 
-    def isSuspendable: Boolean = True
+    open def isSuspendable: Boolean = True
     """ Can this compilation unit be suspended"""
 
     var comments: List[Comment] := Nil
     """ List of all comments present in this compilation unit"""
 
-    val depRecorder: sbt.DependencyRecorder = sbt.DependencyRecorder()
+    open val depRecorder: sbt.DependencyRecorder = sbt.DependencyRecorder()
     """ This is used to record dependencies to invalidate during incremental
         compilation, but only if `ctx.runZincPhases` is true.
     """
 
-    def suspend(hint: => String)(using Context): Nothing =
+    open def suspend(hint: => String)(using Context): Nothing =
         """ Suspends the compilation unit by throwing a SuspendException
             and recording the suspended compilation unit
         """
@@ -129,7 +134,7 @@ class CompilationUnit #[protected]# (val source: SourceFile, val info: Compilati
 
     private var myAssignmentSpans: Map[Int, List[Span]] | Null := None
 
-    def assignmentSpans(using Context): Map[Int, List[Span]] =
+    open def assignmentSpans(using Context): Map[Int, List[Span]] =
         """ A map from (name-) offsets of all local variables in this compilation unit
             that can be tracked for being not null to the list of spans of assignments
             to these variables.
@@ -147,7 +152,7 @@ class CompilationUnit #[protected]# (val source: SourceFile, val info: Compilati
     override def assignmentSpans(using Context): Map[Int, List[Span]] = Map.empty
 
 object CompilationUnit:
-    class SuspendException extends Exception, NoStackTrace
+    open class SuspendException extends Exception, NoStackTrace
 
     def apply(clsd: ClassDenotation, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
         """ Make a compilation unit for top class `clsd` with the contents of the `unpickled` tree"""

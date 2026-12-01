@@ -1,63 +1,63 @@
 # package dotty.tools.dotc.transform
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
-from dotty.tools.dotc import report
-from dotty.tools.dotc.reporting import Message, TypeParameterShadowsType, PrivateShadowsType
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.util import Property, SrcPos
-from dotty.tools.dotc.core.Names import Name
-from dotty.tools.dotc.core.Symbols import Symbol
-from dotty.tools.dotc.ast.tpd import TreeTraverser
-from dotty.tools.dotc.core import Symbols
-from dotty.tools.dotc.core.Denotations import SingleDenotation
-from dotty.tools.dotc.ast.Trees import Ident
-from dotty.tools.dotc.core.Names import SimpleName
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.reporting import Message, TypeParameterShadowsType, PrivateShadowsType
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.util import Property, SrcPos
+from .dotty.tools.dotc.core.Names import Name
+from .dotty.tools.dotc.core.Symbols import Symbol
+from .dotty.tools.dotc.ast.tpd import TreeTraverser
+from .dotty.tools.dotc.core import Symbols
+from .dotty.tools.dotc.core.Denotations import SingleDenotation
+from .dotty.tools.dotc.ast.Trees import Ident
+from .dotty.tools.dotc.core.Names import SimpleName
 
-class CheckShadowing extends MiniPhase:
-    from CheckShadowing import *
+open class CheckShadowing extends MiniPhase:
+    from .CheckShadowing import *
     private val _key = Property.Key[ShadowingData]
 
     private def shadowingDataApply[U](f: ShadowingData => U)(using Context): Context =
         ctx.property(_key).foreach(f)
         ctx
 
-    override def phaseName: String = CheckShadowing.name
-    override def description: String = CheckShadowing.description
-    override def isEnabled(using Context): Boolean = ctx.settings.WshadowHas.any
+    override open def phaseName: String = CheckShadowing.name
+    override open def description: String = CheckShadowing.description
+    override open def isEnabled(using Context): Boolean = ctx.settings.WshadowHas.any
 
-    override def isRunnable(using Context): Boolean =
+    override open def isRunnable(using Context): Boolean =
         super.isRunnable and ctx.settings.WshadowHas.any and not ctx.isJava
 
-    override def prepareForUnit(tree: tpd.Tree)(using Context): Context =
+    override open def prepareForUnit(tree: tpd.Tree)(using Context): Context =
         data = ShadowingData()
         fresh = ctx.fresh.setProperty(_key, data)
         shadowingDataApply(sd => sd.registerRootImports())(using fresh)
 
-    override def transformUnit(tree: tpd.Tree)(using Context): tpd.Tree =
+    override open def transformUnit(tree: tpd.Tree)(using Context): tpd.Tree =
         shadowingDataApply(sd => reportShadowing(sd.getShadowingResult))
         tree
 
-    override def prepareForPackageDef(tree: tpd.PackageDef)(using Context): Context =
+    override open def prepareForPackageDef(tree: tpd.PackageDef)(using Context): Context =
         shadowingDataApply(sd => sd.inNewScope())
         ctx
 
-    override def prepareForTemplate(tree: tpd.Template)(using Context): Context =
+    override open def prepareForTemplate(tree: tpd.Template)(using Context): Context =
         shadowingDataApply(sd => sd.inNewScope())
         ctx
 
-    override def prepareForBlock(tree: tpd.Block)(using Context): Context =
+    override open def prepareForBlock(tree: tpd.Block)(using Context): Context =
         shadowingDataApply(sd => sd.inNewScope())
         ctx
 
-    override def prepareForOther(tree: tpd.Tree)(using Context): Context =
+    override open def prepareForOther(tree: tpd.Tree)(using Context): Context =
         importTraverser.traverse(tree)
         ctx
 
-    override def prepareForValDef(tree: tpd.ValDef)(using Context): Context =
+    override open def prepareForValDef(tree: tpd.ValDef)(using Context): Context =
         shadowingDataApply(sd => sd.registerPrivateShadows(tree))
 
-    override def prepareForTypeDef(tree: tpd.TypeDef)(using Context): Context =
+    override open def prepareForTypeDef(tree: tpd.TypeDef)(using Context): Context =
         sym = tree.symbol
         if sym.isAliasType: #[ if alias, the parent is the current symbol ]# nestedTypeTraverser(sym).traverse(tree.rhs)
         if sym.`is`(Param):  # if param, the parent is up
@@ -67,19 +67,19 @@ class CheckShadowing extends MiniPhase:
             if isValidTypeParamOwner(sym.owner): shadowingDataApply(sd => sd.registerCandidate(parent, tree))
         ctx
 
-    override def transformPackageDef(tree: tpd.PackageDef)(using Context): tpd.Tree =
+    override open def transformPackageDef(tree: tpd.PackageDef)(using Context): tpd.Tree =
         shadowingDataApply(sd => sd.outOfScope())
         tree
 
-    override def transformBlock(tree: tpd.Block)(using Context): tpd.Tree =
+    override open def transformBlock(tree: tpd.Block)(using Context): tpd.Tree =
         shadowingDataApply(sd => sd.outOfScope())
         tree
 
-    override def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
+    override open def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
         shadowingDataApply(sd => sd.outOfScope())
         tree
 
-    override def transformTypeDef(tree: tpd.TypeDef)(using Context): tpd.Tree =
+    override open def transformTypeDef(tree: tpd.TypeDef)(using Context): tpd.Tree =
         # Do not register for constructors the work is done for the Class owned equivalent TypeDef
         if tree.symbol.`is`(Param) and isValidTypeParamOwner(tree.symbol.owner):
             shadowingDataApply(sd => sd.computeTypeParamShadowsFor(tree.symbol.owner)(using ctx.outer))
@@ -96,7 +96,7 @@ class CheckShadowing extends MiniPhase:
 
     private def nestedTypeTraverser(parent: Symbol) =
         new TreeTraverser:
-            from tpd import *
+            from .tpd import *
 
             override def traverse(tree: tpd.Tree)(using Context): Unit =
                 match tree:
@@ -110,7 +110,7 @@ class CheckShadowing extends MiniPhase:
     # To reach the imports during a miniphase traversal
     private def importTraverser =
         new TreeTraverser:
-            from tpd import *
+            from .tpd import *
 
             override def traverse(tree: tpd.Tree)(using Context): Unit =
                 match tree:
@@ -128,7 +128,7 @@ object CheckShadowing:
     """ A shadow warning containing a message and its position"""
 
     private class ShadowingData:
-        from collection.mutable import Set as MutSet, Map as MutMap, Stack as MutStack
+        from .collection.mutable import Set as MutSet, Map as MutMap, Stack as MutStack
         private val rootImports = MutSet[SingleDenotation]()
         private val explicitsImports = MutStack[MutSet[tpd.Import]]()
         private val renamedImports = MutStack[MutMap[SimpleName, Name]]()  # original name -> renamed name

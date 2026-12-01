@@ -2,34 +2,34 @@
 # package dotc
 # package core
 # package classfile
-from dotty.tools.tasty import UnpickleException
-from Contexts import *
-from Symbols import *
-from Types import *
-from Names import *
-from StdNames import *
-from NameOps import *
-from Scopes import *
-from Decorators import *
-from SymDenotations import *
-from unpickleScala2.Scala2Unpickler import *
-from Constants import *
-from Annotations import *
-from util.Spans import *
-from Phases import *
-from ast import tpd, untpd
-from ast.tpd import *
-from dotty.tools.dotc.classpath import ClassPath
-from util import *
+from .dotty.tools.tasty import UnpickleException
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Names import *
+from .StdNames import *
+from .NameOps import *
+from .Scopes import *
+from .Decorators import *
+from .SymDenotations import *
+from .unpickleScala2.Scala2Unpickler import *
+from .Constants import *
+from .Annotations import *
+from .util.Spans import *
+from .Phases import *
+from .ast import tpd, untpd
+from .ast.tpd import *
+from .dotty.tools.dotc.classpath import ClassPath
+from .util import *
 from java.io import IOException
 from java.lang.Integer import toHexString
 from scala.collection import immutable
 from scala.collection import mutable
 from scala.collection.mutable import ListBuffer, ArrayBuffer
 from scala.annotation import switch
-from typer.Checking import checkNonCyclic
-from io import AbstractFile
-from dotty.tools.dotc.config import Printers
+from .typer.Checking import checkNonCyclic
+from .io import AbstractFile
+from .dotty.tools.dotc.config import Printers
 from scala.compiletime import uninitialized
 
 object ClassfileParser:
@@ -37,7 +37,7 @@ object ClassfileParser:
         opaque type Version = Long
 
         object Version:
-            val Unknown: Version = -1
+            val Unknown: Version = (-1: Long)
 
             def brokenVersionAddendum(classfileVersion: Version): String =
                 if classfileVersion.exists:
@@ -53,7 +53,7 @@ object ClassfileParser:
                 def majorVersion: Int = (version >> 32).toInt
                 def minorVersion: Int = (version & 4294967295).toInt
 
-    from ClassfileConstants import *
+    from .ClassfileConstants import *
 
     trait Embedded
     """ Marker trait for unpicklers that can be embedded in classfiles."""
@@ -94,27 +94,28 @@ object ClassfileParser:
         Header.Version(majorVersion, minorVersion)
 
     trait AbstractConstantPool(using `in`: DataReader):
-        #[protected]# val len = `in`.nextChar
-        #[protected]# val starts = new Array[Int](len)
-        #[protected]# val values = new Array[AnyRef | Null](len)
-        #[protected]# val internalized = new Array[NameOrString](len)
-        var i := 1
-        while (i < starts.length):
-            starts(i) := `in`.bp
-            i += 1
-            match (`in`.nextByte.toInt: @switch):
-            case CONSTANT_UTF8 | CONSTANT_UNICODE: `in`.skip(`in`.nextChar)
-            case CONSTANT_CLASS | CONSTANT_STRING | CONSTANT_METHODTYPE | CONSTANT_MODULE | CONSTANT_PACKAGE:
-                `in`.skip(2)
-            case CONSTANT_METHODHANDLE: `in`.skip(3)
-            case CONSTANT_FIELDREF | CONSTANT_METHODREF | CONSTANT_INTFMETHODREF | CONSTANT_NAMEANDTYPE | CONSTANT_INTEGER | CONSTANT_FLOAT | CONSTANT_INVOKEDYNAMIC | CONSTANT_DYNAMIC:
-                `in`.skip(4)
-            case CONSTANT_LONG | CONSTANT_DOUBLE:
-                `in`.skip(8)
+        #[protected]# open val len = `in`.nextChar
+        #[protected]# open val starts = new Array[Int](len)
+        #[protected]# open val values = new Array[AnyRef | Null](len)
+        #[protected]# open val internalized = new Array[NameOrString](len)
+        local:
+            var i := 1
+            while (i < starts.length):
+                starts(i) := `in`.bp
                 i += 1
-            case _: errorBadTag(`in`.bp - 1)
+                match (`in`.nextByte.toInt: @switch):
+                case CONSTANT_UTF8 | CONSTANT_UNICODE: `in`.skip(`in`.nextChar)
+                case CONSTANT_CLASS | CONSTANT_STRING | CONSTANT_METHODTYPE | CONSTANT_MODULE | CONSTANT_PACKAGE:
+                    `in`.skip(2)
+                case CONSTANT_METHODHANDLE: `in`.skip(3)
+                case CONSTANT_FIELDREF | CONSTANT_METHODREF | CONSTANT_INTFMETHODREF | CONSTANT_NAMEANDTYPE | CONSTANT_INTEGER | CONSTANT_FLOAT | CONSTANT_INVOKEDYNAMIC | CONSTANT_DYNAMIC:
+                    `in`.skip(4)
+                case CONSTANT_LONG | CONSTANT_DOUBLE:
+                    `in`.skip(8)
+                    i += 1
+                case _: errorBadTag(`in`.bp - 1)
 
-        def getName(index: Int)(using `in`: DataReader): NameOrString =
+        open def getName(index: Int)(using `in`: DataReader): NameOrString =
             """ Return the name found at given index."""
             if (index <= 0 or len <= index): errorBadIndex(index)
             match values(index).runtimeChecked:
@@ -127,7 +128,7 @@ object ClassfileParser:
                 values(index) := name
                 name
 
-        def getExternalName(index: Int)(using `in`: DataReader): NameOrString =
+        open def getExternalName(index: Int)(using `in`: DataReader): NameOrString =
             """ Return the name found at given index in the constant pool, with '/' replaced by '.'."""
             if (index <= 0 or len <= index): errorBadIndex(index)
             if (internalized(index) == None):
@@ -136,7 +137,7 @@ object ClassfileParser:
 
         def getClassSymbol(index: Int)(using ctx: Context, `in`: DataReader): Symbol
 
-        def getClassName(index: Int)(using `in`: DataReader): NameOrString =
+        open def getClassName(index: Int)(using `in`: DataReader): NameOrString =
             """ Return the external name of the class info structure found at 'index'.
                 Use 'getClassSymbol' if the class is sure to be a top-level class.
             """
@@ -152,11 +153,11 @@ object ClassfileParser:
 
         def getType(index: Int, isVarargs: Boolean = False)(using Context, DataReader): Type
 
-        def getSuperClass(index: Int)(using Context, DataReader): Symbol =
+        open def getSuperClass(index: Int)(using Context, DataReader): Symbol =
             assert(index != 0, "attempt to parse java.lang.Object from classfile")
             getClassSymbol(index)
 
-        def getConstant(index: Int)(using ctx: Context, `in`: DataReader): Constant =
+        open def getConstant(index: Int)(using ctx: Context, `in`: DataReader): Constant =
             if (index <= 0 or len <= index): errorBadIndex(index)
             var value := values(index)
             if (value `eq` None):
@@ -182,7 +183,7 @@ object ClassfileParser:
             System.arraycopy(bytes, 0, arr, 0, decodedLength)
             arr
 
-        def getBytes(index: Int)(using `in`: DataReader): Array[Byte] =
+        open def getBytes(index: Int)(using `in`: DataReader): Array[Byte] =
             if (index <= 0 or len <= index): errorBadIndex(index)
             var value := values(index).asInstanceOf[Array[Byte]]
             if (value `eq` None):
@@ -195,7 +196,7 @@ object ClassfileParser:
                 values(index) := value
             value
 
-        def getBytes(indices: List[Int])(using `in`: DataReader): Array[Byte] =
+        open def getBytes(indices: List[Int])(using `in`: DataReader): Array[Byte] =
             assert(not indices.isEmpty, indices)
             var value := values(indices.head).asInstanceOf[Array[Byte]]
             if (value `eq` None):
@@ -212,24 +213,24 @@ object ClassfileParser:
                 values(indices.head) := value
             value
 
-        #[protected]# def errorBadIndex(index: Int)(using `in`: DataReader) =
+        #[protected]# open def errorBadIndex(index: Int)(using `in`: DataReader) =
             """ Throws an exception signaling a bad constant index."""
             raise new RuntimeException("bad constant pool index: " + index + " at pos: " + `in`.bp)
 
-        #[protected]# def errorBadTag(start: Int)(using `in`: DataReader) =
+        #[protected]# open def errorBadTag(start: Int)(using `in`: DataReader) =
             """ Throws an exception signaling a bad tag at given address."""
             raise new RuntimeException("bad constant pool tag " + `in`.getByte(start) + " at byte " + start)
 
-    #[protected]# class NameOrString(val value: String):
+    #[protected]# open class NameOrString(open val value: String):
         private var _name: SimpleName | Null := None
 
-        def name: SimpleName =
+        open def name: SimpleName =
             if (_name == None): _name := termName(value)
             _name.nn
 
 class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, moduleRoot: ClassDenotation)(ictx: Context):
-    from ClassfileConstants import *
-    from ClassfileParser import *
+    from .ClassfileConstants import *
+    from .ClassfileParser import *
     private val staticModule: Symbol = moduleRoot.sourceModule(using ictx)
     private val instanceScope: MutableScope = newScope(0)  # the scope of all instance definitions
     private val staticScope: MutableScope = newScope(0)  # the scope of all static definitions
@@ -250,7 +251,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
 
     def run()(using Context): Option[Embedded] =
         try:
-            #[implicit]# val reader = new DataReader(classfile)
+            witness val reader = new DataReader(classfile)
             report.debuglog("[class] >> " + classRoot.fullName)
             classfileVersion := parseHeader(classfile)
             self.pool := new ConstantPool
@@ -399,10 +400,10 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             `in`.nextChar  # info
             skipAttributes()
 
-    class MemberCompleter(name: SimpleName, jflags: Int, sig: String) extends LazyType:
+    open class MemberCompleter(name: SimpleName, jflags: Int, sig: String) extends LazyType:
         var attrCompleter: AttributeCompleter | Null := None
 
-        def complete(denot: SymDenotation)(using Context): Unit =
+        open def complete(denot: SymDenotation)(using Context): Unit =
             attrCompleter = self.attrCompleter
             assert(attrCompleter != None, "complete was called but attrCompleter was not set")
             sym = denot.symbol
@@ -710,8 +711,8 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
 
     # sigToType
 
-    class EnumTag(sig: String, name: NameOrString):
-        def toTree(using ctx: Context): untpd.Tree =
+    open class EnumTag(sig: String, name: NameOrString):
+        open def toTree(using ctx: Context): untpd.Tree =
             enumClassTp = sigToType(sig)
             enumModuleClass = enumClassTp.classSymbol.companionModule
             tmref = TermRef(enumModuleClass.termRef, name.name)
@@ -756,7 +757,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 Some(untpd.JavaSeqLiteral(elems, untpd.TypeTree()))
         case ANNOTATION_TAG: parseAnnotation(index, skip).map(_.untpdTree)
 
-    class ClassfileAnnotation(annotType: Type, lazyArgs: List[(NameOrString, untpd.Tree | EnumTag)]) extends LazyAnnotation:
+    open class ClassfileAnnotation(annotType: Type, lazyArgs: List[(NameOrString, untpd.Tree | EnumTag)]) extends LazyAnnotation:
         private def args(using Context): List[untpd.Tree] =
             lazyArgs.map:
                 case (name, tree: untpd.Tree): untpd.NamedArg(name.name, tree).withSpan(NoSpan)
@@ -768,7 +769,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         #[protected]# var myTree: Tree | (Context ?=> Tree) | Null :=
             (ctx: Context) ?=> untpd.resolveConstructor(annotType, args)
 
-        def untpdTree(using Context): untpd.Tree = untpd.New(untpd.TypeTree(annotType), List(args))
+        open def untpdTree(using Context): untpd.Tree = untpd.New(untpd.TypeTree(annotType), List(args))
 
     def parseAnnotation(attrNameIndex: Char, skip: Boolean = False)(using ctx: Context, `in`: DataReader): Option[ClassfileAnnotation] =
         """ Parse and return a single annotation.  If it is malformed,
@@ -809,7 +810,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             if (ctx.debug): ex.printStackTrace()
             `None`  # ignore malformed annotations
 
-    class AttributeCompleter(sym: Symbol):
+    open class AttributeCompleter(sym: Symbol):
         """ A completer for attributes
 
             Top-level classes complete attributes eagerly, while members complete lazily.
@@ -826,7 +827,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         var permittedSubclasses: List[NameOrString] := Nil
         var typeAnnotations: List[TypeAnnotation] := Nil
 
-        def complete(tp: Type, isVarargs: Boolean = False)(using Context): Type =
+        open def complete(tp: Type, isVarargs: Boolean = False)(using Context): Type =
             updatedType =
                 sig = self.sig
                 if sig == None: tp
@@ -873,7 +874,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             cookedType = cook.apply(fillInParamNames(newType))
             typeAnnotations.foldLeft(cookedType)((tp, annot) => annot.addTo(tp))
 
-    class TypeAnnotation(target: Int, paramIndex: Int, path: List[(Int, Int)], annot: Annotation):
+    open class TypeAnnotation(target: Int, paramIndex: Int, path: List[(Int, Int)], annot: Annotation):
         """ A type annotation on (a part of) the type of a field or method (JVMS 4.7.20)
 
             @param target      the annotated type: `TA_FIELD` for the type of a field, `TA_METHOD_RETURN` for the
@@ -881,7 +882,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             @param paramIndex  the index of the parameter, if `target` is `TA_METHOD_FORMAL_PARAMETER`
             @param path        the steps to the annotated part of the type, as pairs of kind and type argument index
         """
-        def addTo(tp: Type)(using Context): Type =
+        open def addTo(tp: Type)(using Context): Type =
             """ Add this annotation to `tp`, the type of the annotated member. Only nullness annotations
                 are kept, to be interpreted by `ImplicitNullInterop`. The annotation is also dropped if its
                 path does not match the shape of the type.
@@ -1066,8 +1067,8 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         """
         newSymbol(owner = classRoot.symbol, name = nme.CONSTRUCTOR, flags = Flags.Synthetic | Flags.JavaDefined | Flags.Method, info = new AnnotConstructorCompleter(classInfo)).entered
 
-    class AnnotConstructorCompleter(classInfo: TempClassInfoType) extends LazyType:
-        def complete(denot: SymDenotation)(using Context): Unit =
+    open class AnnotConstructorCompleter(classInfo: TempClassInfoType) extends LazyType:
+        open def complete(denot: SymDenotation)(using Context): Unit =
             attrs =
                 classInfo.decls.toList.filter: sym =>
                     sym.isTerm and sym != denot.symbol and sym.name != nme.CONSTRUCTOR
@@ -1315,8 +1316,8 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
     private def isStatic(flags: Int) = (flags & JAVA_ACC_STATIC) != 0
     private def hasAnnotation(flags: Int) = (flags & JAVA_ACC_ANNOTATION) != 0
 
-    class ConstantPool(using `in`: DataReader) extends AbstractConstantPool:
-        def getClassSymbol(index: Int)(using ctx: Context, `in`: DataReader): Symbol =
+    open class ConstantPool(using `in`: DataReader) extends AbstractConstantPool:
+        open def getClassSymbol(index: Int)(using ctx: Context, `in`: DataReader): Symbol =
             if (index <= 0 or len <= index): errorBadIndex(index)
             var c := values(index).asInstanceOf[Symbol]
             if (c `eq` None):
@@ -1327,7 +1328,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 values(index) := c
             c
 
-        def getClassOrArrayType(index: Int)(using ctx: Context, `in`: DataReader): Type =
+        open def getClassOrArrayType(index: Int)(using ctx: Context, `in`: DataReader): Type =
             if (index <= 0 or len <= index): errorBadIndex(index)
             value = values(index)
             if (value `eq` None):
@@ -1347,7 +1348,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 case (tp: Type): tp
                 case (cls: Symbol): cls.typeRef
 
-        def getType(index: Int, isVarargs: Boolean = False)(using Context, DataReader): Type =
+        open def getType(index: Int, isVarargs: Boolean = False)(using Context, DataReader): Type =
             sigToType(getExternalName(index).value, isVarargs = isVarargs)
 
     def getClassSymbol(name: SimpleName)(using Context): Symbol =

@@ -1,30 +1,30 @@
 # package dotty.tools.dotc
 # package transform
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Phases import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.inlines import Inlines
-from dotty.tools.dotc.util import SrcPos
-from dotty.tools.dotc.staging.StagingLevel import *
-from dotty.tools.dotc.staging import CrossStageSafety
-from dotty.tools.dotc.staging import HealType
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Phases import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.inlines import Inlines
+from .dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.staging.StagingLevel import *
+from .dotty.tools.dotc.staging import CrossStageSafety
+from .dotty.tools.dotc.staging import HealType
 
-class Staging extends MacroTransform:
+open class Staging extends MacroTransform:
     """ Checks that staging level consistency holds and heals types used in higher levels.
 
         See `CrossStageSafety`
     """
-    from tpd import *
-    override def phaseName: String = Staging.name
-    override def description: String = Staging.description
-    override def runsAfter: Set[String] = Set(Inlining.name)
-    override def allowsImplicitSearch: Boolean = True
+    from .tpd import *
+    override open def phaseName: String = Staging.name
+    override open def description: String = Staging.description
+    override open def runsAfter: Set[String] = Set(Inlining.name)
+    override open def allowsImplicitSearch: Boolean = True
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         if (ctx.phase <= stagingPhase):
             # Recheck that staging level consistency holds but do not heal any inconsistent types as they should already have been heald
             match tree:
@@ -63,10 +63,10 @@ class Staging extends MacroTransform:
             # OK
     end checkPostCondition
 
-    override #[protected]# def run(using Context): Unit =
+    override #[protected]# open def run(using Context): Unit =
         if (ctx.compilationUnit.needsStaging): super.run
 
-    #[protected]# def newTransformer(using Context): Transformer =
+    #[protected]# open def newTransformer(using Context): Transformer =
         new Transformer:
             override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
                 (new CrossStageSafety).transform(tree)

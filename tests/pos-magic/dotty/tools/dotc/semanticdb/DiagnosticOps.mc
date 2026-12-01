@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.reporting import Diagnostic
-import dotty.tools.dotc.semanticdb as s
-from dotty.tools.dotc.interfaces.Diagnostic import ERROR, INFO, WARNING
+from .dotty.tools.dotc.reporting import Diagnostic
+from .dotty.tools.dotc import semanticdb as s
+from .dotty.tools.dotc.interfaces.Diagnostic import ERROR, INFO, WARNING
 from scala.annotation.internal import sharable
 
 private[semanticdb] object DiagnosticOps:

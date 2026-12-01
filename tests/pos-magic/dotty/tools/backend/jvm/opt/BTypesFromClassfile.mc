@@ -11,18 +11,18 @@
 ]#
 
 # package dotty.tools.backend.jvm.opt
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm.opt import BCodeRepository, ClassNotFound, NoClassBTypeInfo, OptimizerWarning
-from dotty.tools.backend.jvm import *
-from dotty.tools.dotc.core.StdNames import nme
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm.opt import BCodeRepository, ClassNotFound, NoClassBTypeInfo, OptimizerWarning
+from .dotty.tools.backend.jvm import *
+from .dotty.tools.dotc.core.StdNames import nme
 from scala.annotation import switch, unused
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb.asm import Opcodes
-from org.objectweb.asm.tree import ClassNode, InnerClassNode, ModuleNode
+from .org.objectweb.asm import Opcodes
+from .org.objectweb.asm.tree import ClassNode, InnerClassNode, ModuleNode
 
-class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType.Cache) extends InlineInfoLoader:
-    def bTypeForDescriptorOrInternalNameFromClassfile(descOrIntN: String): Either[OptimizerWarning, BType] =
+open class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType.Cache) extends InlineInfoLoader:
+    open def bTypeForDescriptorOrInternalNameFromClassfile(descOrIntN: String): Either[OptimizerWarning, BType] =
         """Obtain the BType for a type descriptor or internal name. For class descriptors, the ClassBType
            is constructed by parsing the corresponding classfile.
 
@@ -37,7 +37,7 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
         case "L" if descOrIntN.last == ";": bTypeForDescriptorFromClassfile(descOrIntN)
         case _: classBTypeFromParsedClassfile(descOrIntN)
 
-    def bTypeForDescriptorFromClassfile(desc: String): Either[OptimizerWarning, BType] =
+    open def bTypeForDescriptorFromClassfile(desc: String): Either[OptimizerWarning, BType] =
         match (desc(0): @switch):
         case "V": Right(UNIT)
         case "Z": Right(BOOL)
@@ -54,7 +54,7 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
             else: raise new IllegalArgumentException(s"Invalid class-like descriptor: {desc}")
         case _: raise new IllegalArgumentException(s"Not a descriptor: {desc}")
 
-    def classBTypeFromParsedClassfile(internalName: InternalName): Either[OptimizerWarning, ClassBType] =
+    open def classBTypeFromParsedClassfile(internalName: InternalName): Either[OptimizerWarning, ClassBType] =
         """Parse the classfile for `internalName` and construct the BTypes.ClassBType. If the classfile cannot
            be found in the `byteCodeRepository`, the `info` of the resulting ClassBType is undefined.
         """
@@ -63,7 +63,7 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
             case Left(msg): Left(NoClassBTypeInfo(msg))
             case Right(c, m): computeClassInfoFromClassNode(c, m)
 
-    def classBTypeFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassBType] =
+    open def classBTypeFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassBType] =
         """Construct the BTypes.ClassBType for a parsed classfile."""
         cache(classNode.name)(_ => computeClassInfoFromClassNode(classNode, moduleNode))
 
@@ -135,14 +135,14 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
 
         interfaces = collect(classNode.interfaces.asScala.iterator.map(classBTypeFromParsedClassfile))
         match (superClass, interfaces, nestedClasses, nestedInfo):
-        case (Right(sc), Right(`is`), Right(ncs), Right(ni)):
+        case (Right(sc), Right(_ as `is`), Right(ncs), Right(ni)):
             Right(ClassInfo(sc, `is`, flags, ncs, ni, inlineInfoFromClassfile(classNode, moduleNode)))
         case (Left(l), _, _, _): Left(l)
         case (_, Left(l), _, _): Left(l)
         case (_, _, Left(l), _): Left(l)
         case (_, _, _, Left(l)): Left(l)
 
-    def loadInlineInfoFor(name: InternalName): InlineInfo =
+    open def loadInlineInfoFor(name: InternalName): InlineInfo =
         if OptimizerUtils.isSCoverage(name): InlineInfo.empty
         else:
             match byteCodeRepository.classNode(name):

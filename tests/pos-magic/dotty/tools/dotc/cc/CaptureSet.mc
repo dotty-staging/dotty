@@ -1,30 +1,30 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Types import *
-from Symbols import *
-from Flags import *
-from Contexts import *
-from Decorators import *
-from config.Printers import capt, captDebug
-from Annotations import Annotation
-from annotation import threadUnsafe
-from annotation import constructorOnly
-from annotation.internal import sharable
-from reporting import trace
-from reporting.Message import Note
-from printing import Showable, Printer
-from printing.Texts import *
-from util import SimpleIdentitySet, MutableIdentitySet, Property, EqHashMap
+from .core import *
+from .Types import *
+from .Symbols import *
+from .Flags import *
+from .Contexts import *
+from .Decorators import *
+from .config.Printers import capt, captDebug
+from .Annotations import Annotation
+from .annotation import threadUnsafe
+from .annotation import constructorOnly
+from .annotation.internal import sharable
+from .reporting import trace
+from .reporting.Message import Note
+from .printing import Showable, Printer
+from .printing.Texts import *
+from .util import SimpleIdentitySet, MutableIdentitySet, Property, EqHashMap
 from scala.collection import mutable, immutable
-from CCState import *
-from TypeOps import AvoidMap
-from compiletime import uninitialized
-from Capabilities import *
-from Names import Name
-from NameKinds import CapsetName
-from StdNames import nme
+from .CCState import *
+from .TypeOps import AvoidMap
+from .compiletime import uninitialized
+from .Capabilities import *
+from .Names import Name
+from .NameKinds import CapsetName
+from .StdNames import nme
 
 sealed trait CaptureSet extends Showable:
     """ A class for capture sets. Capture sets can be constants or variables.
@@ -47,8 +47,8 @@ sealed trait CaptureSet extends Showable:
         if the mapped function is either a bijection or if it is idempotent
         on capabilities (c.f. doc comment on `map` below).
     """
-    from CaptureSet import *
-    from Mutability import *
+    from .CaptureSet import *
+    from .Mutability import *
 
     def elems: Refs
     """ The elements of this capture set. For capture variables,
@@ -609,9 +609,9 @@ object CaptureSet:
             else: self
     end Mutability
 
-    from Mutability import *
+    from .Mutability import *
 
-    private val debugSets = False
+    private inline val debugSets = False
     """ If set to `true`, capture stack traces that tell us where sets are created"""
 
     val emptyRefs: Refs = SimpleIdentitySet.empty
@@ -625,9 +625,9 @@ object CaptureSet:
         cs.mutability := Mutability.Reader
         cs
 
-    class EmptyOfBoxed(val tp1: Type, val tp2: Type) extends Const(emptyRefs):
-        override def description = "{} of boxed mismatch"
-        override def toString = "{} of boxed mismatch"
+    open class EmptyOfBoxed(open val tp1: Type, open val tp2: Type) extends Const(emptyRefs):
+        override open def description = "{} of boxed mismatch"
+        override open def toString = "{} of boxed mismatch"
 
     def universal(using Context): Const =
         """ The universal capture set `{caps.any}`"""
@@ -645,39 +645,39 @@ object CaptureSet:
 
     def apply(elems: Refs)(using Context): Const = if elems.isEmpty: empty else: Const(elems)
 
-    class Const #[private[CaptureSet]]# (val elems: Refs, descr: String = "") extends CaptureSet:
+    open class Const #[private[CaptureSet]]# (open val elems: Refs, descr: String = "") extends CaptureSet:
         """ The subclass of constant capture sets with given elements `elems`"""
-        def isConst(using Context) = True
-        def isAlwaysEmpty(using Context) = elems.isEmpty
-        def isProvisionallySolved(using Context) = False
+        open def isConst(using Context) = True
+        open def isAlwaysEmpty(using Context) = elems.isEmpty
+        open def isProvisionallySolved(using Context) = False
 
-        def addThisElem(elem: Capability)(using Context, VarState): Boolean =
+        open def addThisElem(elem: Capability)(using Context, VarState): Boolean =
             addIfHiddenOrFail(elem) or:
                 if self.isProvisionallySolved: capt.println(i"Cannot add {elem} to provisionally solved {self}")
                 False
 
-        def toReader()(using Context) = failWith(MutAdaptFailure(self))
-        def addDependent(cs: CaptureSet)(using Context, VarState) = True
-        def upperApprox(origin: CaptureSet)(using Context): CaptureSet = self
-        def withDescription(description: String): Const = Const(elems, description)
-        def owner = NoSymbol
-        def dropEmpties()(using Context) = self
+        open def toReader()(using Context) = failWith(MutAdaptFailure(self))
+        open def addDependent(cs: CaptureSet)(using Context, VarState) = True
+        open def upperApprox(origin: CaptureSet)(using Context): CaptureSet = self
+        open def withDescription(description: String): Const = Const(elems, description)
+        open def owner = NoSymbol
+        open def dropEmpties()(using Context) = self
         private var isComplete := True
 
-        def associateWithStateful()(using Context): CaptureSet =
+        open def associateWithStateful()(using Context): CaptureSet =
             if elems.isEmpty: emptyOfStateful
             else:
                 isComplete := False  # delay computation of Mutability status
                 self
 
-        override def mutability(using Context): Mutability =
+        override open def mutability(using Context): Mutability =
             if not isComplete:
                 myMut := if maybeExclusive: Writer else: Reader
                 isComplete := True
             myMut
 
-        def description = descr
-        override def toString = elems.toString
+        open def description = descr
+        override open def toString = elems.toString
     end Const
 
     case class EmptyWithProvenance(ref: Capability, mapped: CaptureSet) extends Const(SimpleIdentitySet.empty):
@@ -709,7 +709,7 @@ object CaptureSet:
      *  @param sym      the symbol carrying that type
      *  @param variance the variance in which `parent` appears in the type of `sym`
     ]#
-    class CSImpliedByCapability(parent: Type, sym: Symbol, variance: Int)(using @constructorOnly ctx: Context) extends Const(SimpleIdentitySet(capImpliedByCapability(parent, sym, variance)))
+    open class CSImpliedByCapability(parent: Type, sym: Symbol, variance: Int)(using @constructorOnly ctx: Context) extends Const(SimpleIdentitySet(capImpliedByCapability(parent, sym, variance)))
 
     @sharable object Fluid extends Const(emptyRefs):
         """ A special capture set that gets added to the types of symbols that were not
@@ -732,7 +732,7 @@ object CaptureSet:
 
     inline val debugTarget = 1745
 
-    class Var(initialOwner: Symbol = NoSymbol, initialElems: Refs = emptyRefs, nestedOK: Boolean = True)(using #[@constructorOnly]# ictx: Context) extends CaptureSet:
+    open class Var(initialOwner: Symbol = NoSymbol, initialElems: Refs = emptyRefs, nestedOK: Boolean = True)(using #[@constructorOnly]# ictx: Context) extends CaptureSet:
         """ The subclass of captureset variables with given initial elements
             @param initialOwner  the initial owner. This is the real owner, except that
                                  it can be change in HiddenSets. Used for level checking
@@ -741,15 +741,15 @@ object CaptureSet:
             @param nestedOK      relevant only if owner != NoSymbol. If true the set accepts
                                  elements that are directly owned by owner.
         """
-        override def owner = initialOwner
+        override open def owner = initialOwner
 
-        val id =
+        open val id =
             """ A unique identification number for diagnostics"""
             ccs = ccState
             ccs.varId += 1
             ccs.varId
 
-        override def maybeId = id
+        override open def maybeId = id
 
         #assert(id != 8, this)
 
@@ -773,29 +773,29 @@ object CaptureSet:
         if debugVars and id == debugTarget:
             println:
                 i"###INIT ELEMS of {id} of class {getClass} in {initialOwner}, {nestedOK} to {initialElems}"
-        def elems: Refs = myElems
+        open def elems: Refs = myElems
 
-        def elems_=(refs: Refs): Unit =
+        open def elems_=(refs: Refs): Unit =
             if debugVars and id == debugTarget: println(i"###SET ELEMS of {id} to {refs}")
             myElems := refs
 
-        val deps: Deps = new MutableIdentitySet[CaptureSet]
+        open val deps: Deps = new MutableIdentitySet[CaptureSet]
         """ The sets currently known to be dependent sets (i.e. new additions to this set
             are propagated to these dependent sets.)
         """
 
-        def associateWithStateful()(using Context): CaptureSet =
+        open def associateWithStateful()(using Context): CaptureSet =
             if mutability == Ignored: mutability := Writer
             self
 
-        def isConst(using Context) = solved >= ccState.iterationId
-        def isAlwaysEmpty(using Context) = isConst and elems.isEmpty
-        def isProvisionallySolved(using Context): Boolean = solved > 0 and solved != Int.MaxValue
-        def isIgnored: Boolean = ignored
-        def isMaybeSet = False  # overridden in BiMapped
+        open def isConst(using Context) = solved >= ccState.iterationId
+        open def isAlwaysEmpty(using Context) = isConst and elems.isEmpty
+        open def isProvisionallySolved(using Context): Boolean = solved > 0 and solved != Int.MaxValue
+        open def isIgnored: Boolean = ignored
+        open def isMaybeSet = False  # overridden in BiMapped
         private var emptiesDropped := False
 
-        def dropEmpties()(using Context): {self} =
+        open def dropEmpties()(using Context): {self} =
             assert(ccState.isSepCheck)
             if not emptiesDropped:
                 emptiesDropped := True
@@ -810,9 +810,9 @@ object CaptureSet:
             @see isBadRoot for details.
         """
 
-        def isBadRoot(elem: Capability)(using Context): Boolean = isBadRoot(rootLimit, elem)
+        open def isBadRoot(elem: Capability)(using Context): Boolean = isBadRoot(rootLimit, elem)
         private var myClassifier: ClassSymbol := defn.AnyClass
-        def classifier: ClassSymbol = myClassifier
+        open def classifier: ClassSymbol = myClassifier
 
         private def narrowClassifier(cls: ClassSymbol)(using Context): Unit =
             newClassifier = leastClassifier(classifier, cls)
@@ -820,12 +820,12 @@ object CaptureSet:
                 capt.println(i"conflicting classifications for {self}, was {classifier}, now {cls}")
             myClassifier := newClassifier
 
-        override def adoptClassifier(cls: ClassSymbol)(using Context): Unit =  # serves as recursion brake
+        override open def adoptClassifier(cls: ClassSymbol)(using Context): Unit =  # serves as recursion brake
             if not classifier.isSubClass(cls):
                 narrowClassifier(cls)
                 super.adoptClassifier(cls)
 
-        override def tryClassifyAs(cls: ClassSymbol)(using Context): Boolean =
+        override open def tryClassifyAs(cls: ClassSymbol)(using Context): Boolean =
             classifier.isSubClass(cls) or super.tryClassifyAs(cls) and:
                 narrowClassifier(cls)
                 True
@@ -833,7 +833,7 @@ object CaptureSet:
         var description: String := ""
         private var myRepr: Name | Null := None
 
-        def repr(using Context): Name =
+        open def repr(using Context): Name =
             """ A represtentation of this capture set as a unique name. We print
                 empty capture set variables in this representation. Bimapped sets have
                 the representation of their source set.
@@ -852,14 +852,14 @@ object CaptureSet:
                         i"Skipped map {tm.getClass} maps newly added {elem} to {elem1} in {self}"
                     )
 
-        #[protected]# def includeElem(elem: Capability)(using Context, VarState): Unit =
+        #[protected]# open def includeElem(elem: Capability)(using Context, VarState): Unit =
             if not elems.contains(elem):
                 if debugVars and id == debugTarget: println(i"###INCLUDE {elem} in {self}")
                 #new Error().printStackTrace()
                 elems += elem
                 TypeComparer.logUndoAction(() => elems -= elem)
 
-        def includeDep(cs: CaptureSet)(using Context): Unit =
+        open def includeDep(cs: CaptureSet)(using Context): Unit =
             if not deps.contains(cs):
                 deps += cs
                 TypeComparer.logUndoAction(() => deps -= cs)
@@ -909,7 +909,7 @@ object CaptureSet:
 
             find(False, binder)
 
-        def levelOK(elem: Capability)(using Context): Boolean =
+        open def levelOK(elem: Capability)(using Context): Boolean =
             match elem.core:
             case ResultCap(binder) as core: rootLimit == None and isPartOf(binder.resType)
             case (_: GlobalCap): rootLimit == None
@@ -920,16 +920,16 @@ object CaptureSet:
                     not elemVis.isProperlyContainedIn(owner) or nestedOK and elemVis.owner == owner
                 else: True
 
-        def addDependent(cs: CaptureSet)(using Context, VarState): Boolean =
+        open def addDependent(cs: CaptureSet)(using Context, VarState): Boolean =
             (cs `eq` self) or cs.isUniversal or isConst or varState.canRecord and:
                 includeDep(cs)
                 True
 
-        override def disallowBadRoots(upto: Symbol)(handler: () => Context ?=> Unit)(using Context): Unit =
+        override open def disallowBadRoots(upto: Symbol)(handler: () => Context ?=> Unit)(using Context): Unit =
             rootLimit := upto
             super.disallowBadRoots(upto)(handler)
 
-        override def checkAddedElems(handler: Capability => Context ?=> Unit)(using Context): Unit =
+        override open def checkAddedElems(handler: Capability => Context ?=> Unit)(using Context): Unit =
             newElemAddedHandlers := handler :: newElemAddedHandlers
             super.checkAddedElems(handler)
 
@@ -953,11 +953,11 @@ object CaptureSet:
                     else: approx
                 finally: computingApprox := False
 
-        #[protected]# def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
+        #[protected]# open def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
             """ The intersection of all upper approximations of dependent sets"""
             deps.foldLeft(universal: CaptureSet)((acc, sup) => acc ** sup.upperApprox(self))
 
-        def solve()(using Context): Unit =  # OK here since we infer parameter types that get checked later
+        open def solve()(using Context): Unit =  # OK here since we infer parameter types that get checked later
             """ Widen the variable's elements to its upper approximation and
                 mark it as constant from now on. This is used for contra-variant type variables
                 in the results of defs and vals.
@@ -974,13 +974,13 @@ object CaptureSet:
                 witness object given_VarState extends VarState()
                 if tryInclude(newElems, empty): markSolved(provisional = False)
 
-        def markSolved(provisional: Boolean)(using Context): Unit =
+        open def markSolved(provisional: Boolean)(using Context): Unit =
             """ Mark set as solved and propagate this info to all dependent sets"""
             solved := if provisional: ccState.iterationId else: Int.MaxValue
             deps.foreach(_.propagateSolved(provisional))
             if mutability == Writer and not maybeExclusive: mutability := Reader
 
-        def markIgnored()(using Context): Unit =
+        open def markIgnored()(using Context): Unit =
             """ Mark an empty capture set solved and ignored for printing"""
             assert(elems.isEmpty)
             markSolved(provisional = False)
@@ -989,15 +989,15 @@ object CaptureSet:
         # See Config.checkSkippedMaps
         var skippedMaps: Set[TypeMap] := Set.empty
 
-        def withDescription(description: String): {self} =
+        open def withDescription(description: String): {self} =
             self.description := self.description.join(" and ", description)
             self
 
-        def withElems(elems: Refs): Var =
+        open def withElems(elems: Refs): Var =
             """ A Var with the given elems and the same owner as this Var. Used for error diagnsotcis."""
             Var(owner, elems, nestedOK)
 
-        override def optionalInfo(using Context): String =
+        override open def optionalInfo(using Context): String =
             """ Adds variables to the ShownVars context property if that exists, which
                 establishes a record of all variables printed in an error message.
                 Returns variable `ids` under -Ycc-debug, and owner/nesting level info
@@ -1008,7 +1008,7 @@ object CaptureSet:
             else if isConst: ids + "(solved)"
             else: ids
 
-        #[protected]# def ids(using Context): String =
+        #[protected]# open def ids(using Context): String =
             """ Used for diagnostics and debugging: A string that traces the creation
                 history of a variable by following source links. Each variable on the
                 path is characterized by the variable's id and the first letter of the
@@ -1031,12 +1031,12 @@ object CaptureSet:
 
             s"{id}{trail}"
 
-        override def toString = s"Var{id}{elems}"
+        override open def toString = s"Var{id}{elems}"
     end Var
 
-    class VarInTypeTree(override val owner: Symbol, initialElems: Refs = emptyRefs, val nestedOK: Boolean = True, val isRefining: Boolean)(using #[@constructorOnly]# ictx: Context) extends Var(owner, initialElems, nestedOK):
+    open class VarInTypeTree(override open val owner: Symbol, initialElems: Refs = emptyRefs, open val nestedOK: Boolean = True, open val isRefining: Boolean)(using #[@constructorOnly]# ictx: Context) extends Var(owner, initialElems, nestedOK):
         """ Variables created in types of inferred type trees"""
-        def normalizeLocalCaps()(using ctx: Context): Unit =
+        open def normalizeLocalCaps()(using ctx: Context): Unit =
             """ Make sure that capset variables in types of vals and result types of
                 non-anonymous functions contain only a single LocalCap, and furthermore
                 that that LocalCap has as origin InDecl(owner), where owner is the val
@@ -1091,7 +1091,7 @@ object CaptureSet:
                                 else: elems += elem
                     case _: elems += elem
 
-        override def disallowBadRoots(upto: Symbol)(handler: () => Context ?=> Unit)(using Context) =
+        override open def disallowBadRoots(upto: Symbol)(handler: () => Context ?=> Unit)(using Context) =
             """ Variables that represent refinements of class parameters can have the universal
                 capture set, since they represent only what is the result of the constructor.
                 Test case: Without that tweak, logger.scala would not compile.
@@ -1100,7 +1100,7 @@ object CaptureSet:
 
     trait DerivedVar(owner: Symbol, initialElems: Refs)(using @constructorOnly ctx: Context) extends Var(owner, initialElems):
         """ A variable that is derived from some other variable via a map or filter."""
-        override def levelOK(elem: Capability)(using Context): Boolean = True
+        override open def levelOK(elem: Capability)(using Context): Boolean = True
 
         # For debugging: A trace where a set was created. Note that logically it would make more
         # sense to place this variable in Mapped, but that runs afoul of the initialization checker.
@@ -1112,27 +1112,27 @@ object CaptureSet:
         mutability := source.mutability
         addAsDependentTo(source)
 
-        override def associateWithStateful()(using Context): CaptureSet = self
+        override open def associateWithStateful()(using Context): CaptureSet = self
         """ Mutability is same as in source, except for readOnly"""
 
-        override def mutableToReader(origin: CaptureSet)(using Context): Boolean =
+        override open def mutableToReader(origin: CaptureSet)(using Context): Boolean =
             super.mutableToReader(origin) and ((origin `eq` source) or source.mutableToReader(self))
 
-        override def propagateSolved(provisional: Boolean)(using Context) =
+        override open def propagateSolved(provisional: Boolean)(using Context) =
             if source.isConst and not isConst: markSolved(provisional)
 
         # ----------- Longest path recording -------------------------
 
-        def summarize(using Context): String = getClass.toString
+        open def summarize(using Context): String = getClass.toString
         """ Summarize set when displaying a propagation path"""
 
-        def pathLength: Int =
+        open def pathLength: Int =
             """ The length of the path of DerivedVars ending in this set"""
             match source:
             case (source: DerivedVar): source.pathLength + 1
             case _: 1
 
-        def path: List[DerivedVar] =
+        open def path: List[DerivedVar] =
             """ The path of DerivedVars ending in this set"""
             match source:
             case (source: DerivedVar): self :: source.path
@@ -1177,60 +1177,60 @@ object CaptureSet:
         override def repr(using Context): Name = source.repr
     end BiMapped
 
-    class Filtered #[private[CaptureSet]]# (val source: Var, val p: Context ?=> Capability => Boolean)(using @constructorOnly ctx: Context) extends DerivedVar(source.owner, source.elems.filter(p)):
+    open class Filtered #[private[CaptureSet]]# (open val source: Var, open val p: Context ?=> Capability => Boolean)(using @constructorOnly ctx: Context) extends DerivedVar(source.owner, source.elems.filter(p)):
         """ A variable with elements given at any time as { x <- source.elems | p(x) }"""
         # Filtered elements have to be back-propagated to source.
         # Elements that don't satisfy `p` are not allowed.
-        override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
+        override open def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
             if accountsFor(elem): True
             else if origin `eq` source: not p(elem) or addNewElem(elem)
             else if p(elem): source.tryInclude(elem, self)
             else: failWith(IncludeFailure(self, elem))
 
-        override def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
+        override open def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
             if source `eq` origin:
                 # it's a filter of origin, so not a superset of `origin`,
                 # therefore don't contribute to the intersection.
                 universal
             else: source.upperApprox(self).filter(p)
 
-        override def toString = s"{getClass.getSimpleName}{id}({source}, elems = {elems})"
+        override open def toString = s"{getClass.getSimpleName}{id}({source}, elems = {elems})"
     end Filtered
 
-    class Diff(source: Var, other: Const)(using Context) extends Filtered(source, not other.accountsFor(_))
+    open class Diff(source: Var, other: Const)(using Context) extends Filtered(source, not other.accountsFor(_))
     """ A variable with elements given at any time as { x <- source.elems | !other.accountsFor(x) }"""
 
-    class Union(cs1: CaptureSet, cs2: CaptureSet)(using Context) extends Var(initialElems = cs1.elems ++ cs2.elems):
+    open class Union(cs1: CaptureSet, cs2: CaptureSet)(using Context) extends Var(initialElems = cs1.elems ++ cs2.elems):
         addAsDependentTo(cs1)
         addAsDependentTo(cs2)
         mutability := cs1.mutability | cs2.mutability
 
-        override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
+        override open def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
             if accountsFor(elem): True
             else if (origin `eq` cs1) or (origin `eq` cs2): super.tryInclude(elem, origin)
             else:
                 not cs1.isConst and cs1.tryInclude(elem, origin) or not cs2.isConst and cs2.tryInclude(elem, origin)
                 or addIfHiddenOrFail(elem)
 
-        override def mutableToReader(origin: CaptureSet)(using Context): Boolean =
+        override open def mutableToReader(origin: CaptureSet)(using Context): Boolean =
             super.mutableToReader(origin) and:
                 if (origin `eq` cs1) or (origin `eq` cs2): True
                 else if cs1.isConst and cs1.mutability == Writer: cs2.mutableToReader(self)
                 else if cs2.isConst and cs2.mutability == Writer: cs1.mutableToReader(self)
                 else: True
 
-        override def propagateSolved(provisional: Boolean)(using Context) =
+        override open def propagateSolved(provisional: Boolean)(using Context) =
             if cs1.isConst and cs2.isConst and not isConst: markSolved(provisional)
     end Union
 
-    class Intersection(cs1: CaptureSet, cs2: CaptureSet)(using Context) extends Var(initialElems = elemIntersection(cs1, cs2)):
+    open class Intersection(cs1: CaptureSet, cs2: CaptureSet)(using Context) extends Var(initialElems = elemIntersection(cs1, cs2)):
         addAsDependentTo(cs1)
         addAsDependentTo(cs2)
         deps += cs1
         deps += cs2
         mutability := cs1.mutability & cs2.mutability
 
-        override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
+        override open def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
             inIntersection =
                 if origin `eq` cs1: cs2.accountsFor(elem)
                 else if origin `eq` cs2: cs1.accountsFor(elem)
@@ -1239,25 +1239,25 @@ object CaptureSet:
             not inIntersection or accountsFor(elem)
             or TypeComparer.atomicOp(addNewElem(elem) and ((origin `eq` cs1) or cs1.tryInclude(elem, self)) and ((origin `eq` cs2) or cs2.tryInclude(elem, self)))
 
-        override def mutableToReader(origin: CaptureSet)(using Context): Boolean =
+        override open def mutableToReader(origin: CaptureSet)(using Context): Boolean =
             super.mutableToReader(origin) and ((origin `eq` cs1) or cs1.mutableToReader(self))
             and ((origin `eq` cs2) or cs2.mutableToReader(self))
 
-        override def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
+        override open def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
             if (origin `eq` cs1) or (origin `eq` cs2):
                 # it's a combination of origin with some other set, so not a superset of `origin`,
                 # therefore don't contribute to the intersection.
                 universal
             else: CaptureSet(elemIntersection(cs1.upperApprox(self), cs2.upperApprox(self)))
 
-        override def propagateSolved(provisional: Boolean)(using Context) =
+        override open def propagateSolved(provisional: Boolean)(using Context) =
             if cs1.isConst and cs2.isConst and not isConst: markSolved(provisional)
     end Intersection
 
     def elemIntersection(cs1: CaptureSet, cs2: CaptureSet)(using Context): Refs =
         cs1.elems.filter(cs2.accountsFor) ++ cs2.elems.filter(cs1.accountsFor)
 
-    class HiddenSet(initialOwner: Symbol, val owningCap: LocalCap)(using @constructorOnly ictx: Context) extends Var(initialOwner):
+    open class HiddenSet(initialOwner: Symbol, open val owningCap: LocalCap)(using @constructorOnly ictx: Context) extends Var(initialOwner):
         """ A capture set variable used to record the references hidden by a local root,
             The elems and deps members are repurposed as follows:
               elems: Set of hidden references
@@ -1275,21 +1275,21 @@ object CaptureSet:
         # Updated by anchorCaps in CheckCaptures, but owner can be changed only
         # if it was NoSymbol before.
         var givenOwner: Symbol := initialOwner
-        override def owner = givenOwner
+        override open def owner = givenOwner
 
-        val derivedCaps = new EqHashMap[Type, LocalCap]
+        open val derivedCaps = new EqHashMap[Type, LocalCap]
         """ The LocalCaps generated by derivedLocalCap, indexed by prefix"""
 
         #assert(id != 3)
 
         description := i"of elements subsumed by an `any` in {initialOwner}"
 
-        def add(elem: Capability)(using ctx: Context, vs: VarState): Unit =
+        open def add(elem: Capability)(using ctx: Context, vs: VarState): Unit =
             """ Add element to hidden set."""
             assert(elem `ne` owningCap)
             includeElem(elem)
 
-        override def processElems[T](f: Refs => T): T =
+        override open def processElems[T](f: Refs => T): T =
             """ Apply function `f` to `elems` while setting `elems` to empty for the
                 duration. This is used to escape infinite recursions if two Freshs
                 refer to each other in their hidden sets.
@@ -1479,7 +1479,7 @@ object CaptureSet:
         override def covers(other: Note)(using Context) = other.isInstanceOf[MutAdaptFailure]
         override def mentions = cs.elems
 
-    class VarState:
+    open class VarState:
         """ A VarState serves as a snapshot mechanism that can undo
             additions of elements or super sets if an operation fails
         """
@@ -1489,17 +1489,17 @@ object CaptureSet:
             `a` and `b` are unified, then `eqResultMap(a) = b` and `eqResultMap(b) = a`.
         """
 
-        def canRecord: Boolean = True
+        open def canRecord: Boolean = True
         """ Record elements, return whether this was allowed.
             By default, recording is allowed in regular but not in frozen states.
         """
 
-        def isOpen = True
+        open def isOpen = True
         """ Does this state allow additions of elements to capture set variables?"""
 
-        def isSeparating = False
+        open def isSeparating = False
 
-        def addHidden(hidden: HiddenSet, elem: Capability)(using Context): Boolean =
+        open def addHidden(hidden: HiddenSet, elem: Capability)(using Context): Boolean =
             """ Add element to hidden set, recording it in elemsMap,
                 return whether this was allowed. By default, recording is allowed
                 but the special state VarState.Separate overrides this.
@@ -1509,7 +1509,7 @@ object CaptureSet:
                 if not CCState.collapseLocalCaps: hidden.add(elem)(using ctx, self)
                 True
 
-        def unify(c1: ResultCap, c2: ResultCap)(using Context): Boolean =  # (**)
+        open def unify(c1: ResultCap, c2: ResultCap)(using Context): Boolean =  # (**)
             """ If root1 and root2 belong to the same binder but have different originalBinders
                 it means that one of the roots was mapped to the binder of the other by a
                 substBinder when comparing two method types. In that case we can unify
@@ -1531,35 +1531,35 @@ object CaptureSet:
 
         private var seen: util.EqHashSet[Capability] := new util.EqHashSet
 
-        def ifNotSeen(ref: Capability)(pred: => Boolean): Boolean =
+        open def ifNotSeen(ref: Capability)(pred: => Boolean): Boolean =
             """ Run test `pred` unless `ref` was seen in an enclosing `ifNotSeen` operation"""
             if seen.add(ref):
                 try: pred
                 finally: seen -= ref
             else: False
 
-        override def toString = "open varState"
+        override open def toString = "open varState"
 
     object VarState:
-        class Closed extends VarState:
+        open class Closed extends VarState:
             """ A class for states that do not allow to record elements or dependent sets.
                 In effect this means that no new elements or dependent sets can be added
                 in these states (since the previous state cannot be recorded in a snapshot)
                 On the other hand, these states do allow by default local roots to
                 subsume arbitrary types, which are then recorded in their hidden sets.
             """
-            override def canRecord = False
-            override def isOpen = False
-            override def toString = "closed varState"
+            override open def canRecord = False
+            override open def isOpen = False
+            override open def toString = "closed varState"
 
-        class Separating extends Closed:
+        open class Separating extends Closed:
             """ A closed state that allows a local root to subsume a reference `r`
                 only if `r` is already present in the hidden set of the instance.
                 No new references can be added.
             """
-            override def addHidden(hidden: HiddenSet, elem: Capability)(using Context): Boolean = False
-            override def toString = "separating varState"
-            override def isSeparating = True
+            override open def addHidden(hidden: HiddenSet, elem: Capability)(using Context): Boolean = False
+            override open def toString = "separating varState"
+            override open def isSeparating = True
 
         def Separate(using Context): Separating = ccState.Separate
         """ The default Separating state"""
@@ -1573,26 +1573,26 @@ object CaptureSet:
             """ A mixin trait that overrides the addHidden and unify operations to
                 not depend in state.
             """
-            override def addHidden(hidden: HiddenSet, elem: Capability)(using Context): Boolean = True
+            override open def addHidden(hidden: HiddenSet, elem: Capability)(using Context): Boolean = True
             """ Allow adding hidden elements, but don't store them"""
 
-            override def unify(c1: ResultCap, c2: ResultCap)(using Context): Boolean = False
+            override open def unify(c1: ResultCap, c2: ResultCap)(using Context): Boolean = False
             """ Don't allow to unify result caps"""
         end Stateless
 
-        class Unrecorded extends VarState, Stateless:
+        open class Unrecorded extends VarState, Stateless:
             """ An open state that turns off recording of hidden elements (but allows
                 adding them). Used in `addAsDependentTo`. Instantiated in ccState.Unrecorded.
             """
-            override def toString = "unrecorded varState"
+            override open def toString = "unrecorded varState"
 
         def Unrecorded(using Context): Unrecorded = ccState.Unrecorded
 
-        class ClosedUnrecorded extends Closed, Stateless:
+        open class ClosedUnrecorded extends Closed, Stateless:
             """ A closed state that turns off recording of hidden elements (but allows
                 adding them). Used in `mightAccountFor`. Instantiated in ccState.ClosedUnrecorded.
             """
-            override def toString = "closed unrecorded varState"
+            override open def toString = "closed unrecorded varState"
 
         def ClosedUnrecorded(using Context): ClosedUnrecorded = ccState.ClosedUnrecorded
     end VarState
@@ -1611,13 +1611,13 @@ object CaptureSet:
             case (next: NarrowingCapabilityMap) if isSameMap(next): Some(self)
             case _: `None`
 
-        class Inverse extends BiTypeMap:
-            def apply(t: Type) = t  # since f(c) <: c, this is the best inverse
-            override def mapCapability(c: Capability): Capability = c
-            def inverse = self[NarrowingCapabilityMap]
-            override def toString = self[NarrowingCapabilityMap].toString ++ ".inverse"
+        open class Inverse extends BiTypeMap:
+            open def apply(t: Type) = t  # since f(c) <: c, this is the best inverse
+            override open def mapCapability(c: Capability): Capability = c
+            open def inverse = self[NarrowingCapabilityMap]
+            override open def toString = self[NarrowingCapabilityMap].toString ++ ".inverse"
 
-            override def fuse(next: BiTypeMap)(using Context) =
+            override open def fuse(next: BiTypeMap)(using Context) =
                 match next:
                 case (next: NarrowingCapabilityMap) if isSameMap(next.inverse): Some(IdentityTypeMap)
                 case (next: NarrowingCapabilityMap) if isSameMap(next): Some(self)
@@ -1682,7 +1682,7 @@ object CaptureSet:
     def ofInfo(c: Capability)(using Context): CaptureSet =
         """ The capture set of the type underlying the capability `c`"""
         match c:
-        case Classified(c1, only, `except`):
+        case Classified(c1, only, _ as `except`):
             # cheap check; classifier-dependent empties are dropped per-element downstream
             if only == defn.NothingClass: CaptureSet.empty
             else:

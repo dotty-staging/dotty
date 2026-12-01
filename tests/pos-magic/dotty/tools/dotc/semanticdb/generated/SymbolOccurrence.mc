@@ -5,10 +5,10 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class SymbolOccurrence(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, symbol: _root_.scala.Predef.String = "", role: dotty.tools.dotc.semanticdb.SymbolOccurrence.Role = dotty.tools.dotc.semanticdb.SymbolOccurrence.Role.UNKNOWN_ROLE) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class SymbolOccurrence(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, symbol: _root_.scala.Predef.String = "", role: dotty.tools.dotc.semanticdb.SymbolOccurrence.Role = dotty.tools.dotc.semanticdb.SymbolOccurrence.Role.UNKNOWN_ROLE) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -17,10 +17,12 @@ from scala.annotation.internal import sharable
         if (range.isDefined):
             __value = range.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        __value = symbol
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(2, __value)
-        __value = role.value
-        if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(3, __value)
+        local:
+            __value = symbol
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(2, __value)
+        local:
+            __value = role.value
+            if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(3, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -36,10 +38,12 @@ from scala.annotation.internal import sharable
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        __v = symbol
-        if (not __v.isEmpty): _output__.writeString(2, __v)
-        __v = role.value
-        if (__v != 0): _output__.writeEnum(3, __v)
+        local:
+            __v = symbol
+            if (not __v.isEmpty): _output__.writeString(2, __v)
+        local:
+            __v = role.value
+            if (__v != 0): _output__.writeEnum(3, __v)
 
     def getRange: dotty.tools.dotc.semanticdb.Range =
         range.getOrElse(dotty.tools.dotc.semanticdb.Range.defaultInstance)
@@ -53,7 +57,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.SymbolOccurrence])
 
 object SymbolOccurrence extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SymbolOccurrence]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SymbolOccurrence] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SymbolOccurrence] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.SymbolOccurrence =
@@ -100,22 +104,22 @@ object SymbolOccurrence extends SemanticdbGeneratedMessageCompanion[dotty.tools.
     object Role:
         sealed trait Recognized extends Role
 
-        @SerialVersionUID(0) case object UNKNOWN_ROLE extends Role(0), Role.Recognized:
+        @SerialVersionUID((0: Long)) case object UNKNOWN_ROLE extends Role(0), Role.Recognized:
             val index = 0
             val name = "UNKNOWN_ROLE"
             override def isUnknownRole: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object REFERENCE extends Role(1), Role.Recognized:
+        @SerialVersionUID((0: Long)) case object REFERENCE extends Role(1), Role.Recognized:
             val index = 1
             val name = "REFERENCE"
             override def isReference: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object DEFINITION extends Role(2), Role.Recognized:
+        @SerialVersionUID((0: Long)) case object DEFINITION extends Role(2), Role.Recognized:
             val index = 2
             val name = "DEFINITION"
             override def isDefinition: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Role(unrecognizedValue), SemanticdbUnrecognizedEnum
+        @SerialVersionUID((0: Long)) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Role(unrecognizedValue), SemanticdbUnrecognizedEnum
         lazy val values = scala.collection.immutable.Seq(UNKNOWN_ROLE, REFERENCE, DEFINITION)
 
         def fromValue(__value: _root_.scala.Int): Role =
@@ -125,9 +129,9 @@ object SymbolOccurrence extends SemanticdbGeneratedMessageCompanion[dotty.tools.
             case 2: DEFINITION
             case __other: Unrecognized(__other)
 
-    val RANGE_FIELD_NUMBER = 1
-    val SYMBOL_FIELD_NUMBER = 2
-    val ROLE_FIELD_NUMBER = 3
+    inline val RANGE_FIELD_NUMBER = 1
+    inline val SYMBOL_FIELD_NUMBER = 2
+    inline val ROLE_FIELD_NUMBER = 3
 
     def of(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range], symbol: _root_.scala.Predef.String, role: dotty.tools.dotc.semanticdb.SymbolOccurrence.Role): _root_.dotty.tools.dotc.semanticdb.SymbolOccurrence =
         _root_.dotty.tools.dotc.semanticdb.SymbolOccurrence(range, symbol, role)

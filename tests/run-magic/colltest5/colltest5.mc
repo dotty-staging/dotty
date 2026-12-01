@@ -337,10 +337,8 @@ object colltest5:
                     val self: ArrayBufferView[A]
                     def apply(n: Int) = elems(start + n).asInstanceOf[A]
 
-                witness val given_Conversion_String_StringOps: Conversion[String, StringOps] = StringOps(_)
-                """ Concrete collection type: String"""
-
-                into class StringOps(val s: String) extends IterableOps[Char], SeqMonoTransforms[Char], IterablePolyTransforms[Char]:
+                class StringOps(val s: String) extends IterableOps[Char], SeqMonoTransforms[Char], IterablePolyTransforms[Char]:
+                    """ Concrete collection type: String"""
                     val self: StringOps
                     type Repr = String
                     type C[X] = List[X]
@@ -356,12 +354,12 @@ object colltest5:
 
                     def map(f: Char => Char): String =
                         sb = new StringBuilder
-                        for ch in s: sb.append(f(ch))
+                        for ch in coll: sb.append(f(ch))
                         sb.toString
 
                     def flatMap(f: Char => String): String =
                         sb = new StringBuilder
-                        for ch in s: sb.append(f(ch))
+                        for ch in coll: sb.append(f(ch))
                         sb.toString
 
                     def ++(xs: IterableOnce[Char]^): String =

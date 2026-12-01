@@ -1,7 +1,7 @@
 # package dotty.tools.debug
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.reporting import AbstractReporter
-from dotty.tools.dotc.reporting import Diagnostic
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.reporting import AbstractReporter
+from .dotty.tools.dotc.reporting import Diagnostic
 
 private class ExpressionReporter(reportError: String => Unit) extends AbstractReporter:
     override def doReport(dia: Diagnostic)(using Context): Unit =

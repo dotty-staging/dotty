@@ -111,9 +111,9 @@ object Flags:
 
         private def flagString(idx: Int): List[String] =
             """ The  list of non-empty names of flags with given index idx that are set in the given flag set"""
-            if ((x.bits & (1 << idx)) == 0): Nil
+            if ((x.bits & ((1: Long) << idx)) == 0): Nil
             else:
-                def halfString(kind: Int) = if ((x.bits & (1 << kind)) != 0): flagName(idx)(kind) else: ""
+                def halfString(kind: Int) = if ((x.bits & ((1: Long) << kind)) != 0): flagName(idx)(kind) else: ""
                 termFS = halfString(TERMindex)
                 typeFS = halfString(TYPEindex)
                 strs = termFS :: (if (termFS == typeFS): Nil else: typeFS :: Nil)
@@ -156,7 +156,7 @@ object Flags:
         """
         FlagSet:
             (start `until` end).foldLeft(KINDFLAGS.toLong): (bits, idx) =>
-                if (isDefinedAsFlag(idx)): bits | (1 << idx) else: bits
+                if (isDefinedAsFlag(idx)): bits | ((1: Long) << idx) else: bits
 
     def union(flagss: *FlagSet): FlagSet =
         """ The union of all flags in given flag set"""
@@ -181,7 +181,7 @@ object Flags:
         """
         flagName(index)(TERMindex) := name
         flagName(index)(TYPEindex) := if (typeName.isEmpty): name else: typeName
-        bits = 1 << index
+        bits = (1: Long) << index
         (opaques.Flag(KINDFLAGS | bits), opaques.Flag(TERMS | bits), opaques.Flag(TYPES | bits))
 
     # ----------------- Available flags -----------------------------------------------------
@@ -196,7 +196,7 @@ object Flags:
     val (_ as Deferred, _ as DeferredTerm, _ as DeferredType) = newFlags(5, "<deferred>")
     #[* Labeled with `final` modifier ]#
     val (_ as Final, _, _) = newFlags(6, "final")
-    #[* A method symbol / a super trait ]#
+    #[* A method symbol ]#
     val (_, _ as Method, _) = newFlags(7, "<method>")
     #[* A (term or type) parameter to a class or method ]#
     val (_ as Param, _ as TermParam, _ as TypeParam) = newFlags(8, "<param>")
@@ -209,8 +209,8 @@ object Flags:
     val (_ as LazyOrTrait, _ as Lazy, _ as Trait) = newFlags(10, "lazy", "<trait>")
     #[* A value or variable accessor (getter or setter) ]#
     val (_ as AccessorOrSealed, _ as Accessor, _ as Sealed) = newFlags(11, "<accessor>", "sealed")
-    #[* A mutable var, an open class ]#
-    val (_ as MutableOrOpen, _ as Mutable, _ as Open) = newFlags(12, "mutable", "open")
+    #[* A mutable var ]#
+    val (_, _ as Mutable, _) = newFlags(12, "mutable")
     #[* Symbol is local to current class (i.e. private[this] or protected[this]
      *  pre: Private or Protected are also set
     ]#
@@ -317,6 +317,8 @@ object Flags:
     val (_ as Invisible, _, _) = newFlags(45, "<invisible>")
     #[* Tracked modifier for class parameter / a class with some tracked parameters ]#
     val (_ as Tracked, _, _ as Dependent) = newFlags(46, "tracked")
+    #[* Open modifier ]#
+    val (_ as Open, _, _) = newFlags(47, "open")
     # ------------ Flags following this one are not pickled ----------------------------------
 
     #[* Symbol is not a member of its owner ]#
@@ -404,7 +406,7 @@ object Flags:
         """ Flags representing modifiers that can appear in trees"""
         TypeSourceModifierFlags.toCommonFlags | TermSourceModifierFlags.toCommonFlags | commonFlags(Module, Param, Synthetic, Package, Local, Mutable, Trait)
 
-    val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override
+    val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override | Open
     """ Flag sets needed in the Magic parser"""
 
     val MagicDefParamModifierFlags: FlagSet = commonFlags(Inline, Erased, MagicConsume)
@@ -440,7 +442,8 @@ object Flags:
             Param,
             ParamAccessorOrInto,
             Scala2SpecialFlags,
-            MutableOrOpen,
+            Mutable,
+            Open,
             Opaque,
             Touched,
             JavaStatic,
@@ -570,6 +573,7 @@ object Flags:
     val DeferredMethod: FlagSet = Deferred | Method
     val DeferredOrLazy: FlagSet = Deferred | Lazy
     val DeferredOrLazyOrMethod: FlagSet = Deferred | Lazy | Method
+    val DeferredOrOpen: FlagSet = Deferred | Open
     val DeferredOrTermParamOrAccessor: FlagSet = Deferred | ParamAccessor | TermParam  # term symbols without right-hand sides
     val DeferredOrTypeParam: FlagSet = Deferred | TypeParam  # type symbols without right-hand sides
     val DeferredGivenFlags: FlagSet = Deferred | Given | HasDefault

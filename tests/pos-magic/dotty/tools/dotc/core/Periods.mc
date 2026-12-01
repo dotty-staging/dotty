@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package core
-from Contexts import *
-from printing import *
-from Texts import *
-from Phases import unfusedPhases
+from .Contexts import *
+from .printing import *
+from .Texts import *
+from .Phases import unfusedPhases
 
 object Periods:
     def currentStablePeriod(using Context): Period =
@@ -25,7 +25,7 @@ object Periods:
         period == p
         or period.runId == p.runId and unfusedPhases(period.lastPhaseId).sameBaseTypesStartId == unfusedPhases(p.lastPhaseId).sameBaseTypesStartId
 
-    class Period #[private[Periods]]# (private val code: Int) extends AnyVal, Showable:
+    open class Period #[private[Periods]]# (private val code: Int) extends AnyVal, Showable:
         """ A period is a contiguous sequence of phase ids in some run.
             It is coded as follows:
 
@@ -62,20 +62,20 @@ object Periods:
            (assert (= code2 (concat r2 l2 d2)))
         ]#
 
-        def runId: RunId = code >>> (PhaseWidth * 2)
+        open def runId: RunId = code >>> (PhaseWidth * 2)
         """ The run identifier of this period."""
 
-        def withLastPhaseId(pid: PhaseId): Period =
+        open def withLastPhaseId(pid: PhaseId): Period =
             new Period(code + (pid - lastPhaseId) * ((1 << PhaseWidth) + 1))
         """ This period with its last phase moved to `pid`: same run, same first phase"""
 
-        def inRun(rid: RunId): Period = new Period(code | (rid << (PhaseWidth * 2)))
+        open def inRun(rid: RunId): Period = new Period(code | (rid << (PhaseWidth * 2)))
         """ This period's phases in run `rid`, for a period of `NoRunId`"""
 
-        def lastPhaseId: PhaseId = (code >>> PhaseWidth) & PhaseMask
+        open def lastPhaseId: PhaseId = (code >>> PhaseWidth) & PhaseMask
         """ The last phase of this period"""
 
-        def firstPhaseId: PhaseId =
+        open def firstPhaseId: PhaseId =
             """ The first phase of this period"""
             #[ More obvious version with one more bitmask: (lastPhaseId - (code & PhaseMask))
                SMT proof, given the definitions above:
@@ -91,7 +91,7 @@ object Periods:
             ]#
             ((code >>> PhaseWidth) - code) & PhaseMask
 
-        def containsPhaseId(id: PhaseId): Boolean =
+        open def containsPhaseId(id: PhaseId): Boolean =
             #[ More obvious version: firstPhaseId <= id && id <= lastPhaseId
                SMT proof, given the definitions above:
                  (declare-fun lastPhaseId () (_ BitVec 32))
@@ -115,12 +115,12 @@ object Periods:
             diff = code & PhaseMask
             ((id + diff - lastPhaseId) ^ Int.MinValue) <= (diff ^ Int.MinValue)
 
-        def containsPhaseIdNotFirst(id: PhaseId): Boolean =
+        open def containsPhaseIdNotFirst(id: PhaseId): Boolean =
             """ Same as `containsPhaseId`, except the first phase of this period isn't included in the range being tested"""
             firstPhaseId < id and id <= lastPhaseId
         # not yet optimized
 
-        def contains(that: Period): Boolean =
+        open def contains(that: Period): Boolean =
             """ Does this period contain the given period? i.e., (run1 == run2) & (last1 >= last2) & (first1 <= first2)"""
             #[ More obvious version: (run1 == run2) & (last1 >= last2) & ((last1 - duration1) <= (last2 - duration2))
                But we can transform each of these conditions to get a branchless version. SMT proof, given the definitions above:
@@ -142,12 +142,12 @@ object Periods:
             ]#
             (((self.code ^ that.code) & (-1 << (PhaseWidth * 2))) | (((that.firstPhaseId - self.firstPhaseId) | (self.lastPhaseId - that.lastPhaseId)) & Int.MinValue)) == 0
 
-        def overlaps(that: Period): Boolean =
+        open def overlaps(that: Period): Boolean =
             """ Does this period overlap with given period?"""
             self.runId == that.runId and self.firstPhaseId <= that.lastPhaseId
             and that.firstPhaseId <= self.lastPhaseId
 
-        def &(that: Period): Period =
+        open def &(that: Period): Period =
             """ The intersection of two periods"""
             if self `overlaps` that:
                 Period(
@@ -157,7 +157,7 @@ object Periods:
                 )
             else: Nowhere
 
-        def |(that: Period): Period =
+        open def |(that: Period): Period =
             """ The smallest period containing two periods"""
             Period(
                 self.runId,
@@ -168,7 +168,7 @@ object Periods:
         inline def <(that: Period): Boolean = Integer.compareUnsigned(self.code, that.code) < 0
         inline def >(that: Period): Boolean = Integer.compareUnsigned(self.code, that.code) > 0
 
-        def toText(p: Printer): Text =
+        open def toText(p: Printer): Text =
             inContext(p.printerContext):
                 match self:
                 case Nowhere: "Nowhere"
@@ -179,7 +179,7 @@ object Periods:
                 case Period(runId, p1, pn):
                     s"Period({runId}.{p1}({ctx.base.phases(p1)})-{pn}({ctx.base.phases(pn)}))"
 
-        override def toString: String =
+        override open def toString: String =
             match self:
             case Nowhere: "Nowhere"
             case InitialPeriod: "InitialPeriod"
@@ -188,8 +188,8 @@ object Periods:
             case Period(runId, p1, pn) if p1 == pn: s"Period({runId}.{p1})"
             case Period(runId, p1, pn): s"Period({runId}.{p1}-{pn})"
 
-        def ==(that: Period): Boolean = self.code == that.code
-        def !=(that: Period): Boolean = self.code != that.code
+        open def ==(that: Period): Boolean = self.code == that.code
+        open def !=(that: Period): Boolean = self.code != that.code
 
     object Period:
         def apply(rid: RunId, pid: PhaseId): Period =

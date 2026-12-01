@@ -20,7 +20,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
                                  However, a table of size up to DenseLimit will be re-sized only
                                  once the number of elements reaches the table's size.
     """
-    from GenericHashSet import DenseLimit
+    from .GenericHashSet import DenseLimit
     #[protected]# var used: Int := uninitialized
     #[protected]# var limit: Int := uninitialized
     #[protected]# var table: Array[AnyRef | Null] := uninitialized
@@ -32,14 +32,14 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
 
     private def roundToPower(n: Int) = if n < 4: 4 else: 1 << (32 - Integer.numberOfLeadingZeros(n - 1))
 
-    def clear(resetToInitial: Boolean): Unit =
+    open def clear(resetToInitial: Boolean): Unit =
         used := 0
         if resetToInitial: allocate(roundToPower(initialCapacity)) else: java.util.Arrays.fill(table, None)
 
-    def size: Int = used
+    open def size: Int = used
     """ The number of elements in the set"""
 
-    #[protected]# def isDense = limit < DenseLimit
+    #[protected]# open def isDense = limit < DenseLimit
 
     #[protected]# def hash(key: T): Int
     """ Hashcode, to be implemented in subclass"""
@@ -50,7 +50,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
     private def index(x: Int): Int = x & (table.length - 1)
     """ Turn hashcode `x` into a table index"""
 
-    #[protected]# def currentTable: Array[AnyRef | Null] = table
+    #[protected]# open def currentTable: Array[AnyRef | Null] = table
     private def firstIndex(x: T) = if isDense: 0 else: index(hash(x))
 
     private def nextIndex(idx: Int) =
@@ -60,7 +60,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
     private def entryAt(idx: Int): T | Null = table(idx).asInstanceOf[T | Null]
     private def setEntry(idx: Int, x: T) = table(idx) := x.asInstanceOf[AnyRef | Null]
 
-    def lookup(x: T): T | Null =
+    open def lookup(x: T): T | Null =
         Stats.record(statsItem("lookup"))
         var idx := firstIndex(x)
         var e: T | Null := entryAt(idx)
@@ -78,7 +78,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
         if used > limit: growTable()
         x
 
-    override def add(x: T): Boolean =
+    override open def add(x: T): Boolean =
         """ attempts to put `x` in the Set, if it was not entered before, return true, else return false."""
         Stats.record(statsItem("enter"))
         var idx := firstIndex(x)
@@ -90,7 +90,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
         addEntryAt(idx, x)
         True  # first entry
 
-    def put(x: T): T =
+    open def put(x: T): T =
         Stats.record(statsItem("put"))
         var idx := firstIndex(x)
         var e: T | Null := entryAt(idx)
@@ -100,9 +100,9 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
             e := entryAt(idx)
         addEntryAt(idx, x)
 
-    def +=(x: T): Unit = put(x)
+    open def +=(x: T): Unit = put(x)
 
-    def remove(x: T): Boolean =
+    open def remove(x: T): Boolean =
         Stats.record(statsItem("remove"))
         var idx := firstIndex(x)
         var e: T | Null := entryAt(idx)
@@ -127,7 +127,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
             e := entryAt(idx)
         False
 
-    def -=(x: T): Unit = remove(x)
+    open def -=(x: T): Unit = remove(x)
 
     private def addOld(x: T) =
         Stats.record(statsItem("re-enter"))
@@ -138,7 +138,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
             e := entryAt(idx)
         setEntry(idx, x)
 
-    def copyFrom(oldTable: Array[AnyRef | Null]): Unit =
+    open def copyFrom(oldTable: Array[AnyRef | Null]): Unit =
         if isDense: Array.copy(oldTable, 0, table, 0, oldTable.length)
         else:
             var idx := 0
@@ -147,7 +147,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
                 if e != None: addOld(e)
                 idx += 1
 
-    #[protected]# def growTable(): Unit =
+    #[protected]# open def growTable(): Unit =
         oldTable = table
 
         newLength =
@@ -161,11 +161,11 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
         def entry(idx: Int): T | Null
         private var idx := 0
 
-        def hasNext =
+        open def hasNext =
             while idx < table.length and table(idx) == None: idx += 1
             idx < table.length
 
-        def next() =
+        open def next() =
             require(hasNext)
             match entry(idx):
             case None: raise new NoSuchElementException
@@ -173,13 +173,13 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
                 idx += 1
                 e
 
-    def iterator: Iterator[T] =
+    open def iterator: Iterator[T] =
         new EntryIterator():
             def entry(idx: Int) = entryAt(idx)
 
-    override def toString: String = iterator.mkString("HashSet(", ", ", ")")
+    override open def toString: String = iterator.mkString("HashSet(", ", ", ")")
 
-    #[protected]# def statsItem(op: String) =
+    #[protected]# open def statsItem(op: String) =
         prefix = if isDense: "HashSet(dense)." else: "HashSet."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"

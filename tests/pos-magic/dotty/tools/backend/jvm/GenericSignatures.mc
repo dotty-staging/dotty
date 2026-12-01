@@ -1,20 +1,20 @@
 # package dotty.tools
 # package backend
 # package jvm
-from dotty.tools.dotc.core.Annotations import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Phases import *
-from dotty.tools.dotc.core import Definitions
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.Names import Name
-from dotty.tools.dotc.core.NameOps import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.TypeApplications import *
-from dotty.tools.dotc.core.TypeErasure import *
-from dotty.tools.dotc.core.classfile import ClassfileConstants
-from dotty.tools.dotc.transform import ValueClasses
+from .dotty.tools.dotc.core.Annotations import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Phases import *
+from .dotty.tools.dotc.core import Definitions
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.Names import Name
+from .dotty.tools.dotc.core.NameOps import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.TypeApplications import *
+from .dotty.tools.dotc.core.TypeErasure import *
+from .dotty.tools.dotc.core.classfile import ClassfileConstants
+from .dotty.tools.dotc.transform import ValueClasses
 from java.lang import StringBuilder
 from scala.annotation import tailrec
 from scala.collection.mutable import ListBuffer

@@ -1,27 +1,27 @@
 # package dotty.tools.dotc.quoted
-from dotty.tools.dotc.ast.Trees import *
-from dotty.tools.dotc.ast import TreeTypeMap, tpd
-from dotty.tools.dotc.config.Printers import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core import Mode
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.tasty import Attributes, PositionPickler, TastyPickler, TastyPrinter, TreePickler
-from dotty.tools.dotc.core.tasty import DottyUnpickler
-from dotty.tools.dotc.core.tasty.TreeUnpickler import UnpickleMode
-from dotty.tools.dotc import report
-from dotty.tools.dotc.reporting import Message
+from .dotty.tools.dotc.ast.Trees import *
+from .dotty.tools.dotc.ast import TreeTypeMap, tpd
+from .dotty.tools.dotc.config.Printers import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core import Mode
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.tasty import Attributes, PositionPickler, TastyPickler, TastyPrinter, TreePickler
+from .dotty.tools.dotc.core.tasty import DottyUnpickler
+from .dotty.tools.dotc.core.tasty.TreeUnpickler import UnpickleMode
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.reporting import Message
 from scala.quoted import Quotes
 from scala.quoted.runtime.impl import *
 from scala.collection import mutable
-from QuoteUtils import *
-from dotty.tools.io import VirtualFile
-from dotty.tools.dotc.ast import TreeMapWithImplicits
+from .QuoteUtils import *
+from .dotty.tools.io import VirtualFile
+from .dotty.tools.dotc.ast import TreeMapWithImplicits
 
 object PickledQuotes:
-    from tpd import *
+    from .tpd import *
 
     def pickleQuote(tree: Tree)(using Context): List[String] =
         """ Pickle the tree of the quote into strings"""

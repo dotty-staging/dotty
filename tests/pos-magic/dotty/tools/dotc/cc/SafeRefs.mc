@@ -1,21 +1,21 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Symbols import *
-from Annotations import *
-from util.Spans import NoSpan
-from util import Property, SrcPos
-from Contexts import Context, ctx, inContext
-from Constants import Constant
-from Decorators import *
-from ast.tpd import *
-from SymDenotations import *
-from Flags import *
-from Types import *
-from Names import Name
-from NameOps import isReplWrapperName
-from config.Printers import capt
+from .core import *
+from .Symbols import *
+from .Annotations import *
+from .util.Spans import NoSpan
+from .util import Property, SrcPos
+from .Contexts import Context, ctx, inContext
+from .Constants import Constant
+from .Decorators import *
+from .ast.tpd import *
+from .SymDenotations import *
+from .Flags import *
+from .Types import *
+from .Names import Name
+from .NameOps import isReplWrapperName
+from .config.Printers import capt
 
 object SafeRefs:
     """ Check whether references from safe mode should be allowed"""

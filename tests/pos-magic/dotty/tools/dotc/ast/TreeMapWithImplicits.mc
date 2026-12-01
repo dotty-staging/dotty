@@ -1,20 +1,20 @@
 # package dotty.tools.dotc
 # package ast
-from Trees import *
-from core.Contexts import *
-from core.ContextOps import enter
-from core.Flags import *
-from core.Symbols import *
-from core import TypeError
+from .Trees import *
+from .core.Contexts import *
+from .core.ContextOps import enter
+from .core.Flags import *
+from .core.Symbols import *
+from .core import TypeError
 
-class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
+open class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
     """ A TreeMap that maintains the necessary infrastructure to support
         contextual implicit searches (type-scope implicits are supported anyway).
 
         This incudes implicits defined in scope as well as imported implicits.
     """
-    from tpd import *
-    def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
+    from .tpd import *
+    open def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
 
     private def nestedScopeCtx(defs: List[Tree])(using Context): Context =
         nestedCtx = ctx.fresh.setNewScope
@@ -30,7 +30,7 @@ class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
             case _: ()
         nestedCtx
 
-    override def transform(tree: Tree)(using Context): Tree =
+    override open def transform(tree: Tree)(using Context): Tree =
         try:
             match tree:
             case Block(stats, expr): super.transform(tree)(using nestedScopeCtx(stats))

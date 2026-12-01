@@ -2,14 +2,14 @@
 # package dotc
 # package core
 # package unpickleScala2
-from Symbols import *
-from Types import *
-from Contexts import *
-from Flags import *
-from Names import *
-from StdNames import *
-from Phases import *
-from Decorators import *
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .Names import *
+from .StdNames import *
+from .Phases import *
+from .Decorators import *
 from scala.collection.mutable import ListBuffer
 
 object Scala2Erasure:

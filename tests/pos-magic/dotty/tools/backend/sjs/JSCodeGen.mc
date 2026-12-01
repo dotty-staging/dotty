@@ -1,37 +1,37 @@
 # package dotty.tools.backend.sjs
 from scala.annotation import switch
 from scala.collection import mutable
-from dotty.tools import FatalError
-from dotty.tools.dotc import CompilationUnit
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core import *
-from Contexts import *
-from Decorators import *
-from Flags import *
-from Names import *
-from NameKinds import AdaptedClosureName, DefaultGetterName, UniqueName
-from Types import *
-from Symbols import *
-from Phases import *
-from StdNames import *
-from TypeErasure import ErasedValueType
-from dotty.tools.dotc.transform import Erasure, ValueClasses
-from dotty.tools.dotc.util import SourcePosition
-from dotty.tools.dotc import report
-from dotty.tools.sjs import ir
-from dotty.tools.sjs.ir import ClassKind, Position, Trees as js, Types as jstpe, WellKnownNames as jswkn
-from dotty.tools.sjs.ir.Names import ClassName, LocalName, MethodName, SimpleMethodName
-from dotty.tools.sjs.ir import OriginalName
-from dotty.tools.sjs.ir.OriginalName import NoOriginalName
-from dotty.tools.sjs.ir.Trees import OptimizerHints
-from dotty.tools.sjs.ir.Version import Unversioned
-from dotty.tools.dotc.transform.sjs.JSSymUtils import *
-from JSEncoding import *
-from ScopedVar import withScopedVars
+from .dotty.tools import FatalError
+from .dotty.tools.dotc import CompilationUnit
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core import *
+from .Contexts import *
+from .Decorators import *
+from .Flags import *
+from .Names import *
+from .NameKinds import AdaptedClosureName, DefaultGetterName, UniqueName
+from .Types import *
+from .Symbols import *
+from .Phases import *
+from .StdNames import *
+from .TypeErasure import ErasedValueType
+from .dotty.tools.dotc.transform import Erasure, ValueClasses
+from .dotty.tools.dotc.util import SourcePosition
+from .dotty.tools.dotc import report
+from .dotty.tools.sjs import ir
+from .dotty.tools.sjs.ir import ClassKind, Position, Trees as js, Types as jstpe, WellKnownNames as jswkn
+from .dotty.tools.sjs.ir.Names import ClassName, LocalName, MethodName, SimpleMethodName
+from .dotty.tools.sjs.ir import OriginalName
+from .dotty.tools.sjs.ir.OriginalName import NoOriginalName
+from .dotty.tools.sjs.ir.Trees import OptimizerHints
+from .dotty.tools.sjs.ir.Version import Unversioned
+from .dotty.tools.dotc.transform.sjs.JSSymUtils import *
+from .JSEncoding import *
+from .ScopedVar import withScopedVars
 from scala.reflect import NameTransformer
 from java.io import BufferedOutputStream
 
-class JSCodeGen()(using genCtx: Context):
+open class JSCodeGen()(using genCtx: Context):
     """ Main codegen for Scala.js IR.
 
         [[GenSJSIR]] creates one instance of `JSCodeGen` per compilation unit.
@@ -48,13 +48,13 @@ class JSCodeGen()(using genCtx: Context):
         - `genMethod()` and similar methods generate the declarations of methods.
         - `genStatOrExpr()` and everything else generate the bodies of methods.
     """
-    from JSCodeGen import *
-    from tpd import *
-    val sjsPlatform = dotty.tools.dotc.config.SJSPlatform.sjsPlatform
-    val jsdefn = JSDefinitions.jsdefn
+    from .JSCodeGen import *
+    from .tpd import *
+    open val sjsPlatform = dotty.tools.dotc.config.SJSPlatform.sjsPlatform
+    open val jsdefn = JSDefinitions.jsdefn
     private val primitives = new JSPrimitives(using genCtx)
-    val positionConversions = new JSPositions(using genCtx)
-    from positionConversions import *
+    open val positionConversions = new JSPositions(using genCtx)
+    from .positionConversions import *
     private val jsExportsGen = new JSExportsGen(self)
     # Some state --------------------------------------------------------------
 
@@ -62,16 +62,16 @@ class JSCodeGen()(using genCtx: Context):
     private val lazilyGeneratedAnonClasses = new MutableSymbolMap[TypeDef]
     private val generatedClasses = mutable.ListBuffer.empty[js.ClassDef]
     private val generatedStaticForwarderClasses = mutable.ListBuffer.empty[(Symbol, js.ClassDef)]
-    val currentClassSym = new ScopedVar[Symbol]
-    private val delambdafyTargetDefDefs = new ScopedVar[MutableSymbolMap[DefDef]]
-    private val methodsAllowingJSAwait = new ScopedVar[mutable.Set[Symbol]]
-    private val currentMethodSym = new ScopedVar[Symbol]
-    private val localNames = new ScopedVar[LocalNameGenerator]
-    private val thisLocalVarName = new ScopedVar[Option[LocalName]]
-    private val isModuleInitialized = new ScopedVar[ScopedVar.VarBox[Boolean]]
-    private val undefinedDefaultParams = new ScopedVar[mutable.Set[Symbol]]
+    open val currentClassSym = ScopedVar[Symbol]()
+    private val delambdafyTargetDefDefs = ScopedVar[MutableSymbolMap[DefDef]]()
+    private val methodsAllowingJSAwait = ScopedVar[mutable.Set[Symbol]]()
+    private val currentMethodSym = ScopedVar[Symbol]()
+    private val localNames = ScopedVar[LocalNameGenerator]()
+    private val thisLocalVarName = ScopedVar[Option[LocalName]]()
+    private val isModuleInitialized = ScopedVar[ScopedVar.VarBox[Boolean]]()
+    private val undefinedDefaultParams = ScopedVar[mutable.Set[Symbol]]()
     #[ Contextual JS class value for some operations of nested JS classes that need one. ]#
-    private val contextualJSClassValue = new ScopedVar[Option[js.Tree]](`None`)
+    private val contextualJSClassValue = ScopedVar[Option[js.Tree]](`None`)
 
     private def resetAllScopedVars[T](body: => T): T =
         """ Resets all of the scoped state in the context of `body`."""
@@ -79,22 +79,22 @@ class JSCodeGen()(using genCtx: Context):
             body
 
     private def withPerMethodBodyState[A](methodSym: Symbol, initThisLocalVarName: Option[LocalName] = `None`)(body: => A): A =
-        withScopedVars(currentMethodSym `:=` methodSym, thisLocalVarName `:=` initThisLocalVarName, isModuleInitialized `:=` new ScopedVar.VarBox(False), undefinedDefaultParams `:=` mutable.Set.empty):
+        withScopedVars(currentMethodSym.`:=`(methodSym), thisLocalVarName.`:=`(initThisLocalVarName), isModuleInitialized.`:=`(new ScopedVar.VarBox(False)), undefinedDefaultParams.`:=`(mutable.Set.empty)):
             body
 
     private def acquireContextualJSClassValue[A](f: Option[js.Tree] => A): A =
         jsClassValue = contextualJSClassValue.get
-        withScopedVars(contextualJSClassValue `:=` `None`)(f(jsClassValue))
+        withScopedVars(contextualJSClassValue.`:=`(`None`))(f(jsClassValue))
 
-    def withNewLocalNameScope[A](body: => A): A =
-        withScopedVars(localNames `:=` new LocalNameGenerator)(body)
+    open def withNewLocalNameScope[A](body: => A): A =
+        withScopedVars(localNames.`:=`(new LocalNameGenerator))(body)
 
-    #[implicit]# def implicitLocalNames: LocalNameGenerator = localNames.get
+    witness def implicitLocalNames: LocalNameGenerator = localNames.get
     """ Implicitly materializes the current local name generator."""
 
-    def currentThisTypeNullable: jstpe.Type = encodeClassType(currentClassSym)
+    open def currentThisTypeNullable: jstpe.Type = encodeClassType(currentClassSym.get)
 
-    def currentThisType: jstpe.Type =
+    open def currentThisType: jstpe.Type =
         match currentThisTypeNullable:
         case jstpe.ClassType(cls, _, _) as tpe: jswkn.BoxedClassToPrimType.getOrElse(cls, tpe.toNonNullable)
         case jstpe.AnyType as tpe:
@@ -102,15 +102,15 @@ class JSCodeGen()(using genCtx: Context):
             tpe
         case tpe: raise new AssertionError(s"Unexpected IR this type {tpe} for class {currentClassSym.get}")
 
-    private def freshLocalIdent()(#[implicit]# pos: Position): js.LocalIdent =
+    private def freshLocalIdent()(using pos: Position): js.LocalIdent =
         """ Returns a new fresh local identifier."""
         localNames.get.freshLocalIdent()
 
-    def freshLocalIdent(base: String)(#[implicit]# pos: Position): js.LocalIdent =
+    open def freshLocalIdent(base: String)(using pos: Position): js.LocalIdent =
         """ Returns a new fresh local identifier."""
         localNames.get.freshLocalIdent(base)
 
-    private def freshLocalIdent(base: TermName)(#[implicit]# pos: Position): js.LocalIdent =
+    private def freshLocalIdent(base: TermName)(using pos: Position): js.LocalIdent =
         """ Returns a new fresh local identifier."""
         localNames.get.freshLocalIdent(base)
 
@@ -123,7 +123,7 @@ class JSCodeGen()(using genCtx: Context):
 
     # Compilation unit --------------------------------------------------------
 
-    def run(): Unit =
+    open def run(): Unit =
         try: genCompilationUnit(ctx.compilationUnit)
         finally:
             anonFunctionsAccessedFromAnonFunClasses.clear()
@@ -192,11 +192,11 @@ class JSCodeGen()(using genCtx: Context):
         #[ Finally, we emit true code for the remaining class defs. ]#
         for td in otherTypeDefs:
             sym = td.symbol
-            #[implicit]# val pos: Position = sym.span
+            witness val pos: Position = sym.span
             #[ Do not actually emit code for primitive types nor scala.Array. ]#
             isPrimitive = sym.isPrimitiveValueClass or sym == defn.ArrayClass
             if (not isPrimitive):
-                withScopedVars(currentClassSym `:=` sym, delambdafyTargetDefDefs `:=` MutableSymbolMap(), methodsAllowingJSAwait `:=` mutable.Set.empty):
+                withScopedVars(currentClassSym.`:=`(sym), delambdafyTargetDefDefs.`:=`(MutableSymbolMap()), methodsAllowingJSAwait.`:=`(mutable.Set.empty)):
                     tree =
                         if (sym.isJSType):
                             if (not sym.`is`(Trait) and sym.isNonNativeJSClass): genNonNativeJSClass(td)
@@ -266,13 +266,13 @@ class JSCodeGen()(using genCtx: Context):
             case (stat: ValDef): b += stat
             case (stat: DefDef):
                 sym = stat.symbol
-                if isDelambdafyTarget(sym): delambdafyTargetDefDefs(sym) := stat else: b += stat
+                if isDelambdafyTarget(sym): delambdafyTargetDefDefs.get(sym) := stat else: b += stat
             case EmptyTree: ()
             case _: raise new FatalError(i"Unexpected tree in template: {stat} at {stat.sourcePos}")
         b.result()
 
     private def consumeDelambdafyTarget(sym: Symbol): DefDef =
-        match delambdafyTargetDefDefs.remove(sym):
+        match delambdafyTargetDefDefs.get.remove(sym):
         case None: raise new FatalError(i"Cannot resolve delambdafy target {sym} at {sym.sourcePos}")
         case defDef: defDef
 
@@ -281,7 +281,7 @@ class JSCodeGen()(using genCtx: Context):
     private def genScalaClass(td: TypeDef): js.ClassDef =
         """ Gen the IR ClassDef for a Scala class definition (maybe a module class)."""
         sym = td.symbol.asClass
-        #[implicit]# val pos: SourcePosition = sym.sourcePos
+        witness val pos: SourcePosition = sym.sourcePos
         assert(not sym.`is`(Trait), "genScalaClass() must be called only for normal classes: " + sym)
         assert(sym.superClass != NoSymbol, sym)
         if (hasDefaultCtorArgsAndJSModule(sym)):
@@ -393,7 +393,7 @@ class JSCodeGen()(using genCtx: Context):
     private def genNonNativeJSClass(td: TypeDef): js.ClassDef =
         """ Gen the IR ClassDef for a Scala.js-defined JS class."""
         sym = td.symbol.asClass
-        #[implicit]# val pos: SourcePosition = sym.sourcePos
+        witness val pos: SourcePosition = sym.sourcePos
         assert(
             sym.isNonNativeJSClass,
             i"genNonNativeJSClass() must be called only for non-native JS classes: {sym}"
@@ -438,7 +438,7 @@ class JSCodeGen()(using genCtx: Context):
             else:
                 companionModuleClass = module.moduleClass
                 val (staticFields, staticExports) =
-                    withScopedVars(currentClassSym `:=` companionModuleClass):
+                    withScopedVars(currentClassSym.`:=`(companionModuleClass)):
                         jsExportsGen.genStaticExports(companionModuleClass)
                 if (staticFields.nonEmpty):
                     generatedMethods += genStaticConstructorWithStats(jswkn.ClassInitializerName, genLoadModule(companionModuleClass))
@@ -447,7 +447,7 @@ class JSCodeGen()(using genCtx: Context):
         val (generatedConstructor, jsClassCaptures) =
             withNewLocalNameScope:
                 isNested = sym.isNestedJSClass
-                if (isNested): localNames.reserveLocalName(JSSuperClassParamName)
+                if (isNested): localNames.get.reserveLocalName(JSSuperClassParamName)
                 val (captures, ctor) = genJSClassCapturesAndConstructor(constructorTrees.toList)
 
                 jsClassCaptures =
@@ -480,7 +480,7 @@ class JSCodeGen()(using genCtx: Context):
     private def genRawJSClassData(td: TypeDef): js.ClassDef =
         """ Gen the IR ClassDef for a raw JS class or trait."""
         sym = td.symbol.asClass
-        #[implicit]# val pos: Position = sym.span
+        witness val pos: Position = sym.span
         classIdent = encodeClassNameIdent(sym)
 
         kind =
@@ -496,7 +496,7 @@ class JSCodeGen()(using genCtx: Context):
     private def genInterface(td: TypeDef): js.ClassDef =
         """ Gen the IR ClassDef for an interface definition."""
         sym = td.symbol.asClass
-        #[implicit]# val pos: SourcePosition = sym.sourcePos
+        witness val pos: SourcePosition = sym.sourcePos
         classIdent = encodeClassNameIdent(sym)
         generatedMethods = new mutable.ListBuffer[js.MethodDef]
         for tree in collectValOrDefDefs(td.rhs.asInstanceOf[Template]):
@@ -518,7 +518,7 @@ class JSCodeGen()(using genCtx: Context):
 
         ir.Hashers.hashClassDef(classDef)
 
-    private def genClassInterfaces(sym: ClassSymbol, forJSClass: Boolean)(#[implicit]# pos: Position): List[js.ClassIdent] =
+    private def genClassInterfaces(sym: ClassSymbol, forJSClass: Boolean)(using pos: Position): List[js.ClassIdent] =
         [encodeClassNameIdent(intf) for intf in sym.directlyInheritedTraits if not (forJSClass and intf == defn.DynamicClass)]
 
     # Static forwarders -------------------------------------------------------
@@ -545,7 +545,7 @@ class JSCodeGen()(using genCtx: Context):
      * methods of nested static classes of JDK APIs (see scala-js/#3950).
     ]#
 
-    def isCandidateForForwarders(sym: Symbol): Boolean =
+    open def isCandidateForForwarders(sym: Symbol): Boolean =
         """ Is the given Scala class, interface or module class a candidate for
             static forwarders?
 
@@ -561,7 +561,7 @@ class JSCodeGen()(using genCtx: Context):
         not ctx.settings.XnoForwarders.value and sym.isStatic
         and (ctx.settings.scalajsGenStaticForwardersForNonTopLevelObjects.value or atPhase(flattenPhase)(toDenot(sym).owner.`is`(PackageClass)))
 
-    def genStaticForwardersForClassOrInterface(existingMethods: List[js.MethodDef], sym: Symbol)(#[implicit]# pos: SourcePosition): List[js.MethodDef] =
+    open def genStaticForwardersForClassOrInterface(existingMethods: List[js.MethodDef], sym: Symbol)(using pos: SourcePosition): List[js.MethodDef] =
         """ Gen the static forwarders to the members of a class or interface for
             methods of its companion object.
 
@@ -577,7 +577,7 @@ class JSCodeGen()(using genCtx: Context):
             if (not moduleClass.isJSType): genStaticForwardersFromModuleClass(existingMethods, moduleClass)
             else: Nil
 
-    def genStaticForwardersFromModuleClass(existingMethods: List[js.MethodDef], moduleClass: Symbol)(#[implicit]# pos: SourcePosition): List[js.MethodDef] =
+    open def genStaticForwardersFromModuleClass(existingMethods: List[js.MethodDef], moduleClass: Symbol)(using pos: SourcePosition): List[js.MethodDef] =
         """ Gen the static forwarders for the methods of a module class.
 
             Precondition: `isCandidateForForwarders(moduleClass)` is true
@@ -656,7 +656,7 @@ class JSCodeGen()(using genCtx: Context):
             not f.isOneOf(MethodOrModule) and f.isTerm and not f.hasAnnotation(jsdefn.JSNativeAnnot) and not f.hasAnnotation(jsdefn.JSOptionalAnnot)
             and not f.hasAnnotation(jsdefn.JSExportStaticAnnot)
         ).foreach: f =>
-            #[implicit]# val pos = f.span
+            witness val pos = f.span
             isTopLevelExport = f.hasAnnotation(jsdefn.JSExportTopLevelAnnot)
             isJavaStatic = f.`is`(JavaStatic)
             assert(
@@ -693,7 +693,7 @@ class JSCodeGen()(using genCtx: Context):
                     )
         (fieldDefs.result(), staticGetterDefs.result())
 
-    def genExposedFieldIRType(f: Symbol): jstpe.Type =
+    open def genExposedFieldIRType(f: Symbol): jstpe.Type =
         tpeEnteringPosterasure = atPhase(elimErasedValueTypePhase)(f.info)
         match tpeEnteringPosterasure:
         case (tpe: ErasedValueType):
@@ -716,19 +716,19 @@ class JSCodeGen()(using genCtx: Context):
 
     # Static initializers -----------------------------------------------------
 
-    private def genStaticConstructorWithStats(name: MethodName, stats: js.Tree)(#[implicit]# pos: Position): js.MethodDef =
+    private def genStaticConstructorWithStats(name: MethodName, stats: js.Tree)(using pos: Position): js.MethodDef =
         js.MethodDef(js.MemberFlags.empty.withNamespace(js.MemberNamespace.StaticConstructor), js.MethodIdent(name), NoOriginalName, Nil, jstpe.VoidType, Some(stats))(
             OptimizerHints.empty,
             Unversioned
         )
 
-    private def genRegisterReflectiveInstantiation(sym: Symbol)(#[implicit]# pos: SourcePosition): Option[js.Tree] =  # scala-js#3228  # scala-js#3227
+    private def genRegisterReflectiveInstantiation(sym: Symbol)(using pos: SourcePosition): Option[js.Tree] =  # scala-js#3228  # scala-js#3227
         if (isStaticModule(sym)): genRegisterReflectiveInstantiationForModuleClass(sym)
         else if (sym.`is`(ModuleClass)): `None`
         else if (sym.`is`(Lifted) and not sym.originalOwner.isClass): `None`
         else: genRegisterReflectiveInstantiationForNormalClass(sym)
 
-    private def genRegisterReflectiveInstantiationForModuleClass(sym: Symbol)(#[implicit]# pos: SourcePosition): Option[js.Tree] =
+    private def genRegisterReflectiveInstantiationForModuleClass(sym: Symbol)(using pos: SourcePosition): Option[js.Tree] =
         fqcnArg = js.StringLiteral(sym.fullName.toString)
         runtimeClassArg = js.ClassOf(toTypeRef(sym.info))
 
@@ -745,7 +745,7 @@ class JSCodeGen()(using genCtx: Context):
 
         Some(stat)
 
-    private def genRegisterReflectiveInstantiationForNormalClass(sym: Symbol)(#[implicit]# pos: SourcePosition): Option[js.Tree] =
+    private def genRegisterReflectiveInstantiationForNormalClass(sym: Symbol)(using pos: SourcePosition): Option[js.Tree] =
         ctors =
             if (sym.`is`(Abstract)): Nil
             else:
@@ -847,7 +847,7 @@ class JSCodeGen()(using genCtx: Context):
 
     # Constructor of a non-native JS class ------------------------------------
 
-    def genJSClassCapturesAndConstructor(constructorTrees: List[DefDef])(#[implicit]# pos: SourcePosition): (List[js.ParamDef], js.JSConstructorDef) =
+    open def genJSClassCapturesAndConstructor(constructorTrees: List[DefDef])(using pos: SourcePosition): (List[js.ParamDef], js.JSConstructorDef) =
         #[ We need to merge all Scala constructors into a single one because the
          * IR, like JavaScript, only allows a single one.
          *
@@ -973,7 +973,7 @@ class JSCodeGen()(using genCtx: Context):
                     rec(expr)
                 case Apply(Select(Super(This(_), _), _) as fun, args) as tree if fun.symbol.isClassConstructor:
                     assert(jsSuperCall.isEmpty, s"Found 2 JS Super calls at {dd.sourcePos}")
-                    #[implicit]# val pos: Position = tree.span
+                    witness val pos: Position = tree.span
                     jsSuperCall := Some(js.JSSuperConstructorCall(genActualJSArgs(fun.symbol, args)))
                 case tree if jsSuperCall.isDefined:
                     # Once we're past the super constructor call, everything goes after.
@@ -993,7 +993,8 @@ class JSCodeGen()(using genCtx: Context):
          * Do this now so we have the pos of the super ctor call.
          * +=: prepends to the ListBuffer in O(1) -- yes, it's a cryptic name.
         ]#
-        if (isStaticModule(currentClassSym)): js.StoreModule()(using jsSuperCall.get.pos) +=: postSuperStats
+        if (isStaticModule(currentClassSym.get)):
+            js.StoreModule()(using jsSuperCall.get.pos) +=: postSuperStats
         new PrimaryJSCtor(
             sym,
             genParamsAndInfo(sym, dd.paramss),
@@ -1017,7 +1018,7 @@ class JSCodeGen()(using genCtx: Context):
             stats.foreach:
                 case Apply(Select(This(_), _) as fun, args) as tree if fun.symbol.isClassConstructor:
                     assert(thisCall.isEmpty, s"duplicate this() call in secondary JS constructor at {dd.sourcePos}")
-                    #[implicit]# val pos: Position = tree.span
+                    witness val pos: Position = tree.span
                     sym = fun.symbol
                     thisCall := Some((sym, genActualArgs(sym, args)))
                 case stat:
@@ -1038,12 +1039,12 @@ class JSCodeGen()(using genCtx: Context):
         )
 
     private def genParamsAndInfo(ctorSym: Symbol, vparamss: List[ParamClause]): List[(Symbol, JSParamInfo)] =
-        #[implicit]# val pos: SourcePosition = ctorSym.sourcePos
+        witness val pos: SourcePosition = ctorSym.sourcePos
         paramSyms = if (vparamss.isEmpty): Nil else: vparamss.head.map(_.symbol)
         paramSyms.zip(ctorSym.jsParamInfos)
 
     private def genJSClassCtorDispatch(ctorSym: Symbol, allParamsAndInfos: List[(Symbol, JSParamInfo)], overloadNum: Int): (jsExportsGen.Exported, List[js.ParamDef]) =
-        #[implicit]# val pos: SourcePosition = ctorSym.sourcePos
+        witness val pos: SourcePosition = ctorSym.sourcePos
         #[ `allParams` are the parameters as seen from inside the constructor body,
          * i.e., the ones generated by the trees in the constructor body.
         ]#
@@ -1084,7 +1085,7 @@ class JSCodeGen()(using genCtx: Context):
 
         (jsExport, jsClassCaptures)
 
-    private def genJSClassCtorBody(overloadVar: js.VarRef, ctorTree: ConstructorTree[PrimaryJSCtor])(#[implicit]# pos: Position): js.JSConstructorBody =
+    private def genJSClassCtorBody(overloadVar: js.VarRef, ctorTree: ConstructorTree[PrimaryJSCtor])(using pos: Position): js.JSConstructorBody =
         """ Generates a JS constructor body based on a constructor tree."""
         #[ generates a statement that conditionally executes body iff the chosen
          * overload is any of the descendants of `tree` (including itself).
@@ -1099,7 +1100,7 @@ class JSCodeGen()(using genCtx: Context):
                 x = overloadVar
 
                 cond =
-                    from tree import lo, hi
+                    from .tree import lo, hi
                     if (lo == hi): js.BinaryOp(js.BinaryOp.Int_==, js.IntLiteral(lo), x)
                     else:
                         lhs = js.BinaryOp(js.BinaryOp.Int_<=, js.IntLiteral(lo), x)
@@ -1148,7 +1149,7 @@ class JSCodeGen()(using genCtx: Context):
                                      * Because of this, it ends up being easier to just re-create the
                                      * default param getter call if necessary.
                                     ]#
-                                    #[implicit]# val pos: SourcePosition = tree.ctor.sym.sourcePos
+                                    witness val pos: SourcePosition = tree.ctor.sym.sourcePos
                                     jsExportsGen.genCallDefaultGetter(tree.ctor.sym, i, static = False, captures = captureParamsInfosAndArgs.map(p => genVarRef(p._1._1))): prevArgsCount =>
                                         normalParamsInfosAndArgs.take(prevArgsCount).map(p => genVarRef(p._1._1))
                                 case arg: arg
@@ -1186,9 +1187,9 @@ class JSCodeGen()(using genCtx: Context):
 
     # Generate a method -------------------------------------------------------
 
-    def genJSNativeMemberDef(tree: ValOrDefDef): js.JSNativeMemberDef =
+    open def genJSNativeMemberDef(tree: ValOrDefDef): js.JSNativeMemberDef =
         """ Generates the JSNativeMemberDef."""
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         sym = tree.symbol
         flags = js.MemberFlags.empty.withNamespace(js.MemberNamespace.PublicStatic)
         methodName = encodeJSNativeMemberSym(sym)
@@ -1196,7 +1197,7 @@ class JSCodeGen()(using genCtx: Context):
         js.JSNativeMemberDef(flags, methodName, jsNativeLoadSpec)
 
     private def genMethod(dd: DefDef): Option[js.MethodDef] =
-        withScopedVars(localNames `:=` new LocalNameGenerator)(genMethodWithCurrentLocalNameScope(dd))
+        withScopedVars(localNames.`:=`(new LocalNameGenerator))(genMethodWithCurrentLocalNameScope(dd))
 
     private def genMethodWithCurrentLocalNameScope(dd: DefDef, initThisLocalVarName: Option[LocalName] = `None`): Option[js.MethodDef] =
         """ Gen JS code for a method definition in a class or in an impl class.
@@ -1212,7 +1213,7 @@ class JSCodeGen()(using genCtx: Context):
 
             Other (normal) methods are emitted with `genMethodBody()`.
         """
-        #[implicit]# val pos = dd.span
+        witness val pos = dd.span
         sym = dd.symbol
         vparamss = dd.termParamss
         rhs = dd.rhs
@@ -1263,7 +1264,7 @@ class JSCodeGen()(using genCtx: Context):
             originalName = originalNameOfMethod(sym)
             def jsParams = params.map(genParamDef(_))
             if (primitives.isPrimitive(sym) and sym != defn.newArrayMethod): `None`
-            else if (sym.`is`(Deferred) and currentClassSym.isNonNativeJSClass):
+            else if (sym.`is`(Deferred) and currentClassSym.get.isNonNativeJSClass):
                 # scala-js/#4409: Do not emit abstract methods in non-native JS classes
                 `None`
             else if (sym.`is`(Deferred)):
@@ -1275,7 +1276,7 @@ class JSCodeGen()(using genCtx: Context):
             else if (isIgnorableDefaultParam):
                 # #11592
                 `None`
-            else if (sym.`is`(Bridge) and sym.name.`is`(DefaultGetterName) and currentClassSym.isNonNativeJSClass):
+            else if (sym.`is`(Bridge) and sym.name.`is`(DefaultGetterName) and currentClassSym.get.isNonNativeJSClass):
                 #[ #12572 Bridges for default accessors in non-native JS classes must not be emitted,
                  * because they call another default accessor, making their entire body an
                  * <undefined-param> that cannot be eliminated.
@@ -1328,14 +1329,14 @@ class JSCodeGen()(using genCtx: Context):
             taking an explicit parameter for their `this` value. Static methods in
             non-native JS classes are compiled as is, like methods in Scala classes.
         """
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         jsParams = paramsSyms.map(genParamDef(_))
 
         def genBody() =
-            localNames.makeLabeledIfRequiresEnclosingReturn(resultIRType):
+            localNames.get.makeLabeledIfRequiresEnclosingReturn(resultIRType):
                 if (resultIRType == jstpe.VoidType): genStat(tree) else: genExpr(tree)
 
-        if (namespace.isStatic or not currentClassSym.isNonNativeJSClass):
+        if (namespace.isStatic or not currentClassSym.get.isNonNativeJSClass):
             flags = js.MemberFlags.empty.withNamespace(namespace)
             js.MethodDef(flags, methodName, originalName, jsParams, resultIRType, Some(genBody()))(
                 optimizerHints,
@@ -1343,7 +1344,7 @@ class JSCodeGen()(using genCtx: Context):
             )
         else:
             thisLocalIdent = freshLocalIdent("this")
-            withScopedVars(thisLocalVarName `:=` Some(thisLocalIdent.name)):
+            withScopedVars(thisLocalVarName.`:=`(Some(thisLocalIdent.name))):
                 staticNamespace =
                     if (namespace.isPrivate): js.MemberNamespace.PrivateStatic else: js.MemberNamespace.PublicStatic
 
@@ -1357,7 +1358,7 @@ class JSCodeGen()(using genCtx: Context):
     # ParamDefs ---------------------------------------------------------------
 
     private def genParamDef(sym: Symbol): js.ParamDef =
-        #[implicit]# val pos = sym.span
+        witness val pos = sym.span
         js.ParamDef(encodeLocalSym(sym), originalNameOfLocal(sym), toIRType(sym.info), mutable = False)
 
     # Generate statements and expressions -------------------------------------
@@ -1371,7 +1372,7 @@ class JSCodeGen()(using genCtx: Context):
         #[ Any JavaScript expression is also a statement, but at least we get rid
          * of some pure expressions that come from our own codegen.
         ]#
-        #[implicit]# val pos = tree.pos
+        witness val pos = tree.pos
         match tree:
         case js.Block(stats :+ expr): js.Block(stats :+ exprToStat(expr))
         case (_: js.Literal) | (_: js.VarRef): js.Skip()
@@ -1386,12 +1387,12 @@ class JSCodeGen()(using genCtx: Context):
         )
         result
 
-    def genExpr(name: JSName)(#[implicit]# pos: SourcePosition): js.Tree =
+    open def genExpr(name: JSName)(using pos: SourcePosition): js.Tree =
         match name:
         case JSName.Literal(name): js.StringLiteral(name)
         case JSName.Computed(sym): genComputedJSName(sym)
 
-    private def genComputedJSName(sym: Symbol)(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genComputedJSName(sym: Symbol)(using pos: SourcePosition): js.Tree =
         #[ By construction (i.e. restriction in PrepJSInterop), we know that sym
          * must be a static method.
          * Therefore, at this point, we can invoke it by loading its owner and
@@ -1405,11 +1406,11 @@ class JSCodeGen()(using genCtx: Context):
             else: genApplyJSClassMethod(module, sym, arguments = Nil)
         else: genApplyMethod(module, sym, arguments = Nil)
 
-    def genExprOrGlobalScope(tree: Tree): MaybeGlobalScope =
+    open def genExprOrGlobalScope(tree: Tree): MaybeGlobalScope =
         """ Gen JS code for a tree in expression position (in the IR) or the
             global scope.
         """
-        #[implicit]# def pos: SourcePosition = tree.sourcePos
+        witness def pos: SourcePosition = tree.sourcePos
         match tree:
         case (_: This):
             sym = tree.symbol
@@ -1432,7 +1433,7 @@ class JSCodeGen()(using genCtx: Context):
             This is the main transformation method. Each node of the Scala AST
             is transformed into an equivalent portion of the JS AST.
         """
-        #[implicit]# val pos: SourcePosition = tree.sourcePos
+        witness val pos: SourcePosition = tree.sourcePos
         report.debuglog("  " + tree)
         report.debuglog("")
         match tree:
@@ -1447,7 +1448,7 @@ class JSCodeGen()(using genCtx: Context):
                  * js.Any. Add the symbol to the corresponding set to inform
                  * the Ident resolver how to replace it and don't emit the symbol.
                 ]#
-                undefinedDefaultParams += sym
+                undefinedDefaultParams.get += sym
                 js.Skip()
             case _:
                 js.VarDef(
@@ -1462,7 +1463,7 @@ class JSCodeGen()(using genCtx: Context):
             js.If(genExpr(cond), genStatOrExpr(thenp, isStat), genStatOrExpr(elsep, isStat))(tpe)
         case Labeled(bind, expr):
             js.Labeled(encodeLabelSym(bind.symbol), toIRType(tree.tpe), genStatOrExpr(expr, isStat))
-        case Return(expr, `from`):
+        case Return(expr, _ as `from`):
             fromSym = `from`.symbol
 
             label =
@@ -1504,7 +1505,7 @@ class JSCodeGen()(using genCtx: Context):
                 sym = tree.symbol
                 assert(not sym.`is`(Package), "Cannot use package as value: " + tree)
                 if (sym.`is`(Module)): genLoadModule(sym)
-                else if (undefinedDefaultParams.contains(sym)):
+                else if (undefinedDefaultParams.get.contains(sym)):
                     #[ This is a default parameter whose assignment was moved to
                      * a local variable. Put an undefined param instead.
                     ]#
@@ -1512,7 +1513,7 @@ class JSCodeGen()(using genCtx: Context):
                 else: genVarRef(sym)
             .apply(select => genStatOrExpr(select, isStat))
         case Literal(value):
-            from Constants import *
+            from .Constants import *
             match value.tag:
             case UnitTag: js.Skip()
             case BooleanTag: js.BooleanLiteral(value.booleanValue)
@@ -1598,7 +1599,7 @@ class JSCodeGen()(using genCtx: Context):
         case Select(qualifier, _): qualifier
         case TypeApply(fun, _): qualifierOf(fun)
 
-    private def genThis()(#[implicit]# pos: Position): js.Tree =
+    private def genThis()(using pos: Position): js.Tree =
         """ Gen JS this of the current class.
             Normally encoded straightforwardly as a JS this.
             But must be replaced by the `thisLocalVarName` local variable if there
@@ -1609,7 +1610,7 @@ class JSCodeGen()(using genCtx: Context):
               "Trying to generate `this` inside the body")
         }]#
 
-        thisLocalVarName.fold[js.Tree](js.This()(currentThisType)): thisLocalName =>
+        thisLocalVarName.get.fold[js.Tree](js.This()(currentThisType)): thisLocalName =>
             js.VarRef(thisLocalName)(currentThisTypeNullable)
 
     private def genTry(tree: Try, isStat: Boolean): js.Tree =
@@ -1637,7 +1638,7 @@ class JSCodeGen()(using genCtx: Context):
             exceptions (which do not extend `Throwable`) as wrapped in a
             `js.JavaScriptException`.
         """
-        #[implicit]# val pos: SourcePosition = tree.sourcePos
+        witness val pos: SourcePosition = tree.sourcePos
         val Try(block, catches, finalizer) = tree
         blockAST = genStatOrExpr(block, isStat)
         resultType = if (isStat): jstpe.VoidType else: toIRType(tree.tpe)
@@ -1646,7 +1647,7 @@ class JSCodeGen()(using genCtx: Context):
         case js.Skip(): handled
         case ast: js.TryFinally(handled, ast)
 
-    private def genTryCatch(body: js.Tree, catches: List[CaseDef], resultType: jstpe.Type, isStat: Boolean)(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genTryCatch(body: js.Tree, catches: List[CaseDef], resultType: jstpe.Type, isStat: Boolean)(using pos: SourcePosition): js.Tree =
         exceptIdent = freshLocalIdent("e")
         origExceptVar = js.VarRef(exceptIdent.name)(jstpe.AnyType)
 
@@ -1674,7 +1675,7 @@ class JSCodeGen()(using genCtx: Context):
 
         handler =
             catches.foldRight(elseHandler): (caseDef, elsep) =>
-                #[implicit]# val pos: SourcePosition = caseDef.sourcePos
+                witness val pos: SourcePosition = caseDef.sourcePos
                 val CaseDef(pat, _, body) = caseDef
                 # Extract exception type and variable
                 val (tpe, boundVar) =
@@ -1712,7 +1713,7 @@ class JSCodeGen()(using genCtx: Context):
             calls, super calls, constructor calls, isInstanceOf/asInstanceOf,
             primitives, JS calls, etc. They are further dispatched in here.
         """
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         args = tree.args
         sym = tree.fun.symbol
 
@@ -1784,17 +1785,17 @@ class JSCodeGen()(using genCtx: Context):
             two classes above the current one is invalid in Scala, the `mix` item is
             irrelevant.
         """
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         val Apply(Select(Super(qual, _) as sup, _) as fun, args) = (tree: @unchecked)
         sym = fun.symbol
-        if (currentClassSym.isNonNativeJSClass): genJSSuperCall(tree, isStat)
+        if (currentClassSym.get.isNonNativeJSClass): genJSSuperCall(tree, isStat)
         else:
             #[ #3013 `qual` can be `this.$outer()` in some cases since Scala 2.12,
              * so we call `genExpr(qual)`, not just `genThis()`.
             ]#
             superCall = genApplyMethodStatically(genExpr(qual), sym, genActualArgs(sym, args))
             # Initialize the module instance just after the super constructor call.
-            if (isStaticModule(currentClassSym) and not isModuleInitialized.get.value and currentMethodSym.get.isClassConstructor):
+            if (isStaticModule(currentClassSym.get) and not isModuleInitialized.get.value and currentMethodSym.get.isClassConstructor):
                 isModuleInitialized.get.value := True
                 js.Block(superCall, js.StoreModule())
             else: superCall
@@ -1809,7 +1810,7 @@ class JSCodeGen()(using genCtx: Context):
             * new Array
             * regular new
         """
-        #[implicit]# val pos: SourcePosition = tree.sourcePos
+        witness val pos: SourcePosition = tree.sourcePos
         val Apply(Select(New(tpt), nme.CONSTRUCTOR) as fun, args) = (tree: @unchecked)
         ctor = fun.symbol
         tpe = tpt.tpe
@@ -1826,7 +1827,7 @@ class JSCodeGen()(using genCtx: Context):
             case jstpe.ClassRef(className): js.New(className, encodeMethodSym(ctor), genActualArgs(ctor, args))
             case other: raise new FatalError(s"Non ClassRef cannot be instantiated: {other}")
 
-    private def genNewHijackedClass(clazz: Symbol, ctor: Symbol, args: List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genNewHijackedClass(clazz: Symbol, ctor: Symbol, args: List[js.Tree])(using pos: SourcePosition): js.Tree =
         """ Gen JS code for a call to a constructor of a hijacked class.
             Reroute them to the `new` method with the same signature in the
             companion object.
@@ -1841,7 +1842,7 @@ class JSCodeGen()(using genCtx: Context):
     private def genNewJSClass(tree: Apply): js.Tree =
         """ Gen JS code for a new of a JS class (subclass of `js.Any`)."""
         acquireContextualJSClassValue: jsClassValue =>
-            #[implicit]# val pos: Position = tree.span
+            witness val pos: Position = tree.span
             val Apply(Select(New(tpt), _) as fun, args) = (tree: @unchecked)
             cls = tpt.tpe.typeSymbol
             ctor = fun.symbol
@@ -1866,7 +1867,7 @@ class JSCodeGen()(using genCtx: Context):
                     #[ LambdaLift removes the ModuleClass flag of lifted classes ]# js.JSNew(js.CreateJSClass(encodeClassName(cls), jsClassVal :: genArgsAsClassCaptures), Nil)
                 else: js.JSNew(jsClassVal, genArgs)
 
-    private def genNewAnonJSClass(sym: Symbol, jsSuperClassValue: js.Tree, args: List[js.Tree])(#[implicit]# pos: Position): js.Tree =
+    private def genNewAnonJSClass(sym: Symbol, jsSuperClassValue: js.Tree, args: List[js.Tree])(using pos: Position): js.Tree =
         """ Generate an instance of an anonymous (non-lambda) JS class inline
 
             @param sym Class to generate the instance of
@@ -1880,7 +1881,7 @@ class JSCodeGen()(using genCtx: Context):
 
         originalClassDef =
             resetAllScopedVars:
-                withScopedVars(currentClassSym `:=` sym, delambdafyTargetDefDefs `:=` MutableSymbolMap(), methodsAllowingJSAwait `:=` mutable.Set.empty):
+                withScopedVars(currentClassSym.`:=`(sym), delambdafyTargetDefDefs.`:=`(MutableSymbolMap()), methodsAllowingJSAwait.`:=`(mutable.Set.empty)):
                     genNonNativeJSClass(typeDef)
 
         # Partition class members.
@@ -1900,7 +1901,7 @@ class JSCodeGen()(using genCtx: Context):
 
         # Make new class def with static members
         newClassDef =
-            #[implicit]# val pos = originalClassDef.pos
+            witness val pos = originalClassDef.pos
             parent = js.ClassIdent(jswkn.ObjectClass)
             js.ClassDef(originalClassDef.name, originalClassDef.originalName, ClassKind.AbstractJSType, `None`, Some(parent), interfaces = Nil, jsSuperClass = `None`, jsNativeLoadSpec = `None`, fields = Nil, methods = originalClassDef.methods, jsConstructor = `None`, jsMethodProps = Nil, jsNativeMembers = Nil, topLevelExportDefs = Nil):
                 originalClassDef.optimizerHints
@@ -1922,16 +1923,16 @@ class JSCodeGen()(using genCtx: Context):
         #[ The first class capture is always a reference to the super class.
          * This is enforced by genJSClassCapturesAndConstructor.
         ]#
-        def jsSuperClassRef(#[implicit]# pos: ir.Position): js.VarRef = jsClassCaptures.head.ref
+        def jsSuperClassRef(using pos: ir.Position): js.VarRef = jsClassCaptures.head.ref
         #[ The `this` reference.
          * FIXME This could clash with a local variable of the constructor or a JS
          * class capture. It seems Scala 2 has the same vulnerability. How do we
          * avoid this?
         ]#
         selfIdent = freshLocalIdent("this")(using pos)
-        def selfRef(#[implicit]# pos: ir.Position) = js.VarRef(selfIdent.name)(jstpe.AnyType)
+        def selfRef(using pos: ir.Position) = js.VarRef(selfIdent.name)(jstpe.AnyType)
 
-        def memberLambda(params: List[js.ParamDef], restParam: Option[js.ParamDef], body: js.Tree)(#[implicit]# pos: ir.Position): js.Closure =
+        def memberLambda(params: List[js.ParamDef], restParam: Option[js.ParamDef], body: js.Tree)(using pos: ir.Position): js.Closure =
             js.Closure(
                 js.ClosureFlags.function,
                 captureParams = Nil,
@@ -1944,17 +1945,17 @@ class JSCodeGen()(using genCtx: Context):
 
         fieldDefinitions =
             jsFieldDefs.toList.map: fdef =>
-                #[implicit]# val pos = fdef.pos
+                witness val pos = fdef.pos
                 js.Assign(js.JSSelect(selfRef, fdef.name), jstpe.zeroOf(fdef.ftpe))
 
         memberDefinitions0 =
             originalClassDef.jsMethodProps.toList.map:
                 case (mdef: js.JSMethodDef):
-                    #[implicit]# val pos = mdef.pos
+                    witness val pos = mdef.pos
                     impl = memberLambda(mdef.args, mdef.restParam, mdef.body)
                     js.Assign(js.JSSelect(selfRef, mdef.name), impl)
                 case (pdef: js.JSPropertyDef):
-                    #[implicit]# val pos = pdef.pos
+                    witness val pos = pdef.pos
 
                     optGetter =
                         pdef.getterBody.map: body =>
@@ -1997,7 +1998,7 @@ class JSCodeGen()(using genCtx: Context):
                 fieldsObjValue =
                     js.JSObjectConstr:
                         privateFieldDefs.toList.map: fdef =>
-                            #[implicit]# val pos = fdef.pos
+                            witness val pos = fdef.pos
                             (anonJSClassFieldIdentToStringLiteral(fdef.name), jstpe.zeroOf(fdef.ftpe))
 
                 definePrivateFieldsObj =
@@ -2020,7 +2021,7 @@ class JSCodeGen()(using genCtx: Context):
             beforeSuper = ctorBody.beforeSuper
 
             superCall =
-                #[implicit]# val pos = ctorBody.superCall.pos
+                witness val pos = ctorBody.superCall.pos
                 val js.JSSuperConstructorCall(args) = ctorBody.superCall
 
                 newTree =
@@ -2058,8 +2059,8 @@ class JSCodeGen()(using genCtx: Context):
 
     private def genPrimitiveOp(tree: Apply, isStat: Boolean, code: Int): js.Tree =
         """ Gen JS code for a primitive method call."""
-        from dotty.tools.backend.ScalaPrimitivesOps import *
-        #[implicit]# val pos = tree.span
+        from .dotty.tools.backend.ScalaPrimitivesOps import *
+        witness val pos = tree.span
         val Apply(fun, args) = tree
         receiver = qualifierOf(fun)
         if (isArithmeticOp(code) or isLogicalOp(code) or isComparisonOp(code)):
@@ -2083,8 +2084,8 @@ class JSCodeGen()(using genCtx: Context):
 
     private def genSimpleUnaryOp(tree: Apply, arg: Tree, code: Int): js.Tree =
         """ Gen JS code for a simple unary operation."""
-        from dotty.tools.backend.ScalaPrimitivesOps import *
-        #[implicit]# val pos = tree.span
+        from .dotty.tools.backend.ScalaPrimitivesOps import *
+        witness val pos = tree.span
         resultIRType = toIRType(tree.tpe)
         genArg = adaptPrimitive(genExpr(arg), resultIRType)
         match (code: @switch):
@@ -2104,8 +2105,8 @@ class JSCodeGen()(using genCtx: Context):
 
     private def genSimpleBinaryOp(tree: Apply, lhs: Tree, rhs: Tree, code: Int): js.Tree =
         """ Gen JS code for a simple binary operation."""
-        from dotty.tools.backend.ScalaPrimitivesOps import *
-        #[implicit]# val pos: SourcePosition = tree.sourcePos
+        from .dotty.tools.backend.ScalaPrimitivesOps import *
+        witness val pos: SourcePosition = tree.sourcePos
         lhsIRType = toIRType(lhs.tpe)
         rhsIRType = toIRType(rhs.tpe)
         isShift = isShiftOp(code)
@@ -2133,7 +2134,7 @@ class JSCodeGen()(using genCtx: Context):
         else if (code == ZOR): js.If(lsrc, js.BooleanLiteral(True), rsrc)(jstpe.BooleanType)
         else if (code == ZAND): js.If(lsrc, rsrc, js.BooleanLiteral(False))(jstpe.BooleanType)
         else:
-            from js.BinaryOp import *
+            from .js.BinaryOp import *
             match (opType: @unchecked):
             case jstpe.IntType:
                 op =
@@ -2229,15 +2230,15 @@ class JSCodeGen()(using genCtx: Context):
 
                 js.BinaryOp(op, lsrc, rsrc)
 
-    private def adaptPrimitive(value: js.Tree, to: jstpe.Type)(#[implicit]# pos: Position): js.Tree =
+    private def adaptPrimitive(value: js.Tree, to: jstpe.Type)(using pos: Position): js.Tree =
         genConversion(value.tpe, to, value)
 
     #[ This method corresponds to the method of the same name in
      * BCodeBodyBuilder of the JVM back-end. It ends up calling the method
      * BCodeIdiomatic.emitT2T, whose logic we replicate here.
     ]#
-    private def genConversion(`from`: jstpe.Type, to: jstpe.Type, value: js.Tree)(#[implicit]# pos: Position): js.Tree =
-        from js.UnaryOp import *
+    private def genConversion(`from`: jstpe.Type, to: jstpe.Type, value: js.Tree)(using pos: Position): js.Tree =
+        from .js.UnaryOp import *
         if (`from` == to or `from` == jstpe.NothingType): value
         else if (`from` == jstpe.BooleanType or to == jstpe.BooleanType):
             raise new AssertionError(s"Invalid genConversion from {`from`} to {to}")
@@ -2273,9 +2274,9 @@ class JSCodeGen()(using genCtx: Context):
                 else: js.UnaryOp(js.UnaryOp.DoubleToFloat, doubleValue)
             case jstpe.DoubleType: doubleValue
 
-    private def genUniversalEqualityOp(ltpe: Type, rtpe: Type, lhs: js.Tree, rhs: js.Tree, code: Int)(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genUniversalEqualityOp(ltpe: Type, rtpe: Type, lhs: js.Tree, rhs: js.Tree, code: Int)(using pos: SourcePosition): js.Tree =
         """ Gen JS code for a universal equality test."""
-        from dotty.tools.backend.ScalaPrimitivesOps import *
+        from .dotty.tools.backend.ScalaPrimitivesOps import *
 
         bypassEqEq =
             # Do not call equals if we have a literal null at either side.
@@ -2298,7 +2299,7 @@ class JSCodeGen()(using genCtx: Context):
     private lazy val externalEquals: Symbol =
         defn.BoxesRunTimeModule.info.decl(nme.equals_).suchThat(toDenot(_).info.firstParamTypes.size == 2).symbol
 
-    private def genEqEqPrimitive(ltpe: Type, rtpe: Type, lsrc: js.Tree, rsrc: js.Tree)(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genEqEqPrimitive(ltpe: Type, rtpe: Type, lsrc: js.Tree, rsrc: js.Tree)(using pos: SourcePosition): js.Tree =
         """ Gen JS code for a call to Any.=="""
         report.debuglog(s"{ltpe} == {rtpe}")
         lsym = ltpe.typeSymbol.asClass
@@ -2354,18 +2355,18 @@ class JSCodeGen()(using genCtx: Context):
 
     private def genStringConcat(tree: Apply, receiver: Tree, args: List[Tree]): js.Tree =
         """ Gen JS code for string concatenation."""
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         js.BinaryOp(js.BinaryOp.String_+, genExpr(receiver), genExpr(args.head))
 
     private def genScalaHash(tree: Apply, receiver: Tree): js.Tree =
         """ Gen JS code for a call to Any.##"""
-        #[implicit]# val pos: SourcePosition = tree.sourcePos
+        witness val pos: SourcePosition = tree.sourcePos
         genModuleApplyMethod(defn.ScalaRuntimeModule.requiredMethod(nme.hash_), List(genExpr(receiver)))
 
     private def genArrayOp(tree: Tree, code: Int): js.Tree =
         """ Gen JS code for an array operation (get, set or length)"""
-        from dotty.tools.backend.ScalaPrimitivesOps import *
-        #[implicit]# val pos = tree.span
+        from .dotty.tools.backend.ScalaPrimitivesOps import *
+        witness val pos = tree.span
         val Apply(fun, args) = (tree: @unchecked)
         arrayObj = qualifierOf(fun)
         genArray = genExpr(arrayObj)
@@ -2407,19 +2408,19 @@ class JSCodeGen()(using genCtx: Context):
             # common case (notably for `this`) for which there is no side-effect nor NPE
             genArg
         case _:
-            #[implicit]# val pos = tree.span
+            witness val pos = tree.span
             js.Block(js.UnaryOp(js.UnaryOp.CheckNotNull, genReceiver), genArg)
 
     private def genCoercion(tree: Apply, receiver: Tree, code: Int): js.Tree =
         """ Gen JS code for a coercion"""
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         source = genExpr(receiver)
         resultType = toIRType(tree.tpe)
         adaptPrimitive(source, resultType)
 
     private def genThrow(tree: Apply, args: List[Tree]): js.Tree =
         """ Gen a call to the special `throw` method."""
-        #[implicit]# val pos: SourcePosition = tree.sourcePos
+        witness val pos: SourcePosition = tree.sourcePos
         exception = args.head
         genException = genExpr(exception)
         match genException:
@@ -2434,7 +2435,7 @@ class JSCodeGen()(using genCtx: Context):
 
     private def genNewArray(tree: Apply, args: List[Tree]): js.Tree =
         """ Gen a call to the special `newArray` method."""
-        #[implicit]# val pos: SourcePosition = tree.sourcePos
+        witness val pos: SourcePosition = tree.sourcePos
         val List(elemClazz, Literal(arrayClassConstant), dimsArray: JavaSeqLiteral) = (args: @unchecked)
         match dimsArray.elems:
         case singleDim :: Nil:
@@ -2456,7 +2457,7 @@ class JSCodeGen()(using genCtx: Context):
             * Calls to methods in impl classes of Scala2 traits.
             * Regular method call
         """
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
 
         fun =
             match tree.fun:
@@ -2487,7 +2488,7 @@ class JSCodeGen()(using genCtx: Context):
         target = targetDefDef.symbol
         isTargetStatic = isMethodStaticInIR(target)
         # #25342 If we can use js.await, then so can the forcefully inlined target
-        if (methodsAllowingJSAwait.contains(currentMethodSym)): methodsAllowingJSAwait += target
+        if (methodsAllowingJSAwait.get.contains(currentMethodSym.get)): methodsAllowingJSAwait.get += target
         # Gen the receiver and arguments
         genReceiver = if isTargetStatic: `None` else: Some(genExpr(receiver))
         genArgs = args.map(genExpr(_))
@@ -2523,7 +2524,7 @@ class JSCodeGen()(using genCtx: Context):
         # Put everything together
         js.Block(paramVarDefs, methodBody.get)
 
-    private def genApplyJSMethodGeneric(sym: Symbol, receiver: MaybeGlobalScope, args: List[js.TreeOrJSSpread], isStat: Boolean, jsSuperClassValue: Option[js.Tree] = `None`)(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genApplyJSMethodGeneric(sym: Symbol, receiver: MaybeGlobalScope, args: List[js.TreeOrJSSpread], isStat: Boolean, jsSuperClassValue: Option[js.Tree] = `None`)(using pos: SourcePosition): js.Tree =
         """ Gen JS code for a call to a JS method (of a subclass of `js.Any`).
 
             Basically it boils down to calling the method as a `JSBracketSelect`,
@@ -2637,7 +2638,7 @@ class JSCodeGen()(using genCtx: Context):
     private def genJSNativeMemberSelectOrCall(tree: Tree, args: List[Tree]): js.Tree =
         """ Gen JS code for a call to a native JS def or val."""
         sym = tree.symbol
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
 
         jsNativeMemberValue =
             js.SelectJSNativeMember(encodeClassName(sym.owner), encodeJSNativeMemberSym(sym))
@@ -2650,7 +2651,7 @@ class JSCodeGen()(using genCtx: Context):
 
     private def genJSSuperCall(tree: Apply, isStat: Boolean): js.Tree =
         acquireContextualJSClassValue: explicitJSSuperClassValue =>
-            #[implicit]# val pos = tree.span
+            witness val pos = tree.span
             val Apply(Select(Super(qual, _) as sup, _) as fun, args) = (tree: @unchecked)
             sym = fun.symbol
             genReceiver = genExpr(qual)
@@ -2684,7 +2685,7 @@ class JSCodeGen()(using genCtx: Context):
             (Well, in fact `DottyRunTime.newRefArray` too, but it is handled as a
             primitive instead.)
         """
-        #[implicit]# val pos: SourcePosition = tree.sourcePos
+        witness val pos: SourcePosition = tree.sourcePos
         val TypeApply(fun, targs) = tree
         sym = fun.symbol
         receiver = qualifierOf(fun)
@@ -2724,14 +2725,14 @@ class JSCodeGen()(using genCtx: Context):
 
     private def genJavaSeqLiteral(tree: JavaSeqLiteral): js.Tree =
         """ Gen JS code for a Java Seq literal."""
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         genElems = tree.elems.map(genExpr)
         arrayTypeRef = toTypeRef(tree.tpe).asInstanceOf[jstpe.ArrayTypeRef]
         js.ArrayValue(arrayTypeRef, genElems)
 
-    def genMatch(tree: Tree, isStat: Boolean): js.Tree =
+    open def genMatch(tree: Tree, isStat: Boolean): js.Tree =
         """ Gen JS code for a switch-`Match`, which is translated into an IR `js.Match`."""
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         val Match(selector, cases) = (tree: @unchecked)
 
         def abortMatch(msg: String): Nothing =
@@ -2844,7 +2845,7 @@ class JSCodeGen()(using genCtx: Context):
             actual arguments at the call-site of the closure, and they are also
             available in the `body`.
         """
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         val Closure(env, targetTree, functionalInterface) = tree
         envSize = env.size
         # Extract information about the SAM type we are implementing
@@ -3020,7 +3021,7 @@ class JSCodeGen()(using genCtx: Context):
                 Unversioned
             )
 
-    def box(expr: js.Tree, tpeEnteringElimErasedValueType: Type)(#[implicit]# pos: Position): js.Tree =
+    open def box(expr: js.Tree, tpeEnteringElimErasedValueType: Type)(using pos: Position): js.Tree =
         """ Boxes a value of the given type before `elimErasedValueType`.
 
             This should be used when sending values to a JavaScript context, which
@@ -3039,7 +3040,7 @@ class JSCodeGen()(using genCtx: Context):
             js.New(encodeClassName(boxedClass), encodeMethodSym(ctor), List(expr))
         case _: expr
 
-    def unbox(expr: js.Tree, tpeEnteringElimErasedValueType: Type)(#[implicit]# pos: Position): js.Tree =
+    open def unbox(expr: js.Tree, tpeEnteringElimErasedValueType: Type)(using pos: Position): js.Tree =
         """ Unboxes a value typed as Any to the given type before `elimErasedValueType`.
 
             This should be used when receiving values from a JavaScript context,
@@ -3060,11 +3061,11 @@ class JSCodeGen()(using genCtx: Context):
             else: unbox(content, tpe.erasedUnderlying)
         case tpe: genAsInstanceOf(expr, tpe)
 
-    private def genAsInstanceOf(value: js.Tree, to: Type)(#[implicit]# pos: Position): js.Tree =
+    private def genAsInstanceOf(value: js.Tree, to: Type)(using pos: Position): js.Tree =
         """ Gen JS code for an asInstanceOf cast (for reference types only)"""
         genAsInstanceOf(value, toIRType(to))
 
-    private def genAsInstanceOf(value: js.Tree, to: jstpe.Type)(#[implicit]# pos: Position): js.Tree =
+    private def genAsInstanceOf(value: js.Tree, to: jstpe.Type)(using pos: Position): js.Tree =
         """ Gen JS code for an asInstanceOf cast (for reference types only)"""
         match to:
         case jstpe.AnyType: value
@@ -3074,13 +3075,13 @@ class JSCodeGen()(using genCtx: Context):
         case jstpe.NothingType: js.Block(value, genThrowClassCastException())
         case _: js.AsInstanceOf(value, to)
 
-    private def genThrowClassCastException()(#[implicit]# pos: Position): js.Tree =
+    private def genThrowClassCastException()(using pos: Position): js.Tree =
         js.UnaryOp(
             js.UnaryOp.Throw,
             js.New(jswkn.ClassCastExceptionClass, js.MethodIdent(jswkn.NoArgConstructorName), Nil)
         )
 
-    def genIsInstanceOf(value: js.Tree, to: Type)(#[implicit]# pos: SourcePosition): js.Tree =
+    open def genIsInstanceOf(value: js.Tree, to: Type)(using pos: SourcePosition): js.Tree =
         """ Gen JS code for an isInstanceOf test (for reference types only)"""
         sym = to.typeSymbol
         if (sym == defn.ObjectClass): js.BinaryOp(js.BinaryOp.!==, value, js.Null())
@@ -3098,13 +3099,13 @@ class JSCodeGen()(using genCtx: Context):
             assert(sym != defn.NullClass and sym != defn.NothingClass, s"Found a .isInstanceOf[{sym}] at {pos}")
             js.IsInstanceOf(value, toIRType(to).toNonNullable)
 
-    def genApplyMethodMaybeStatically(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(#[implicit]# pos: Position): js.Tree =
+    open def genApplyMethodMaybeStatically(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(using pos: Position): js.Tree =
         """ Gen a statically linked call to an instance method."""
         if (method.`is`(Private) or method.isClassConstructor):
             genApplyMethodStatically(receiver, method, arguments)
         else: genApplyMethod(receiver, method, arguments)
 
-    def genApplyMethod(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(#[implicit]# pos: Position): js.Tree =
+    open def genApplyMethod(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(using pos: Position): js.Tree =
         """ Gen a dynamically linked call to a Scala method."""
         assert(
             not method.`is`(Private),
@@ -3113,7 +3114,7 @@ class JSCodeGen()(using genCtx: Context):
         js.Apply(js.ApplyFlags.empty, receiver, encodeMethodSym(method), arguments):
             toIRType(patchedResultType(method))
 
-    def genApplyMethodStatically(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(#[implicit]# pos: Position): js.Tree =
+    open def genApplyMethodStatically(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(using pos: Position): js.Tree =
         """ Gen a statically linked call to an instance method."""
         flags =
             js.ApplyFlags.empty.withPrivate(method.`is`(Private) and not method.isClassConstructor).withConstructor:
@@ -3122,20 +3123,20 @@ class JSCodeGen()(using genCtx: Context):
         js.ApplyStatically(flags, receiver, encodeClassName(method.owner), encodeMethodSym(method), arguments):
             toIRType(patchedResultType(method))
 
-    private def genApplyStatic(method: Symbol, arguments: List[js.Tree])(#[implicit]# pos: Position): js.Tree =
+    private def genApplyStatic(method: Symbol, arguments: List[js.Tree])(using pos: Position): js.Tree =
         """ Gen a call to a static method."""
         js.ApplyStatic(js.ApplyFlags.empty.withPrivate(method.`is`(Private)), encodeClassName(method.owner), encodeMethodSym(method), arguments):
             toIRType(patchedResultType(method))
 
-    def genApplyJSClassMethod(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(#[implicit]# pos: Position): js.Tree =
+    open def genApplyJSClassMethod(receiver: js.Tree, method: Symbol, arguments: List[js.Tree])(using pos: Position): js.Tree =
         """ Gen a call to a non-exposed method of a non-native JS class."""
         genApplyStatic(method, receiver :: arguments)
 
-    private def genModuleApplyMethod(methodSym: Symbol, arguments: List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genModuleApplyMethod(methodSym: Symbol, arguments: List[js.Tree])(using pos: SourcePosition): js.Tree =
         """ Gen a call to a method of a Scala top-level module."""
         genApplyMethod(genLoadModule(methodSym.owner), methodSym, arguments)
 
-    private def makePrimitiveBox(expr: js.Tree, tpe: Type)(#[implicit]# pos: Position): js.Tree =
+    private def makePrimitiveBox(expr: js.Tree, tpe: Type)(using pos: Position): js.Tree =
         """ Gen a boxing operation (tpe is the primitive type)"""
         match toIRType(tpe):
         case jstpe.VoidType: #[ for JS interop cases ]# js.Block(expr, js.Undefined())
@@ -3146,7 +3147,7 @@ class JSCodeGen()(using genCtx: Context):
             raise:
                 new FatalError(s"makePrimitiveBox requires a primitive type, found {typeRef} for {tpe} at {pos}")
 
-    private def makePrimitiveUnbox(expr: js.Tree, tpe: Type)(#[implicit]# pos: Position): js.Tree =
+    private def makePrimitiveUnbox(expr: js.Tree, tpe: Type)(using pos: Position): js.Tree =
         """ Gen an unboxing operation (tpe is the primitive type)"""
         match toIRType(tpe):
         case jstpe.VoidType: expr  # for JS interop cases
@@ -3154,8 +3155,8 @@ class JSCodeGen()(using genCtx: Context):
 
     private def genJSPrimitive(tree: Apply, args: List[Tree], code: Int, isStat: Boolean): js.Tree =
         """ Gen JS code for a Scala.js-specific primitive method"""
-        from JSPrimitives import *
-        #[implicit]# val pos = tree.span
+        from .JSPrimitives import *
+        witness val pos = tree.span
 
         def genArgs1: js.Tree =
             assert(
@@ -3227,7 +3228,7 @@ class JSCodeGen()(using genCtx: Context):
         case WITH_CONTEXTUAL_JS_CLASS_VALUE:
             # withContextualJSClassValue(jsclass, inner)
             jsClassValue = genExpr(args(0))
-            withScopedVars(contextualJSClassValue `:=` Some(jsClassValue))(genStatOrExpr(args(1), isStat))
+            withScopedVars(contextualJSClassValue.`:=`(Some(jsClassValue)))(genStatOrExpr(args(1), isStat))
         case DEBUGGER:
             # js.special.debugger()
             js.Debugger()
@@ -3236,7 +3237,7 @@ class JSCodeGen()(using genCtx: Context):
             js.Undefined()
         case JS_NEW_TARGET:
             # js.new.target
-            valid = currentMethodSym.get.isClassConstructor and currentClassSym.isNonNativeJSClass
+            valid = currentMethodSym.get.isClassConstructor and currentClassSym.get.isNonNativeJSClass
             if (not valid):
                 report.error(
                     "Illegal use of js.`new`.target.\n" + "It can only be used in the constructor of a JS class, " + "as a statement or in the rhs of a val or var.\n" + "It cannot be used inside a lambda or by-name parameter, nor in any other location.",
@@ -3265,7 +3266,7 @@ class JSCodeGen()(using genCtx: Context):
                     (outerStats ::: innerStats, closure)
 
             val (stats, Closure(_, target, _) as fun) = extractStatsAndClosure(args.head)
-            methodsAllowingJSAwait += target.symbol
+            methodsAllowingJSAwait.get += target.symbol
             genStats = stats.map(genStat(_))
 
             asyncExpr =
@@ -3281,7 +3282,7 @@ class JSCodeGen()(using genCtx: Context):
         case JS_AWAIT:
             # js.await(arg)
             val (arg, permitValue) = genArgs2
-            if (not methodsAllowingJSAwait.contains(currentMethodSym)):
+            if (not methodsAllowingJSAwait.get.contains(currentMethodSym.get)):
                 # This is an orphan await
                 if (not (args(1).tpe <:< jsdefn.WasmJSPI_allowOrphanJSAwaitModuleClassRef)):
                     report.error(
@@ -3448,8 +3449,8 @@ class JSCodeGen()(using genCtx: Context):
             genReflectiveCall(tree, isSelectDynamic = False)
 
     private def genLinkTimeExpr(tree: Tree): js.Tree =
-        from dotty.tools.backend.ScalaPrimitivesOps import *
-        #[implicit]# val pos = tree.span
+        from .dotty.tools.backend.ScalaPrimitivesOps import *
+        witness val pos = tree.span
 
         def invalid(): js.Tree =
             report.error(
@@ -3460,7 +3461,7 @@ class JSCodeGen()(using genCtx: Context):
 
         match tree:
         case Literal(c):
-            from Constants import *
+            from .Constants import *
             match c.tag:
             case BooleanTag: js.BooleanLiteral(c.booleanValue)
             case IntTag: js.IntLiteral(c.intValue)
@@ -3592,7 +3593,7 @@ class JSCodeGen()(using genCtx: Context):
             Virtually all of the code in `genReflectiveCall` deals with recovering
             those elements. Constructing the IR Tree is the easy part after that.
         """
-        #[implicit]# val pos = tree.span
+        witness val pos = tree.span
         val Apply(Select(receiver, _) as fun, args) = (tree: @unchecked)
 
         selectedValueTree =
@@ -3683,13 +3684,13 @@ class JSCodeGen()(using genCtx: Context):
                             ]#
                             match arg:
                             case MaybeAsInstanceOf(WrapArray(MaybeAsInstanceOf(arrayValue: JavaSeqLiteral)) as wrapArray):
-                                #[implicit]# val pos: SourcePosition = wrapArray.sourcePos
+                                witness val pos: SourcePosition = wrapArray.sourcePos
                                 js.Apply(js.ApplyFlags.empty, js.LoadModule(ScalaJSRuntimeModClassName), js.MethodIdent(WrapArray.wrapArraySymToToVarArgsName(wrapArray.symbol)), List(genExpr(arrayValue))):
                                     jstpe.ClassType(encodeClassName(defn.SeqClass), nullable = True, exact = False)
                             case _: genExpr(arg)
                         else: genExpr(arg)
 
-    private def genActualJSArgs(sym: Symbol, args: List[Tree])(#[implicit]# pos: Position): List[js.TreeOrJSSpread] =
+    private def genActualJSArgs(sym: Symbol, args: List[Tree])(using pos: Position): List[js.TreeOrJSSpread] =
         """ Gen actual actual arguments to a JS method call.
             Returns a list of the transformed arguments.
 
@@ -3747,7 +3748,7 @@ class JSCodeGen()(using genCtx: Context):
             Otherwise, it returns a `JSSpread` with the `Seq` converted to a
             `js.Array`.
         """
-        #[implicit]# val pos: SourcePosition = arg.sourcePos
+        witness val pos: SourcePosition = arg.sourcePos
         # Given a method `def foo(args: T*)`
         match arg:
         # foo(arg1, arg2, ..., argN) where N > 0
@@ -3805,13 +3806,13 @@ class JSCodeGen()(using genCtx: Context):
                 Some(wrapped)
             case _: `None`
 
-    def genJSArrayToVarArgs(arrayRef: js.Tree)(#[implicit]# pos: SourcePosition): js.Tree =
+    open def genJSArrayToVarArgs(arrayRef: js.Tree)(using pos: SourcePosition): js.Tree =
         """ Wraps a `js.Array` to use as varargs."""
         genModuleApplyMethod(jsdefn.Runtime_toScalaVarArgs, List(arrayRef))
 
     private def genCaptureValuesFromFakeNewInstance(tree: Tree): List[js.Tree] =
         """ Gen the actual capture values for a JS constructor based on its fake `new` invocation."""
-        #[implicit]# val pos: Position = tree.span
+        witness val pos: Position = tree.span
         val Apply(Select(New(_), _) as fun, args) = (tree: @unchecked)
         sym = fun.symbol
         #[ We use the same strategy as genActualJSArgs to detect which parameters were
@@ -3821,10 +3822,10 @@ class JSCodeGen()(using genCtx: Context):
         existedBeforeUncurry = atPhase(elimRepeatedPhase)(sym.info.paramNamess.flatten.toSet)
         [genExpr(arg) for (arg, paramName) in args.zip(sym.info.paramNamess.flatten) if not existedBeforeUncurry(paramName)]
 
-    private def genVarRef(sym: Symbol)(#[implicit]# pos: Position): js.VarRef =
+    private def genVarRef(sym: Symbol)(using pos: Position): js.VarRef =
         js.VarRef(encodeLocalSymName(sym))(toIRType(sym.info))
 
-    private def genAssignableField(sym: Symbol, qualifier: Tree)(#[implicit]# pos: SourcePosition): (js.AssignLhs, Boolean) =
+    private def genAssignableField(sym: Symbol, qualifier: Tree)(using pos: SourcePosition): (js.AssignLhs, Boolean) =
         def qual = genExpr(qualifier)
         if (sym.owner.isNonNativeJSClass):
             f =
@@ -3867,7 +3868,7 @@ class JSCodeGen()(using genCtx: Context):
 
             (f, boxed)
 
-    private def genLoadStaticField(sym: Symbol)(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genLoadStaticField(sym: Symbol)(using pos: SourcePosition): js.Tree =
         """ Gen JS code for loading a Java static field."""
         #[ Actually, there is no static member in Scala.js. If we come here, that
          * is because we found the symbol in a Java-emitted .class in the
@@ -3882,11 +3883,11 @@ class JSCodeGen()(using genCtx: Context):
             method = encodeStaticMemberSym(sym)
             js.ApplyStatic(js.ApplyFlags.empty, className, method, Nil)(toIRType(sym.info))
 
-    private def genPrivateFieldsSymbol()(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genPrivateFieldsSymbol()(using pos: SourcePosition): js.Tree =
         """ Generates a call to `runtime.privateFieldsSymbol()`"""
         genModuleApplyMethod(jsdefn.Runtime_privateFieldsSymbol, Nil)
 
-    def genLoadModule(sym: Symbol)(#[implicit]# pos: SourcePosition): js.Tree =
+    open def genLoadModule(sym: Symbol)(using pos: SourcePosition): js.Tree =
         """ Generate loading of a module value.
 
             Can be given either the module symbol or its module class symbol.
@@ -3898,7 +3899,7 @@ class JSCodeGen()(using genCtx: Context):
         """
         ruleOutGlobalScope(genLoadModuleOrGlobalScope(sym))
 
-    def genLoadModuleOrGlobalScope(sym0: Symbol)(#[implicit]# pos: SourcePosition): MaybeGlobalScope =
+    open def genLoadModuleOrGlobalScope(sym0: Symbol)(using pos: SourcePosition): MaybeGlobalScope =
         """ Generate loading of a module value or the global scope.
 
             Can be given either the module symbol of its module class symbol.
@@ -3915,7 +3916,7 @@ class JSCodeGen()(using genCtx: Context):
             tree = if (sym.isJSType): js.LoadJSModule(cls) else: js.LoadModule(cls)
             MaybeGlobalScope.NotGlobalScope(tree)
 
-    private def genLoadJSConstructor(sym: Symbol)(#[implicit]# pos: Position): js.Tree =
+    private def genLoadJSConstructor(sym: Symbol)(using pos: Position): js.Tree =
         """ Gen JS code representing the constructor of a JS class."""
         assert(
             not isStaticModule(sym) and not sym.`is`(Trait),
@@ -3936,7 +3937,7 @@ class JSCodeGen()(using genCtx: Context):
         case MaybeGlobalScope.NotGlobalScope(t): t
         case MaybeGlobalScope.GlobalScope(pos): reportErrorLoadGlobalScope()(using pos)
 
-    private def reportErrorLoadGlobalScope()(#[implicit]# pos: SourcePosition): js.Tree =
+    private def reportErrorLoadGlobalScope()(using pos: SourcePosition): js.Tree =
         """ Report a compile error specifying that the global scope cannot be
             loaded as a value.
         """
@@ -3946,7 +3947,7 @@ class JSCodeGen()(using genCtx: Context):
         )
         js.Undefined()
 
-    private def genJSSelectOrGlobalRef(qual: MaybeGlobalScope, item: js.Tree)(#[implicit]# pos: SourcePosition): js.AssignLhs =
+    private def genJSSelectOrGlobalRef(qual: MaybeGlobalScope, item: js.Tree)(using pos: SourcePosition): js.AssignLhs =
         """ Gen a JS bracket select or a `JSGlobalRef`.
 
             If the receiver is a normal value, i.e., not the global scope, then
@@ -3982,7 +3983,7 @@ class JSCodeGen()(using genCtx: Context):
                 )
                 js.JSGlobalRef("erroneous")
 
-    private def genJSMethodApplyOrGlobalRefApply(receiver: MaybeGlobalScope, method: js.Tree, args: List[js.TreeOrJSSpread])(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genJSMethodApplyOrGlobalRefApply(receiver: MaybeGlobalScope, method: js.Tree, args: List[js.TreeOrJSSpread])(using pos: SourcePosition): js.Tree =
         """ Gen a JS bracket method apply or an apply of a `GlobalRef`.
 
             If the receiver is a normal value, i.e., not the global scope, then
@@ -4028,7 +4029,7 @@ class JSCodeGen()(using genCtx: Context):
                 if (sym.owner.isStaticOwner): Some(computeJSNativeLoadSpecOfInPhase(sym)) else: `None`
 
     private def computeJSNativeLoadSpecOfInPhase(sym: Symbol)(using Context): js.JSNativeLoadSpec =
-        from js.JSNativeLoadSpec import *
+        from .js.JSNativeLoadSpec import *
         symOwner = sym.owner
 
         # Marks a code path as unexpected because it should have been reported as an error in `PrepJSInterop`.
@@ -4082,7 +4083,7 @@ class JSCodeGen()(using genCtx: Context):
 
     private def isMethodStaticInIR(sym: Symbol): Boolean = sym.`is`(JavaStatic) or sym.isScalaStatic
 
-    private def genClassConstant(tpe: Type)(#[implicit]# pos: Position): js.Tree =
+    private def genClassConstant(tpe: Type)(using pos: Position): js.Tree =
         """ Generate a Class[_] value (e.g. coming from classOf[T])"""
         js.ClassOf(toTypeRef(tpe))
 
@@ -4094,7 +4095,7 @@ class JSCodeGen()(using genCtx: Context):
         case (_: ErasedValueType): False
         case t: t.typeSymbol.asClass.isPrimitiveValueClass
 
-    #[protected]# lazy val isHijackedClass: Set[Symbol] =
+    #[protected]# open lazy val isHijackedClass: Set[Symbol] =
         #[ This list is a duplicate of ir.Definitions.HijackedClasses, but
          * with global.Symbol's instead of IR encoded names as Strings.
          * We also add java.lang.Void, which BoxedUnit "erases" to.
@@ -4126,7 +4127,7 @@ class JSCodeGen()(using genCtx: Context):
 
     private val desugared = new java.util.IdentityHashMap[Type, tpd.Select]
 
-    def desugarIdent(i: Ident): Option[tpd.Select] =
+    open def desugarIdent(i: Ident): Option[tpd.Select] =
         var found := desugared.get(i.tpe)
         if (found == None):
             match tpd.desugarIdent(i):
@@ -4175,7 +4176,7 @@ object JSCodeGen:
         val tpe: jstpe.Type = jstpe.UndefType
         def traverse(traverser: ir.Traversers.Traverser): Unit = ()
 
-        def transform(transformer: ir.Transformers.Transformer)(#[implicit]# pos: ir.Position): js.Tree =
+        def transform(transformer: ir.Transformers.Transformer)(using pos: ir.Position): js.Tree =
             js.Transient(self)
 
         def printIR(out: ir.Printers.IRTreePrinter): Unit = out.print("<undefined-param>")

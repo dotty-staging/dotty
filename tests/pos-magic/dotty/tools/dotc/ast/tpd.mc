@@ -1,26 +1,26 @@
 # package dotty.tools
 # package dotc
 # package ast
-from core import *
-from Annotations import *
-from Constants import *
-from Contexts import *
-from Decorators import *
-from DenotTransformers import *
-from Flags import *
-from NameKinds import OuterSelectName, TempResultName
-from NameOps import *
-from Names import *
-from Symbols import *
-from StdNames import *
-from Trees import *
-from Types import *
-from typer import ConstFold, ProtoTypes
-from transform import Erasure, ExplicitOuter
-from config import Feature, Printers
-from Printers import typr
-from util import Property, SourceFile, Spans
-from Spans import *
+from .core import *
+from .Annotations import *
+from .Constants import *
+from .Contexts import *
+from .Decorators import *
+from .DenotTransformers import *
+from .Flags import *
+from .NameKinds import OuterSelectName, TempResultName
+from .NameOps import *
+from .Names import *
+from .Symbols import *
+from .StdNames import *
+from .Trees import *
+from .Types import *
+from .typer import ConstFold, ProtoTypes
+from .transform import Erasure, ExplicitOuter
+from .config import Feature, Printers
+from .Printers import typr
+from .util import Property, SourceFile, Spans
+from .Spans import *
 from scala.annotation import tailrec
 from scala.collection import immutable, mutable
 
@@ -314,38 +314,40 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             @param superArgs    the arguments to pass to the superclass constructor
             @param adaptVarargs if true, allow matching a vararg superclass constructor
                                 with a missing argument in superArgs, and synthesize an
-                                empty repeated parameter in the supercall in this case
+                                empty repeated parameter in the supercall in this case.
+                                Likewise, pass an empty repeated parameter to a parent
+                                trait whose only parameter is a vararg.
         """
         val firstParent :: otherParents = (cls.info.parents: @unchecked)
 
-        def adaptedSuperArgs(ctpe: Type): List[Tree] =
+        def adaptedArgs(parent: Type, args: List[Tree], ctpe: Type): List[Tree] =
             match ctpe:
-            case (ctpe: PolyType): adaptedSuperArgs(ctpe.instantiate(firstParent.argTypes))
-            case (ctpe: MethodType) if ctpe.paramInfos.length == superArgs.length + 1:
+            case (ctpe: PolyType): adaptedArgs(parent, args, ctpe.instantiate(parent.argTypes))
+            case (ctpe: MethodType) if ctpe.paramInfos.length == args.length + 1:
                 # last argument must be a vararg, otherwise isApplicable would have failed
-                superArgs :+ repeated(Nil, TypeTree(ctpe.paramInfos.last.argInfos.head, inferred = True))
-            case _: superArgs
+                args :+ repeated(Nil, TypeTree(ctpe.paramInfos.last.argInfos.head, inferred = True))
+            case _: args
 
-        superRef =
-            if cls.`is`(Trait): TypeTree(firstParent)
-            else:
-                parentConstr =
-                    match firstParent.applicableConstructors(superArgs.tpes, adaptVarargs):
-                    case Nil:
-                        assert(
-                            False,
-                            i"no applicable parent constructor of {firstParent} for supercall arguments {superArgs}"
-                        )
-                    case constr :: Nil: constr
-                    case _:
-                        assert(
-                            False,
-                            i"multiple applicable parent constructors of {firstParent} for supercall arguments {superArgs}"
-                        )
+        def parentCall(parent: Type, args: List[Tree]): Tree =
+            parentConstr =
+                match parent.applicableConstructors(args.tpes, adaptVarargs):
+                case Nil:
+                    assert(False, i"no applicable parent constructor of {parent} for supercall arguments {args}")
+                case constr :: Nil: constr
+                case _:
+                    assert(False, i"multiple applicable parent constructors of {parent} for supercall arguments {args}")
 
-                New(firstParent, parentConstr.asTerm, adaptedSuperArgs(parentConstr.info))
+            New(parent, parentConstr.asTerm, adaptedArgs(parent, args, parentConstr.info))
 
-        ClassDefWithParents(cls, constr, superRef :: otherParents.map(TypeTree(_)), body)
+        superRef = if cls.`is`(Trait): TypeTree(firstParent) else: parentCall(firstParent, superArgs)
+
+        def traitRef(parent: Type): Tree =
+            parentCls = parent.classSymbol
+            if adaptVarargs and parentCls.`is`(Trait) and parentCls.asClass.paramAccessors.exists(_.isTerm):
+                parentCall(parent, Nil)
+            else: TypeTree(parent)
+
+        ClassDefWithParents(cls, constr, superRef :: otherParents.map(traitRef), body)
     end ClassDef
 
     def ClassDefWithParents(cls: ClassSymbol, constr: DefDef, parents: List[Tree], body: List[Tree])(using Context): TypeDef =
@@ -412,6 +414,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
         var flags := Synthetic | Final
         if Feature.ccEnabled: flags |= CaptureChecked
+        if Feature.magicEnabled: flags |= Magic
         cls = newNormalizedClassSymbol(owner, tpnme.ANON_CLASS, flags, parents1, coord = coord)
         constr = newConstructor(cls, Synthetic, Nil, Nil).entered
         cdef = ClassDef(cls, DefDef(constr), body(cls), Nil, adaptVarargs)
@@ -595,7 +598,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
     def defaultValue(tpe: Type)(using Context): Tree =
         tpw = tpe.widen
         if tpw.isRef(defn.IntClass): Literal(Constant(0))
-        else if tpw.isRef(defn.LongClass): Literal(Constant(0))
+        else if tpw.isRef(defn.LongClass): Literal(Constant((0: Long)))
         else if tpw.isRef(defn.BooleanClass): Literal(Constant(False))
         else if tpw.isRef(defn.CharClass): Literal(Constant("\u0000"))
         else if tpw.isRef(defn.FloatClass): Literal(Constant((0.0: Float)))
@@ -625,16 +628,16 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
     override val cpy: TypedTreeCopier = #[ Type ascription needed to pick up any new members in TreeCopier (currently there are none) ]# TypedTreeCopier()
     val cpyBetweenPhases: TimeTravellingTreeCopier = TimeTravellingTreeCopier()
 
-    class TypedTreeCopier extends TreeCopier:
-        def postProcess(tree: Tree, copied: untpd.Tree): copied.ThisTree[Type] =
+    open class TypedTreeCopier extends TreeCopier:
+        open def postProcess(tree: Tree, copied: untpd.Tree): copied.ThisTree[Type] =
             copied.withTypeUnchecked(tree.tpe)
 
-        def postProcess(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[Type] =
+        open def postProcess(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[Type] =
             copied.withTypeUnchecked(tree.tpe)
 
-        #[protected]# val untpdCpy = untpd.cpy
+        #[protected]# open val untpdCpy = untpd.cpy
 
-        override def Select(tree: Tree)(qualifier: Tree, name: Name)(using Context): Select =
+        override open def Select(tree: Tree)(qualifier: Tree, name: Name)(using Context): Select =
             tree1 = untpdCpy.Select(tree)(qualifier, name)
             match tree:
             case (tree: Select) if qualifier.tpe `eq` tree.qualifier.tpe: tree1.withTypeUnchecked(tree.tpe)
@@ -649,36 +652,36 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
 
                 ConstFold.Select(tree2)
 
-        override def Apply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): Apply =
+        override open def Apply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): Apply =
             tree1 = untpdCpy.Apply(tree)(fun, args)
             match tree:
             case (tree: Apply) if (fun.tpe `eq` tree.fun.tpe) and sameTypes(args, tree.args):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, fun, args)
 
-        override def TypeApply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): TypeApply =
+        override open def TypeApply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): TypeApply =
             tree1 = untpdCpy.TypeApply(tree)(fun, args)
             match tree:
             case (tree: TypeApply) if (fun.tpe `eq` tree.fun.tpe) and sameTypes(args, tree.args):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, fun, args)
 
-        override def Literal(tree: Tree)(const: Constant)(using Context): Literal =
+        override open def Literal(tree: Tree)(const: Constant)(using Context): Literal =
             ta.assignType(untpdCpy.Literal(tree)(const))
 
-        override def New(tree: Tree)(tpt: Tree)(using Context): New =
+        override open def New(tree: Tree)(tpt: Tree)(using Context): New =
             ta.assignType(untpdCpy.New(tree)(tpt), tpt)
 
-        override def Typed(tree: Tree)(expr: Tree, tpt: Tree)(using Context): Typed =
+        override open def Typed(tree: Tree)(expr: Tree, tpt: Tree)(using Context): Typed =
             ta.assignType(untpdCpy.Typed(tree)(expr, tpt), tpt)
 
-        override def NamedArg(tree: Tree)(name: Name, arg: Tree)(using Context): NamedArg =
+        override open def NamedArg(tree: Tree)(name: Name, arg: Tree)(using Context): NamedArg =
             ta.assignType(untpdCpy.NamedArg(tree)(name, arg), arg)
 
-        override def Assign(tree: Tree)(lhs: Tree, rhs: Tree)(using Context): Assign =
+        override open def Assign(tree: Tree)(lhs: Tree, rhs: Tree)(using Context): Assign =
             ta.assignType(untpdCpy.Assign(tree)(lhs, rhs))
 
-        override def Block(tree: Tree)(stats: List[Tree], expr: Tree)(using Context): Block =
+        override open def Block(tree: Tree)(stats: List[Tree], expr: Tree)(using Context): Block =
             tree1 = untpdCpy.Block(tree)(stats, expr)
             match tree:
             case (tree: Block) if (expr.tpe `eq` tree.expr.tpe) and (expr.tpe `eq` tree.tpe):
@@ -691,7 +694,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, stats, expr)
 
-        override def If(tree: Tree)(cond: Tree, thenp: Tree, elsep: Tree)(using Context): If =
+        override open def If(tree: Tree)(cond: Tree, thenp: Tree, elsep: Tree)(using Context): If =
             tree1 = untpdCpy.If(tree)(cond, thenp, elsep)
             match tree:
             case (tree: If) if (thenp.tpe `eq` tree.thenp.tpe) and (elsep.tpe `eq` tree.elsep.tpe) and ((tree.tpe `eq` thenp.tpe) or (tree.tpe `eq` elsep.tpe)):
@@ -702,81 +705,81 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, thenp, elsep)
 
-        override def Closure(tree: Tree)(env: List[Tree], meth: Tree, tpt: Tree)(using Context): Closure =
+        override open def Closure(tree: Tree)(env: List[Tree], meth: Tree, tpt: Tree)(using Context): Closure =
             tree1 = untpdCpy.Closure(tree)(env, meth, tpt)
             match tree:
             case (tree: Closure) if sameTypes(env, tree.env) and (meth.tpe `eq` tree.meth.tpe) and (tpt.tpe `eq` tree.tpt.tpe):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, meth, tpt)
 
-        override def Match(tree: Tree)(selector: Tree, cases: List[CaseDef])(using Context): Match =
+        override open def Match(tree: Tree)(selector: Tree, cases: List[CaseDef])(using Context): Match =
             tree1 = untpdCpy.Match(tree)(selector, cases)
             match tree:
             case (tree: Match) if sameTypes(cases, tree.cases): tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, selector, cases)
 
-        override def CaseDef(tree: Tree)(pat: Tree, guard: Tree, body: Tree)(using Context): CaseDef =
+        override open def CaseDef(tree: Tree)(pat: Tree, guard: Tree, body: Tree)(using Context): CaseDef =
             tree1 = untpdCpy.CaseDef(tree)(pat, guard, body)
             match tree:
             case (tree: CaseDef) if body.tpe `eq` tree.body.tpe: tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, pat, body)
 
-        override def Labeled(tree: Tree)(bind: Bind, expr: Tree)(using Context): Labeled =
+        override open def Labeled(tree: Tree)(bind: Bind, expr: Tree)(using Context): Labeled =
             ta.assignType(untpdCpy.Labeled(tree)(bind, expr))
 
-        override def Return(tree: Tree)(expr: Tree, `from`: Tree)(using Context): Return =
+        override open def Return(tree: Tree)(expr: Tree, `from`: Tree)(using Context): Return =
             ta.assignType(untpdCpy.Return(tree)(expr, `from`))
 
-        override def WhileDo(tree: Tree)(cond: Tree, body: Tree)(using Context): WhileDo =
+        override open def WhileDo(tree: Tree)(cond: Tree, body: Tree)(using Context): WhileDo =
             ta.assignType(untpdCpy.WhileDo(tree)(cond, body))
 
-        override def Try(tree: Tree)(expr: Tree, cases: List[CaseDef], finalizer: Tree)(using Context): Try =
+        override open def Try(tree: Tree)(expr: Tree, cases: List[CaseDef], finalizer: Tree)(using Context): Try =
             tree1 = untpdCpy.Try(tree)(expr, cases, finalizer)
             match tree:
             case (tree: Try) if (expr.tpe `eq` tree.expr.tpe) and sameTypes(cases, tree.cases):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, expr, cases)
 
-        override def Inlined(tree: Inlined)(call: Tree, bindings: List[MemberDef], expansion: Tree)(using Context): Inlined =
+        override open def Inlined(tree: Inlined)(call: Tree, bindings: List[MemberDef], expansion: Tree)(using Context): Inlined =
             tree1 = untpdCpy.Inlined(tree)(call, bindings, expansion)
             match tree:
             case (tree: Inlined) if sameTypes(bindings, tree.bindings) and (expansion.tpe `eq` tree.expansion.tpe):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, bindings, expansion)
 
-        override def SeqLiteral(tree: Tree)(elems: List[Tree], elemtpt: Tree)(using Context): SeqLiteral =
+        override open def SeqLiteral(tree: Tree)(elems: List[Tree], elemtpt: Tree)(using Context): SeqLiteral =
             tree1 = untpdCpy.SeqLiteral(tree)(elems, elemtpt)
             match tree:
             case (tree: SeqLiteral) if sameTypes(elems, tree.elems) and (elemtpt.tpe `eq` tree.elemtpt.tpe):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, elems, elemtpt)
 
-        override def Annotated(tree: Tree)(arg: Tree, annot: Tree)(using Context): Annotated =
+        override open def Annotated(tree: Tree)(arg: Tree, annot: Tree)(using Context): Annotated =
             tree1 = untpdCpy.Annotated(tree)(arg, annot)
             match tree:
             case (tree: Annotated) if (arg.tpe `eq` tree.arg.tpe) and (annot `eq` tree.annot):
                 tree1.withTypeUnchecked(tree.tpe)
             case _: ta.assignType(tree1, arg, annot)
 
-        override def If(tree: If)(cond: Tree = tree.cond, thenp: Tree = tree.thenp, elsep: Tree = tree.elsep)(using Context): If =
+        override open def If(tree: If)(cond: Tree = tree.cond, thenp: Tree = tree.thenp, elsep: Tree = tree.elsep)(using Context): If =
             If(tree: Tree)(cond, thenp, elsep)
 
-        override def Closure(tree: Closure)(env: List[Tree] = tree.env, meth: Tree = tree.meth, tpt: Tree = tree.tpt)(using Context): Closure =
+        override open def Closure(tree: Closure)(env: List[Tree] = tree.env, meth: Tree = tree.meth, tpt: Tree = tree.tpt)(using Context): Closure =
             Closure(tree: Tree)(env, meth, tpt)
 
-        override def CaseDef(tree: CaseDef)(pat: Tree = tree.pat, guard: Tree = tree.guard, body: Tree = tree.body)(using Context): CaseDef =
+        override open def CaseDef(tree: CaseDef)(pat: Tree = tree.pat, guard: Tree = tree.guard, body: Tree = tree.body)(using Context): CaseDef =
             CaseDef(tree: Tree)(pat, guard, body)
 
-        override def Try(tree: Try)(expr: Tree = tree.expr, cases: List[CaseDef] = tree.cases, finalizer: Tree = tree.finalizer)(using Context): Try =
+        override open def Try(tree: Try)(expr: Tree = tree.expr, cases: List[CaseDef] = tree.cases, finalizer: Tree = tree.finalizer)(using Context): Try =
             Try(tree: Tree)(expr, cases, finalizer)
 
-        def TypeTree(tree: Tree)(inferred: Boolean)(using Context): TypeTree =
+        open def TypeTree(tree: Tree)(inferred: Boolean)(using Context): TypeTree =
             match tree:
             case (tree: TypeTree) if tree.isInferred == inferred: tree
             case _: finalize(tree, tpd.TypeTree(tree.tpe, inferred))
 
-    class TimeTravellingTreeCopier extends TypedTreeCopier:
-        override def Apply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): Apply =
+    open class TimeTravellingTreeCopier extends TypedTreeCopier:
+        override open def Apply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): Apply =
             match tree:
             case (tree: Apply) if (tree.fun `eq` fun) and (tree.args `eq` args) and tree.tpe.isInstanceOf[ConstantType] and isPureExpr(tree):
                 tree
@@ -789,20 +792,20 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         # However, we keep constant types of pure expressions. This uses the underlying assumptions
         # that pure functions yielding a constant will not change in later phases.
 
-        override def TypeApply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): TypeApply =
+        override open def TypeApply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): TypeApply =
             ta.assignType(untpdCpy.TypeApply(tree)(fun, args), fun, args)
 
         # Same remark as for Apply
 
-        override def Closure(tree: Tree)(env: List[Tree], meth: Tree, tpt: Tree)(using Context): Closure =
+        override open def Closure(tree: Tree)(env: List[Tree], meth: Tree, tpt: Tree)(using Context): Closure =
             ta.assignType(untpdCpy.Closure(tree)(env, meth, tpt), meth, tpt)
 
-        override def Closure(tree: Closure)(env: List[Tree] = tree.env, meth: Tree = tree.meth, tpt: Tree = tree.tpt)(using Context): Closure =
+        override open def Closure(tree: Closure)(env: List[Tree] = tree.env, meth: Tree = tree.meth, tpt: Tree = tree.tpt)(using Context): Closure =
             Closure(tree: Tree)(env, meth, tpt)
 
     override def skipTransform(tree: Tree)(using Context): Boolean = tree.tpe.isError
 
-    #[implicit]# class TreeOps[ThisTree <: tpd.Tree](private val tree: ThisTree) extends AnyVal:
+    extension [ThisTree <: tpd.Tree](tree: ThisTree):
         def isValue(using Context): Boolean = tree.isTerm and tree.tpe.widen.isValueType
         def isValueOrPattern(using Context): Boolean = tree.isValue or tree.isPattern
         def isValueType: Boolean = tree.isType and tree.tpe.isValueType
@@ -1235,19 +1238,19 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             loop(None, trees, trees)
         end mapStatements
 
-    class TreeMapWithPreciseStatContexts(cpy: TreeCopier = tpd.cpy) extends TreeMap(cpy):
+    open class TreeMapWithPreciseStatContexts(cpy: TreeCopier = tpd.cpy) extends TreeMap(cpy):
         """ A treemap that generates the same contexts as the original typer for statements.
             This means:
               - statements that are not definitions get the exprOwner as owner
               - imports are reflected in the contexts of subsequent statements
         """
-        def transformStats[T](trees: List[Tree], exprOwner: Symbol, wrapResult: List[Tree] => Context ?=> T)(using Context): T =
+        open def transformStats[T](trees: List[Tree], exprOwner: Symbol, wrapResult: List[Tree] => Context ?=> T)(using Context): T =
             trees.mapStatements(exprOwner, transform(_), wrapResult)
 
         override def transformStats(trees: List[Tree], exprOwner: Symbol)(using Context): List[Tree] =
             transformStats(trees, exprOwner, sameStats)
 
-        override def transformBlock(blk: Block)(using Context) =
+        override open def transformBlock(blk: Block)(using Context) =
             transformStats(blk.stats, ctx.owner, stats1 => ctx ?=> cpy.Block(blk)(stats1, transform(blk.expr)))
 
     val sameStats: List[Tree] => Context ?=> List[Tree] = stats => stats
@@ -1283,7 +1286,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         """ A tree traverser that generates the same import contexts as original typer for statements.
             TODO: Should we align TreeMapWithPreciseStatContexts and also keep track of exprOwners?
         """
-        override def apply(x: Unit, trees: List[Tree])(using Context): Unit =
+        override open def apply(x: Unit, trees: List[Tree])(using Context): Unit =
             def recur(trees: List[Tree]): Unit =
                 match trees:
                 case (imp: Import) :: rest: traverse(rest)(using ctx.importContext(imp, imp.symbol))
@@ -1306,16 +1309,16 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         #[protected]# def computeRootTrees(using Context): List[Tree]
         private var myTrees: List[Tree] | Null := None
 
-        def rootTrees(using Context): List[Tree] =
+        open def rootTrees(using Context): List[Tree] =
             """ Get trees defined by this provider. Cache them if -Yretain-trees is set."""
             if (ctx.settings.YretainTrees.value): initialize(myTrees, myTrees := _, computeRootTrees)
             else: computeRootTrees
 
-        def tree(using Context): Tree =
+        open def tree(using Context): Tree =
             """ Get first tree defined by this provider, or EmptyTree if none exists"""
             rootTrees.headOption.getOrElse(EmptyTree)
 
-        def mightContain(id: String)(using Context): Boolean = True
+        open def mightContain(id: String)(using Context): Boolean = True
         """ Is it possible that the tree to load contains a definition of or reference to `id`?"""
 
     # convert a numeric with a toXXX method

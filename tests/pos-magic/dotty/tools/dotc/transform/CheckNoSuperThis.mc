@@ -1,28 +1,28 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from MegaPhase import MiniPhase
-from Contexts import *
-from Types import *
-from Symbols import *
-from SymDenotations import *
-from Flags import *
-from ast import *
-from Decorators import *
+from .core import *
+from .MegaPhase import MiniPhase
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .SymDenotations import *
+from .Flags import *
+from .ast import *
+from .Decorators import *
 
 object CheckNoSuperThis:
     val name: String = "checkNoSuperThis"
     val description: String = "check that supercalls don't contain references to This"
 
-class CheckNoSuperThis extends MiniPhase:
+open class CheckNoSuperThis extends MiniPhase:
     """ Checks that super and this calls do not pass `this` as (part of) an argument."""
     private val thisPhase: {self} = self
-    from tpd import *
-    override def phaseName: String = CheckNoSuperThis.name
-    override def description: String = CheckNoSuperThis.description
-    override def runsAfterGroupsOf: Set[String] = Set(Constructors.name)
+    from .tpd import *
+    override open def phaseName: String = CheckNoSuperThis.name
+    override open def description: String = CheckNoSuperThis.description
+    override open def runsAfterGroupsOf: Set[String] = Set(Constructors.name)
 
-    override def transformDefDef(mdef: DefDef)(using Context): DefDef =
+    override open def transformDefDef(mdef: DefDef)(using Context): DefDef =
         if mdef.symbol.isClassConstructor:
             match mdef.rhs:
             case Block(stats, _):

@@ -1,25 +1,25 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from MegaPhase import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from StdNames import *
-from dotty.tools.dotc.ast import tpd
+from .core import *
+from .MegaPhase import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .StdNames import *
+from .dotty.tools.dotc.ast import tpd
 from scala.collection.immutable import ::
 
-class ArrayConstructors extends MiniPhase:
+open class ArrayConstructors extends MiniPhase:
     """ This phase rewrites calls to array constructors to newArray method in Dotty.runtime.Arrays module.
 
        It assummes that generic arrays have already been handled by typer(see Applications.convertNewGenericArray).
        Additionally it optimizes calls to scala.Array.ofDim functions by replacing them with calls to newArray with specific dimensions
     """
-    from ast.tpd import *
-    override def phaseName: String = ArrayConstructors.name
-    override def description: String = ArrayConstructors.description
+    from .ast.tpd import *
+    override open def phaseName: String = ArrayConstructors.name
+    override open def description: String = ArrayConstructors.description
 
-    override def transformApply(tree: tpd.Apply)(using Context): tpd.Tree =
+    override open def transformApply(tree: tpd.Apply)(using Context): tpd.Tree =
         def expand(elemType: Type, dims: List[Tree]) =
             elemTypeNonVoid =
                 if elemType.isValueSubType(defn.UnitType): defn.BoxedUnitClass.typeRef else: elemType

@@ -8,7 +8,7 @@ private[printing] sealed trait Doc:
         time. Each node caches the properties of its last line that are needed for
         further combinations.
     """
-    from Doc import *
+    from .Doc import *
     def isSingleLine: Boolean
 
     def lastIndent: Int

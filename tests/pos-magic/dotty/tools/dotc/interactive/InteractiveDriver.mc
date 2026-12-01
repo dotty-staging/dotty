@@ -3,20 +3,20 @@
 # package interactive
 from java.net import URI
 from scala.collection import *
-from dotty.tools.dotc.sbt.interfaces import ProgressCallback
-from ast import Trees, tpd
-from config import *
-from core import *
-from core.Decorators import *
-from Contexts import *
-from Names import *
-from NameOps import *
-from Symbols import *
-from SymDenotations import *
-from Trees import *
-from Types import *
-from reporting import *
-from util import *
+from .dotty.tools.dotc.sbt.interfaces import ProgressCallback
+from .ast import Trees, tpd
+from .config import *
+from .core import *
+from .core.Decorators import *
+from .Contexts import *
+from .Names import *
+from .NameOps import *
+from .Symbols import *
+from .SymDenotations import *
+from .Trees import *
+from .Types import *
+from .reporting import *
+from .util import *
 
 private class InteractiveContextBase(sourcePackage: CachedLogicalPackage) extends ContextBase:
     override #[protected]# def newPlatform(using Context): Platform =
@@ -24,21 +24,21 @@ private class InteractiveContextBase(sourcePackage: CachedLogicalPackage) extend
         else: new JavaPlatform(sourcePackage.value)
 
 # Assumes the context does not change; only use if this is true!
-class CachedLogicalPackage(extractor: Context ?=> Option[LogicalPackage]):
+open class CachedLogicalPackage(extractor: Context ?=> Option[LogicalPackage]):
     private var cached: Option[LogicalPackage] | Null := None
-    def value(using Context): Option[LogicalPackage] = initialize(cached, cached := _, extractor)
+    open def value(using Context): Option[LogicalPackage] = initialize(cached, cached := _, extractor)
 
 object CachedLogicalPackage:
     val none: CachedLogicalPackage = CachedLogicalPackage(_ ?=> `None`)
 
-class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLogicalPackage) extends Driver:
+open class InteractiveDriver(open val settings: List[String], logicalRootPackage: CachedLogicalPackage) extends Driver:
     """ A Driver subclass designed to be used from IDEs"""
-    from tpd import *
+    from .tpd import *
 
-    override #[protected]# def initCtx: Context =
+    override #[protected]# open def initCtx: Context =
         new InteractiveContextBase(logicalRootPackage).initialCtx
 
-    override def sourcesRequired: Boolean = False
+    override open def sourcesRequired: Boolean = False
 
     private val myProgressCallback: ProgressCallback =
         new ProgressCallback:
@@ -59,21 +59,21 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
         ctx
 
     private var myCtx: Context := myInitCtx
-    def currentCtx: Context = myCtx
+    open def currentCtx: Context = myCtx
     private val compiler: Compiler = new InteractiveCompiler
-    private val myOpenedFiles = new mutable.LinkedHashMap[URI, SourceFile].withDefaultValue(NoSource)
-    def openedFiles: Map[URI, SourceFile] = myOpenedFiles
-    private val myOpenedTrees = new mutable.LinkedHashMap[URI, List[SourceTree]].withDefaultValue(Nil)
-    def openedTrees: Map[URI, List[SourceTree]] = myOpenedTrees
+    private val myOpenedFiles = (new mutable.LinkedHashMap[URI, SourceFile]).withDefaultValue(NoSource)
+    open def openedFiles: Map[URI, SourceFile] = myOpenedFiles
+    private val myOpenedTrees = (new mutable.LinkedHashMap[URI, List[SourceTree]]).withDefaultValue(Nil)
+    open def openedTrees: Map[URI, List[SourceTree]] = myOpenedTrees
     private val myCompilationUnits = new mutable.LinkedHashMap[URI, CompilationUnit]
-    def compilationUnits: Map[URI, CompilationUnit] = myCompilationUnits
+    open def compilationUnits: Map[URI, CompilationUnit] = myCompilationUnits
     initialize()
 
-    def run(uri: URI, sourceCode: String): List[Diagnostic] =
+    open def run(uri: URI, sourceCode: String): List[Diagnostic] =
         run(uri, SourceFile.virtual(uri, sourceCode))
 
-    def run(uri: URI, source: SourceFile): List[Diagnostic] =
-        from typer.ImportInfo import *
+    open def run(uri: URI, source: SourceFile): List[Diagnostic] =
+        from .typer.ImportInfo import *
         previousCtx = myCtx
         try:
             reporter =
@@ -101,7 +101,7 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
             close(uri)
             Nil
 
-    def close(uri: URI): Unit =
+    open def close(uri: URI): Unit =
         myOpenedFiles.remove(uri)
         myOpenedTrees.remove(uri)
         myCompilationUnits.remove(uri)

@@ -1,45 +1,45 @@
 # package dotty.tools.dotc
 # package transform
 from java.util import IdentityHashMap
-from ast import tpd
-from core.Annotations import Annotation
-from core.Constants import Constant
-from core.Contexts import *
-from core.Decorators import *
-from core.DenotTransformers import IdentityDenotTransformer
-from core.Flags import *
-from core.NameKinds import ExpandedName, LazyBitMapName, LazyLocalInitName, LazyLocalName, LazyVarHandleName
-from core.StdNames import nme
-from core.Symbols import *
-from core.Types import *
-from core import Names, StdNames
-from dotty.tools.dotc.config import Feature
-from transform.MegaPhase import MiniPhase
+from .ast import tpd
+from .core.Annotations import Annotation
+from .core.Constants import Constant
+from .core.Contexts import *
+from .core.Decorators import *
+from .core.DenotTransformers import IdentityDenotTransformer
+from .core.Flags import *
+from .core.NameKinds import ExpandedName, LazyBitMapName, LazyLocalInitName, LazyLocalName, LazyVarHandleName
+from .core.StdNames import nme
+from .core.Symbols import *
+from .core.Types import *
+from .core import Names, StdNames
+from .dotty.tools.dotc.config import Feature
+from .transform.MegaPhase import MiniPhase
 from scala.collection import mutable
 from scala.compiletime import uninitialized
 
-class LazyVals extends MiniPhase, IdentityDenotTransformer:
-    from LazyVals import *
-    from tpd import *
+open class LazyVals extends MiniPhase, IdentityDenotTransformer:
+    from .LazyVals import *
+    from .tpd import *
 
-    class OffsetInfo(var defs: List[Tree], var ord: Int = 0)
+    open class OffsetInfo(var defs: List[Tree], var ord: Int = 0)
     """The map contains the list of the offset trees."""
 
-    class VarHandleInfo(var defs: List[Tree])
+    open class VarHandleInfo(var defs: List[Tree])
     private val appendOffsetDefs = mutable.Map.empty[Symbol, OffsetInfo]
     private val appendVarHandleDefs = mutable.Map.empty[Symbol, VarHandleInfo]
-    override def phaseName: String = LazyVals.name
-    override def description: String = LazyVals.description
+    override open def phaseName: String = LazyVals.name
+    override open def description: String = LazyVals.description
 
-    override def runsAfter: Set[String] = Set(Mixin.name, CollectNullableFields.name)
+    override open def runsAfter: Set[String] = Set(Mixin.name, CollectNullableFields.name)
     """ List of names of phases that should have finished processing of tree
        before this phase starts processing same tree
     """
 
-    override def changesMembers: Boolean = True  # the phase adds lazy val accessors
-    val containerFlags: FlagSet = Synthetic | Mutable | Lazy
-    val initFlags: FlagSet = Synthetic | Method
-    val containerFlagsMask: FlagSet = Method | Lazy | Accessor | Module
+    override open def changesMembers: Boolean = True  # the phase adds lazy val accessors
+    open val containerFlags: FlagSet = Synthetic | Mutable | Lazy
+    open val initFlags: FlagSet = Synthetic | Method
+    open val containerFlagsMask: FlagSet = Method | Lazy | Accessor | Module
 
     private var lazyValNullables: IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]] | Null := None
     """ A map of lazy values to the fields they should null after initialization."""
@@ -51,16 +51,16 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
 
     private def needsBoxing(tp: Type)(using Context): Boolean = tp.classSymbol.isPrimitiveValueClass
 
-    override def prepareForUnit(tree: Tree)(using Context): Context =
+    override open def prepareForUnit(tree: Tree)(using Context): Context =
         if (lazyValNullables == None):
             lazyValNullables :=
                 ctx.base.collectNullableFieldsPhase.asInstanceOf[CollectNullableFields].lazyValNullables
         ctx
 
-    override def transformDefDef(tree: DefDef)(using Context): Tree = transformLazyVal(tree)
-    override def transformValDef(tree: ValDef)(using Context): Tree = transformLazyVal(tree)
+    override open def transformDefDef(tree: DefDef)(using Context): Tree = transformLazyVal(tree)
+    override open def transformValDef(tree: ValDef)(using Context): Tree = transformLazyVal(tree)
 
-    def transformLazyVal(tree: ValOrDefDef)(using Context): Tree =
+    open def transformLazyVal(tree: ValOrDefDef)(using Context): Tree =
         sym = tree.symbol
         if (not sym.`is`(Lazy) or sym.owner.`is`(Trait) or #[ val is accessor, lazy field will be implemented in subclass ]# (sym.isStatic and sym.`is`(Module, butNot = Method))):
             #[ static module vals are implemented in the JVM by lazy loading ]# tree
@@ -86,7 +86,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 else: transformMemberDefThreadSafe(tree)
             else: transformLocalDef(tree)
 
-    override def transformTemplate(template: Template)(using Context): Tree =
+    override open def transformTemplate(template: Template)(using Context): Tree =
         """ Append offset fields to companion objects"""
         cls = ctx.owner.asClass
         if ctx.settings.YlegacyLazyVals.value:
@@ -106,7 +106,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         case first :: rest if isSuperConstrCall(first): first :: prefix ::: rest
         case _: prefix ::: stats
 
-    def transformSyntheticModule(tree: ValOrDefDef)(using Context): Thicket =
+    open def transformSyntheticModule(tree: ValOrDefDef)(using Context): Thicket =
         """ Make an eager val that would implement synthetic module.
            Eager val ensures thread safety and has less code generated.
         """
@@ -120,7 +120,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         getter = DefDef(sym.asTerm, ref(holderSymbol))
         Thicket(field, getter)
 
-    def transformLocalDef(x: ValOrDefDef)(using Context): Thicket =
+    open def transformLocalDef(x: ValOrDefDef)(using Context): Thicket =
         """ Desugar a local `lazy val x: Int = <RHS>` into:
 
             ```
@@ -170,7 +170,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         report.debuglog(s"found a lazy val {x.show},\nrewrote with {holderTree.show}")
         Thicket(holderTree, initTree, accessor)
 
-    override def transformStats(trees: List[tpd.Tree])(using Context): List[Tree] =
+    override open def transformStats(trees: List[tpd.Tree])(using Context): List[Tree] =
         # backend requires field usage to be after field definition
         # need to bring containers to start of method
         # Filtering out Touched is not required currently, as there are no LazyTypes involved here
@@ -205,7 +205,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             containerSymbol.removeAnnotation(defn.ScalaStaticAnnot)
         ValDef(containerSymbol, defaultValue(tpe))
 
-    def mkThreadUnsafeDef(sym: Symbol, flag: Symbol, target: Symbol, rhs: Tree)(using Context): DefDef =
+    open def mkThreadUnsafeDef(sym: Symbol, flag: Symbol, target: Symbol, rhs: Tree)(using Context): DefDef =
         """ Create thread-unsafe lazy accessor equivalent to such code
            ```
            def methodSymbol() = {
@@ -233,7 +233,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
 
         DefDef(sym.asTerm, Block(List(init), targetRef.ensureApplied))
 
-    def mkDefThreadUnsafeNonNullable(sym: Symbol, target: Symbol, rhs: Tree)(using Context): DefDef =
+    open def mkDefThreadUnsafeNonNullable(sym: Symbol, target: Symbol, rhs: Tree)(using Context): DefDef =
         """ Create thread-unsafe lazy accessor for not-nullable types  equivalent to such code
            ```
            def methodSymbol() = {
@@ -253,7 +253,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
 
         DefDef(sym.asTerm, Block(List(init), targetRef.ensureApplied))
 
-    def transformMemberDefThreadUnsafe(x: ValOrDefDef)(using Context): Thicket =
+    open def transformMemberDefThreadUnsafe(x: ValOrDefDef)(using Context): Thicket =
         containerTree = mkContainerTree(x, x.tpe.widen.resultType.widen, isVolatile = False)
         if (x.tpe.isNotNull and containerTree.rhs.tpe <:< defn.ObjectType):
             # can use 'null' value instead of flag
@@ -267,7 +267,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             flag = ValDef(flagSymbol, Literal(Constant(False)))
             Thicket(containerTree, flag, mkThreadUnsafeDef(x.symbol, flagSymbol, containerTree.symbol, x.rhs))
 
-    def mkThreadSafeDef(memberDef: ValOrDefDef, claz: ClassSymbol, target: Symbol, varHandle: Tree, thiz: Tree)(using Context): (DefDef, DefDef) =
+    open def mkThreadSafeDef(memberDef: ValOrDefDef, claz: ClassSymbol, target: Symbol, varHandle: Tree, thiz: Tree)(using Context): (DefDef, DefDef) =
         """Create a threadsafe lazy accessor and function that computes the field's value. `Evaluating` and
            `NullValue` are represented by `object`s and `Waiting` by a class that allows awaiting the completion
            of the evaluation. Note that since tail-recursive functions are transformed *before* lazy-vals,
@@ -429,13 +429,13 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         initMethodDef = DefDef(lazyInitMethodSymbol, initMainLoop)
         (accessorDef, initMethodDef)
 
-    def transformMemberDefThreadSafe(x: ValOrDefDef)(using Context): Thicket =
+    open def transformMemberDefThreadSafe(x: ValOrDefDef)(using Context): Thicket =
         assert(not x.symbol.isMutableVarOrAccessor)
         if ctx.settings.YlegacyLazyVals.value: transformMemberDefThreadSafeLegacy(x)
         else: transformMemberDefThreadSafeNew(x)
 
-    def transformMemberDefThreadSafeNew(x: ValOrDefDef)(using Context): Thicket =
-        from dotty.tools.dotc.core.Flags import *
+    open def transformMemberDefThreadSafeNew(x: ValOrDefDef)(using Context): Thicket =
+        from .dotty.tools.dotc.core.Flags import *
         claz = x.symbol.owner.asClass
         thizClass = Literal(Constant(claz.info))
         containerTree = mkContainerTree(x, defn.ObjectType, isVolatile = True)
@@ -464,7 +464,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             mkThreadSafeDef(x, claz, containerTree.symbol, varHandle, swapOver)
         Thicket(containerTree, accessorDef, initMethodDef)
 
-    def mkThreadSafeDefLegacy(methodSymbol: TermSymbol, claz: ClassSymbol, ord: Int, target: Symbol, rhs: Tree, tp: Type, offset: Tree, getFlag: Tree, stateMask: Tree, casFlag: Tree, setFlagState: Tree, waitOnLock: Tree)(using Context): DefDef =
+    open def mkThreadSafeDefLegacy(methodSymbol: TermSymbol, claz: ClassSymbol, ord: Int, target: Symbol, rhs: Tree, tp: Type, offset: Tree, getFlag: Tree, stateMask: Tree, casFlag: Tree, setFlagState: Tree, waitOnLock: Tree)(using Context): DefDef =
         """ Create a threadsafe lazy accessor equivalent to such code
            ```
            def methodSymbol(): Int = {
@@ -543,7 +543,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
         loop = WhileDo(EmptyTree, Block(List(flagDef, stateDef), condition))
         DefDef(methodSymbol, loop)
 
-    def transformMemberDefThreadSafeLegacy(x: ValOrDefDef)(using Context): Thicket =
+    open def transformMemberDefThreadSafeLegacy(x: ValOrDefDef)(using Context): Thicket =
         tpe = x.tpe.widen.resultType.widen
         claz = x.symbol.owner.asClass
         thizClass = Literal(Constant(claz.info))
@@ -572,7 +572,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 offsetSymbol.addAnnotation(Annotation(defn.ScalaStaticAnnot, offsetSymbol.span))
                 flagName = LazyBitMapName.fresh(id.toString.toTermName)
                 flagSymbol = newSymbol(claz, flagName, containerFlags, defn.LongType).enteredAfter(self)
-                flag := ValDef(flagSymbol, Literal(Constant(0)))
+                flag := ValDef(flagSymbol, Literal(Constant((0: Long))))
 
                 fieldTree =
                     thizClass.select(lazyNme.RLazyVals.getDeclaredField).appliedTo(Literal(Constant(flagName.toString)))
@@ -584,7 +584,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
             offsetSymbol.addAnnotation(Annotation(defn.ScalaStaticAnnot, offsetSymbol.span))
             flagName = LazyBitMapName.fresh("0".toTermName)
             flagSymbol = newSymbol(claz, flagName, containerFlags, defn.LongType).enteredAfter(self)
-            flag := ValDef(flagSymbol, Literal(Constant(0)))
+            flag := ValDef(flagSymbol, Literal(Constant((0: Long))))
 
             fieldTree =
                 thizClass.select(lazyNme.RLazyVals.getDeclaredField).appliedTo(Literal(Constant(flagName.toString)))
@@ -629,7 +629,7 @@ object LazyVals:
     val description: String = "expand lazy vals"
 
     object lazyNme:
-        from Names import TermName
+        from .Names import TermName
 
         object RLazyVals:
             import scala.runtime.LazyVals.Names as N

@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package util
-from language import implicitConversions
+from .language import implicitConversions
 
 object Spans:
     """ The offsets part of a full position, consisting of 2 or 3 entries:
@@ -15,10 +15,10 @@ object Spans:
         NoSpan encoded as -1L (this is a normally invalid span because point would lie beyond end).
     """
     private inline val StartEndBits = 26
-    private inline val StartEndMask = (1 << StartEndBits) - 1
+    private inline val StartEndMask = ((1: Long) << StartEndBits) - 1
     private inline val SyntheticPointDelta = (1 << (64 - StartEndBits * 2)) - 1
 
-    val MaxOffset = StartEndMask.toInt
+    inline val MaxOffset = StartEndMask.toInt
     """ The maximal representable offset in a span"""
 
     def offsetToInt(x: Int): Int =
@@ -27,41 +27,41 @@ object Spans:
         """
         x << (32 - StartEndBits) >> (32 - StartEndBits)
 
-    class Span(val coords: Long) extends AnyVal:
+    open class Span(open val coords: Long) extends AnyVal:
         """ A span indicates a range between a start offset and an end offset.
             Spans can be synthetic or source-derived. A source-derived span
             has in addition a point. The point lies somewhere between start and end. The point
             is roughly where the `^` would go if an error was diagnosed at that position.
             All quantities are encoded opaquely in a Long.
         """
-        def exists: Boolean = self != NoSpan
+        open def exists: Boolean = self != NoSpan
         """ Is this span different from NoSpan?"""
 
-        def start: Int =
+        open def start: Int =
             """ The start of this span."""
             assert(exists, "start of NoSpan")
             (coords & StartEndMask).toInt
 
-        def end: Int =
+        open def end: Int =
             """ The end of this span"""
             assert(exists, "end of NoSpan")
             ((coords >>> StartEndBits) & StartEndMask).toInt
 
-        def point: Int =
+        open def point: Int =
             """ The point of this span, returns start for synthetic spans"""
             assert(exists, "point of NoSpan")
             poff = pointDelta
             if (poff == SyntheticPointDelta): start else: start + poff
 
-        def pointMayBeIncorrect = pointDelta == 0 and end - start >= SyntheticPointDelta
+        open def pointMayBeIncorrect = pointDelta == 0 and end - start >= SyntheticPointDelta
 
-        def pointDelta: Int =
+        open def pointDelta: Int =
             """ The difference between point and start in this span"""
             (coords >>> (StartEndBits * 2)).toInt
 
-        def orElse(that: Span): Span = if (self.exists): self else: that
+        open def orElse(that: Span): Span = if (self.exists): self else: that
 
-        def union(that: Span): Span =
+        open def union(that: Span): Span =
             """ The union of two spans. This is the least range that encloses
                 both spans. It is always a synthetic span.
             """
@@ -69,64 +69,64 @@ object Spans:
             else if (not that.exists): self
             else: Span(self.start `min` that.start, self.end `max` that.end, self.point)
 
-        def contains(that: Span): Boolean =
+        open def contains(that: Span): Boolean =
             """ Does the range of this span contain the one of that span?"""
             not that.exists or exists and (start <= that.start and end >= that.end)
 
-        def overlaps(that: Span): Boolean =
+        open def overlaps(that: Span): Boolean =
             """ Does the range of this span overlap with the range of that span at more than a single point?"""
             def containsInner(span: Span, offset: Int) = span.start < offset and offset < span.end
             exists and that.exists
             and (containsInner(self, that.start) or containsInner(self, that.end) or containsInner(that, self.start) or containsInner(that, self.end))
 
-        def isSynthetic: Boolean = pointDelta == SyntheticPointDelta
+        open def isSynthetic: Boolean = pointDelta == SyntheticPointDelta
         """ Is this span synthetic?"""
 
-        def isSourceDerived: Boolean = not isSynthetic
+        open def isSourceDerived: Boolean = not isSynthetic
         """ Is this span source-derived?"""
 
-        def isZeroExtent: Boolean = exists and start == end
+        open def isZeroExtent: Boolean = exists and start == end
         """ Is this a zero-extent span?"""
 
-        def shift(offset: Int): Span =
+        open def shift(offset: Int): Span =
             """ A span where all components are shifted by a given `offset`
                 relative to this span.
             """
             if (exists): fromOffsets(start + offset, end + offset, pointDelta) else: self
 
-        def focus: Span = if (exists): Span(point) else: NoSpan
+        open def focus: Span = if (exists): Span(point) else: NoSpan
         """ The zero-extent span with start and end at the point of this span"""
 
-        def startPos: Span = if (exists): Span(start) else: NoSpan
+        open def startPos: Span = if (exists): Span(start) else: NoSpan
         """ The zero-extent span with start and end at the start of this span"""
 
-        def endPos: Span = if (exists): Span(end) else: NoSpan
+        open def endPos: Span = if (exists): Span(end) else: NoSpan
         """ The zero-extent span with start and end at the end of this span"""
 
-        def withStart(start: Int): Span =
+        open def withStart(start: Int): Span =
             """ A copy of this span with a different start"""
             if (exists):
                 fromOffsets(start, self.end, if (isSynthetic): SyntheticPointDelta else: self.point - start)
             else: self
 
-        def withEnd(end: Int): Span =
+        open def withEnd(end: Int): Span =
             """ A copy of this span with a different end"""
             if (exists): fromOffsets(self.start, end, pointDelta) else: self
 
-        def withPoint(point: Int): Span =
+        open def withPoint(point: Int): Span =
             """ A copy of this span with a different point"""
             if (exists): fromOffsets(self.start, self.end, point - self.start) else: self
 
-        def toSynthetic: Span = if (isSynthetic): self else: Span(start, end)
+        open def toSynthetic: Span = if (isSynthetic): self else: Span(start, end)
         """ A synthetic copy of this span"""
 
-        override def toString: String =
+        override open def toString: String =
             val (left, right) = if (isSynthetic): ("<", ">") else: ("[", "]")
             if (exists): s"{left}{start}..{if (point == start): "" else: s"{point}.."}{end}{right}"
             else: s"{left}no position{right}"
 
-        def ==(that: Span): Boolean = self.coords == that.coords
-        def !=(that: Span): Boolean = self.coords != that.coords
+        open def ==(that: Span): Boolean = self.coords == that.coords
+        open def !=(that: Span): Boolean = self.coords != that.coords
 
     private def fromOffsets(start: Int, end: Int, pointDelta: Int) =
         #assert(start <= end || start == 1 && end == 0, s"$start..$end")
@@ -147,28 +147,32 @@ object Spans:
     val NoSpan: Span = Span(1, 0)
     """ A sentinel for a non-existing span"""
 
-    class Coord(val encoding: Int) extends AnyVal:
+    into open class Coord(open val encoding: Int) extends AnyVal:
         """ The coordinate of a symbol. This is either an index or
-            a zero-range span.
+            a zero-range span. Indices and spans convert to coordinates.
         """
-        def isIndex: Boolean = encoding > 0
-        def isSpan: Boolean = encoding <= 0
+        open def isIndex: Boolean = encoding > 0
+        open def isSpan: Boolean = encoding <= 0
 
-        def toIndex: Int =
+        open def toIndex: Int =
             assert(isIndex)
             encoding - 1
 
-        def toSpan: Span =
+        open def toSpan: Span =
             assert(isSpan)
             if (self == NoCoord): NoSpan else: Span(-1 - encoding)
 
-        override def toString = if isSpan: s"{toSpan}" else: s"Coord(idx={toIndex})"
+        override open def toString = if isSpan: s"{toSpan}" else: s"Coord(idx={toIndex})"
 
-    #[implicit]# def indexCoord(n: Int): Coord = new Coord(n + 1)
+    def indexCoord(n: Int): Coord = new Coord(n + 1)
     """ An index coordinate"""
 
-    #[implicit]# def spanCoord(span: Span): Coord =
+    def spanCoord(span: Span): Coord =
+        """ A span coordinate"""
         if (span.exists): new Coord(-(span.point + 1)) else: NoCoord
+
+    witness val given_Conversion_Int_Coord: Conversion[Int, Coord] = indexCoord(_)
+    witness val given_Conversion_Span_Coord: Conversion[Span, Coord] = spanCoord(_)
 
     val NoCoord: Coord = new Coord(0)
     """ A sentinel for a missing coordinate"""

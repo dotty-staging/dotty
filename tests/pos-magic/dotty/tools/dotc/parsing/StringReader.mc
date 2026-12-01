@@ -1,16 +1,16 @@
 # package dotty.tools
 # package dotc
 # package parsing
-from util.Chars import *
+from .util.Chars import *
 from scala.compiletime import uninitialized
 
 trait StringReader:
     private val _self_ : {self} = self
     val buf: String
     val endIdx: Int  # up to where `buf` should be read
-    #[protected]# def startFrom: Int = 0
+    #[protected]# open def startFrom: Int = 0
 
-    #[protected]# def decodeUni: Boolean = False
+    #[protected]# open def decodeUni: Boolean = False
     """ Switch whether unicode should be decoded"""
 
     #[protected]# def error(msg: String, offset: Int): Unit
@@ -30,7 +30,7 @@ trait StringReader:
 
     private var lastUnicodeOffset := -1
 
-    def isUnicodeEscape: Boolean = charOffset == lastUnicodeOffset
+    open def isUnicodeEscape: Boolean = charOffset == lastUnicodeOffset
     " Is last character a unicode escape \\\\uxxxx?"
 
     def nextChar(): Unit =
@@ -47,7 +47,7 @@ trait StringReader:
                 skipCR()
                 potentialLineEnd()
 
-    def getc(): Char =
+    open def getc(): Char =
         nextChar()
         ch
 
@@ -104,17 +104,17 @@ trait StringReader:
         """ Handle line ends"""
         if (ch == LF or ch == FF): lineStartOffset := charOffset
 
-    def isAtEnd: Boolean = charOffset >= endIdx
+    open def isAtEnd: Boolean = charOffset >= endIdx
 
-    def lookaheadReader(): StringLookaheadReader = new StringLookaheadReader
+    open def lookaheadReader(): StringLookaheadReader = new StringLookaheadReader
     """ A new reader that takes off at the current character position"""
 
-    def lookaheadChar(): Char = lookaheadReader().getc()
+    open def lookaheadChar(): Char = lookaheadReader().getc()
 
-    class StringLookaheadReader extends StringReader:
-        val buf: String = _self_.buf
-        val endIdx = _self_.endIdx
+    open class StringLookaheadReader extends StringReader:
+        open val buf: String = _self_.buf
+        open val endIdx = _self_.endIdx
         charOffset := _self_.charOffset
         ch := _self_.ch
-        override def decodeUni: Boolean = _self_.decodeUni
-        def error(msg: String, offset: Int): Unit = _self_.error(msg, offset)
+        override open def decodeUni: Boolean = _self_.decodeUni
+        open def error(msg: String, offset: Int): Unit = _self_.error(msg, offset)

@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package typer
-from core.Contexts import *
-from ast.tpd import *
+from .core.Contexts import *
+from .ast.tpd import *
 
 object JavaChecks:
     """ PostTyper doesn't run on java sources,

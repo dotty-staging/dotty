@@ -1,8 +1,8 @@
 # package dotty.tools.dotc
-from util.Chars import *
-from core.Names import Name
-from core.StdNames import nme
-from core.NameOps import *
+from .util.Chars import *
+from .core.Names import Name
+from .core.StdNames import nme
+from .core.NameOps import *
 
 object parsing:
     def precedence(operator: Name): Int =

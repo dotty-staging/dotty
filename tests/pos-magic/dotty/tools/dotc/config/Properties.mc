@@ -18,10 +18,10 @@ trait PropertiesTrait:
     #[protected]# def propCategory: String  # specializes the remainder of the values
     #[protected]# def pickJarBasedOn: Class[?]  # props file comes from jar containing this
 
-    #[protected]# val propFilename: String = "/" + propCategory + ".properties"
+    #[protected]# open val propFilename: String = "/" + propCategory + ".properties"
     """ The name of the properties file"""
 
-    @sharable #[protected]# lazy val scalaProps: java.util.Properties =
+    @sharable #[protected]# open lazy val scalaProps: java.util.Properties =
         """ The loaded properties"""
         props = new java.util.Properties
         stream = pickJarBasedOn.getResourceAsStream(propFilename)
@@ -34,89 +34,95 @@ trait PropertiesTrait:
             try: disposal
             except IOException: ()
 
-    def propIsSet(name: String): Boolean = System.getProperty(name) != None
-    def propIsSetTo(name: String, value: String): Boolean = propOrNull(name) == value
-    def propOrNone(name: String): Option[String] = Option[String](System.getProperty(name))
-    def propOrElse(name: String, alt: => String): String = propOrNone(name).getOrElse(alt)
-    def propOrEmpty(name: String): String = propOrElse(name, "")
-    def propOrNull(name: String): String | Null = propOrNone(name).orNull
+    open def propIsSet(name: String): Boolean = System.getProperty(name) != None
+    open def propIsSetTo(name: String, value: String): Boolean = propOrNull(name) == value
+    open def propOrNone(name: String): Option[String] = Option[String](System.getProperty(name))
+    open def propOrElse(name: String, alt: => String): String = propOrNone(name).getOrElse(alt)
+    open def propOrEmpty(name: String): String = propOrElse(name, "")
+    open def propOrNull(name: String): String | Null = propOrNone(name).orNull
 
-    def propOrFalse(name: String): Boolean =
+    open def propOrFalse(name: String): Boolean =
         propOrNone(name) `exists` (x => List("yes", "on", "true") `contains` x.toLowerCase)
 
-    def setProp(name: String, value: String): String | Null = System.setProperty(name, value)
-    def clearProp(name: String): String | Null = System.clearProperty(name)
-    def envOrElse(name: String, alt: => String): String = Option(System.getenv(name)).getOrElse(alt)
-    def envOrNone(name: String): Option[String] = Option(System.getenv(name))
-    # for values based on propFilename
-    def scalaPropOrElse(name: String, alt: => String): String = scalaProps.getProperty(name, alt)
-    def scalaPropOrEmpty(name: String): String = scalaPropOrElse(name, "")
-    def scalaPropOrNone(name: String): Option[String] = Option(scalaProps.getProperty(name))
+    open def setProp(name: String, value: String): String | Null = System.setProperty(name, value)
+    open def clearProp(name: String): String | Null = System.clearProperty(name)
 
-    def versionNumberString: String = scalaPropOrEmpty("version.number")
+    open def envOrElse(name: String, alt: => String): String =
+        Option(System.getenv(name)).getOrElse(alt)
+
+    open def envOrNone(name: String): Option[String] = Option(System.getenv(name))
+    # for values based on propFilename
+    open def scalaPropOrElse(name: String, alt: => String): String = scalaProps.getProperty(name, alt)
+    open def scalaPropOrEmpty(name: String): String = scalaPropOrElse(name, "")
+    open def scalaPropOrNone(name: String): Option[String] = Option(scalaProps.getProperty(name))
+
+    open def versionNumberString: String = scalaPropOrEmpty("version.number")
     """ Either the development or release version if known, otherwise
         the empty string.
     """
 
-    val simpleVersionString: String =
+    open val simpleVersionString: String =
         """ The version number of the jar this was loaded from,
             or `"(unknown)"` if it cannot be determined.
         """
         v = scalaPropOrElse("version.number", "(unknown)")
         v + (if (v.contains("SNAPSHOT") or v.contains("NIGHTLY")): "-git-" + scalaPropOrElse("git.hash", "(unknown)") else: "")
 
-    val versionString: String = "version " + simpleVersionString
+    open val versionString: String = "version " + simpleVersionString
     """ The version number of the jar this was loaded from plus `"version "` prefix,
         or `"version (unknown)"` if it cannot be determined.
     """
 
-    val researchPluginEnabled: Boolean =
+    open val researchPluginEnabled: Boolean =
         versionString.contains("SNAPSHOT") or versionString.contains("NIGHTLY")
         or versionString.contains("nonbootstrapped")
     """ Whether the current version of compiler supports research plugins."""
 
-    val copyrightString: String = scalaPropOrElse("copyright.string", "(c) 2002-2017 LAMP/EPFL")
+    open val copyrightString: String = scalaPropOrElse("copyright.string", "(c) 2002-2017 LAMP/EPFL")
 
-    def sourceEncoding: String = scalaPropOrElse("file.encoding", StandardCharsets.UTF_8.name)
+    open def sourceEncoding: String = scalaPropOrElse("file.encoding", StandardCharsets.UTF_8.name)
     """ This is the encoding to use reading in source files, overridden with -encoding
         Note that it uses "prop" i.e. looks in the scala jar, not the system properties.
     """
 
-    def sourceReader: String = scalaPropOrElse("source.reader", "scala.tools.nsc.io.SourceReader")
+    open def sourceReader: String = scalaPropOrElse("source.reader", "scala.tools.nsc.io.SourceReader")
 
-    def encodingString: String = propOrElse("file.encoding", StandardCharsets.UTF_8.name)
+    open def encodingString: String = propOrElse("file.encoding", StandardCharsets.UTF_8.name)
     """ This is the default text encoding, overridden (unreliably) with
         `JAVA_OPTS="-Dfile.encoding=Foo"`
     """
 
-    def lineSeparator: String = propOrElse("line.separator", "\n")
+    open def lineSeparator: String = propOrElse("line.separator", "\n")
     """ The default end of line character."""
 
-    def javaClassPath: String = propOrEmpty("java.class.path")
+    open def javaClassPath: String = propOrEmpty("java.class.path")
     """ Various well-known properties."""
 
-    def javaHome: String = propOrEmpty("java.home")
-    def javaVendor: String = propOrEmpty("java.vendor")
-    def javaVersion: String = propOrEmpty("java.version")
-    def javaVmInfo: String = propOrEmpty("java.vm.info")
-    def javaVmName: String = propOrEmpty("java.vm.name")
-    def javaVmVendor: String = propOrEmpty("java.vm.vendor")
-    def javaVmVersion: String = propOrEmpty("java.vm.version")
-    def osName: String = propOrEmpty("os.name")
-    def scalaHome: String = propOrEmpty("scala.home")
-    def tmpDir: String = propOrEmpty("java.io.tmpdir")
-    def userDir: String = propOrEmpty("user.dir")
-    def userHome: String = propOrEmpty("user.home")
-    def userName: String = propOrEmpty("user.name")
+    open def javaHome: String = propOrEmpty("java.home")
+    open def javaVendor: String = propOrEmpty("java.vendor")
+    open def javaVersion: String = propOrEmpty("java.version")
+    open def javaVmInfo: String = propOrEmpty("java.vm.info")
+    open def javaVmName: String = propOrEmpty("java.vm.name")
+    open def javaVmVendor: String = propOrEmpty("java.vm.vendor")
+    open def javaVmVersion: String = propOrEmpty("java.vm.version")
+    open def osName: String = propOrEmpty("os.name")
+    open def scalaHome: String = propOrEmpty("scala.home")
+    open def tmpDir: String = propOrEmpty("java.io.tmpdir")
+    open def userDir: String = propOrEmpty("user.dir")
+    open def userHome: String = propOrEmpty("user.home")
+    open def userName: String = propOrEmpty("user.name")
 
-    def isWin: Boolean = osName.startsWith("Windows")
+    open def isWin: Boolean = osName.startsWith("Windows")
     """ Some derived values."""
 
-    def isMac: Boolean = javaVendor.startsWith("Apple")
+    open def isMac: Boolean = javaVendor.startsWith("Apple")
     # This is looking for javac, tools.jar, etc.
     # Tries JDK_HOME first, then the more common but likely jre JAVA_HOME,
     # and finally the system property based javaHome.
-    def jdkHome: String = envOrElse("JDK_HOME", envOrElse("JAVA_HOME", javaHome))
-    def versionMsg: String = "Scala %s %s -- %s".format(propCategory, versionString, copyrightString)
-    def scalaCmd: String = if (isWin): "scala.bat" else: "scala"
-    def scalacCmd: String = if (isWin): "scalac.bat" else: "scalac"
+    open def jdkHome: String = envOrElse("JDK_HOME", envOrElse("JAVA_HOME", javaHome))
+
+    open def versionMsg: String =
+        "Scala %s %s -- %s".format(propCategory, versionString, copyrightString)
+
+    open def scalaCmd: String = if (isWin): "scala.bat" else: "scala"
+    open def scalacCmd: String = if (isWin): "scalac.bat" else: "scalac"

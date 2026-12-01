@@ -9,7 +9,7 @@ object Utility:
 
        @author Burak Emir
     """
-    from util.Chars import SU
+    from .util.Chars import SU
     private val unescMap = Map(("lt", "<"), ("gt", ">"), ("amp", "&"), ("quot", "\""), ("apos", "'"))
 
     private def unescape(ref: String, s: StringBuilder): StringBuilder | Null =

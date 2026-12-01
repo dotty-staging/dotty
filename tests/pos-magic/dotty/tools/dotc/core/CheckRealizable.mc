@@ -1,16 +1,16 @@
 # package dotty.tools
 # package dotc
 # package core
-from Contexts import *
-from Types import *
-from Symbols import *
-from Names import *
-from Flags import *
-from Denotations import SingleDenotation
-from Decorators import *
-from collection import mutable
-from config.SourceVersion import future
-from config.Feature import sourceVersion
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .Names import *
+from .Flags import *
+from .Denotations import SingleDenotation
+from .Decorators import *
+from .collection import mutable
+from .config.SourceVersion import future
+from .config.Feature import sourceVersion
 
 object CheckRealizable:
     """ Realizability status"""
@@ -22,21 +22,21 @@ object CheckRealizable:
 
     object Realizable extends Realizability("")
     object NotConcrete extends Realizability(" is not a concrete type")
-    class NotFinal(sym: Symbol)(using Context) extends Realizability(i" refers to nonfinal {sym}")
-    class HasProblemBounds(name: Name, info: Type)(using Context) extends Realizability(i" has a member {name} with possibly conflicting bounds {info.bounds.lo} <: ... <: {info.bounds.hi}")
-    class HasProblemBaseArg(typ: Type, argBounds: TypeBounds)(using Context) extends Realizability(i" has a base type {typ} with possibly conflicting parameter bounds {argBounds.lo} <: ... <: {argBounds.hi}")
-    class HasProblemBase(base1: Type, base2: Type)(using Context) extends Realizability(i" has conflicting base types {base1} and {base2}")
-    class HasProblemField(fld: SingleDenotation, problem: Realizability)(using Context) extends Realizability(i" has a member {fld} which is not a legal path\nsince {fld.symbol.name}: {fld.info}{problem.msg}")
+    open class NotFinal(sym: Symbol)(using Context) extends Realizability(i" refers to nonfinal {sym}")
+    open class HasProblemBounds(name: Name, info: Type)(using Context) extends Realizability(i" has a member {name} with possibly conflicting bounds {info.bounds.lo} <: ... <: {info.bounds.hi}")
+    open class HasProblemBaseArg(typ: Type, argBounds: TypeBounds)(using Context) extends Realizability(i" has a base type {typ} with possibly conflicting parameter bounds {argBounds.lo} <: ... <: {argBounds.hi}")
+    open class HasProblemBase(base1: Type, base2: Type)(using Context) extends Realizability(i" has conflicting base types {base1} and {base2}")
+    open class HasProblemField(fld: SingleDenotation, problem: Realizability)(using Context) extends Realizability(i" has a member {fld} which is not a legal path\nsince {fld.symbol.name}: {fld.info}{problem.msg}")
 
-    class ProblemInUnderlying(tp: Type, problem: Realizability)(using Context) extends Realizability(i"s underlying type {tp}{problem.msg}"):
+    open class ProblemInUnderlying(tp: Type, problem: Realizability)(using Context) extends Realizability(i"s underlying type {tp}{problem.msg}"):
         assert(problem != Realizable)
 
-    def realizability(tp: Type)(using Context): Realizability = new CheckRealizable.realizability(tp)
+    def realizability(tp: Type)(using Context): Realizability = (new CheckRealizable).realizability(tp)
 
     def boundsRealizability(tp: Type)(using Context): Realizability =
-        new CheckRealizable.boundsRealizability(tp)
+        (new CheckRealizable).boundsRealizability(tp)
 
-class CheckRealizable(using Context):
+open class CheckRealizable(using Context):
     """ Compute realizability status.
 
        A type T is realizable iff it is inhabited by non-null values. This ensures that its type members have good bounds
@@ -46,7 +46,7 @@ class CheckRealizable(using Context):
        In general, a realizable type can have multiple inhabitants, hence it need not be stable (in the sense of
        Type.isStable).
     """
-    from CheckRealizable import *
+    from .CheckRealizable import *
 
     private val checkedFields: mutable.Set[Symbol] = mutable.LinkedHashSet.empty[Symbol]
     """ A set of all fields that have already been checked. Used
@@ -58,7 +58,7 @@ class CheckRealizable(using Context):
         (note we exclude modules here, because their realizability is ensured separately)
     """
 
-    def realizability(tp: Type): Realizability =
+    open def realizability(tp: Type): Realizability =
         """ The realizability status of given type `tp`"""
         match tp.dealias:
         #[

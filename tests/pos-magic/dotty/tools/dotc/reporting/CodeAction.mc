@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.reporting
-from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
+from .dotty.tools.dotc.rewrites.Rewrites import ActionPatch
 
 case class CodeAction(title: String, description: Option[String], patches: List[ActionPatch])
 """ A representation of a code action / fix that can be used by tooling to

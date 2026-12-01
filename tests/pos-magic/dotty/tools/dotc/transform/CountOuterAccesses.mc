@@ -1,13 +1,13 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from MegaPhase import MiniPhase
-from dotty.tools.dotc.core.Contexts import *
-from ast import *
-from Flags import *
-from Symbols import *
-from ExplicitOuter import isOuterParamAccessor
-from collection import mutable
+from .core import *
+from .MegaPhase import MiniPhase
+from .dotty.tools.dotc.core.Contexts import *
+from .ast import *
+from .Flags import *
+from .Symbols import *
+from .ExplicitOuter import isOuterParamAccessor
+from .collection import mutable
 
 object CountOuterAccesses:
     val name: String = "countOuterAccesses"
@@ -24,21 +24,21 @@ object CountOuterAccesses:
 
         (sym.`is`(OuterAccessor) or sym.isOuterParamAccessor) and isLocal(sym.owner)
 
-class CountOuterAccesses extends MiniPhase:
+open class CountOuterAccesses extends MiniPhase:
     """ Counts number of accesses to outer accessors and outer fields of
         classes that are visible only within one source file. The info
         is collected in `outerAccessCount` and used in the subsequent
         DropOuterAccessors phase
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    override def phaseName: String = CountOuterAccesses.name
-    override def description: String = CountOuterAccesses.description
-    override def runsAfter: Set[String] = Set(LambdaLift.name)
+    from .tpd import *
+    override open def phaseName: String = CountOuterAccesses.name
+    override open def description: String = CountOuterAccesses.description
+    override open def runsAfter: Set[String] = Set(LambdaLift.name)
 
     # LambdaLift can create outer paths. These need to be known in this phase.
 
-    val outerAccessCount = mutable.Map.empty[Symbol, Int].withDefaultValue(0)
+    open val outerAccessCount = mutable.Map.empty[Symbol, Int].withDefaultValue(0)
     """ The number of times an outer accessor that might be dropped is accessed"""
 
     private def markAccessed(tree: RefTree)(using Context): Tree =
@@ -46,5 +46,5 @@ class CountOuterAccesses extends MiniPhase:
         if CountOuterAccesses.mightBeDropped(sym): outerAccessCount(sym) += 1
         tree
 
-    override def transformIdent(tree: Ident)(using Context): Tree = markAccessed(tree)
-    override def transformSelect(tree: Select)(using Context): Tree = markAccessed(tree)
+    override open def transformIdent(tree: Ident)(using Context): Tree = markAccessed(tree)
+    override open def transformSelect(tree: Select)(using Context): Tree = markAccessed(tree)

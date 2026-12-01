@@ -5,10 +5,10 @@
 import java.io.File as JFile
 from java.net import URI
 from java.nio.file import FileSystems, Files
-from dotty.tools.dotc.classpath.PackageNameUtils import packageContains, separatePkgAndClassNames
-from dotty.tools.io import AbstractFile, PlainFile
-from FileUtils import *
-from PlainFile import toPlainFile
+from .dotty.tools.dotc.classpath.PackageNameUtils import packageContains, separatePkgAndClassNames
+from .dotty.tools.io import AbstractFile, PlainFile
+from .FileUtils import *
+from .PlainFile import toPlainFile
 from scala.jdk.CollectionConverters import *
 from scala.collection import mutable
 

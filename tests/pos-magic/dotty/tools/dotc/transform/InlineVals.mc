@@ -1,29 +1,29 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Contexts import *
-from Decorators import *
-from Symbols import *
-from Flags import *
-from Types import *
-from MegaPhase import MiniPhase
-from inlines import Inlines
-from ast import tpd
+from .core import *
+from .Contexts import *
+from .Decorators import *
+from .Symbols import *
+from .Flags import *
+from .Types import *
+from .MegaPhase import MiniPhase
+from .inlines import Inlines
+from .ast import tpd
 
-class InlineVals extends MiniPhase:
+open class InlineVals extends MiniPhase:
     """ Check that `tree.rhs` can be right hand-side of an `inline` value definition."""
-    from ast.tpd import *
-    override def phaseName: String = InlineVals.name
-    override def description: String = InlineVals.description
+    from .ast.tpd import *
+    override open def phaseName: String = InlineVals.name
+    override open def description: String = InlineVals.description
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         if not ctx.erasedTypes:
             match tree:
             case (tree: ValDef): checkInlineConformant(tree)
             case _: ()
 
-    override def transformValDef(tree: ValDef)(using Context): Tree =
+    override open def transformValDef(tree: ValDef)(using Context): Tree =
         checkInlineConformant(tree)
         tree
 

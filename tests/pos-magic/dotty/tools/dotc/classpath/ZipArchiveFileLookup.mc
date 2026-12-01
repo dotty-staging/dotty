@@ -3,8 +3,8 @@
 ]#
 # package dotty.tools.dotc.classpath
 from java.io import File
-from dotty.tools.io import AbstractFile
-from FileUtils import *
+from .dotty.tools.io import AbstractFile
+from .FileUtils import *
 
 private trait ZipArchiveFileLookup[FileEntryType] extends ClassPath:
     """A trait allowing to look for classpath entries of given type in zip and jar files.

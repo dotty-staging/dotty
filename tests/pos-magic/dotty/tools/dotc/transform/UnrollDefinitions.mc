@@ -1,30 +1,30 @@
 # package dotty.tools.dotc
 # package transform
-from ast import tpd
-from ast.Trees import *
-from core import *
-from Flags import *
-from Decorators import *
-from Contexts import *
-from Symbols import *
-from Constants import Constant
-from Decorators import *
-from DenotTransformers import IdentityDenotTransformer
-from Names import *
-from dotty.tools.dotc.core.NameKinds import DefaultGetterName
-from dotty.tools.dotc.core.Types import NoPrefix, NoType
-from dotty.tools.dotc.printing.Formatting import hl
-from dotty.tools.dotc.core.StdNames import nme
-from dotty.tools import unreachable
+from .ast import tpd
+from .ast.Trees import *
+from .core import *
+from .Flags import *
+from .Decorators import *
+from .Contexts import *
+from .Symbols import *
+from .Constants import Constant
+from .Decorators import *
+from .DenotTransformers import IdentityDenotTransformer
+from .Names import *
+from .dotty.tools.dotc.core.NameKinds import DefaultGetterName
+from .dotty.tools.dotc.core.Types import NoPrefix, NoType
+from .dotty.tools.dotc.printing.Formatting import hl
+from .dotty.tools.dotc.core.StdNames import nme
+from .dotty.tools import unreachable
 
-class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
+open class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
     """Implementation of SIP-61.
        Runs when `@unroll` annotations are found in a compilation unit, installing new definitions
 
        Note that it only generates `Invisible` methods, so no interactions with Zinc/SemanticDB
     """
     private val _self_ : {self} = self
-    from tpd import *
+    from .tpd import *
 
     private val _unrolledDefs: util.EqHashMap[Symbol, ComputedIndices] =
         new util.EqHashMap[Symbol, ComputedIndices]
@@ -33,15 +33,15 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
         _unrolledDefs.clear()
         _unrolledDefs
 
-    override def phaseName: String = UnrollDefinitions.name
-    override def description: String = UnrollDefinitions.description
-    override def changesMembers: Boolean = True
+    override open def phaseName: String = UnrollDefinitions.name
+    override open def description: String = UnrollDefinitions.description
+    override open def changesMembers: Boolean = True
 
-    override #[protected]# def run(using Context): Unit =
+    override #[protected]# open def run(using Context): Unit =
         if ctx.compilationUnit.hasUnrollDefs: super.run
     # create and run the transformer on the current compilation unit
 
-    def newTransformer(using Context): Transformer =
+    open def newTransformer(using Context): Transformer =
         UnrollingTransformer(ctx.compilationUnit.unrolledClasses)
 
     type ComputedIndices = List[(Int, List[Int])]
@@ -193,7 +193,7 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
     private def generateSyntheticDefs(tree: Tree, compute: ComputeIndices)(using Context): Option[Forwarders] =
         match tree:
         case (defdef: DefDef) if defdef.paramss.nonEmpty:
-            from dotty.tools.dotc.core.NameOps import isConstructorName
+            from .dotty.tools.dotc.core.NameOps import isConstructorName
             isCaseCopy = defdef.name == nme.copy and defdef.symbol.owner.`is`(CaseClass)
             isCaseApply = defdef.name == nme.apply and defdef.symbol.owner.companionClass.`is`(CaseClass)
 

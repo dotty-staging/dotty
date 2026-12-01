@@ -1,28 +1,28 @@
 # package dotty.tools.dotc
 # package transform
-from MegaPhase import *
-from core.DenotTransformers import *
-from core.Symbols import *
-from core.Contexts import *
-from core.Flags import *
-from core.Decorators import *
-from core.StdNames import nme
-from core.Names import *
-from core.NameKinds import TempResultName
-from core.Constants import *
-from util import Store
-from dotty.tools import initialize
-from ast.tpd import *
+from .MegaPhase import *
+from .core.DenotTransformers import *
+from .core.Symbols import *
+from .core.Contexts import *
+from .core.Flags import *
+from .core.Decorators import *
+from .core.StdNames import nme
+from .core.Names import *
+from .core.NameKinds import TempResultName
+from .core.Constants import *
+from .util import Store
+from .dotty.tools import initialize
+from .ast.tpd import *
 from scala.annotation import threadUnsafe
 from scala.collection import mutable
 
-class CapturedVars extends MiniPhase, IdentityDenotTransformer:
+open class CapturedVars extends MiniPhase, IdentityDenotTransformer:
     """ This phase translates variables that are captured in closures to
         heap-allocated refs.
     """
     private val thisPhase: {self} = self
-    override def phaseName: String = CapturedVars.name
-    override def description: String = CapturedVars.description
+    override open def phaseName: String = CapturedVars.name
+    override open def description: String = CapturedVars.description
     private val captured = mutable.Set.empty[Symbol]
 
     private class RefInfo(using Context):
@@ -39,19 +39,19 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
     private var myRefInfo: RefInfo | Null := None
     private def refInfo(using Context): RefInfo = initialize(myRefInfo, myRefInfo := _, new RefInfo)
 
-    override def prepareForUnit(tree: Tree)(using Context): Context =
+    override open def prepareForUnit(tree: Tree)(using Context): Context =
         captured.clear()
         atPhase(thisPhase)(CapturedVars.collect(captured)).traverse(tree)
         ctx
 
-    def refClass(cls: Symbol, isVolatile: Boolean)(using Context): Symbol =
+    open def refClass(cls: Symbol, isVolatile: Boolean)(using Context): Symbol =
         """ The {Volatile|}{Int|Double|...|Object}Ref class corresponding to the class `cls`,
             depending on whether the reference should be @volatile
         """
         refMap = if (isVolatile): refInfo.volatileRefClass else: refInfo.refClass
         if (cls.isClass): refMap.getOrElse(cls, refMap(defn.ObjectClass)) else: refMap(defn.ObjectClass)
 
-    override def prepareForValDef(vdef: ValDef)(using Context): Context =
+    override open def prepareForValDef(vdef: ValDef)(using Context): Context =
         sym = atPhase(thisPhase)(vdef.symbol)
         if captured.contains(sym):
             newd =
@@ -64,7 +64,7 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
             newd.installAfter(thisPhase)
         ctx
 
-    override def transformValDef(vdef: ValDef)(using Context): Tree =
+    override open def transformValDef(vdef: ValDef)(using Context): Tree =
         vble = vdef.symbol
         if (captured.contains(vble)):
             def boxMethod(name: TermName): Tree =
@@ -76,13 +76,13 @@ class CapturedVars extends MiniPhase, IdentityDenotTransformer:
             )
         else: vdef
 
-    override def transformIdent(id: Ident)(using Context): Tree =
+    override open def transformIdent(id: Ident)(using Context): Tree =
         vble = id.symbol
         if (captured.contains(vble)):
             id.select(nme.elem).ensureConforms(atPhase(thisPhase)(vble.denot).info)
         else: id
 
-    override def transformAssign(tree: Assign)(using Context): Tree =
+    override open def transformAssign(tree: Assign)(using Context): Tree =
         """ If assignment is to a boxed ref type, e.g.
 
                 intRef.elem = expr
@@ -100,7 +100,7 @@ object CapturedVars:
     val description: String = "represent vars captured by closures as heap objects"
 
     def collect(captured: mutable.Set[Symbol]): TreeTraverser =
-        new AnyRef:
+        new:
             def traverse(tree: Tree)(using Context) =
                 match tree:
                 case (id: Ident):

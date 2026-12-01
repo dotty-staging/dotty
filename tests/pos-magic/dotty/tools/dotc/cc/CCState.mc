@@ -1,23 +1,23 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from CaptureSet import VarState
-from collection import mutable
-from reporting import Message
-from Contexts import Context
-from Types import MethodType
-from Symbols import Symbol, ClassSymbol
-from util import SimpleIdentitySet, EqHashMap
-from Capabilities import Capability
+from .core import *
+from .CaptureSet import VarState
+from .collection import mutable
+from .reporting import Message
+from .Contexts import Context
+from .Types import MethodType
+from .Symbols import Symbol, ClassSymbol
+from .util import SimpleIdentitySet, EqHashMap
+from .Capabilities import Capability
 
-class CCState:
+open class CCState:
     """ Capture checking state, which is known to other capture checking components"""
-    from CCState import *
+    from .CCState import *
 
     # ------ Error diagnostics -----------------------------
 
-    val approxWarnings: mutable.ListBuffer[Message] = mutable.ListBuffer.empty
+    open val approxWarnings: mutable.ListBuffer[Message] = mutable.ListBuffer.empty
     """ Warnings relating to upper approximations of capture sets with
         existentially bound variables.
     """
@@ -26,7 +26,7 @@ class CCState:
 
     private var myMapVars := True
 
-    def mapVars(using Context) = myMapVars
+    open def mapVars(using Context) = myMapVars
     """ When mapping a capture set variable with a BiTypeMap, should we create a BiMapped set
         so that future elements can also be mapped, and elements added to the BiMapped
         are back-propagated? Or should we return the capture set as is? Turned off when
@@ -49,23 +49,23 @@ class CCState:
     # ------ Iteration count of capture checking run
 
     private var iterCount := 0
-    def iterationId = iterCount
+    open def iterationId = iterCount
 
-    def nextIteration[T](op: => T): T =
+    open def nextIteration[T](op: => T): T =
         iterCount += 1
         try: op
         finally: iterCount -= 1
 
-    def start(): Unit =
+    open def start(): Unit =
         iterCount := 1
         fieldsWithExplicitTypes.clear()
 
     private var mySepCheck := False
 
-    def isSepCheck = mySepCheck
+    open def isSepCheck = mySepCheck
     """ Are we currently running separation checks?"""
 
-    def inSepCheck(op: => Unit): Unit =
+    open def inSepCheck(op: => Unit): Unit =
         saved = mySepCheck
         mySepCheck := True
         try: op
@@ -89,7 +89,7 @@ class CCState:
 
     # ----- Mirrors for local vars -------------------------
 
-    val varMirrors = util.EqHashMap[Symbol, Symbol]()
+    open val varMirrors = util.EqHashMap[Symbol, Symbol]()
     """ A cache for mirrors of local mutable vars"""
 
     # ------ Context info accessed from companion object when isCaptureCheckingOrSetup is true
@@ -107,15 +107,15 @@ class CCState:
     # ------- Caches for symbols --------------------------------------------------
 
     #[ A cache for CaptureOps.useSet ]#
-    private[cc] val useSetCache: EqHashMap[Symbol, CaptureSet] = EqHashMap()
+    private[cc] open val useSetCache: EqHashMap[Symbol, CaptureSet] = EqHashMap()
 
-    val localCapClassifiersAndFieldsCache: EqHashMap[Symbol, (List[ClassSymbol], List[Symbol])] =
+    open val localCapClassifiersAndFieldsCache: EqHashMap[Symbol, (List[ClassSymbol], List[Symbol])] =
         EqHashMap()
     """ A cache that stores for each class the classifiers of all LocalCap instances
         in the types of its fields and the fields that contribute such LocalCap instances.
     """
 
-    val fieldsWithExplicitTypes: EqHashMap[ClassSymbol, List[Symbol]] = EqHashMap()
+    open val fieldsWithExplicitTypes: EqHashMap[ClassSymbol, List[Symbol]] = EqHashMap()
     """ A map from class symbols in the current compilation unit to those of their fields
         that have an explicit type given. Used in `captureSetImpliedByFields`
         to avoid forcing fields with inferred types prematurely. The test file

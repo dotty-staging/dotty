@@ -1,9 +1,9 @@
 # package dotty.tools
 # package dotc
 # package semanticdb
-import dotty.tools.dotc.semanticdb as s
-from core.Contexts import Context
-from core.Constants import *
+from .dotty.tools.dotc import semanticdb as s
+from .core.Contexts import Context
+from .core.Constants import *
 
 private[semanticdb] object ConstantOps:
     extension (const: Constant):

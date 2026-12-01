@@ -2,15 +2,15 @@
 # package dotc
 # package core
 # package tasty
-from dotty.tools.tasty.util.Util import dble
-from dotty.tools.tasty import TastyBuffer
-from TastyBuffer import Addr, NoAddr, AddrWidth
-from util.Util import bestFit
-from config.Printers import pickling
-from ast.untpd import Tree
+from .dotty.tools.tasty.util.Util import dble
+from .dotty.tools.tasty import TastyBuffer
+from .TastyBuffer import Addr, NoAddr, AddrWidth
+from .util.Util import bestFit
+from .config.Printers import pickling
+from .ast.untpd import Tree
 from java.util import Arrays
 
-class TreeBuffer extends TastyBuffer(50000):
+open class TreeBuffer extends TastyBuffer(50000):
     private inline val ItemsOverOffsets = 2
     private val initialOffsetSize = bytes.length / (AddrWidth * ItemsOverOffsets)
     private var offsets := new Array[Int](initialOffsetSize)
@@ -20,14 +20,14 @@ class TreeBuffer extends TastyBuffer(50000):
     private val treeAddrs = util.IntMap[Tree](initialCapacity = 8192)
     """ A map from trees to the address at which a tree is pickled."""
 
-    def registerTreeAddr(tree: Tree): Addr =
+    open def registerTreeAddr(tree: Tree): Addr =
         idx = treeAddrs(tree)
         if idx < 0:
             treeAddrs(tree) := currentAddr.index
             currentAddr
         else: Addr(idx)
 
-    def addrOfTree(tree: Tree): Addr =
+    open def addrOfTree(tree: Tree): Addr =
         idx = treeAddrs(tree)
         if idx < 0: NoAddr else: Addr(idx)
 
@@ -41,32 +41,32 @@ class TreeBuffer extends TastyBuffer(50000):
         isRelative(numOffsets) := relative
         numOffsets += 1
 
-    def reserveRef(relative: Boolean): Addr =
+    open def reserveRef(relative: Boolean): Addr =
         """ Reserve space for a reference, to be adjusted later"""
         addr = currentAddr
         keepOffset(relative)
         reserveAddr()
         addr
 
-    def writeRef(target: Addr): Unit =
+    open def writeRef(target: Addr): Unit =
         """ Write reference right adjusted into freshly reserved field."""
         keepOffset(relative = False)
         fillAddr(reserveAddr(), target)
 
-    def fillRef(at: Addr, target: Addr, relative: Boolean): Unit =
+    open def fillRef(at: Addr, target: Addr, relative: Boolean): Unit =
         """ Fill previously reserved field with a reference"""
         addr = if (relative): target.relativeTo(at) else: target
         fillAddr(at, addr)
 
-    def deltaAt(at: Addr, scratch: ScratchData): Int =
+    open def deltaAt(at: Addr, scratch: ScratchData): Int =
         """ The amount by which the bytes at the given address are shifted under compression"""
         idx = bestFit(offsets, numOffsets, at.index - 1)
         if (idx < 0): 0 else: scratch.delta(idx)
 
-    def adjusted(x: Addr, scratch: ScratchData): Addr = x - deltaAt(x, scratch)
+    open def adjusted(x: Addr, scratch: ScratchData): Addr = x - deltaAt(x, scratch)
     """ The address to which `x` is translated under compression"""
 
-    def compactify(scratch: ScratchData): Unit =
+    open def compactify(scratch: ScratchData): Unit =
         """ Final assembly, involving the following steps:
              - compute deltas
              - adjust deltas until additional savings are < 1% of total

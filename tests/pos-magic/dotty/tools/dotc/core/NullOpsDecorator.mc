@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package core
-from Contexts import *
-from Types import *
+from .Contexts import *
+from .Types import *
 
 object NullOpsDecorator:
     """ Defines operations on nullable types and tree."""
@@ -46,7 +46,7 @@ object NullOpsDecorator:
             stripped = _self_.stripNull(stripFlexibleTypes = False)
             stripped `ne` _self_
 
-    from ast.tpd import *
+    from .ast.tpd import *
 
     # cast the type of the tree to a non-nullable type
     extension (_self_ : Tree):

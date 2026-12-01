@@ -1,48 +1,48 @@
 # package dotty.tools
 # package dotc
 # package transform
-from dotty.tools.dotc.ast import Trees, tpd, untpd, desugar, TreeTypeMap
+from .dotty.tools.dotc.ast import Trees, tpd, untpd, desugar, TreeTypeMap
 from scala.collection import mutable
-from core import *
-from dotty.tools.dotc.typer import Checking
-from dotty.tools.dotc.inlines import Inlines
-from dotty.tools.dotc.typer import VarianceChecker
-from typer.ErrorReporting import errorTree
-from Types import *
-from Contexts import *
-from Names import *
-from Flags import *
-from DenotTransformers import *
-from Phases import *
-from SymDenotations import *
-from StdNames import *
-from Annotations import *
-from Trees import *
-from Scopes import *
-from Decorators import *
-from Symbols import *
-from NameOps import *
-from ContextFunctionResults import annotateContextResults
-from config.Printers import typr
-from config import Feature
-from util import SrcPos, Stats
-from reporting import *
-from NameKinds import WildcardParamName, TempResultName
-from typer.Applications import spread, HasSpreads
-from typer.Implicits import SearchFailureType
-from Constants import Constant
-from cc import *
-from dotty.tools.dotc.transform.MacroAnnotations import hasMacroAnnotation
-from dotty.tools.dotc.core.NameKinds import DefaultGetterName
-from ast import TreeInfo
-from dotty.tools.dotc.cc import derivedFunctionOrMethod
-from dotty.tools.dotc.core.NameKinds import ContextBoundParamName
+from .core import *
+from .dotty.tools.dotc.typer import Checking
+from .dotty.tools.dotc.inlines import Inlines
+from .dotty.tools.dotc.typer import VarianceChecker
+from .typer.ErrorReporting import errorTree
+from .Types import *
+from .Contexts import *
+from .Names import *
+from .Flags import *
+from .DenotTransformers import *
+from .Phases import *
+from .SymDenotations import *
+from .StdNames import *
+from .Annotations import *
+from .Trees import *
+from .Scopes import *
+from .Decorators import *
+from .Symbols import *
+from .NameOps import *
+from .ContextFunctionResults import annotateContextResults
+from .config.Printers import typr
+from .config import Feature
+from .util import SrcPos, Stats
+from .reporting import *
+from .NameKinds import WildcardParamName, TempResultName
+from .typer.Applications import spread, HasSpreads
+from .typer.Implicits import SearchFailureType
+from .Constants import Constant
+from .cc import *
+from .dotty.tools.dotc.transform.MacroAnnotations import hasMacroAnnotation
+from .dotty.tools.dotc.core.NameKinds import DefaultGetterName
+from .ast import TreeInfo
+from .dotty.tools.dotc.cc import derivedFunctionOrMethod
+from .dotty.tools.dotc.core.NameKinds import ContextBoundParamName
 
 object PostTyper:
     val name: String = "posttyper"
     val description: String = "additional checks and cleanups after type checking"
 
-class PostTyper extends MacroTransform, InfoTransformer:
+open class PostTyper extends MacroTransform, InfoTransformer:
     """ A macro transform that runs immediately after typer and that performs the following functions:
 
         (1) Add super accessors (@see SuperAccessors)
@@ -79,31 +79,31 @@ class PostTyper extends MacroTransform, InfoTransformer:
         they do not warrant their own group of miniphases before pickling.
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    override def phaseName: String = PostTyper.name
-    override def description: String = PostTyper.description
+    from .tpd import *
+    override open def phaseName: String = PostTyper.name
+    override open def description: String = PostTyper.description
 
-    override def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
         match tree:
         case (tree: ValOrDefDef): assert(not tree.symbol.signature.isUnderDefined)
         case _: ()
 
-    override def changesMembers: Boolean = True  # the phase adds super accessors and synthetic members
+    override open def changesMembers: Boolean = True  # the phase adds super accessors and synthetic members
 
-    override def changesParents: Boolean =
+    override open def changesParents: Boolean =
         """Serializable and AbstractFunction1 are added for companion objects of case classes in scala2-library"""
         if not initContextCalled:
             raise new Exception("Calling changesParents before initContext, should call initContext first")
         compilingScala2StdLib
 
-    override def transformPhase(using Context): Phase = thisPhase.next
-    def newTransformer(using Context): Transformer = new PostTyperTransformer
+    override open def transformPhase(using Context): Phase = thisPhase.next
+    open def newTransformer(using Context): Transformer = new PostTyperTransformer
 
-    override def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
         if Feature.ccEnabledSomewhere: SafeRefs.init()(using ctx.withPhase(thisPhase))
         super.runOn(units)
 
-    override def run(using Context): Unit =
+    override open def run(using Context): Unit =
         unit = ctx.compilationUnit
         if Feature.safeEnabled:
             # Check safe refs before PostTyper's run since that way Inline calls have not
@@ -119,7 +119,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
 
     private var compilingScala2StdLib := False
 
-    override def initContext(ctx: FreshContext): Unit =
+    override open def initContext(ctx: FreshContext): Unit =
         initContextCalled := True
         compilingScala2StdLib := Feature.shouldBehaveAsScala2(using ctx)
 
@@ -130,9 +130,9 @@ class PostTyper extends MacroTransform, InfoTransformer:
         that has a polymorphic closure type.
     """
 
-    val superAcc: SuperAccessors = new SuperAccessors(thisPhase)
-    val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
-    val beanProps: BeanProperties = new BeanProperties(thisPhase)
+    open val superAcc: SuperAccessors = new SuperAccessors(thisPhase)
+    open val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
+    open val beanProps: BeanProperties = new BeanProperties(thisPhase)
 
     private def newPart(tree: Tree): Option[New] =
         match methPart(tree):
@@ -142,7 +142,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
     # TODO fill in
     private def checkValidJavaAnnotation(annot: Tree)(using Context): Unit = ()
 
-    class PostTyperTransformer extends Transformer:
+    open class PostTyperTransformer extends Transformer:
         private var inJavaAnnot: Boolean := False
 
         private val seenUnrolledMethods: util.EqHashMap[Symbol, Boolean] =
@@ -150,7 +150,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
 
         private var noCheckNews: Set[New] := Set.empty
 
-        def isValidUnrolledMethod(method: Symbol, origin: SrcPos)(using Context): Boolean =
+        open def isValidUnrolledMethod(method: Symbol, origin: SrcPos)(using Context): Boolean =
             seenUnrolledMethods.getOrElseUpdate(method, local:
                 isCtor = method.isConstructor
                 if method.name.`is`(DefaultGetterName): False  # not an error, but not an expandable unrolled method
@@ -160,13 +160,13 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 else: True
             )
 
-        def withNoCheckNews[T](ts: List[New])(op: => T): T =
+        open def withNoCheckNews[T](ts: List[New])(op: => T): T =
             saved = noCheckNews
             noCheckNews ++= ts
             try: op
             finally: noCheckNews := saved
 
-        def isCheckable(t: New): Boolean = not inJavaAnnot and not noCheckNews.contains(t)
+        open def isCheckable(t: New): Boolean = not inJavaAnnot and not noCheckNews.contains(t)
 
         private def forwardParamAccessors(impl: Template)(using Context): Unit =
             """ Mark parameter accessors that are aliases of like-named parameters
@@ -347,7 +347,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 TypeTree(AnnotatedType(tpt.tpe, Annotation(defn.InferredAnnot, tpt.span))).withSpan(tpt.span)
             case _: tpt
 
-        def checkUsableAsValue(tree: Tree)(using Context): Tree =
+        open def checkUsableAsValue(tree: Tree)(using Context): Tree =
             def unusable(msg: Symbol => Message) = errorTree(tree, msg(tree.symbol))
             sym = tree.symbol
             if sym.`is`(PhantomSymbol):
@@ -356,7 +356,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
             else if sym.isContextBoundCompanion: unusable(ContextBoundCompanionNotValue(_))
             else: tree
 
-        def checkStableSelection(tree: Tree)(using Context): Unit =
+        open def checkStableSelection(tree: Tree)(using Context): Unit =
             def check(qual: Tree) =
                 if not qual.tpe.isStable:
                     report.error(em"Parameter untupling cannot be used for call-by-name parameters", tree.srcPos)
@@ -368,7 +368,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
         # generic select .apply[T](n)         Apply(TypeApply(Select(qual, _), _), _)
         # context closure x ?=> f(using x)    Block(List(DefDef($anonfun, _, _, Apply(Select(Select(qual, _n), _), _)))
 
-        def checkNotPackage(tree: Tree)(using Context): Tree =
+        open def checkNotPackage(tree: Tree)(using Context): Tree =
             if not tree.symbol.`is`(Package): tree
             else: errorTree(tree, em"{tree.symbol} cannot be used as a type")
 
@@ -523,7 +523,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                 .select("result".toTermName).appliedToNone
         end flattenSpreads
 
-        override def transform(tree: Tree)(using Context): Tree =
+        override open def transform(tree: Tree)(using Context): Tree =
             printOnAssertionError(i"error while transforming {tree}"):
                 match tree:
                 # TODO move CaseDef case lower: keep most probable trees first for performance
@@ -758,7 +758,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     super.transform(tree)
                 case tree: super.transform(tree)
 
-        override def transformStats[T](trees: List[Tree], exprOwner: Symbol, wrapResult: List[Tree] => Context ?=> T)(using Context): T =
+        override open def transformStats[T](trees: List[Tree], exprOwner: Symbol, wrapResult: List[Tree] => Context ?=> T)(using Context): T =
             Checking.checkAndAdaptExperimentalImports(trees)
             super.transformStats(trees, exprOwner, wrapResult)
 
@@ -802,10 +802,10 @@ class PostTyper extends MacroTransform, InfoTransformer:
                         cpy.TypeDef(tree)(rhs = impl1)
                 else: tree
 
-    #[protected]# override def infoMayChange(sym: Symbol)(using Context): Boolean =
+    #[protected]# override open def infoMayChange(sym: Symbol)(using Context): Boolean =
         compilingScala2StdLib and sym.isAllOf(ModuleClass, butNot = Package)
 
-    def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
+    open def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         match tp:
         case (info: ClassInfo):
             var parents1 := info.parents

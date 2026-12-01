@@ -1,28 +1,28 @@
 # package dotty.tools.dotc
 # package core
 # package tasty
-from dotty.tools.tasty import TastyBuffer, TastyReader
-from TastyBuffer import NameRef
-from Contexts import *
-from Decorators import *
-from Names import TermName
-from StdNames import nme
-from TastyUnpickler import *
-from dotty.tools.tasty.TastyFormat import ASTsSection
+from .dotty.tools.tasty import TastyBuffer, TastyReader
+from .TastyBuffer import NameRef
+from .Contexts import *
+from .Decorators import *
+from .Names import TermName
+from .StdNames import nme
+from .TastyUnpickler import *
+from .dotty.tools.tasty.TastyFormat import ASTsSection
 
-class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
+open class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
     """ Reads the package and class name of the class contained in this TASTy"""
-    val unpickler: TastyUnpickler = new TastyUnpickler(bytes, isBestEffortTasty)
-    from unpickler import nameAtRef, unpickle
+    open val unpickler: TastyUnpickler = TastyUnpickler(bytes, isBestEffortTasty)
+    from .unpickler import nameAtRef, unpickle
 
-    def readName(): Option[(TermName, TermName)] = unpickle(new TreeSectionUnpickler)
+    open def readName(): Option[(TermName, TermName)] = unpickle(new TreeSectionUnpickler)
     """ Returns a tuple with the package and class names"""
 
-    class TreeSectionUnpickler extends SectionUnpickler[(TermName, TermName)](ASTsSection):
-        from dotty.tools.tasty.TastyFormat import *
+    open class TreeSectionUnpickler extends SectionUnpickler[(TermName, TermName)](ASTsSection):
+        from .dotty.tools.tasty.TastyFormat import *
 
-        def unpickle(reader: TastyReader, tastyName: NameTable): (TermName, TermName) =
-            from reader import *
+        open def unpickle(reader: TastyReader, tastyName: NameTable): (TermName, TermName) =
+            from .reader import *
 
             def readNames(packageName: TermName): (TermName, TermName) =
                 tag = readByte()
@@ -55,6 +55,6 @@ class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
             readNames(nme.EMPTY_PACKAGE)
 
         extension (reader: TastyReader):
-            def readName() =
+            open def readName() =
                 idx = reader.readNat()
                 nameAtRef(idx)

@@ -1,8 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core.Contexts import Context
-from config import Feature, SourceVersion
+from .core.Contexts import Context
+from .config import Feature, SourceVersion
 
 object ccConfig:
     inline val cacheCaptureSetOfInfo = False

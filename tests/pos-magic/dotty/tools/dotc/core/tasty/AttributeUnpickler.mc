@@ -2,14 +2,14 @@
 # package core.tasty
 from scala.collection.immutable import BitSet
 from scala.collection.immutable import TreeMap
-from dotty.tools.tasty import TastyFormat, TastyReader, TastyBuffer
-from TastyFormat import isBooleanAttrTag, isStringAttrTag
-from dotty.tools.dotc.core.tasty.TastyUnpickler import NameTable
+from .dotty.tools.tasty import TastyFormat, TastyReader, TastyBuffer
+from .TastyFormat import isBooleanAttrTag, isStringAttrTag
+from .dotty.tools.dotc.core.tasty.TastyUnpickler import NameTable
 
-class AttributeUnpickler(reader: TastyReader, nameAtRef: NameTable):
-    from reader import *
+open class AttributeUnpickler(reader: TastyReader, nameAtRef: NameTable):
+    from .reader import *
 
-    lazy val attributes: Attributes =
+    open lazy val attributes: Attributes =
         booleanTags = BitSet.newBuilder
         stringTagValue = List.newBuilder[(Int, String)]
         var lastTag := -1

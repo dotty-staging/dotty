@@ -4,26 +4,26 @@
 ]#
 # package dotty.tools.dotc
 # package transform
-from dotty.tools.dotc.transform.MegaPhase import *
-from ValueClasses import *
-from dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.transform.MegaPhase import *
+from .ValueClasses import *
+from .dotty.tools.dotc.ast import tpd
 from scala.collection import mutable
-from core import *
-from Types import *
-from Contexts import *
-from Names import *
-from Flags import *
-from DenotTransformers import *
-from Phases import *
-from SymDenotations import *
-from Symbols import *
-from StdNames import *
-from Denotations import *
-from TypeErasure import valueErasure, ErasedValueType
-from NameKinds import ExtMethName, BodyRetainerName
-from Decorators import *
+from .core import *
+from .Types import *
+from .Contexts import *
+from .Names import *
+from .Flags import *
+from .DenotTransformers import *
+from .Phases import *
+from .SymDenotations import *
+from .Symbols import *
+from .StdNames import *
+from .Denotations import *
+from .TypeErasure import valueErasure, ErasedValueType
+from .NameKinds import ExtMethName, BodyRetainerName
+from .Decorators import *
 
-class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization:
+open class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization:
     """Perform Step 1 in the inline classes SIP: Creates extension methods for all
        methods in a value class, except parameter or super accessors, or constructors.
 
@@ -45,15 +45,15 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
        that will be moved to the companion object.
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    from ExtensionMethods import *
-    override def phaseName: String = ExtensionMethods.name
-    override def description: String = ExtensionMethods.description
-    override def runsAfter: Set[String] = Set(ElimRepeated.name, ProtectedAccessors.name)  # protected accessors cannot handle code that is moved from class to companion object
-    override def runsAfterGroupsOf: Set[String] = Set(FirstTransform.name)  # need companion objects to exist
-    override def changesMembers: Boolean = True  # the phase adds extension methods
+    from .tpd import *
+    from .ExtensionMethods import *
+    override open def phaseName: String = ExtensionMethods.name
+    override open def description: String = ExtensionMethods.description
+    override open def runsAfter: Set[String] = Set(ElimRepeated.name, ProtectedAccessors.name)  # protected accessors cannot handle code that is moved from class to companion object
+    override open def runsAfterGroupsOf: Set[String] = Set(FirstTransform.name)  # need companion objects to exist
+    override open def changesMembers: Boolean = True  # the phase adds extension methods
 
-    override def transform(ref: SingleDenotation)(using Context): SingleDenotation =
+    override open def transform(ref: SingleDenotation)(using Context): SingleDenotation =
         match ref:
         case (moduleClassSym: ClassDenotation) if moduleClassSym.`is`(ModuleClass):
             match moduleClassSym.linkedClass:
@@ -127,7 +127,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
                 case _: ref
             case _: ref
 
-    #[protected]# def rewiredTarget(target: Symbol, derived: Symbol)(using Context): Symbol =
+    #[protected]# open def rewiredTarget(target: Symbol, derived: Symbol)(using Context): Symbol =
         if (isMethodWithExtension(target) and target.owner.linkedClass == derived.owner):
             extensionMethod(target)
         else: NoSymbol
@@ -151,7 +151,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
 
     # todo: check that when transformation finished map is empty
 
-    override def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
+    override open def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
         if isDerivedValueClass(ctx.owner):
             #[ This is currently redundant since value classes may not
                wrap over other value classes anyway.
@@ -164,7 +164,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
             case _: tree
         else: tree
 
-    override def transformDefDef(tree: tpd.DefDef)(using Context): tpd.Tree =
+    override open def transformDefDef(tree: tpd.DefDef)(using Context): tpd.Tree =
         if (isMethodWithExtension(tree.symbol)):
             origMeth = tree.symbol
             origClass = ctx.owner.asClass

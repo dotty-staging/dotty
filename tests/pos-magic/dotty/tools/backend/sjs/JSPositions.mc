@@ -1,16 +1,16 @@
 # package dotty.tools.backend.sjs
 from java.net import URI, URISyntaxException
-from dotty.tools.dotc.core import *
-from Contexts import *
-from Decorators import em
-from dotty.tools.dotc import report
-from dotty.tools.dotc.util import SourceFile, SourcePosition
-from dotty.tools.dotc.util.Spans import Span
-from dotty.tools.sjs import ir
+from .dotty.tools.dotc.core import *
+from .Contexts import *
+from .Decorators import em
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.util import SourceFile, SourcePosition
+from .dotty.tools.dotc.util.Spans import Span
+from .dotty.tools.sjs import ir
 
-class JSPositions()(using Context):
+open class JSPositions()(using Context):
     """ Conversion utilities from dotty Positions to IR Positions."""
-    from JSPositions import *
+    from .JSPositions import *
 
     private val sourceURIMaps: List[URIMap] =
         ctx.settings.scalajsMapSourceURI.value.flatMap: option =>
@@ -37,15 +37,15 @@ class JSPositions()(using Context):
             column = source.column(point)
             ir.Position(irSource, line, column)
 
-    #[implicit]# def span2irPos(span: Span): ir.Position =
+    witness object span2irPos extends ImplicitConversion:
         """ Implicit conversion from dotty Span to ir.Position."""
-        sourceAndSpan2irPos(ctx.compilationUnit.source, span)
+        def apply(span: Span): ir.Position = sourceAndSpan2irPos(ctx.compilationUnit.source, span)
 
-    #[implicit]# def implicitSpan2irPos(#[implicit]# span: Span): ir.Position =
+    witness def implicitSpan2irPos(using span: Span): ir.Position =
         """ Implicitly materializes an ir.Position from an implicit dotty Span."""
         span2irPos(span)
 
-    #[implicit]# def implicitSourcePos2irPos(#[implicit]# sourcePos: SourcePosition): ir.Position =
+    witness def implicitSourcePos2irPos(using sourcePos: SourcePosition): ir.Position =
         """ Implicitly materializes an ir.Position from an implicit dotty SourcePosition."""
         sourceAndSpan2irPos(sourcePos.source, sourcePos.span)
 
@@ -63,7 +63,7 @@ class JSPositions()(using Context):
             dotcSource.jfile.map: file =>
                 srcURI = file.toURI
                 sourceURIMaps.collectFirst:
-                    case URIMap(`from`, to) if `from`.relativize(srcURI) != srcURI:
+                    case URIMap(_ as `from`, to) if `from`.relativize(srcURI) != srcURI:
                         relURI = `from`.relativize(srcURI)
                         to.fold(relURI)(_.resolve(relURI))
                 .getOrElse(srcURI)

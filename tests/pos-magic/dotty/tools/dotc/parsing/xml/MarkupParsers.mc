@@ -5,17 +5,17 @@
 from scala.compiletime import uninitialized
 from scala.collection import mutable
 from scala.collection import BufferedIterator
-from core.Contexts import Context
-from mutable import Buffer, ArrayBuffer, ListBuffer
+from .core.Contexts import Context
+from .mutable import Buffer, ArrayBuffer, ListBuffer
 from scala.util.control import ControlThrowable
-from util.Chars import SU
-from Parsers import *
-from util.Spans import *
-from core import *
-from Constants import *
-from Decorators import em, toMessage
-from util import SourceFile
-from Utility import *
+from .util.Chars import SU
+from .Parsers import *
+from .util.Spans import *
+from .core import *
+from .Constants import *
+from .Decorators import em, toMessage
+from .util import SourceFile
+from .Utility import *
 
 # XXX/Note: many/most of the functions in here are almost direct cut and pastes
 # from another file - scala.xml.parsing.MarkupParser, it looks like.
@@ -34,7 +34,7 @@ object MarkupParsers:
         @author  Burak Emir
         @version 1.0
     """
-    from ast.untpd import *
+    from .ast.untpd import *
 
     case object MissingEndTagControl extends ControlThrowable:
         override def getMessage: String = "start tag was here: "
@@ -46,36 +46,36 @@ object MarkupParsers:
     case object TruncatedXMLControl extends ControlThrowable:
         override def getMessage: String = "input ended while parsing XML"
 
-    class MarkupParser(parser: Parser, val preserveWS: Boolean)(using Context) extends MarkupParserCommon:
-        from Tokens import LBRACE, RBRACE
+    open class MarkupParser(parser: Parser, val preserveWS: Boolean)(using Context) extends MarkupParserCommon:
+        from .Tokens import LBRACE, RBRACE
         type PositionType = Span
         type InputType = StringReader
         type ElementType = Tree
         type AttributesType = mutable.Map[String, Tree]
         type NamespaceType = Any  # namespaces ignored
-        def mkAttributes(name: String, other: NamespaceType): AttributesType = xAttributes
-        def eof: Boolean = False
-        def truncatedError(msg: String): Nothing = raise TruncatedXMLControl
+        open def mkAttributes(name: String, other: NamespaceType): AttributesType = xAttributes
+        open def eof: Boolean = False
+        open def truncatedError(msg: String): Nothing = raise TruncatedXMLControl
 
-        def xHandleError(that: Char, msg: String): Unit =
+        open def xHandleError(that: Char, msg: String): Unit =
             if (ch == SU): raise TruncatedXMLControl else: reportSyntaxError(msg)
 
         var input: StringReader := uninitialized
-        def lookahead(): BufferedIterator[Char] = (input.buf `drop` input.charOffset).iterator.buffered
-        import parser.symbXMLBuilder as handle
-        def curOffset: Int = input.lastCharOffset
+        open def lookahead(): BufferedIterator[Char] = (input.buf `drop` input.charOffset).iterator.buffered
+        from .parser import symbXMLBuilder as handle
+        open def curOffset: Int = input.lastCharOffset
         var tmppos: Span := NoSpan
-        def ch: Char = input.ch
+        open def ch: Char = input.ch
 
-        def nextch(): Unit = input.nextChar()
+        open def nextch(): Unit = input.nextChar()
         """ this method assign the next character to ch and advances in input"""
 
-        #[protected]# def ch_returning_nextch: Char =
+        #[protected]# open def ch_returning_nextch: Char =
             result = ch
             input.nextChar()
             result
 
-        def mkProcInstr(position: Span, name: String, text: String): ElementType =
+        open def mkProcInstr(position: Span, name: String, text: String): ElementType =
             parser.symbXMLBuilder.procInstr(position, name, text)
 
         var xEmbeddedBlock: Boolean := False
@@ -87,11 +87,11 @@ object MarkupParsers:
             reportSyntaxError("in XML content, please use '}}' to express '}'")
             raise ConfusedAboutBracesControl
 
-        def errorNoEnd(tag: String): Nothing =
+        open def errorNoEnd(tag: String): Nothing =
             reportSyntaxError("expected closing tag of " + tag)
             raise MissingEndTagControl
 
-        def xCheckEmbeddedBlock: Boolean =
+        open def xCheckEmbeddedBlock: Boolean =
             """ checks whether next character starts a Scala block, if yes, skip it.
                @return true if next character starts a scala block
             """
@@ -102,7 +102,7 @@ object MarkupParsers:
                     (ch != "{")
             xEmbeddedBlock
 
-        def xAttributes: mutable.LinkedHashMap[String, Tree] =
+        open def xAttributes: mutable.LinkedHashMap[String, Tree] =
             """ parse attribute and add it to listmap
                 [41] Attributes   ::= { S Name Eq AttValue }
                      AttValue     ::= `'` { _  } `'`
@@ -140,7 +140,7 @@ object MarkupParsers:
                 if (ch != "/" and ch != ">"): xSpace()
             aMap
 
-        def xCharData: Tree =
+        open def xCharData: Tree =
             """ '<! CharData ::= [CDATA[ ( {char} - {char}"]]>"{char} ) ']]>'
 
                see [15]
@@ -150,10 +150,10 @@ object MarkupParsers:
             mid = curOffset
             xTakeUntil(handle.charData, () => Span(start, curOffset, mid), "]]>")
 
-        def xUnparsed(start: Int): Tree =
+        open def xUnparsed(start: Int): Tree =
             xTakeUntil(handle.unparsed, () => Span(start, curOffset, start), "</xml:unparsed>")
 
-        def xComment: Tree =
+        open def xComment: Tree =
             """ Comment ::= '<!--' ((Char - '-') | ('-' (Char - '-')))* '-->'
 
                see [15]
@@ -162,7 +162,7 @@ object MarkupParsers:
             xToken("--")
             xTakeUntil(handle.comment, () => Span(start, curOffset, start), "-->")
 
-        def appendText(span: Span, ts: Buffer[Tree], txt: String): Unit =
+        open def appendText(span: Span, ts: Buffer[Tree], txt: String): Unit =
             def append(t: String) = ts `append` handle.text(span, t)
             if (preserveWS): append(txt)
             else:
@@ -174,7 +174,7 @@ object MarkupParsers:
                 trimmed = sb.toString.trim
                 if (not trimmed.isEmpty): append(trimmed)
 
-        def content_AMP(ts: ArrayBuffer[Tree]): Unit =
+        open def content_AMP(ts: ArrayBuffer[Tree]): Unit =
             """ adds entity/character to ts as side-effect
                 @precond ch == '&'
             """
@@ -194,7 +194,7 @@ object MarkupParsers:
 
             ts `append` toAppend
 
-        def content_BRACE(p: Span, ts: ArrayBuffer[Tree]): Unit =
+        open def content_BRACE(p: Span, ts: ArrayBuffer[Tree]): Unit =
             """ @precond ch == '{'
                 @postcond: xEmbeddedBlock == false!
             """
@@ -222,7 +222,7 @@ object MarkupParsers:
             ts `append` toAppend
             False
 
-        def content: Buffer[Tree] =
+        open def content: Buffer[Tree] =
             ts = new ArrayBuffer[Tree]
             while (True):
                 if (xEmbeddedBlock): ts `append` xEmbeddedExpr
@@ -242,7 +242,7 @@ object MarkupParsers:
                     case _: appendText(tmppos, ts, xText)
             unreachable
 
-        def element: Tree =
+        open def element: Tree =
             """ '<' element ::= xmlTag1 '>'  { xmlExpr | '{' simpleExpr '}' } ETag
                               | xmlTag1 '/' '>'
             """
@@ -304,7 +304,7 @@ object MarkupParsers:
                 ch
             finally: input := parser.`in`
 
-        def xLiteral: Tree =
+        open def xLiteral: Tree =
             """ xLiteral = element { element }
                 @return Scala representation of this xml literal
             """
@@ -329,7 +329,7 @@ object MarkupParsers:
                     ts(0)
             , msg => parser.incompleteInputError(msg.toMessage))
 
-        def xLiteralPattern: Tree =
+        open def xLiteralPattern: Tree =
             """ @see xmlPattern. resynchronizes after successful parse
                 @return this xml pattern
             """
@@ -342,7 +342,7 @@ object MarkupParsers:
                     tree
             , msg => parser.syntaxError(msg.toMessage, curOffset))
 
-        def escapeToScala[A](op: => A, kind: String): A =
+        open def escapeToScala[A](op: => A, kind: String): A =
             xEmbeddedBlock := False
 
             res =
@@ -358,18 +358,19 @@ object MarkupParsers:
             if (parser.`in`.token != RBRACE): reportSyntaxError(" expected end of Scala " + kind)
             res
 
-        def xEmbeddedExpr: Tree = escapeToScala(parser.block(), "block")
+        open def xEmbeddedExpr: Tree = escapeToScala(parser.block(), "block")
 
-        def xScalaPatterns: List[Tree] = escapeToScala(parser.patterns(), "pattern")
+        open def xScalaPatterns: List[Tree] = escapeToScala(parser.patterns(), "pattern")
         """ xScalaPatterns  ::= patterns"""
 
-        def reportSyntaxError(offset: Int, str: String): Unit = parser.syntaxError(str.toMessage, offset)
+        open def reportSyntaxError(offset: Int, str: String): Unit =
+            parser.syntaxError(str.toMessage, offset)
 
-        def reportSyntaxError(str: String): Unit =
+        open def reportSyntaxError(str: String): Unit =
             reportSyntaxError(curOffset, "in XML literal: " + str)
             nextch()
 
-        def xPattern: Tree =
+        open def xPattern: Tree =
             """ '<' xPattern  ::= Name [S] { xmlPattern | '{' pattern3 '}' } ETag
                                 | Name [S] '/' '>'
             """

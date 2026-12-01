@@ -5,17 +5,18 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Location(uri: _root_.scala.Predef.String = "", range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class Location(uri: _root_.scala.Predef.String = "", range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = uri
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
+        local:
+            __value = uri
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
         if (range.isDefined):
             __value = range.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
@@ -29,8 +30,9 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        __v = uri
-        if (not __v.isEmpty): _output__.writeString(1, __v)
+        local:
+            __v = uri
+            if (not __v.isEmpty): _output__.writeString(1, __v)
         range.foreach: __v =>
             __m = __v
             _output__.writeTag(2, 2)
@@ -47,7 +49,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.Location])
 
 object Location extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Location]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Location] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Location] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.Location =
@@ -70,8 +72,8 @@ object Location extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.sem
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.Location(uri = "", range = _root_.scala.`None`)
 
-    val URI_FIELD_NUMBER = 1
-    val RANGE_FIELD_NUMBER = 2
+    inline val URI_FIELD_NUMBER = 1
+    inline val RANGE_FIELD_NUMBER = 2
 
     def of(uri: _root_.scala.Predef.String, range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range]): _root_.dotty.tools.dotc.semanticdb.Location =
         _root_.dotty.tools.dotc.semanticdb.Location(uri, range)

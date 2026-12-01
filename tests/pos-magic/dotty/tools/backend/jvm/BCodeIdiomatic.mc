@@ -1,13 +1,13 @@
 # package dotty.tools
 # package backend
 # package jvm
-from dotty.tools.backend.jvm import CallGraph
-from org.objectweb import asm
+from .dotty.tools.backend.jvm import CallGraph
+from .org.objectweb import asm
 from scala.annotation import tailrec
-from org.objectweb.asm.tree import MethodInsnNode
-from dotty.tools.dotc.ast import Positioned
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.dotc.util import NoSourcePosition
+from .org.objectweb.asm.tree import MethodInsnNode
+from .dotty.tools.dotc.ast import Positioned
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.dotc.util import NoSourcePosition
 
 #[
  *  A high-level facade to the ASM API for bytecode generation.
@@ -18,9 +18,9 @@ from dotty.tools.dotc.util import NoSourcePosition
 ]#
 trait BCodeIdiomatic(callGraph: CallGraph):
     private val debugLevel = 3  # 0 -> no debug info; 1-> filename; 2-> lines; 3-> varnames
-    val emitSource = debugLevel >= 1
-    val emitLines = debugLevel >= 2
-    val emitVars = debugLevel >= 3
+    inline val emitSource = debugLevel >= 1
+    inline val emitLines = debugLevel >= 2
+    inline val emitVars = debugLevel >= 3
 
     private def recordCallsitePosition(m: MethodInsnNode, pos: Positioned | Null)(using Context): Unit =
         callGraph.recordCallsitePosition(m, match pos:
@@ -30,7 +30,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
     trait JCodeMethodN:
         #[protected]# def jmethod: asm.tree.MethodNode
-        from asm import Opcodes
+        from .asm import Opcodes
 
         #[
          * can-multi-thread
@@ -49,7 +49,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
          * can-multi-thread
         ]#
         def genPrimitiveLogical(op: #[ LogicalOp ]# Int, kind: BType): Unit =
-            from ScalaPrimitivesOps import AND, OR, XOR
+            from .ScalaPrimitivesOps import AND, OR, XOR
             match ((op, kind): @unchecked):
             case (AND, LONG): jmethod.visitInsn(Opcodes.LAND)
             case (AND, INT): jmethod.visitInsn(Opcodes.IAND)
@@ -72,7 +72,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
          * can-multi-thread
         ]#
         def genPrimitiveShift(op: #[ ShiftOp ]# Int, kind: BType): Unit =
-            from ScalaPrimitivesOps import LSL, ASR, LSR
+            from .ScalaPrimitivesOps import LSL, ASR, LSR
             match ((op, kind): @unchecked):
             case (LSL, LONG): jmethod.visitInsn(Opcodes.LSHL)
             case (LSL, INT): jmethod.visitInsn(Opcodes.ISHL)
@@ -143,7 +143,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             case CHAR: pickOne(JCodeMethodN.fromCharT2T)
             case INT: pickOne(JCodeMethodN.fromIntT2T)
             case FLOAT:
-                from asm.Opcodes import F2L, F2D, F2I
+                from .asm.Opcodes import F2L, F2D, F2I
                 match to:
                 case LONG: jmethod.visitInsn(F2L)
                 case DOUBLE: jmethod.visitInsn(F2D)
@@ -151,7 +151,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
                     jmethod.visitInsn(F2I)
                     emitT2T(INT, to)
             case LONG:
-                from asm.Opcodes import L2F, L2D, L2I
+                from .asm.Opcodes import L2F, L2D, L2I
                 match to:
                 case FLOAT: jmethod.visitInsn(L2F)
                 case DOUBLE: jmethod.visitInsn(L2D)
@@ -159,7 +159,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
                     jmethod.visitInsn(L2I)
                     emitT2T(INT, to)
             case DOUBLE:
-                from asm.Opcodes import D2L, D2F, D2I
+                from .asm.Opcodes import D2L, D2F, D2I
                 match to:
                 case FLOAT: jmethod.visitInsn(D2F)
                 case LONG: jmethod.visitInsn(D2L)
@@ -183,20 +183,21 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
         # can-multi-thread
         def lconst(cst: Long): Unit =
-            if (cst == 0 or cst == 1): jmethod.visitInsn(Opcodes.LCONST_0 + cst.asInstanceOf[Int])
+            if (cst == (0: Long) or cst == (1: Long)):
+                jmethod.visitInsn(Opcodes.LCONST_0 + cst.asInstanceOf[Int])
             else: jmethod.visitLdcInsn(java.lang.Long.valueOf(cst))
 
         # can-multi-thread
         def fconst(cst: Float): Unit =
             val bits: Int = java.lang.Float.floatToIntBits(cst)
-            if (bits == 0 or bits == 0x3f800000 or bits == 0x40000000):
+            if (bits == (0: Long) or bits == 0x3f800000 or bits == 0x40000000):
                 #[ 0..2 ]# jmethod.visitInsn(Opcodes.FCONST_0 + cst.asInstanceOf[Int])
             else: jmethod.visitLdcInsn(java.lang.Float.valueOf(cst))
 
         # can-multi-thread
         def dconst(cst: Double): Unit =
             val bits: Long = java.lang.Double.doubleToLongBits(cst)
-            if (bits == 0 or bits == 4607182418800017408):
+            if (bits == (0: Long) or bits == 4607182418800017408):
                 #[ +0.0d and 1.0d ]# jmethod.visitInsn(Opcodes.DCONST_0 + cst.asInstanceOf[Int])
             else: jmethod.visitLdcInsn(java.lang.Double.valueOf(cst))
 
@@ -420,7 +421,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
 
     #[ Constant-valued val-members of JCodeMethodN at the companion object, so as to avoid re-initializing them multiple times. ]#
     object JCodeMethodN:
-        from asm.Opcodes import *
+        from .asm.Opcodes import *
         # ---------------- conversions ----------------
 
         val fromByteT2T = Array(-1, -1, I2C, -1, I2L, I2F, I2D)  # do nothing for (BYTE -> SHORT) and for (BYTE -> INT)

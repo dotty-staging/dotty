@@ -1,23 +1,23 @@
 # package dotty.tools
 # package dotc
 # package typer
-from dotty.tools.dotc.ast.Trees import *
-from dotty.tools.dotc.ast import tpd, untpd
-from dotty.tools.dotc.core.Constants import Constant
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core import Mode
-from dotty.tools.dotc.core.Names import Name, TermName
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core import TypeErasure
-from util.Spans import *
-from core.Symbols import *
-from transform import ValueClasses
-from ErrorReporting import *
-from reporting import *
-from inlines import Inlines
+from .dotty.tools.dotc.ast.Trees import *
+from .dotty.tools.dotc.ast import tpd, untpd
+from .dotty.tools.dotc.core.Constants import Constant
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core import Mode
+from .dotty.tools.dotc.core.Names import Name, TermName
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core import TypeErasure
+from .util.Spans import *
+from .core.Symbols import *
+from .transform import ValueClasses
+from .ErrorReporting import *
+from .reporting import *
+from .inlines import Inlines
 
 object Dynamic:
     private def isDynamicMethod(name: Name): Boolean =
@@ -59,10 +59,10 @@ trait Dynamic:
     """
     val self: Typer & Applications
     private val _self_ : {self} = self
-    from Dynamic import *
-    from tpd import *
+    from .Dynamic import *
+    from .tpd import *
 
-    def typedDynamicApply(tree: untpd.Apply, isInsertedApply: Boolean, pt: Type)(using Context): Tree =
+    open def typedDynamicApply(tree: untpd.Apply, isInsertedApply: Boolean, pt: Type)(using Context): Tree =
         """ Translate selection that does not typecheck according to the normal rules into a applyDynamic/applyDynamicNamed.
               ```
               foo.bar(baz0, baz1, ...)                       ~~> foo.applyDynamic(bar)(baz0, baz1, ...)
@@ -104,7 +104,7 @@ trait Dynamic:
                 typedDynamicApply(qual, name, sel.span, targs)
             case _: errorTree(tree, em"Dynamic insertion not applicable")
 
-    def typedDynamicSelect(tree: untpd.Select, targs: List[untpd.Tree], pt: Type)(using Context): Tree =
+    open def typedDynamicSelect(tree: untpd.Select, targs: List[untpd.Tree], pt: Type)(using Context): Tree =
         """ Translate selection that does not typecheck according to the normal rules into a selectDynamic.
               ```
               foo.bar          ~~> foo.selectDynamic(bar)
@@ -116,7 +116,7 @@ trait Dynamic:
         """
         typedApply(coreDynamic(tree.qualifier, nme.selectDynamic, tree.name, tree.span, targs), pt)
 
-    def typedDynamicAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
+    open def typedDynamicAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
         """ Translate selection that does not typecheck according to the normal rules into a updateDynamic.
               foo.bar = baz ~~> foo.updateDynamic(bar)(baz)
         """
@@ -141,9 +141,9 @@ trait Dynamic:
         selectWithTypes = if (targs.isEmpty): select else: untpd.TypeApply(select, targs)
         untpd.Apply(selectWithTypes, Literal(Constant(name.toString)))
 
-    extension (tpe: Type) def isReflectSelectableTypeRef(using Context): Boolean = tpe <:< defn.ReflectSelectableTypeRef
+    extension (tpe: Type) open def isReflectSelectableTypeRef(using Context): Boolean = tpe <:< defn.ReflectSelectableTypeRef
 
-    def handleStructural(tree: Tree)(using Context) =
+    open def handleStructural(tree: Tree)(using Context) =
         """ Handle reflection-based dispatch for members of structural types.
 
             Given `x.a`, where `x` is of (widened) type `T` (a value type or a nullary method type),

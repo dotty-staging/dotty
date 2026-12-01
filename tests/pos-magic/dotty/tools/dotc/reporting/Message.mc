@@ -1,19 +1,19 @@
 # package dotty.tools
 # package dotc
 # package reporting
-from core import *
-from Contexts import *
-from Decorators import *
-from Symbols import *
-from Types import *
-from Flags import *
-from printing import RefinedPrinter, MessageLimiter, ErrorMessageLimiter
-from printing.Texts import Text, Str
-from printing.Formatting import hl
-from config import SourceVersion
-from util import SimpleIdentitySet
-from cc import CaptureSet
-from cc.Capabilities import *
+from .core import *
+from .Contexts import *
+from .Decorators import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .printing import RefinedPrinter, MessageLimiter, ErrorMessageLimiter
+from .printing.Texts import Text, Str
+from .printing.Formatting import hl
+from .config import SourceVersion
+from .util import SimpleIdentitySet
+from .cc import CaptureSet
+from .cc.Capabilities import *
 from scala.annotation import threadUnsafe
 
 object Message:
@@ -48,7 +48,7 @@ object Message:
 
     trait Note:
         """ A note can produce an added string for an error message"""
-        def showAsPrefix(using Context): Boolean = False
+        open def showAsPrefix(using Context): Boolean = False
         """ Should the note be shown before the actual message or after?
             Default is after.
         """
@@ -56,14 +56,14 @@ object Message:
         def render(using Context): String
         """ The note rendered as part of an error message"""
 
-        def covers(other: Note)(using Context): Boolean = False
+        open def covers(other: Note)(using Context): Boolean = False
         """ If note N1 covers note N2 then N1 and N2 won't be shown together in
             an error message. Instead we show the note that's strictly better in terms
             of the "covers" partial ordering, or, if there's no strict wionner, the first
             added note.
         """
 
-        def mentions: SimpleIdentitySet[Capability] = SimpleIdentitySet.empty
+        open def mentions: SimpleIdentitySet[Capability] = SimpleIdentitySet.empty
 
     object Note:
         def apply(msg: Context ?=> String) =
@@ -305,7 +305,7 @@ object Message:
     end Printer
 end Message
 
-trait Message(val errorId: ErrorMessageID)(using Context):
+trait Message(open val errorId: ErrorMessageID)(using Context):
     """ A `Message` contains all semantic information necessary to easily
        comprehend what caused the message to be logged. Each message can be turned
        into a `Diagnostic` which contains the log level and can later be
@@ -349,7 +349,7 @@ trait Message(val errorId: ErrorMessageID)(using Context):
         better info could be obtained by turning disambiguation on.
     """
     private val _self_ : {self} = self
-    from Message import *
+    from .Message import *
 
     def kind: MessageKind
     " The kind of the error message, e.g. \"Syntax\" or \"Type Mismatch\".\nThis will be printed as \"\\$kind Error\", \"\\$kind Warning\", etc, on the first\nline of the message."
@@ -371,7 +371,7 @@ trait Message(val errorId: ErrorMessageID)(using Context):
        avoid these errors. It might contain embedded <nonsensical> tags.
     """
 
-    #[protected]# def msgPostscript(using Context): String =
+    #[protected]# open def msgPostscript(using Context): String =
         """ What gets printed after the message proper"""
         if ctx `eq` NoContext: ""
         else:
@@ -385,10 +385,10 @@ trait Message(val errorId: ErrorMessageID)(using Context):
                 if addendum.isEmpty: "" else: "\n\n" + addendum
             case _: ""
 
-    def msgContext: Context = ctx
+    open def msgContext: Context = ctx
     """ The context in which this message was created"""
 
-    def canExplain: Boolean = explain.nonEmpty
+    open def canExplain: Boolean = explain.nonEmpty
     """ Does this message have an explanation?
         This is normally the same as `explain.nonEmpty` but can be overridden
         if we need a way to return `true` without actually calling the
@@ -397,7 +397,7 @@ trait Message(val errorId: ErrorMessageID)(using Context):
 
     private var myIsNonSensical: Boolean := False
 
-    def isNonSensical: Boolean =
+    open def isNonSensical: Boolean =
         message
         myIsNonSensical
     """ A message is non-sensical if it contains references to internally
@@ -408,11 +408,11 @@ trait Message(val errorId: ErrorMessageID)(using Context):
 
     private var disambiguate: Disambiguation := Disambiguation.All
 
-    def withDisambiguation(disambi: Disambiguation): {self} =
+    open def withDisambiguation(disambi: Disambiguation): {self} =
         disambiguate := disambi
         self
 
-    def withoutDisambiguation(): {self} = withDisambiguation(Disambiguation.`None`)
+    open def withoutDisambiguation(): {self} = withDisambiguation(Disambiguation.`None`)
 
     private def inMessageContext(disambiguate: Disambiguation)(op: Context ?=> String): String =
         if ctx `eq` NoContext: op
@@ -429,15 +429,15 @@ trait Message(val errorId: ErrorMessageID)(using Context):
 
             op(using msgContext)
 
-    @threadUnsafe lazy val message: String =
+    @threadUnsafe open lazy val message: String =
         """ The message to report. <nonsensical> tags are filtered out"""
         inMessageContext(disambiguate)(msg + msgPostscript)
 
-    @threadUnsafe lazy val explanation: String =
+    @threadUnsafe open lazy val explanation: String =
         """ The explanation to report. <nonsensical> tags are filtered out"""
         inMessageContext(disambiguate = Disambiguation.`None`)(explain)
 
-    def persist: Message =
+    open def persist: Message =
         """ The implicit `Context` in messages is a large thing that we don't want
            persisted. This method gets around that by duplicating the message,
            forcing its `msg` and `explanation` vals and dropping the implicit context
@@ -452,10 +452,10 @@ trait Message(val errorId: ErrorMessageID)(using Context):
             override val canExplain = _self_.canExplain
             override def isNonSensical = _self_.isNonSensical
 
-    def append(suffix: => String): Message = mapMsg(_ + suffix)
-    def prepend(prefix: => String): Message = mapMsg(prefix + _)
+    open def append(suffix: => String): Message = mapMsg(_ + suffix)
+    open def prepend(prefix: => String): Message = mapMsg(prefix + _)
 
-    def mapMsg(f: String => String): Message =
+    open def mapMsg(f: String => String): Message =
         new Message(errorId):
             val kind = _self_.kind
             def msg(using Context) = f(_self_.msg)
@@ -463,7 +463,7 @@ trait Message(val errorId: ErrorMessageID)(using Context):
             def explain(using Context) = _self_.explain
             override def canExplain = _self_.canExplain
 
-    def appendExplanation(suffix: => String): Message =
+    open def appendExplanation(suffix: => String): Message =
         new Message(errorId):
             val kind = _self_.kind
             def msg(using Context) = _self_.msg
@@ -471,19 +471,19 @@ trait Message(val errorId: ErrorMessageID)(using Context):
             def explain(using Context) = _self_.explain + suffix
             override def canExplain = True
 
-    def showAlways = False
+    open def showAlways = False
     """ Override with `true` for messages that should always be shown even if their
         position overlaps another message of a different class. On the other hand
         multiple messages of the same class with overlapping positions will lead
         to only a single message of that class to be issued.
     """
 
-    def actions(using Context): List[CodeAction] = List.empty
+    open def actions(using Context): List[CodeAction] = List.empty
     """ A list of actions attached to this message to address the issue this
        message represents.
     """
 
-    override def toString = msg
+    override open def toString = msg
 
 trait NoDisambiguation extends Message:
     """ A marker trait that suppresses generation of `where` clause for disambiguations"""

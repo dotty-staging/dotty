@@ -2,7 +2,7 @@
 # package backend.jvm
 # package analysis
 from scala.util.control import ControlThrowable
-from org.objectweb.asm.tree import MethodNode
+from .org.objectweb.asm.tree import MethodNode
 
 class AnalysisBudget(limit: Long):
     """Bounds the work done by producer/consumer analyses of a single method.
@@ -21,7 +21,7 @@ class AnalysisBudget(limit: Long):
     # Merge work charged so far, summed over every analysis of the method in every round. It keeps counting
     # past `limit`, so once exhausted the budget stays exhausted and later optimizations are skipped without
     # starting an analysis. A budget belongs to one method and is only used from the thread optimizing it.
-    private var used := 0
+    private var used := (0: Long)
 
     def spent: Long = used
     """ The merge work charged so far."""

@@ -1,21 +1,21 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from DenotTransformers import *
-from Contexts import *
-from Phases import *
-from SymDenotations import SymDenotation
-from Denotations import *
-from Symbols import *
-from Constants import *
-from MegaPhase import *
-from NameOps import *
-from NameKinds import TraitSetterName
-from Flags import *
-from Decorators import *
-from StdNames import nme
-from sjs.JSSymUtils import *
-from util import Store
+from .core import *
+from .DenotTransformers import *
+from .Contexts import *
+from .Phases import *
+from .SymDenotations import SymDenotation
+from .Denotations import *
+from .Symbols import *
+from .Constants import *
+from .MegaPhase import *
+from .NameOps import *
+from .NameKinds import TraitSetterName
+from .Flags import *
+from .Decorators import *
+from .StdNames import nme
+from .sjs.JSSymUtils import *
+from .util import Store
 from scala.compiletime import uninitialized
 from scala.collection import mutable
 
@@ -26,7 +26,7 @@ object Memoize:
     private class MyState:
         val classesThatNeedReleaseFence = mutable.Set.empty[Symbol]
 
-class Memoize extends MiniPhase, IdentityDenotTransformer:
+open class Memoize extends MiniPhase, IdentityDenotTransformer:
     """ Provides the implementations of all getters and setters, introducing
         fields to hold the value accessed by them.
         TODO: Make LazyVals a part of this phase?
@@ -43,17 +43,17 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
             --> <accessor> <mods> def x_=(y: T): Unit = x = y
     """
     private val thisPhase: {self} = self
-    from Memoize import MyState
-    from ast.tpd import *
-    override def phaseName: String = Memoize.name
-    override def description: String = Memoize.description
+    from .Memoize import MyState
+    from .ast.tpd import *
+    override open def phaseName: String = Memoize.name
+    override open def description: String = Memoize.description
     private var MyState: Store.Location[MyState] := uninitialized
     private def myState(using Context): MyState = ctx.store(MyState)
-    override def initContext(ctx: FreshContext): Unit = MyState := ctx.addLocation[MyState]()
+    override open def initContext(ctx: FreshContext): Unit = MyState := ctx.addLocation[MyState]()
 
     #[ Makes sure that, after getters and constructors gen, there doesn't
      * exist non-deferred definitions that are not implemented. ]#
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         def errorLackImplementation(t: Tree) =
             definingPhase = phaseOf(t.symbol.initial.validFor.firstPhaseId)
             raise:
@@ -67,16 +67,16 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
         case _: ()
         super.checkPostCondition(tree)
 
-    override def runsAfter: Set[String] = Set(Mixin.name)
+    override open def runsAfter: Set[String] = Set(Mixin.name)
     """ Should run after mixin so that fields get generated in the
         class that contains the concrete getter rather than the trait
         that defines it.
     """
 
-    override def prepareForUnit(tree: Tree)(using Context): Context =
+    override open def prepareForUnit(tree: Tree)(using Context): Context =
         ctx.fresh.updateStore(MyState, new MyState)
 
-    override def transformTemplate(tree: Template)(using Context): Tree =
+    override open def transformTemplate(tree: Template)(using Context): Tree =
         cls = ctx.owner.asClass
         if myState.classesThatNeedReleaseFence.contains(cls):
             releaseFenceCall = ref(defn.staticsMethodRef(nme.releaseFence)).appliedToNone
@@ -95,7 +95,7 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
                 getter = traitSetter.accessorNamed(getterName)
                 getter.exists and not Mixin.inheritsTraitGetter(setter.owner, getter)
 
-    override def transformDefDef(tree: DefDef)(using Context): Tree =
+    override open def transformDefDef(tree: DefDef)(using Context): Tree =
         sym = tree.symbol
 
         def newField =

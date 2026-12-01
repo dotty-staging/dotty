@@ -1,25 +1,25 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from MegaPhase import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.StdNames import *
-from ast import *
-from Flags import *
-from Names import Name
-from NameOps import *
-from NameKinds import FieldName, ExplicitFieldName
-from Symbols import *
-from Decorators import *
-from DenotTransformers import *
-from collection import mutable
-from Types import *
+from .core import *
+from .MegaPhase import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.StdNames import *
+from .ast import *
+from .Flags import *
+from .Names import Name
+from .NameOps import *
+from .NameKinds import FieldName, ExplicitFieldName
+from .Symbols import *
+from .Decorators import *
+from .DenotTransformers import *
+from .collection import mutable
+from .Types import *
 
 object Constructors:
     val name: String = "constructors"
     val description: String = "collect initialization code in primary constructors"
 
-class Constructors extends MiniPhase, IdentityDenotTransformer:
+open class Constructors extends MiniPhase, IdentityDenotTransformer:
     """ This transform
          - moves initializers from body to constructor.
          - makes all supercalls explicit
@@ -27,11 +27,11 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
            into the constructor if possible.
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    override def phaseName: String = Constructors.name
-    override def description: String = Constructors.description
-    override def runsAfter: Set[String] = Set(HoistSuperArgs.name)
-    override def runsAfterGroupsOf: Set[String] = Set(Memoize.name)
+    from .tpd import *
+    override open def phaseName: String = Constructors.name
+    override open def description: String = Constructors.description
+    override open def runsAfter: Set[String] = Set(HoistSuperArgs.name)
+    override open def runsAfterGroupsOf: Set[String] = Set(Memoize.name)
 
     # Memoized needs to be finished because we depend on the ownerchain after Memoize
     # when checking whether an ident is an access in a constructor or outside it.
@@ -81,19 +81,19 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                 if not noField: retain()
             case _: retain()
 
-    override def transformIdent(tree: tpd.Ident)(using Context): tpd.Tree =
+    override open def transformIdent(tree: tpd.Ident)(using Context): tpd.Tree =
         markUsedPrivateSymbols(tree)
         tree
 
-    override def transformSelect(tree: tpd.Select)(using Context): tpd.Tree =
+    override open def transformSelect(tree: tpd.Select)(using Context): tpd.Tree =
         markUsedPrivateSymbols(tree)
         tree
 
-    override def transformValDef(tree: tpd.ValDef)(using Context): tpd.Tree =
+    override open def transformValDef(tree: tpd.ValDef)(using Context): tpd.Tree =
         if (mightBeDropped(tree.symbol)): seenPrivateVals += tree.symbol
         tree
 
-    override def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
         """ All initializers for non-lazy fields should be moved into constructor.
             All non-abstract methods should be implemented (this is assured for constructors
             in this phase and for other methods in memoize).
@@ -120,9 +120,9 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
         """
         sym.`is`(Private, butNot = MethodOrLazy) and not sym.isAllOf(MutableParamAccessor)
 
-    private val MutableParamAccessor = Mutable | ParamAccessor
+    private inline val MutableParamAccessor = Mutable | ParamAccessor
 
-    override def transformTemplate(tree: Template)(using Context): Tree =
+    override open def transformTemplate(tree: Template)(using Context): Tree =
         cls = ctx.owner.asClass
         val DefDef(nme.CONSTRUCTOR, (vparams: List[ValDef] @unchecked) :: Nil, _, EmptyTree) as constr =
             (tree.constr: @unchecked)
@@ -334,7 +334,7 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
             if (cls.isAllOf(NoInitsTrait)):
                 assert:
                     finalConstrStats.isEmpty or:
-                        from dotty.tools.dotc.transform.sjs.JSSymUtils import *
+                        from .dotty.tools.dotc.transform.sjs.JSSymUtils import *
                         ctx.settings.scalajs.value and cls.isJSType
                 constr
             else: cpy.DefDef(constr)(rhs = Block(finalConstrStats, unitLiteral))

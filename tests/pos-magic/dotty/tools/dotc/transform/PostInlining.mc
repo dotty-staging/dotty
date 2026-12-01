@@ -1,24 +1,24 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Contexts import *
-from DenotTransformers import IdentityDenotTransformer
-from SyntheticMembers import *
-from ast.tpd import *
+from .core import *
+from .Contexts import *
+from .DenotTransformers import IdentityDenotTransformer
+from .SyntheticMembers import *
+from .ast.tpd import *
 
-class PostInlining extends MacroTransform, IdentityDenotTransformer:
+open class PostInlining extends MacroTransform, IdentityDenotTransformer:
     """ A phase that adds mirror support for anonymous mirrors created at inlining."""
     private val thisPhase: {self} = self
-    override def phaseName: String = PostInlining.name
-    override def description: String = PostInlining.description
-    override def changesMembers = True
+    override open def phaseName: String = PostInlining.name
+    override open def description: String = PostInlining.description
+    override open def changesMembers = True
 
-    override #[protected]# def run(using Context): Unit =
+    override #[protected]# open def run(using Context): Unit =
         if ctx.compilationUnit.needsMirrorSupport: super.run
 
-    lazy val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
+    open lazy val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
 
-    def newTransformer(using Context): Transformer =
+    open def newTransformer(using Context): Transformer =
         new Transformer:
             override def transform(tree: Tree)(using Context): Tree =
                 match super.transform(tree):

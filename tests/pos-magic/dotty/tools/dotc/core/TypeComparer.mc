@@ -1,55 +1,55 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Contexts import *
-from Symbols import *
-from Flags import *
-from Names import *
-from NameOps import *
-from Denotations import *
-from Decorators import *
-from Phases import gettersPhase, elimByNamePhase
-from StdNames import nme
-from TypeOps import refineUsingParent
-from collection import mutable
-from util import Stats, NoSourcePosition, EqHashMap
-from config import Config
-from config.Feature import migrateTo3, sourceVersion
-from config.Printers import subtyping, gadts, matchTypes, capt, noPrinter
-from config import SourceVersion
-from TypeErasure import erasedLub, erasedGlb
-from TypeApplications import *
-from Variances import Variance, variancesConform
-from Constants import Constant
-from typer.ProtoTypes import constrained
-from typer.Applications import productSelectorTypes
-from reporting import trace
-from annotation import constructorOnly
-from cc import *
-from Capabilities import Capability
-from NameKinds import WildcardParamName
-from MatchTypes import isConcrete
-from reporting.Message import Note
-from reporting import IllegalVarianceInSpecializedTraitsNote
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .Names import *
+from .NameOps import *
+from .Denotations import *
+from .Decorators import *
+from .Phases import gettersPhase, elimByNamePhase
+from .StdNames import nme
+from .TypeOps import refineUsingParent
+from .collection import mutable
+from .util import Stats, NoSourcePosition, EqHashMap
+from .config import Config
+from .config.Feature import migrateTo3, sourceVersion
+from .config.Printers import subtyping, gadts, matchTypes, capt, noPrinter
+from .config import SourceVersion
+from .TypeErasure import erasedLub, erasedGlb
+from .TypeApplications import *
+from .Variances import Variance, variancesConform
+from .Constants import Constant
+from .typer.ProtoTypes import constrained
+from .typer.Applications import productSelectorTypes
+from .reporting import trace
+from .annotation import constructorOnly
+from .cc import *
+from .Capabilities import Capability
+from .NameKinds import WildcardParamName
+from .MatchTypes import isConcrete
+from .reporting.Message import Note
+from .reporting import IllegalVarianceInSpecializedTraitsNote
 from scala.util import boundary
-from boundary import `break`
-from dotty.tools.dotc.transform import Specialization
-from dotty.tools.dotc.transform import DesugarSpecializedTraits
+from .boundary import `break`
+from .dotty.tools.dotc.transform import Specialization
+from .dotty.tools.dotc.transform import DesugarSpecializedTraits
 from scala.util.control import NonFatal
 
-class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling, PatternTypeConstrainer:
+open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling, PatternTypeConstrainer:
     """ Provides methods to compare types."""
-    from TypeComparer import *
+    from .TypeComparer import *
     Stats.record("TypeComparer")
     private var myContext: Context := initctx
-    def comparerContext: Context = myContext
+    open def comparerContext: Context = myContext
     #[protected]# witness def given_Context[DummySoItsADef]: Context = myContext
     #[protected]# var state: TyperState := compiletime.uninitialized
-    def constraint: Constraint = state.constraint
-    def constraint_=(c: Constraint): Unit = state.constraint := c
+    open def constraint: Constraint = state.constraint
+    open def constraint_=(c: Constraint): Unit = state.constraint := c
 
-    def init(c: Context): Unit =
+    open def init(c: Context): Unit =
         myContext := c
         state := c.typerState
         monitored := False
@@ -98,7 +98,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     private var monitored := False
     private var maxErrorLevel: Int := -1
     #[protected]# var errorNotes: List[(Int, Note)] := Nil
-    val undoLog = mutable.ArrayBuffer.empty[() => Unit]
+    open val undoLog = mutable.ArrayBuffer.empty[() => Unit]
     private var needsGc := False
     private var canCompareAtoms: Boolean := True  # used for internal consistency checking
 
@@ -109,9 +109,9 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     """ Indicates whether the subtype check used opaque types"""
 
     private var myInstance: TypeComparer := self
-    def currentInstance: TypeComparer = myInstance
+    open def currentInstance: TypeComparer = myInstance
 
-    def subtypeCheckInProgress: Boolean =
+    open def subtypeCheckInProgress: Boolean =
         """ Is a subtype check in progress? In that case we may not
             permanently instantiate type variables, because the corresponding
             constraint might still be retracted and the instantiation should
@@ -127,16 +127,16 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     """ For statistics: count how many isSubTypes are part of successful comparisons"""
 
     private var totalCount := 0
-    #[protected]# val AnyClass = defn.AnyClass
-    #[protected]# val AnyKindClass = defn.AnyKindClass
-    #[protected]# val NothingClass = defn.NothingClass
-    #[protected]# val NullClass = defn.NullClass
-    #[protected]# val ObjectClass = defn.ObjectClass
-    #[protected]# val AnyType = AnyClass.typeRef
-    #[protected]# val AnyKindType = AnyKindClass.typeRef
-    #[protected]# val NothingType = NothingClass.typeRef
+    #[protected]# open val AnyClass = defn.AnyClass
+    #[protected]# open val AnyKindClass = defn.AnyKindClass
+    #[protected]# open val NothingClass = defn.NothingClass
+    #[protected]# open val NullClass = defn.NullClass
+    #[protected]# open val ObjectClass = defn.ObjectClass
+    #[protected]# open val AnyType = AnyClass.typeRef
+    #[protected]# open val AnyKindType = AnyKindClass.typeRef
+    #[protected]# open val NothingType = NothingClass.typeRef
 
-    override def checkReset() =
+    override open def checkReset() =
         super.checkReset()
         match pendingSubTypes:
         case None: ()
@@ -163,16 +163,16 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         True
 
     private def isBottom(tp: Type) = tp.widen.isRef(NothingClass)
-    #[protected]# def gadtBounds(sym: Symbol)(using Context) = ctx.gadt.bounds(sym)
+    #[protected]# open def gadtBounds(sym: Symbol)(using Context) = ctx.gadt.bounds(sym)
 
-    #[protected]# def gadtAddBound(sym: Symbol, b: Type, isUpper: Boolean): Boolean =
+    #[protected]# open def gadtAddBound(sym: Symbol, b: Type, isUpper: Boolean): Boolean =
         ctx.gadtState.addBound(sym, b, isUpper)
 
-    #[protected]# def typeVarInstance(tvar: TypeVar)(using Context): Type = tvar.underlying
+    #[protected]# open def typeVarInstance(tvar: TypeVar)(using Context): Type = tvar.underlying
 
     # Subtype testing `<:<`
 
-    def topLevelSubType(tp1: Type, tp2: Type): Boolean =
+    open def topLevelSubType(tp1: Type, tp2: Type): Boolean =
         if (tp2 `eq` NoType): return False
         if ((tp2 `eq` tp1) or (tp2 `eq` WildcardType)): return True
         try: isSubType(tp1, tp2)
@@ -180,13 +180,13 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             monitored := False
             if (Config.checkConstraintsSatisfiable): assert(isSatisfiable, constraint.show)
 
-    def necessarySubType(tp1: Type, tp2: Type): Boolean =
+    open def necessarySubType(tp1: Type, tp2: Type): Boolean =
         saved = myNecessaryConstraintsOnly
         myNecessaryConstraintsOnly := True
         try: topLevelSubType(tp1, tp2)
         finally: myNecessaryConstraintsOnly := saved
 
-    def testSubType(tp1: Type, tp2: Type): CompareResult =
+    open def testSubType(tp1: Type, tp2: Type): CompareResult =
         GADTused := False
         opaquesUsed := False
         errorNotes := Nil
@@ -198,7 +198,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     private var approx: ApproxState := ApproxState.Fresh
     """ The current approximation state. See `ApproxState`."""
 
-    #[protected]# def approxState: ApproxState = approx
+    #[protected]# open def approxState: ApproxState = approx
 
     private var leftRoot: Type | Null := None
     """ The original left-hand type of the comparison. Gets reset
@@ -223,7 +223,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         comparisons for deeply nested invariant applied types.
     """
 
-    val startSameTypeTrackingLevel = 3
+    open val startSameTypeTrackingLevel = 3
     """ The `sameLevel` nesting depth from which on we want to keep track
         of isSameTypes suucesses using `sames`
     """
@@ -251,7 +251,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         try: op
         finally: comparedTypeLambdas := saved
 
-    #[protected]# def isSubType(tp1: Type, tp2: Type, a: ApproxState): Boolean =
+    #[protected]# open def isSubType(tp1: Type, tp2: Type, a: ApproxState): Boolean =
         savedApprox = approx
         savedLeftRoot = leftRoot
         if (a == ApproxState.Fresh):
@@ -263,10 +263,12 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             self.approx := savedApprox
             self.leftRoot := savedLeftRoot
 
-    def isSubType(tp1: Type, tp2: Type): Boolean = isSubType(tp1, tp2, ApproxState.Fresh)
-    override #[protected]# def isSub(tp1: Type, tp2: Type)(using Context): Boolean = isSubType(tp1, tp2)
+    open def isSubType(tp1: Type, tp2: Type): Boolean = isSubType(tp1, tp2, ApproxState.Fresh)
 
-    #[protected]# def recur(tp1: Type, tp2: Type): Boolean =
+    override #[protected]# open def isSub(tp1: Type, tp2: Type)(using Context): Boolean =
+        isSubType(tp1, tp2)
+
+    #[protected]# open def recur(tp1: Type, tp2: Type): Boolean =
         """ The inner loop of the isSubType comparison.
             Recursive calls from recur should go to recur directly if the two types
             compared in the callee are essentially the same as the types compared in the
@@ -1490,7 +1492,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                         raise ex
                     case _: raise
 
-    def rollBack(prevSize: Int): Unit =
+    open def rollBack(prevSize: Int): Unit =
         """ Undo all actions in undoLog following prevSize"""
         var i := prevSize
         while i < undoLog.size:
@@ -1498,7 +1500,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             i += 1
         undoLog.takeInPlace(prevSize)
 
-    def atomicOp(op: => Boolean): Boolean =
+    open def atomicOp(op: => Boolean): Boolean =
         """ Treat `op` as an atomic compare operation. If one part fails, undo
             all previously inclusions of elements in capsets.
         """
@@ -1539,7 +1541,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     private def nonExprBaseType(tp: Type, cls: Symbol)(using Context): Type =
         if tp.isInstanceOf[ExprType]: NoType else: tp.baseType(cls)
 
-    def liftToThis(tp: Type): Type =
+    open def liftToThis(tp: Type): Type =
         """ If `tp` is an external reference to an enclosing module M that contains opaque types,
             convert to M.this.
             Note: It would be legal to do the lifting also if M does not contain opaque types,
@@ -1568,13 +1570,13 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             if (parent1 `ne` tp.parent): tp.derivedAnnotatedType(parent1, tp.annot) else: tp
         case _: tp
 
-    def natValue(tp: Type): Option[Int] =
+    open def natValue(tp: Type): Option[Int] =
         """ Optionally, the `n` such that `tp <:< ConstantType(Constant(n: Int))`"""
         match constValue(tp):
         case Some(Constant(n: Int)) if n >= 0: Some(n)
         case _: `None`
 
-    def constValue(tp: Type): Option[Constant] =
+    open def constValue(tp: Type): Option[Constant] =
         """ Optionally, the constant `c` such that `tp <:< ConstantType(c)`"""
         ct = new AnyConstantType
         if (isSubTypeWhenFrozen(tp, ct)):
@@ -1583,7 +1585,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             case _: `None`
         else: `None`
 
-    def compareAtoms(tp1: Type, tp2: Type, knownSingletons: Boolean = False): Option[Boolean] =
+    open def compareAtoms(tp1: Type, tp2: Type, knownSingletons: Boolean = False): Option[Boolean] =
         """ If both `tp1` and `tp2` have atoms information, compare the atoms
             in a Some, otherwise None.
             @param knownSingletons  If true, we are coming from a comparison of two singleton types
@@ -1631,7 +1633,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             case _: Some(verified(recur(tp1, NothingType)))
         case _: `None`
 
-    def isSubArgs(args1: List[Type], args2: List[Type], tp1: Type, tparams2: List[ParamInfo]): Boolean =
+    open def isSubArgs(args1: List[Type], args2: List[Type], tp1: Type, tparams2: List[ParamInfo]): Boolean =
         """ Subtype test for corresponding arguments in `args1`, `args2` according to
             variances in type parameters `tparams2`.
 
@@ -1812,7 +1814,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
         fix(tp)
 
-    #[protected]# def either(op1: => Boolean, op2: => Boolean): Boolean =
+    #[protected]# open def either(op1: => Boolean, op2: => Boolean): Boolean =
         """ Returns true iff the result of evaluating either `op1` or `op2` is true and approximates resulting constraints.
 
             If `necessaryConstraintsOnly` is true, we keep the smaller constraint if
@@ -1971,7 +1973,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         else: op2
     end necessaryEither
 
-    def necessaryGadtConstraint(constrs: List[GadtConstraint], preGadt: GadtConstraint)(using Context): Option[GadtConstraint] =
+    open def necessaryGadtConstraint(constrs: List[GadtConstraint], preGadt: GadtConstraint)(using Context): Option[GadtConstraint] =
         """ Finds the necessary (the weakest) GADT constraint among a list of them.
            It returns the one being subsumed by all others if exists, and `None` otherwise.
 
@@ -2017,7 +2019,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         finally: if not result: constraint := saved
         result
 
-    def decomposeRefinements(tp: Type, refines: List[(Name, Type)]): Type =
+    open def decomposeRefinements(tp: Type, refines: List[(Name, Type)]): Type =
         """ Decompose into conjunction of types each of which has only a single refinement"""
         match tp:
         case RefinedType(parent, rname, rinfo): decomposeRefinements(parent, (rname, rinfo) :: refines)
@@ -2025,7 +2027,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             AndType(decomposeRefinements(tp1, refines), decomposeRefinements(tp2, refines))
         case _: refines.map((RefinedType(tp, _, _): Type)).reduce(AndType(_, _))
 
-    def containsAnd(tp: Type): Boolean =
+    open def containsAnd(tp: Type): Boolean =
         """ Can comparing this type on the left lead to an either? This is the case if
             the type is and AndType or contains embedded occurrences of AndTypes
         """
@@ -2038,7 +2040,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         case (tp: TypeProxy): containsAnd(tp.superType)
         case _: False
 
-    def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType): Boolean =
+    open def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType): Boolean =
         """ Does type `tp1` have a member with name `name` whose normalized type is a subtype of
             the normalized type of the refinement of `tp2`?
             Normalization is as follows: If `tp2` contains a skolem to its refinement type,
@@ -2162,7 +2164,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         isSubType(tp1.refinedInfo, tp2.refinedInfo)
         and ((tp2.parent `eq` limit) or isSubRefinements(tp1.parent.asInstanceOf[RefinedType], tp2.parent.asInstanceOf[RefinedType], limit))
 
-    def isMatchedByProto(proto: ProtoType, tp: Type): Boolean =
+    open def isMatchedByProto(proto: ProtoType, tp: Type): Boolean =
         """ Defer constraining type variables when compared against prototypes"""
         match tp.stripTypeVar:
         case (tp: TypeParamRef) if constraint.contains(tp): True
@@ -2206,7 +2208,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 relaxed and tp2.paramNames.isEmpty and matchesType(tp1, tp2.resultType, relaxed)
             case tp2: relaxed or isSameType(tp1, tp2)
 
-    def matchingMethodParams(tp1: MethodType, tp2: MethodType, precise: Boolean = True): Boolean =
+    open def matchingMethodParams(tp1: MethodType, tp2: MethodType, precise: Boolean = True): Boolean =
         """ Do the parameter types of `tp1` and `tp2` match in a way that allows `tp1`
             to override `tp2` ? Two modes: precise or not.
             If `precise` is set (which is the default) this is the case if they're pairwise `=:=`.
@@ -2237,7 +2239,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
         erasedValid and loop(tp1.paramInfos, tp2.paramInfos)
 
-    def matchingPolyParams(tp1: PolyType, tp2: PolyType): Boolean =
+    open def matchingPolyParams(tp1: PolyType, tp2: PolyType): Boolean =
         """ Do the parameter types of `tp1` and `tp2` match in a way that allows `tp1`
             to override `tp2` ? This is the case if they're pairwise >:>.
         """
@@ -2255,7 +2257,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
     # Type equality =:=
 
-    def isSameType(tp1: Type, tp2: Type): Boolean =
+    open def isSameType(tp1: Type, tp2: Type): Boolean =
         """ Two types are the same if they are mutual subtypes of each other.
             To avoid exponential blowup for deeply nested invariant applied types,
             we cache successes once the stack of outstanding isSameTypes reaches
@@ -2280,10 +2282,10 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             if res and sames != None: sames.nn(tp2) := tp1
             res
 
-    override #[protected]# def isSame(tp1: Type, tp2: Type)(using Context): Boolean =
+    override #[protected]# open def isSame(tp1: Type, tp2: Type)(using Context): Boolean =
         isSameType(tp1, tp2)
 
-    def isSameRef(tp1: Type, tp2: Type): Boolean =
+    open def isSameRef(tp1: Type, tp2: Type): Boolean =
         """ Same as `isSameType` but also can be applied to overloaded TermRefs, where
             two overloaded refs are the same if they have pairwise equal alternatives
         """
@@ -2298,7 +2300,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
             isSubRef(tp1, tp2) and isSubRef(tp2, tp1)
 
-    def singletonInterval(tp1: Type, tp2: Type): Type =
+    open def singletonInterval(tp1: Type, tp2: Type): Type =
         """ If the range `tp1..tp2` consist of a single type, that type, otherwise NoType`.
             This is the case if `tp1 =:= tp2`, but also if `tp1 <:< tp2`, `tp1` is a singleton type,
             and `tp2` derives from `scala.Singleton` and `sourceVersion.enablesDistributeAnd` (or vice-versa).
@@ -2321,7 +2323,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             else: NoType
         else: NoType
 
-    def glb(tp1: Type, tp2: Type): Type =
+    open def glb(tp1: Type, tp2: Type): Type =
         """ The greatest lower bound of two types"""
         ctx.handleRecursive("find the greatest lower bound of", () => i"{tp1} and {tp2}"):
             #[ trace(s"glb(${tp1.show}, ${tp2.show})", subtyping, show = true): ]# if tp1 `eq` tp2: tp1
@@ -2361,9 +2363,9 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 mergedGlb(dropExpr(tp1.stripLazyRef), dropExpr(tp2.stripLazyRef))
     end glb
 
-    def widenInUnions(using Context): Boolean = migrateTo3 or ctx.erasedTypes
+    open def widenInUnions(using Context): Boolean = migrateTo3 or ctx.erasedTypes
 
-    def lub(tp1: Type, tp2: Type, canConstrain: Boolean = False, isSoft: Boolean = True): Type =
+    open def lub(tp1: Type, tp2: Type, canConstrain: Boolean = False, isSoft: Boolean = True): Type =
         """ The least upper bound of two types
             @param canConstrain  If true, new constraints might be added to simplify the lub.
             @param isSoft        If the lub is a union, this determines whether it's a soft union.
@@ -2407,7 +2409,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             mergedLub(dropExpr(tp1.stripLazyRef), dropExpr(tp2.stripLazyRef))
     end lub
 
-    def lubArgs(args1: List[Type], args2: List[Type], tparams: List[TypeParamInfo], canConstrain: Boolean = False): List[Type] =
+    open def lubArgs(args1: List[Type], args2: List[Type], tparams: List[TypeParamInfo], canConstrain: Boolean = False): List[Type] =
         """ Try to produce joint arguments for a lub `A[T_1, ..., T_n] | A[T_1', ..., T_n']` using
             the following strategies:
 
@@ -2431,7 +2433,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             lubArg :: lubArgs(args1Rest, args2Rest, tparamsRest, canConstrain)
         case nil: Nil
 
-    def glbArgs(args1: List[Type], args2: List[Type], tparams: List[TypeParamInfo]): List[Type] =
+    open def glbArgs(args1: List[Type], args2: List[Type], tparams: List[TypeParamInfo]): List[Type] =
         """ Try to produce joint arguments for a glb `A[T_1, ..., T_n] & A[T_1', ..., T_n']` using
             the following strategies:
 
@@ -2560,7 +2562,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             else if (isErased): erasedLub(tp1, tp2)
             else: liftIfHK(tp1, tp2, OrType.balanced(_, _, soft = isSoft), _ | _, _ & _)
 
-    def liftIfHK(tp1: Type, tp2: Type, op: (Type, Type) => Type, original: (Type, Type) => Type, combineVariance: (Variance, Variance) => Variance) =
+    open def liftIfHK(tp1: Type, tp2: Type, op: (Type, Type) => Type, original: (Type, Type) => Type, combineVariance: (Variance, Variance) => Variance) =
         """ `op(tp1, tp2)` unless `tp1` and `tp2` are type-constructors.
             In the latter case, combine `tp1` and `tp2` under a type lambda like this:
 
@@ -2662,13 +2664,13 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
     # ----------- Capture checking -----------------------------------------------
 
-    #[protected]# def makeVarState() =
+    #[protected]# open def makeVarState() =
         if frozenConstraint: CaptureSet.VarState.Closed() else: CaptureSet.VarState()
 
-    #[protected]# def subCaptures(refs1: CaptureSet, refs2: CaptureSet, vs: CaptureSet.VarState = makeVarState())(using Context): Boolean =
+    #[protected]# open def subCaptures(refs1: CaptureSet, refs2: CaptureSet, vs: CaptureSet.VarState = makeVarState())(using Context): Boolean =
         printOnAssertionError(i"fail while subCaptures {refs1} <:< {refs2}")(refs1.subCaptures(refs2, vs))
 
-    #[protected]# def compareCaptures(tp1: Type, refs1: CaptureSet, tp2: Type): Boolean =
+    #[protected]# open def compareCaptures(tp1: Type, refs1: CaptureSet, tp2: Type): Boolean =
         """ - Compare capture sets using subCaptures. If the lower type derives from Stateful and the
               upper type does not, make the lower set read-only.
             - Test whether the boxing status of tp1 and tp2 the same, or alternatively,
@@ -2699,17 +2701,17 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             and healBoxDifference(parent, tp2)
         case _: True
 
-    #[protected]# def logUndoAction(action: () => Unit) = undoLog += action
+    #[protected]# open def logUndoAction(action: () => Unit) = undoLog += action
 
     # ----------- Diagnostics --------------------------------------------------
 
-    def traceIndented[T](str: String)(op: => T): T = op
+    open def traceIndented[T](str: String)(op: => T): T = op
     """ A hook for showing subtype traces. Overridden in ExplainingTypeComparer"""
 
     private def traceInfo(tp1: Type, tp2: Type) =
         s"{tp1.show} <:< {tp2.show}" + (if (ctx.settings.verbose.value or Config.verboseExplainSubtype): s" {tp1.getClass}, {tp2.getClass}" + (if (frozenConstraint): " frozen" else: "") + (if (ctx.mode `is` Mode.TypevarsMissContext): " tvars-miss-ctx" else: "") else: "")
 
-    def showGoal(tp1: Type, tp2: Type)(using Context): Unit =
+    open def showGoal(tp1: Type, tp2: Type)(using Context): Unit =
         """ Show subtype goal that led to an assertion failure"""
         try:
             report.echo(i"assertion failure for {show(tp1)} <:< {show(tp2)}, frozen = {frozenConstraint}")
@@ -2727,7 +2729,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 explainPoly(tp2)
         except Exception as ex: report.echo(s"assertion failure [[cannot display since {ex} was thrown]]")
 
-    def recordStatistics(result: Boolean, prevSuccessCount: Int): Unit =
+    open def recordStatistics(result: Boolean, prevSuccessCount: Int): Unit =
         """ Record statistics about the total number of subtype checks
             and the number of "successful" subtype checks, i.e. checks
             that form part of a subtype derivation tree that's ultimately successful.
@@ -2750,7 +2752,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             case _: False
         or tycon.derivesFrom(defn.PairClass)
 
-    def provablyDisjoint(tp1: Type, tp2: Type)(using Context): Boolean =
+    open def provablyDisjoint(tp1: Type, tp2: Type)(using Context): Boolean =
         """ Are `tp1` and `tp2` provablyDisjoint types, i.e., is `tp1 ⋔ tp2` true?
 
             Proofs rely on the following properties of Scala types:
@@ -3043,10 +3045,10 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 else: invariantDisjoint(arg1, arg2, tparam)
     end provablyDisjointTypeArgs
 
-    #[protected]# def explainingTypeComparer(short: Boolean) =
+    #[protected]# open def explainingTypeComparer(short: Boolean) =
         ExplainingTypeComparer(comparerContext, short)
 
-    #[protected]# def matchReducer = MatchReducer(comparerContext)
+    #[protected]# open def matchReducer = MatchReducer(comparerContext)
 
     private def inSubComparer[T, Cmp <: TypeComparer](comparer: Cmp)(op: Cmp => T): T =
         saved = myInstance
@@ -3054,19 +3056,20 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         try: op(comparer)
         finally: myInstance := saved
 
-    def explained[T](op: ExplainingTypeComparer => T, header: String = "Subtype trace:", short: Boolean)(using Context): String =
+    open def explained[T](op: ExplainingTypeComparer => T, header: String = "Subtype trace:", short: Boolean)(using Context): String =
         """ The trace of comparison operations when performing `op`"""
         explaining(cmp =>
             op(cmp)
             cmp.lastTrace(header)
         , short)
 
-    def explaining[T](op: ExplainingTypeComparer => T, short: Boolean)(using Context): T =
+    open def explaining[T](op: ExplainingTypeComparer => T, short: Boolean)(using Context): T =
         inSubComparer(explainingTypeComparer(short))(op)
 
-    def reduceMatchWith[T](op: MatchReducer => T)(using Context): T = inSubComparer(matchReducer)(op)
+    open def reduceMatchWith[T](op: MatchReducer => T)(using Context): T =
+        inSubComparer(matchReducer)(op)
 
-    def addErrorNote(note: Note)(using Context): Unit =
+    open def addErrorNote(note: Note)(using Context): Unit =
         """ Add given note, provided there is not yet an error note that covers `note`
             If the new note is added, any existing note covered by it is removed first.
         """
@@ -3085,7 +3088,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             errorNotes := savedNotes
             maxErrorLevel := savedLevel
 
-    def compareResult(op: => Boolean)(using Context): CompareResult =
+    open def compareResult(op: => Boolean)(using Context): CompareResult =
         """ Run `op` on current type comparer, maping its Boolean result to
             a CompareResult with possible outcomes OK and Fail(...)`. In case
             of failure pass the accumulated errorNotes of this type comparer to
@@ -3094,7 +3097,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         isolated(op, res => if res: CompareResult.OK else: CompareResult.Fail(errorNotes.map(_._2)))
 
 object TypeComparer:
-    from util import Property
+    from .util import Property
 
     val ComparingJavaMethods = new Property.Key[Unit]
     """ A property key to indicate we're comparing Java-defined methods.
@@ -3279,8 +3282,8 @@ object TypeComparer:
         currentComparer.isolated(op, x => x)
 
 object MatchReducer:
-    from printing import *
-    from Texts import *, witness *
+    from .printing import *
+    from .Texts import *, witness *
 
     enum MatchResult extends Showable:
         case Reduced(tp: Type)
@@ -3297,17 +3300,17 @@ object MatchReducer:
             case Stuck: "Stuck"
             case NoInstance(fails): "NoInstance(" ~ Text(fails.map(p.toText(_) ~ p.toText(_)), ", ") ~ ")"
 
-class MatchReducer(initctx: Context) extends TypeComparer(initctx):
+open class MatchReducer(initctx: Context) extends TypeComparer(initctx):
     """ A [[TypeComparer]] for reducing match types.
 
         This needs to be a [[TypeComparer]] because it mutates the `caseLambda`
         field defined in [[ConstraintHandling]]. See #24488 for more details.
     """
-    from MatchReducer import *
+    from .MatchReducer import *
     init(initctx)
-    override def matchReducer = self
+    override open def matchReducer = self
 
-    def matchCases(scrut0: Type, cases: List[MatchTypeCaseSpec])(using Context): Type =
+    open def matchCases(scrut0: Type, cases: List[MatchTypeCaseSpec])(using Context): Type =
         ctx.handleRecursive("match cases for", scrut0):
             # a reference for the type parameters poisoned during matching
             # for use during the reduction step
@@ -3634,15 +3637,15 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx):
 
             inFrozenConstraint(recur(cases))
 
-class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeComparer(initctx):
+open class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeComparer(initctx):
     """ A type comparer that can record traces of subtype operations
         @param short  if true print only failing forward traces; never print successful
                       subtraces; never print backtraces starting with `<==`.
     """
-    from TypeComparer import *
+    from .TypeComparer import *
     init(initctx)
 
-    override def explainingTypeComparer(short: Boolean) =
+    override open def explainingTypeComparer(short: Boolean) =
         if short == self.short: self else: ExplainingTypeComparer(comparerContext, short)
 
     private var indent := 0
@@ -3655,7 +3658,7 @@ class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeCompa
             for case (note: printing.Showable) in notes: b.append(i": {note}")
             lastForwardGoal := None
 
-    override def traceIndented[T](str: String)(op: => T): T =
+    override open def traceIndented[T](str: String)(op: => T): T =
         str1 = str.replace("\n", " ")
         if short and str1 == lastForwardGoal: op  # repeated goal, skip for clarity
         else:
@@ -3679,7 +3682,7 @@ class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeCompa
 
     private def frozenNotice: String = if frozenConstraint: " in frozen constraint" else: ""
 
-    override def recur(tp1: Type, tp2: Type): Boolean =
+    override open def recur(tp1: Type, tp2: Type): Boolean =
         def moreInfo =
             if Config.verboseExplainSubtype or ctx.settings.verbose.value: s" {tp1.className} {tp2.className}"
             else: ""
@@ -3689,30 +3692,30 @@ class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeCompa
         traceIndented(s"{show(tp1)}  <:  {show(tp2)}{moreInfo}{approxStr}{frozenNotice}"):
             super.recur(tp1, tp2)
 
-    override def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType): Boolean =
+    override open def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType): Boolean =
         traceIndented(s"hasMatchingMember({show(tp1)} . {name}, {show(tp2.refinedInfo)}), member = {show(tp1.member(name).info)}"):
             super.hasMatchingMember(name, tp1, tp2)
 
-    override def lub(tp1: Type, tp2: Type, canConstrain: Boolean, isSoft: Boolean): Type =
+    override open def lub(tp1: Type, tp2: Type, canConstrain: Boolean, isSoft: Boolean): Type =
         traceIndentedIfNotShort(s"lub({show(tp1)}, {show(tp2)}, canConstrain={canConstrain}, isSoft={isSoft})"):
             super.lub(tp1, tp2, canConstrain, isSoft)
 
-    override def glb(tp1: Type, tp2: Type): Type =
+    override open def glb(tp1: Type, tp2: Type): Type =
         traceIndentedIfNotShort(s"glb({show(tp1)}, {show(tp2)})")(super.glb(tp1, tp2))
 
-    override def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
+    override open def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
         traceIndented(s"add constraint {show(param)} {if (fromBelow): ">:" else: "<:"} {show(bound)} {frozenNotice}, constraint = {show(ctx.typerState.constraint)}"):
             super.addConstraint(param, bound, fromBelow)
 
-    override def gadtAddBound(sym: Symbol, b: Type, isUpper: Boolean): Boolean =
+    override open def gadtAddBound(sym: Symbol, b: Type, isUpper: Boolean): Boolean =
         traceIndented(s"add GADT constraint {show(sym)} {if isUpper: "<:" else: ">:"} {show(b)} {frozenNotice}, GADT constraint = {show(ctx.gadt)}"):
             super.gadtAddBound(sym, b, isUpper)
 
-    override def subCaptures(refs1: CaptureSet, refs2: CaptureSet, vs: CaptureSet.VarState)(using Context): Boolean =
+    override open def subCaptures(refs1: CaptureSet, refs2: CaptureSet, vs: CaptureSet.VarState)(using Context): Boolean =
         traceIndented(i"subcaptures {refs1} <:< {refs2} in {vs.toString}"):
             super.subCaptures(refs1, refs2, vs)
 
-    def lastTrace(header: String): String =
+    open def lastTrace(header: String): String =
         header + local:
             try: b.toString
             finally: b.clear()

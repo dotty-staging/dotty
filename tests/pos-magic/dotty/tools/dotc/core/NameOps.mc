@@ -4,18 +4,18 @@
 from java.security import MessageDigest
 from java.nio import CharBuffer
 from scala.io import Codec
-from Int import MaxValue
-from Names import *
-from StdNames import *
-from Contexts import *
-from Symbols import *
-from Flags import *
-from NameKinds import *
-from Types import *
-from util.Chars import isOperatorPart, isIdentifierPart, digit2int
-from Decorators import *
-from Definitions import *
-from nme import *
+from .Int import MaxValue
+from .Names import *
+from .StdNames import *
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .NameKinds import *
+from .Types import *
+from .util.Chars import isOperatorPart, isIdentifierPart, digit2int
+from .Decorators import *
+from .Definitions import *
+from .nme import *
 
 object NameOps:
     object compactify:
@@ -105,7 +105,7 @@ object NameOps:
             testSimple: n =>
                 n.length > 0 and:
                     def isLowerLetterSupplementary: Boolean =
-                        from Character import isHighSurrogate, isLowSurrogate, isLetter, isLowerCase, isValidCodePoint, toCodePoint
+                        from .Character import isHighSurrogate, isLowSurrogate, isLetter, isLowerCase, isValidCodePoint, toCodePoint
                         isHighSurrogate(n(0)) and n.length > 1 and isLowSurrogate(n(1)) and:
                             codepoint = toCodePoint(n(0), n(1))
                             isValidCodePoint(codepoint) and isLetter(codepoint) and isLowerCase(codepoint)
@@ -365,7 +365,7 @@ object NameOps:
 
         def firstCodePoint: Int =
             first = name.firstPart
-            from Character import isHighSurrogate, isLowSurrogate, isValidCodePoint, toCodePoint
+            from .Character import isHighSurrogate, isLowSurrogate, isValidCodePoint, toCodePoint
             if isHighSurrogate(first(0)) and first.length > 1 and isLowSurrogate(first(1)):
                 codepoint = toCodePoint(first(0), first(1))
                 if isValidCodePoint(codepoint): codepoint else: first(0)

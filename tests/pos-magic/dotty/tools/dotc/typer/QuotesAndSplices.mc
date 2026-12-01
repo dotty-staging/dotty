@@ -1,28 +1,28 @@
 # package dotty.tools.dotc
 # package typer
-from dotty.tools.dotc.ast import *
-from dotty.tools.dotc.config.Feature import *
-from dotty.tools.dotc.config.SourceVersion import *
-from dotty.tools.dotc.core import *
-from dotty.tools.dotc.core.Annotations import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.NameKinds import PatMatGivenVarName
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.inlines import PrepareInlineable
-from dotty.tools.dotc.quoted import QuotePatterns
-from dotty.tools.dotc.staging.StagingLevel import *
-from dotty.tools.dotc.typer.ErrorReporting import errorTree
-from dotty.tools.dotc.typer.Implicits import *
-from dotty.tools.dotc.typer.Inferencing import *
-from dotty.tools.dotc.util import Property
-from dotty.tools.dotc.util.Spans import *
-from dotty.tools.dotc.util.Stats import record
-from dotty.tools.dotc.reporting import IllegalVariableInPatternAlternative
+from .dotty.tools.dotc.ast import *
+from .dotty.tools.dotc.config.Feature import *
+from .dotty.tools.dotc.config.SourceVersion import *
+from .dotty.tools.dotc.core import *
+from .dotty.tools.dotc.core.Annotations import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.NameKinds import PatMatGivenVarName
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.inlines import PrepareInlineable
+from .dotty.tools.dotc.quoted import QuotePatterns
+from .dotty.tools.dotc.staging.StagingLevel import *
+from .dotty.tools.dotc.typer.ErrorReporting import errorTree
+from .dotty.tools.dotc.typer.Implicits import *
+from .dotty.tools.dotc.typer.Inferencing import *
+from .dotty.tools.dotc.util import Property
+from .dotty.tools.dotc.util.Spans import *
+from .dotty.tools.dotc.util.Stats import record
+from .dotty.tools.dotc.reporting import IllegalVariableInPatternAlternative
 from scala.collection import mutable
 from scala.collection import SeqMap
 
@@ -30,10 +30,10 @@ trait QuotesAndSplices:
     """ Type quotes `'{ ... }` and splices `${ ... }`"""
     val self: Typer
     private val _self_ : {self} = self
-    from tpd import *
-    from QuotesAndSplices import *
+    from .tpd import *
+    from .QuotesAndSplices import *
 
-    def typedQuote(tree: untpd.Quote, pt: Type)(using Context): Tree =
+    open def typedQuote(tree: untpd.Quote, pt: Type)(using Context): Tree =
         """ Translate `'{ e }` into `scala.quoted.Expr.apply(e)` and `'[T]` into `scala.quoted.Type.apply[T]`
             while tracking the quotation level in the context.
         """
@@ -71,7 +71,7 @@ trait QuotesAndSplices:
     private def makeInlineable(tree: Tree)(using Context): Tree =
         inContext(ctx.withOwner(ctx.owner.skipLocalOwners))(PrepareInlineable.makeInlineable(tree))
 
-    def typedSplice(tree: untpd.Splice, pt: Type)(using Context): Tree =
+    open def typedSplice(tree: untpd.Splice, pt: Type)(using Context): Tree =
         """ Translate `${ t: Expr[T] }` into expression `t.splice` while tracking the quotation level in the context"""
         record("typedSplice")
         checkSpliceOutsideQuote(tree)
@@ -101,10 +101,10 @@ trait QuotesAndSplices:
             cpy.Splice(tree)(spliced)
         case tree: tree
 
-    def typedQuotePattern(tree: untpd.QuotePattern, pt: Type)(using Context): Tree =
+    open def typedQuotePattern(tree: untpd.QuotePattern, pt: Type)(using Context): Tree =
         raise new UnsupportedOperationException("cannot type check a Hole node")
 
-    def typedSplicePattern(tree: untpd.SplicePattern, pt: Type)(using Context): Tree =
+    open def typedSplicePattern(tree: untpd.SplicePattern, pt: Type)(using Context): Tree =
         record("typedSplicePattern")
         if isFullyDefined(pt, ForceDegree.flipBottom):
             typedArgs =
@@ -154,10 +154,10 @@ trait QuotesAndSplices:
                 tree.body.srcPos
             )
 
-    def typedHole(tree: untpd.Hole, pt: Type)(using Context): Tree =
+    open def typedHole(tree: untpd.Hole, pt: Type)(using Context): Tree =
         raise new UnsupportedOperationException("cannot type check a Hole node")
 
-    def typedAppliedSplice(tree: untpd.Apply, pt: Type)(using Context): Tree =
+    open def typedAppliedSplice(tree: untpd.Apply, pt: Type)(using Context): Tree =
         """ Types a splice applied to some arguments `$f(arg1, ..., argn)` in a quote pattern.
 
             The tree is desugared into `$f.apply(arg1, ..., argn)` where the expression `$f`
@@ -178,7 +178,7 @@ trait QuotesAndSplices:
             if args.isEmpty: report.error("Missing arguments for open pattern", tree.srcPos)
             typedSplicePattern(untpd.cpy.SplicePattern(tree)(splice.body, Nil, args), pt)
 
-    def typedAppliedSpliceWithTypes(tree: untpd.Apply, pt: Type)(using Context): Tree =
+    open def typedAppliedSpliceWithTypes(tree: untpd.Apply, pt: Type)(using Context): Tree =
         """ Types a splice applied to some type arguments and arguments
              `$f[targs1, ..., targsn](arg1, ..., argn)` in a quote pattern.
 
@@ -201,10 +201,10 @@ trait QuotesAndSplices:
             if typeargs.isEmpty: report.error("Missing type arguments for open pattern", tree.srcPos)
             typedSplicePattern(untpd.cpy.SplicePattern(tree)(splice.body, typeargs, args), pt)
 
-    def typedTypeAppliedSplice(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
+    open def typedTypeAppliedSplice(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
         typedAppliedSpliceWithTypes(untpd.Apply(tree, Nil), pt)
 
-    def typedQuotedTypeVar(tree: untpd.Ident, pt: Type)(using Context): Tree =
+    open def typedQuotedTypeVar(tree: untpd.Ident, pt: Type)(using Context): Tree =
         """ Type check a type binding reference in a quoted pattern.
 
             If no binding exists with that name, this becomes the definition of a new type binding.
@@ -324,7 +324,7 @@ trait QuotesAndSplices:
         quotePattern
 
 object QuotesAndSplices:
-    from tpd import *
+    from .tpd import *
 
     private val TypeVariableKey = new Property.Key[collection.mutable.Map[TypeName, Symbol]]
     """ Key for mapping from quoted pattern type variable names into their symbol"""

@@ -1,11 +1,11 @@
 # package dotty.tools
 # package dotc
 # package reporting
-from core import *
-from Contexts import *
-from Decorators import *
-from config import *
-from printing.Formatting import *
+from .core import *
+from .Contexts import *
+from .Decorators import *
+from .config import *
+from .printing.Formatting import *
 from scala.compiletime import *
 
 object trace extends TraceSyntax:
@@ -62,8 +62,9 @@ trait TraceSyntax:
             val showOp: T => String =
                 inline if show == True:
                     showT = summonInline[Show[T]]
-                    witness val given_Show_T: Show[T] = showT
-                    t => i"{t}"
+                    local:
+                        witness val given_Show_T: Show[T] = showT
+                        t => i"{t}"
                 else:
                     summonFrom:
                         case (witness _: Show[T]): t => i"{t}"

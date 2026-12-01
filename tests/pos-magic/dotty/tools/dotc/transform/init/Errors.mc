@@ -2,14 +2,14 @@
 # package dotc
 # package transform
 # package init
-from ast.tpd import *
-from core import *
-from util import Property
-from util import SourcePosition
-from Types import *
-from Symbols import *
-from Contexts import *
-from Trace import Trace
+from .ast.tpd import *
+from .core import *
+from .util import Property
+from .util import SourcePosition
+from .Types import *
+from .Symbols import *
+from .Contexts import *
+from .Trace import Trace
 
 object Errors:
     private val IsFromPromotion = new Property.Key[Boolean]

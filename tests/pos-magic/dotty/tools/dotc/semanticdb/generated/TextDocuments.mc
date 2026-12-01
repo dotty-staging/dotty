@@ -5,10 +5,10 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class TextDocuments(documents: _root_.scala.Seq[dotty.tools.dotc.semanticdb.TextDocument] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class TextDocuments(documents: _root_.scala.Seq[dotty.tools.dotc.semanticdb.TextDocument] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -46,7 +46,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.TextDocuments])
 
 object TextDocuments extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TextDocuments]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TextDocuments] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TextDocuments] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.TextDocuments =
@@ -65,7 +65,7 @@ object TextDocuments extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.TextDocuments(documents = _root_.scala.Seq.empty)
 
-    val DOCUMENTS_FIELD_NUMBER = 1
+    inline val DOCUMENTS_FIELD_NUMBER = 1
 
     def of(documents: _root_.scala.Seq[dotty.tools.dotc.semanticdb.TextDocument]): _root_.dotty.tools.dotc.semanticdb.TextDocuments =
         _root_.dotty.tools.dotc.semanticdb.TextDocuments(documents)

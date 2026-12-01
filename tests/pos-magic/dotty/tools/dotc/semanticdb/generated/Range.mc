@@ -5,23 +5,27 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Range(startLine: _root_.scala.Int = 0, startCharacter: _root_.scala.Int = 0, endLine: _root_.scala.Int = 0, endCharacter: _root_.scala.Int = 0) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class Range(startLine: _root_.scala.Int = 0, startCharacter: _root_.scala.Int = 0, endLine: _root_.scala.Int = 0, endCharacter: _root_.scala.Int = 0) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = startLine
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
-        __value = startCharacter
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(2, __value)
-        __value = endLine
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(3, __value)
-        __value = endCharacter
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(4, __value)
+        local:
+            __value = startLine
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
+        local:
+            __value = startCharacter
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(2, __value)
+        local:
+            __value = endLine
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(3, __value)
+        local:
+            __value = endCharacter
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(4, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -32,14 +36,18 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        __v = startLine
-        if (__v != 0): _output__.writeInt32(1, __v)
-        __v = startCharacter
-        if (__v != 0): _output__.writeInt32(2, __v)
-        __v = endLine
-        if (__v != 0): _output__.writeInt32(3, __v)
-        __v = endCharacter
-        if (__v != 0): _output__.writeInt32(4, __v)
+        local:
+            __v = startLine
+            if (__v != 0): _output__.writeInt32(1, __v)
+        local:
+            __v = startCharacter
+            if (__v != 0): _output__.writeInt32(2, __v)
+        local:
+            __v = endLine
+            if (__v != 0): _output__.writeInt32(3, __v)
+        local:
+            __v = endCharacter
+            if (__v != 0): _output__.writeInt32(4, __v)
 
     def withStartLine(__v: _root_.scala.Int): Range = copy(startLine = __v)
     def withStartCharacter(__v: _root_.scala.Int): Range = copy(startCharacter = __v)
@@ -48,7 +56,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.Range])
 
 object Range extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Range]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Range] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Range] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.Range =
@@ -76,10 +84,10 @@ object Range extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semant
     lazy val defaultInstance =
         dotty.tools.dotc.semanticdb.Range(startLine = 0, startCharacter = 0, endLine = 0, endCharacter = 0)
 
-    val START_LINE_FIELD_NUMBER = 1
-    val START_CHARACTER_FIELD_NUMBER = 2
-    val END_LINE_FIELD_NUMBER = 3
-    val END_CHARACTER_FIELD_NUMBER = 4
+    inline val START_LINE_FIELD_NUMBER = 1
+    inline val START_CHARACTER_FIELD_NUMBER = 2
+    inline val END_LINE_FIELD_NUMBER = 3
+    inline val END_CHARACTER_FIELD_NUMBER = 4
 
     def of(startLine: _root_.scala.Int, startCharacter: _root_.scala.Int, endLine: _root_.scala.Int, endCharacter: _root_.scala.Int): _root_.dotty.tools.dotc.semanticdb.Range =
         _root_.dotty.tools.dotc.semanticdb.Range(startLine, startCharacter, endLine, endCharacter)

@@ -1,15 +1,15 @@
 # package dotty.tools
 # package dotc
 # package reporting
-from core import *
-from Contexts import *
-from Decorators import *
-from Symbols import *
-from Names import *
-from Types import *
-from Flags import *
-from typer.ProtoTypes import SelectionProto
-from collection import mutable
+from .core import *
+from .Contexts import *
+from .Decorators import *
+from .Symbols import *
+from .Names import *
+from .Types import *
+from .Flags import *
+from .typer.ProtoTypes import SelectionProto
+from .collection import mutable
 
 object DidYouMean:
     """ A utility object to support "did you mean" hinting"""

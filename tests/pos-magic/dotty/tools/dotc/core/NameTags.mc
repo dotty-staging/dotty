@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.core
-from dotty.tools.tasty import TastyFormat
+from .dotty.tools.tasty import TastyFormat
 
 object NameTags extends TastyFormat.NameTags:
     """ The possible tags of a NameKind"""
@@ -23,9 +23,9 @@ object NameTags extends TastyFormat.NameTags:
     inline val PARAMACC = 33  # Used for a private parameter alias
     inline val SETTER = 34  # A synthesized _= suffix.
     # Name of type variables created by `ConstraintHandling#LevelAvoidMap`.
-    val AVOIDUPPER = 35
-    val AVOIDLOWER = 36
-    val AVOIDBOTH = 37
+    inline val AVOIDUPPER = 35
+    inline val AVOIDLOWER = 36
+    inline val AVOIDBOTH = 37
     inline val EXPLICITFIELD = 38  # An explicitly named field, introduce to avoid a clash
     # with a regular field of the underlying name
 

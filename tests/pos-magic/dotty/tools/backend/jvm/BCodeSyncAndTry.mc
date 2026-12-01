@@ -2,14 +2,14 @@
 # package backend
 # package jvm
 from scala.collection import immutable, mutable
-from org.objectweb import asm
-from dotty.tools.dotc.core.StdNames import nme
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Contexts import Context
-from tpd import *
-from dotty.tools.dotc.core import TypeComparer
-from dotty.tools.dotc.transform import TryCatchPatterns
+from .org.objectweb import asm
+from .dotty.tools.dotc.core.StdNames import nme
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import Context
+from .tpd import *
+from .dotty.tools.dotc.core import TypeComparer
+from .dotty.tools.dotc.transform import TryCatchPatterns
 
 #[
  *
@@ -21,8 +21,8 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
     #[
      * Functionality to lower `synchronized` and `try` expressions.
     ]#
-    class SyncAndTryBuilder extends PlainBodyBuilder:
-        def genSynchronized(tree: Tree, args: List[Tree], expectedType: BType)(using Context): BType =
+    open class SyncAndTryBuilder extends PlainBodyBuilder:
+        open def genSynchronized(tree: Tree, args: List[Tree], expectedType: BType)(using Context): BType =
             """ Precondition: the target of the 'synchronized' call must already be on the stack. (`tree` is only used for positions)"""
             monitor = locals.makeLocal(bTypes.ObjectRef, "monitor", defn.ObjectType, tree.span)
             monCleanup = new asm.Label
@@ -169,7 +169,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
          *    - "exception-handler-version-of-finally-block" respectively.
          *
         ]#
-        def genLoadTry(tree: Try)(using Context): BType =
+        open def genLoadTry(tree: Try)(using Context): BType =
             match tree:
             case Try(block, catches, finalizer):
                 kind = tpeTK(tree)

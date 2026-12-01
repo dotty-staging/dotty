@@ -14,34 +14,34 @@
 # package backend.jvm
 # package analysis
 from scala.annotation import tailrec
-from org.objectweb.asm import Opcodes, Type
-from org.objectweb.asm.tree import AbstractInsnNode, InsnNode, MethodNode
-from org.objectweb.asm.tree.analysis import Analyzer, BasicInterpreter, BasicValue
-from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions
+from .org.objectweb.asm import Opcodes, Type
+from .org.objectweb.asm.tree import AbstractInsnNode, InsnNode, MethodNode
+from .org.objectweb.asm.tree.analysis import Analyzer, BasicInterpreter, BasicValue
+from .dotty.tools.backend.jvm.BCodeUtils import getValue, stackTop
 
 trait TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Opcodes.ASM7):
-    from TypeFlowInterpreter import *
+    from .TypeFlowInterpreter import *
 
-    override def newParameterValue(isInstanceMethod: Boolean, local: Int, tpe: Type): BasicValue =
+    override open def newParameterValue(isInstanceMethod: Boolean, local: Int, tpe: Type): BasicValue =
         new ParamValue(local, tpe)
 
-    override def newValue(tp: Type | Null): BasicValue =
+    override open def newValue(tp: Type | Null): BasicValue =
         if (tp == None): UninitializedValue
         else if (isRef(tp)): new SpecialAwareBasicValue(tp)
         else: super.newValue(tp)
 
-    def isRef(tp: Type | Null): Boolean =
+    open def isRef(tp: Type | Null): Boolean =
         tp != None and:
             match tp.getSort:
             case Type.OBJECT | Type.ARRAY: True
             case _: False
 
-    override def binaryOperation(insn: AbstractInsnNode, value1: BasicValue, value2: BasicValue): BasicValue =
+    override open def binaryOperation(insn: AbstractInsnNode, value1: BasicValue, value2: BasicValue): BasicValue =
         match insn.getOpcode:
         case Opcodes.AALOAD: new AaloadValue(insn.asInstanceOf[InsnNode])  # see [[AaloadValue]]
         case _: super.binaryOperation(insn, value1, value2)
 
-    override def naryOperation(insn: AbstractInsnNode, values: java.util.List[? <: BasicValue]): BasicValue =
+    override open def naryOperation(insn: AbstractInsnNode, values: java.util.List[? <: BasicValue]): BasicValue =
         v = super.naryOperation(insn, values)
         match insn.getOpcode:
         case Opcodes.INVOKEDYNAMIC:
@@ -65,8 +65,8 @@ object TypeFlowInterpreter:
     private val obj = Type.getObjectType(ClassBType.javaLangObjectInternalName)
 
     # A BasicValue with equality that knows about special versions
-    class SpecialAwareBasicValue(tpe: Type | Null) extends BasicValue(tpe):
-        override def equals(other: Any): Boolean =
+    open class SpecialAwareBasicValue(tpe: Type | Null) extends BasicValue(tpe):
+        override open def equals(other: Any): Boolean =
             match self:
             case (tav: AaloadValue):
                 match other:
@@ -78,7 +78,7 @@ object TypeFlowInterpreter:
                 and super.equals(other)
             case _: not other.isInstanceOf[SpecialValue] and super.equals(other)  # A non-special value cannot equal a special value
 
-        override def hashCode: Int =
+        override open def hashCode: Int =
             match self:
             case (av: AaloadValue): av.aaload.hashCode
             case (pv: ParamValue): pv.local + super.hashCode
@@ -93,24 +93,24 @@ object TypeFlowInterpreter:
     # Note that the merge / refLub function discards AaloadValue instances (unless the merged values
     # denote the same AALOAD instruction), so if a value may have other producers than the AALOAD,
     # we just get Object.
-    class AaloadValue(val aaload: InsnNode) extends SpecialAwareBasicValue(obj), SpecialValue
+    open class AaloadValue(open val aaload: InsnNode) extends SpecialAwareBasicValue(obj), SpecialValue
     # Note: merging two LMFValue with the same underlying type gives a LMFValue, but if the
     # underlying types differ, the merge is just a BasicValue
-    class LMFValue(tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
+    open class LMFValue(tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
     # Note: merging two ParamValue with the same underlying type gives a ParamValue, but if the
     # underlying types differ, the merge is just a BasicValue
-    class ParamValue(val local: Int, tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
+    open class ParamValue(open val local: Int, tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
 
-class NonLubbingTypeFlowInterpreter extends TypeFlowInterpreter:
+open class NonLubbingTypeFlowInterpreter extends TypeFlowInterpreter:
     """A [[TypeFlowInterpreter]] which collapses LUBs of non-equal reference types to Object.
        This could be made more precise by looking up ClassBTypes for the two reference types and using
        the `jvmWiseLUB` method.
     """
-    def refLub(a: BasicValue, b: BasicValue): BasicValue = TypeFlowInterpreter.ObjectValue
+    open def refLub(a: BasicValue, b: BasicValue): BasicValue = TypeFlowInterpreter.ObjectValue
 
-class NonLubbingTypeFlowAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new NonLubbingTypeFlowInterpreter)):
+open class NonLubbingTypeFlowAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new NonLubbingTypeFlowInterpreter)):
     # see [[AaloadValue]]
-    def preciseAaloadTypeDesc(value: BasicValue): String =
+    open def preciseAaloadTypeDesc(value: BasicValue): String =
         match value:
         case (aaloadValue: TypeFlowInterpreter.AaloadValue):
             f = frameAt(aaloadValue.aaload)

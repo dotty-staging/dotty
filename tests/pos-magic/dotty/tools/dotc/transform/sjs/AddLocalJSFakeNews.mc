@@ -2,15 +2,15 @@
 # package dotc
 # package transform
 # package sjs
-from MegaPhase import *
-from core import Constants
-from core.Contexts import *
-from core.Decorators import *
-from core.StdNames import nme
-from core.Symbols import *
-from dotty.tools.backend.sjs.JSDefinitions import jsdefn
+from .MegaPhase import *
+from .core import Constants
+from .core.Contexts import *
+from .core.Decorators import *
+from .core.StdNames import nme
+from .core.Symbols import *
+from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
-class AddLocalJSFakeNews extends MiniPhase:
+open class AddLocalJSFakeNews extends MiniPhase:
     """ Adds fake calls to the constructors of local JS classes in calls to
         `createLocalJSClass`.
 
@@ -44,14 +44,14 @@ class AddLocalJSFakeNews extends MiniPhase:
         arguments for the class' type parameters in order not to break Ycheck.
     """
     private val thisPhase: {self} = self
-    from ExplicitOuter import outer
-    from ast.tpd import *
-    override def phaseName: String = AddLocalJSFakeNews.name
-    override def description: String = AddLocalJSFakeNews.description
-    override def isEnabled(using Context): Boolean = ctx.settings.scalajs.value
-    override def runsAfter: Set[String] = Set(Erasure.name)
+    from .ExplicitOuter import outer
+    from .ast.tpd import *
+    override open def phaseName: String = AddLocalJSFakeNews.name
+    override open def description: String = AddLocalJSFakeNews.description
+    override open def isEnabled(using Context): Boolean = ctx.settings.scalajs.value
+    override open def runsAfter: Set[String] = Set(Erasure.name)
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         if (tree.symbol == jsdefn.Runtime_createLocalJSClass):
             val classValueArg :: superClassValueArg :: _ :: Nil = (tree.args: @unchecked)
 

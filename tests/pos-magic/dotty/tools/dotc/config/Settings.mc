@@ -1,15 +1,15 @@
 # package dotty.tools.dotc
 # package config
-from core.Contexts import *
-from dotty.tools.io import AbstractFile, Directory, JarArchive, PlainDirectory
-from annotation import tailrec
-from annotation.internal import unshared
-from collection import mutable
-from mutable import ArrayBuffer
-from reflect import ClassTag
+from .core.Contexts import *
+from .dotty.tools.io import AbstractFile, Directory, JarArchive, PlainDirectory
+from .annotation import tailrec
+from .annotation.internal import unshared
+from .collection import mutable
+from .mutable import ArrayBuffer
+from .reflect import ClassTag
 from scala.util import Success, Failure
-from config.Settings.Setting import ChoiceWithHelp
-from util.chaining import *
+from .config.Settings.Setting import ChoiceWithHelp
+from .util.chaining import *
 
 object Settings:
     private val BooleanTag: ClassTag[Boolean] = ClassTag.Boolean
@@ -25,26 +25,26 @@ object Settings:
     trait SettingCategory:
         def prefixLetter: String
 
-    class SettingsState(initialValues: Seq[Any], initialChanged: Set[Int] = Set.empty):
+    open class SettingsState(initialValues: Seq[Any], initialChanged: Set[Int] = Set.empty):
         private val values = ArrayBuffer(*initialValues)
         private val changed: mutable.Set[Int] = initialChanged.to(mutable.Set)
         private var _wasRead: Boolean := False
-        override def toString: String = s"SettingsState(values: {values.toList})"
+        override open def toString: String = s"SettingsState(values: {values.toList})"
 
-        def value(idx: Int): Any =
+        open def value(idx: Int): Any =
             _wasRead := True
             values(idx)
 
-        def wasChanged(idx: Int): Boolean = changed.contains(idx)
+        open def wasChanged(idx: Int): Boolean = changed.contains(idx)
 
-        def update(idx: Int, x: Any): SettingsState =
+        open def update(idx: Int, x: Any): SettingsState =
             if (_wasRead): SettingsState(values.toSeq, changed.toSet).update(idx, x)
             else:
                 values(idx) := x
                 changed.add(idx)
                 self
 
-        def reinitializedCopy(): SettingsState = SettingsState(values.toSeq, changed.toSet)
+        open def reinitializedCopy(): SettingsState = SettingsState(values.toSeq, changed.toSet)
     end SettingsState
 
     case class ArgsSummary(sstate: SettingsState, arguments: List[String], errors: List[String], warnings: List[String])
@@ -109,7 +109,7 @@ object Settings:
     # kept only for -Xkind-projector option compatibility
 
     # accept legacy choices (for example, valid in Scala 2 but no longer supported)
-    class Setting[T] #[private[Settings]]# (category: SettingCategory, val name: String, description: String, private[Settings] val default: T, helpArg: String = "", choices: Option[Seq[?]] = `None`, prefix: Option[String] = `None`, aliases: List[SettingAlias] = Nil, depends: SettingDependencies = Nil, ignoreInvalidArgs: Boolean = False, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, legacyArgs: Boolean = False, legacyChoices: Option[Seq[?]] = `None`)(private val idx: Int)(using ct: ClassTag[T]):
+    open class Setting[T] #[private[Settings]]# (category: SettingCategory, open val name: String, description: String, private[Settings] val default: T, helpArg: String = "", choices: Option[Seq[?]] = `None`, prefix: Option[String] = `None`, aliases: List[SettingAlias] = Nil, depends: SettingDependencies = Nil, ignoreInvalidArgs: Boolean = False, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, legacyArgs: Boolean = False, legacyChoices: Option[Seq[?]] = `None`)(private val idx: Int)(using ct: ClassTag[T]):
         validateSettingString(prefix.getOrElse(name))
         for alias in aliases:
             validateSettingString(alias.name)
@@ -133,43 +133,44 @@ object Settings:
             not (ct == ListTag and ignoreInvalidArgs),
             s"Ignoring invalid args is not supported for multivalue settings: {name}"
         )
-        val allFullNames: List[String] = s"{name}" :: s"-{name}" :: aliases.map(_.name)
-        def valueIn(state: SettingsState): T = state.value(idx).asInstanceOf[T]
+        open val allFullNames: List[String] = s"{name}" :: s"-{name}" :: aliases.map(_.name)
+        open def valueIn(state: SettingsState): T = state.value(idx).asInstanceOf[T]
 
-        def updateIn(state: SettingsState, x: Any): SettingsState =
+        open def updateIn(state: SettingsState, x: Any): SettingsState =
             match x:
             case "help" | (_: T): state.update(idx, x)  # always ok to store "help" because we'll exit after printing help text
             case _: raise IllegalArgumentException(s"found: {x} of type {x.getClass.getName}, required: {ct}")
 
         # For now, skip the default values that do not make sense for the end user, such as 'false' for the version command.
-        def defaultValueToDisplay: String =
+        open def defaultValueToDisplay: String =
             match default:
             case (n: Int): n.toString
             case (s: String): s
             case _: ""
 
-        def isDefaultIn(state: SettingsState): Boolean = valueIn(state) == default
+        open def isDefaultIn(state: SettingsState): Boolean = valueIn(state) == default
         private def acceptsNoArg: Boolean = ct == BooleanTag or choices.exists(_.contains(""))
 
-        def legalChoices: String =
+        open def legalChoices: String =
             match choices:
             case Some(xs) if xs.isEmpty: ""
             case Some(r: Range): s"{r.head}..{r.last}"
             case Some(xs): xs.mkString(", ")
             case `None`: ""
 
-        def description(short: Boolean): String =
+        open def description(short: Boolean): String =
             if short: description.linesIterator.next() else: description
 
-        def deprecationMessage: String = deprecation.map(d => s"Option deprecated.\n{d.msg}").getOrElse("")
+        open def deprecationMessage: String =
+            deprecation.map(d => s"Option deprecated.\n{d.msg}").getOrElse("")
 
-        def checkDependencies(state: ArgsSummary): ArgsSummary =
+        open def checkDependencies(state: ArgsSummary): ArgsSummary =
             depends.foldLeft(state): (s, dep) =>
                 val (depSetting, reqValue) = dep
                 if (depSetting.valueIn(s.sstate) == reqValue): s
                 else: s.fail(s"incomplete option {name} (requires {depSetting.name})")
 
-        def tryToSet(state0: ArgsSummary): ArgsSummary =
+        open def tryToSet(state0: ArgsSummary): ArgsSummary =
             """ Updates the state from the next arg if this setting is applicable."""
             inline def state(using ArgsSummary) = summon[ArgsSummary]
             inline def sstate(using ArgsSummary) = state.sstate
@@ -352,9 +353,9 @@ object Settings:
             else: state0
         end tryToSet
 
-        override def hashCode(): Int = idx
+        override open def hashCode(): Int = idx
 
-        override def equals(obj: Any): Boolean =
+        override open def equals(obj: Any): Boolean =
             match obj:
             case (s: Setting[_]): s.idx == idx
             case _: False
@@ -380,7 +381,7 @@ object Settings:
             override def toString(): String =
                 s"\n- {name}{if description.isEmpty(): "" else: s" :\n\t{description.replace("\n", "\n\t")}"}"
 
-        from ScalaSettingCategories import RootSetting
+        from .ScalaSettingCategories import RootSetting
 
         def internal[T: ClassTag](name: String, value: T): Setting[T] =
             Setting(RootSetting, name, "internal", default = value)(-1)
@@ -399,12 +400,12 @@ object Settings:
             msg = removedVersion.map(" in " + _).getOrElse(".")
             Some(Deprecation(s"Scheduled for removal{msg}", `None`))
 
-    class SettingGroup:
+    open class SettingGroup:
         @unshared private val _allSettings = new ArrayBuffer[Setting[?]]
-        def allSettings: Seq[Setting[?]] = _allSettings.toSeq
-        def defaultState: SettingsState = new SettingsState(allSettings `map` (_.default))
+        open def allSettings: Seq[Setting[?]] = _allSettings.toSeq
+        open def defaultState: SettingsState = new SettingsState(allSettings `map` (_.default))
 
-        def userSetSettings(state: SettingsState): Seq[Setting[?]] =
+        open def userSetSettings(state: SettingsState): Seq[Setting[?]] =
             allSettings `filterNot` (_.isDefaultIn(state))
 
         private def checkDependencies(state: ArgsSummary): ArgsSummary =
@@ -442,7 +443,7 @@ object Settings:
             case arg :: args:
                 if processAll: processArguments(state.shifted(args), processAll, skipped :+ arg) else: state
 
-        def processArguments(arguments: List[String], processAll: Boolean, settingsState: SettingsState = defaultState): ArgsSummary =
+        open def processArguments(arguments: List[String], processAll: Boolean, settingsState: SettingsState = defaultState): ArgsSummary =
             processArguments(
                 ArgsSummary(settingsState, arguments, errors = Nil, warnings = Nil),
                 processAll,
@@ -458,7 +459,7 @@ object Settings:
             assert(not name.startsWith("-"), s"Setting {name} cannot start with -")
             "-" + name
 
-        #[protected]# def BooleanSetting(category: SettingCategory, name: String, descr: String, initialValue: Boolean = False, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, ignoreInvalidArgs: Boolean = False): Setting[Boolean] =
+        #[protected]# open def BooleanSetting(category: SettingCategory, name: String, descr: String, initialValue: Boolean = False, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, ignoreInvalidArgs: Boolean = False): Setting[Boolean] =
             publish:
                 Setting(
                     category,
@@ -471,7 +472,7 @@ object Settings:
                     ignoreInvalidArgs = ignoreInvalidArgs
                 )
 
-        #[protected]# def StringSetting(category: SettingCategory, name: String, helpArg: String, descr: String, default: String, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`, depends: SettingDependencies = Nil): Setting[String] =
+        #[protected]# open def StringSetting(category: SettingCategory, name: String, helpArg: String, descr: String, default: String, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`, depends: SettingDependencies = Nil): Setting[String] =
             publish:
                 Setting(
                     category,
@@ -484,7 +485,7 @@ object Settings:
                     depends = depends
                 )
 
-        #[protected]# def ChoiceSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[String], default: String, aliases: List[SettingAlias] = Nil, legacyArgs: Boolean = False, deprecation: Option[Deprecation] = `None`): Setting[String] =
+        #[protected]# open def ChoiceSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[String], default: String, aliases: List[SettingAlias] = Nil, legacyArgs: Boolean = False, deprecation: Option[Deprecation] = `None`): Setting[String] =
             publish:
                 Setting(
                     category,
@@ -498,7 +499,7 @@ object Settings:
                     deprecation = deprecation
                 )
 
-        #[protected]# def MultiChoiceSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[String], default: List[String] = Nil, legacyChoices: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
+        #[protected]# open def MultiChoiceSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[String], default: List[String] = Nil, legacyChoices: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
             publish:
                 Setting(
                     category,
@@ -512,7 +513,7 @@ object Settings:
                     deprecation = deprecation
                 )
 
-        #[protected]# def MultiChoiceHelpSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[ChoiceWithHelp[String]], default: List[ChoiceWithHelp[String]], legacyChoices: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[ChoiceWithHelp[String]]] =
+        #[protected]# open def MultiChoiceHelpSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: List[ChoiceWithHelp[String]], default: List[ChoiceWithHelp[String]], legacyChoices: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[ChoiceWithHelp[String]]] =
             publish:
                 Setting(
                     category,
@@ -526,11 +527,11 @@ object Settings:
                     deprecation = deprecation
                 )
 
-        #[protected]# def IntSetting(category: SettingCategory, name: String, descr: String, default: Int, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[Int] =
+        #[protected]# open def IntSetting(category: SettingCategory, name: String, descr: String, default: Int, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[Int] =
             publish:
                 Setting(category, prependName(name), descr, default, aliases = aliases, deprecation = deprecation)
 
-        #[protected]# def IntChoiceSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: Seq[Int], default: Int, deprecation: Option[Deprecation] = `None`): Setting[Int] =
+        #[protected]# open def IntChoiceSetting(category: SettingCategory, name: String, helpArg: String, descr: String, choices: Seq[Int], default: Int, deprecation: Option[Deprecation] = `None`): Setting[Int] =
             publish:
                 Setting(
                     category,
@@ -542,7 +543,7 @@ object Settings:
                     deprecation = deprecation
                 )
 
-        #[protected]# def MultiStringSetting(category: SettingCategory, name: String, helpArg: String, descr: String, default: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
+        #[protected]# open def MultiStringSetting(category: SettingCategory, name: String, helpArg: String, descr: String, default: List[String] = Nil, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
             publish:
                 Setting(
                     category,
@@ -554,7 +555,7 @@ object Settings:
                     deprecation = deprecation
                 )
 
-        #[protected]# def FileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, default: AbstractFile, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, ignoreInvalidArgs: Boolean = False): Setting[AbstractFile] =
+        #[protected]# open def FileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, default: AbstractFile, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, ignoreInvalidArgs: Boolean = False): Setting[AbstractFile] =
             publish:
                 Setting(
                     category,
@@ -568,7 +569,7 @@ object Settings:
                     ignoreInvalidArgs = ignoreInvalidArgs
                 )
 
-        #[protected]# def OptionalFileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, ignoreInvalidArgs: Boolean = False): Setting[Option[AbstractFile]] =
+        #[protected]# open def OptionalFileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = False, deprecation: Option[Deprecation] = `None`, ignoreInvalidArgs: Boolean = False): Setting[Option[AbstractFile]] =
             publish:
                 Setting(
                     category,
@@ -582,11 +583,11 @@ object Settings:
                     ignoreInvalidArgs = ignoreInvalidArgs
                 )
 
-        #[protected]# def PathSetting(category: SettingCategory, name: String, descr: String, default: String, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[String] =
+        #[protected]# open def PathSetting(category: SettingCategory, name: String, descr: String, default: String, aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`): Setting[String] =
             publish:
                 Setting(category, prependName(name), descr, default, aliases = aliases, deprecation = deprecation)
 
-        #[protected]# def PhasesSetting(category: SettingCategory, name: String, descr: String, default: String = "", aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`, depends: SettingDependencies = Nil): Setting[List[String]] =
+        #[protected]# open def PhasesSetting(category: SettingCategory, name: String, descr: String, default: String = "", aliases: List[SettingAlias] = Nil, deprecation: Option[Deprecation] = `None`, depends: SettingDependencies = Nil): Setting[List[String]] =
             publish:
                 Setting(
                     category,
@@ -598,13 +599,13 @@ object Settings:
                     depends = depends
                 )
 
-        #[protected]# def PrefixSetting(category: SettingCategory, name0: String, descr: String, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
+        #[protected]# open def PrefixSetting(category: SettingCategory, name0: String, descr: String, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
             name = prependName(name0)
             prefix = name.takeWhile(_ != "<")
             publish:
                 Setting(category, name, descr, List.empty[String], prefix = Some(prefix), deprecation = deprecation)
 
-        #[protected]# def VersionSetting(category: SettingCategory, name: String, descr: String, default: ScalaVersion = NoScalaVersion, legacyArgs: Boolean = False, deprecation: Option[Deprecation] = `None`): Setting[ScalaVersion] =
+        #[protected]# open def VersionSetting(category: SettingCategory, name: String, descr: String, default: ScalaVersion = NoScalaVersion, legacyArgs: Boolean = False, deprecation: Option[Deprecation] = `None`): Setting[ScalaVersion] =
             publish:
                 Setting(
                     category,

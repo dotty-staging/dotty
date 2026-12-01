@@ -1,8 +1,8 @@
 # package dotty.tools.dotc.util
 from scala.annotation import switch
-from Character import LETTER_NUMBER, LOWERCASE_LETTER, OTHER_LETTER, TITLECASE_LETTER, UPPERCASE_LETTER
-from Character import MATH_SYMBOL, OTHER_SYMBOL
-from Character import isISOControl as isControl, isJavaIdentifierPart, isUnicodeIdentifierStart, isUnicodeIdentifierPart
+from .Character import LETTER_NUMBER, LOWERCASE_LETTER, OTHER_LETTER, TITLECASE_LETTER, UPPERCASE_LETTER
+from .Character import MATH_SYMBOL, OTHER_SYMBOL
+from .Character import isISOControl as isControl, isJavaIdentifierPart, isUnicodeIdentifierStart, isUnicodeIdentifierPart
 from java.lang import StringBuilder
 
 object Chars:

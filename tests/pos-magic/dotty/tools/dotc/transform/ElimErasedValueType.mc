@@ -1,22 +1,22 @@
 # package dotty.tools
 # package dotc
 # package transform
-from ast import Trees, tpd
-from core import *
-from core.Decorators import *
-from MegaPhase import *
-from Types import *
-from Contexts import *
-from Flags import *
-from DenotTransformers import *
-from Phases import *
-from Symbols import *
-from StdNames import *
-from Trees import *
-from TypeErasure import ErasedValueType
-from ValueClasses import *
-from reporting import *
-from NameKinds import SuperAccessorName
+from .ast import Trees, tpd
+from .core import *
+from .core.Decorators import *
+from .MegaPhase import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .DenotTransformers import *
+from .Phases import *
+from .Symbols import *
+from .StdNames import *
+from .Trees import *
+from .TypeErasure import ErasedValueType
+from .ValueClasses import *
+from .reporting import *
+from .NameKinds import SuperAccessorName
 
 object ElimErasedValueType:
     val name: String = "elimErasedValueType"
@@ -31,7 +31,7 @@ object ElimErasedValueType:
             tp.derivedLambdaType(tp.paramNames, paramTypes, retType)
         case _: tp
 
-class ElimErasedValueType extends MiniPhase, InfoTransformer:
+open class ElimErasedValueType extends MiniPhase, InfoTransformer:
     """ This phase erases ErasedValueType to their underlying type.
         It also removes the synthetic cast methods u2evt$ and evt2u$ which are
         no longer needed afterwards.
@@ -40,13 +40,13 @@ class ElimErasedValueType extends MiniPhase, InfoTransformer:
         before erasure.
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    from ElimErasedValueType import elimEVT
-    override def phaseName: String = ElimErasedValueType.name
-    override def description: String = ElimErasedValueType.description
-    override def runsAfter: Set[String] = Set(Erasure.name)
+    from .tpd import *
+    from .ElimErasedValueType import elimEVT
+    override open def phaseName: String = ElimErasedValueType.name
+    override open def description: String = ElimErasedValueType.description
+    override open def runsAfter: Set[String] = Set(Erasure.name)
 
-    def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
+    open def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         match sym:
         case (sym: ClassSymbol) if sym.`is`(ModuleClass):
             match sym.companionClass:
@@ -61,9 +61,9 @@ class ElimErasedValueType extends MiniPhase, InfoTransformer:
             case _: tp
         case _: elimEVT(tp)
 
-    def transformTypeOfTree(tree: Tree)(using Context): Tree = tree.withType(elimEVT(tree.tpe))
+    open def transformTypeOfTree(tree: Tree)(using Context): Tree = tree.withType(elimEVT(tree.tpe))
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         val Apply(fun, args) = tree
         # The casts to and from ErasedValueType are no longer needed once ErasedValueType
         # has been eliminated.
@@ -112,11 +112,11 @@ class ElimErasedValueType extends MiniPhase, InfoTransformer:
             atPhase(elimByNamePhase.next)(checkNoConflict(sym1, sym2, sym1.info))
             opc.next()
 
-    override def prepareForTypeDef(tree: TypeDef)(using Context): Context =
+    override open def prepareForTypeDef(tree: TypeDef)(using Context): Context =
         checkNoClashes(tree.symbol)
         ctx
 
-    override def transformInlined(tree: Inlined)(using Context): Tree = transformTypeOfTree(tree)
-    override def transformIdent(tree: Ident)(using Context): Tree = transformTypeOfTree(tree)
-    override def transformSelect(tree: Select)(using Context): Tree = transformTypeOfTree(tree)
-    override def transformTypeTree(tree: TypeTree)(using Context): Tree = transformTypeOfTree(tree)
+    override open def transformInlined(tree: Inlined)(using Context): Tree = transformTypeOfTree(tree)
+    override open def transformIdent(tree: Ident)(using Context): Tree = transformTypeOfTree(tree)
+    override open def transformSelect(tree: Select)(using Context): Tree = transformTypeOfTree(tree)
+    override open def transformTypeTree(tree: TypeTree)(using Context): Tree = transformTypeOfTree(tree)

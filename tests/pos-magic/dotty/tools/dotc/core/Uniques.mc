@@ -1,20 +1,20 @@
 # package dotty.tools.dotc
 # package core
-from Types import *
-from Contexts import *
-from util.Stats import *
-from Hashable import *
-from Names import *
-from config import Config
-from Symbols import Symbol
-from Decorators import *
-from util import WeakHashSet, Stats
-from WeakHashSet import Entry
+from .Types import *
+from .Contexts import *
+from .util.Stats import *
+from .Hashable import *
+from .Names import *
+from .config import Config
+from .Symbols import Symbol
+from .Decorators import *
+from .util import WeakHashSet, Stats
+from .WeakHashSet import Entry
 from scala.annotation import tailrec
 
-class Uniques extends WeakHashSet[Type](Config.initialUniquesCapacity):
-    override def hash(x: Type): Int = x.hash
-    override def isEqual(x: Type, y: Type) = x.equals(y)
+open class Uniques extends WeakHashSet[Type](Config.initialUniquesCapacity):
+    override open def hash(x: Type): Int = x.hash
+    override open def isEqual(x: Type, y: Type) = x.equals(y)
 
 object Uniques:
     """ Defines operation `unique` for hash-consing types.

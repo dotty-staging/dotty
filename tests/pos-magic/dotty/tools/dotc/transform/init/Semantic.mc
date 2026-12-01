@@ -1,20 +1,20 @@
 # package dotty.tools.dotc
 # package transform
 # package init
-from core import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from StdNames import *
-from NameKinds import OuterSelectName
-from NameKinds import SuperAccessorName
-from ast.tpd import *
-import config.Printers.init as printer
-import reporting.trace as log
-from Errors import *
-from Trace import *
-from Util import *
-from Cache import *
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .StdNames import *
+from .NameKinds import OuterSelectName
+from .NameKinds import SuperAccessorName
+from .ast.tpd import *
+from .config.Printers import init as printer
+from .reporting import trace as log
+from .Errors import *
+from .Trace import *
+from .Util import *
+from .Cache import *
 from scala.collection import mutable
 from scala.annotation import tailrec
 
@@ -151,10 +151,10 @@ object Semantic:
         def hasField(f: Symbol) = fields.contains(f)
 
     object Promoted:
-        class PromotionInfo(val entryClass: ClassSymbol):
+        open class PromotionInfo(open val entryClass: ClassSymbol):
             var isCurrentObjectPromoted: Boolean := False
-            val values = mutable.Set.empty[Value]
-            override def toString(): String = values.toString()
+            open val values = mutable.Set.empty[Value]
+            override open def toString(): String = values.toString()
 
         opaque type Promoted = PromotionInfo
         """ Values that have been safely promoted"""
@@ -172,7 +172,7 @@ object Semantic:
     end Promoted
 
     type Promoted = Promoted.Promoted
-    from Promoted import *
+    from .Promoted import *
     inline def promoted(using p: Promoted): Promoted = p
 
     object Cache:
@@ -239,7 +239,7 @@ object Semantic:
             in each iteration thus is harmless.
         """
 
-        class Data extends Cache[Value, Value]:
+        open class Data extends Cache[Value, Value]:
             private var stable: ExprValueCache[Value, Value] := Map.empty
             """ Global cached values for expressions
 
@@ -274,12 +274,12 @@ object Semantic:
             private var heapStable: Heap := Map.empty
             """ Used to revert heap to last stable heap."""
 
-            override def get(value: Value, expr: Tree): Option[Value] =
+            override open def get(value: Value, expr: Tree): Option[Value] =
                 match stable.get(value, expr):
                 case `None`: super.get(value, expr)
                 case res: res
 
-            def backup(): Data =
+            open def backup(): Data =
                 """ Backup the state of the cache
 
                     All the shared data structures must be immutable.
@@ -293,7 +293,7 @@ object Semantic:
                 cache.current := self.current
                 cache
 
-            def restore(cache: Data) =
+            open def restore(cache: Data) =
                 """ Restore state from a backup"""
                 self.changed := cache.changed
                 self.last := cache.last
@@ -309,7 +309,7 @@ object Semantic:
                         for #[ It's useless to cache value for ThisRef. ]# (wrapper, res) in m:
                             self.stable := stable.updatedNestedWrapper(v, wrapper.asInstanceOf[ImmutableTreeWrapper], res)
 
-            override def prepareForNextIteration()(using Context) =
+            override open def prepareForNextIteration()(using Context) =
                 """ Prepare cache for the next iteration
 
                     1. Reset changed flag.
@@ -321,7 +321,7 @@ object Semantic:
                 super.prepareForNextIteration()
                 self.heap := self.heapStable
 
-            def prepareForNextClass()(using Context) =
+            open def prepareForNextClass()(using Context) =
                 """ Prepare for checking next class
 
                     1. Reset changed flag.
@@ -339,12 +339,12 @@ object Semantic:
                 # reset changed and cache
                 super.prepareForNextIteration()
 
-            def updateObject(ref: Ref, obj: Objekt) =
+            open def updateObject(ref: Ref, obj: Objekt) =
                 assert(not self.heapStable.contains(ref))
                 self.heap := self.heap.updated(ref, obj)
 
-            def containsObject(ref: Ref) = heap.contains(ref)
-            def getObject(ref: Ref) = heap(ref)
+            open def containsObject(ref: Ref) = heap.contains(ref)
+            open def getObject(ref: Ref) = heap(ref)
         end Data
     end Cache
 
@@ -360,7 +360,7 @@ object Semantic:
     trait Reporter:
         """ Error reporting"""
         def report(err: Error): Unit
-        def reportAll(errs: Seq[Error]): Unit = for err in errs: report(err)
+        open def reportAll(errs: Seq[Error]): Unit = for err in errs: report(err)
 
     trait TryReporter extends Reporter:
         """ A TryReporter cannot be simply thrown away
@@ -377,18 +377,18 @@ object Semantic:
         def errors: List[Error]
 
     object Reporter:
-        class BufferedReporter extends Reporter:
+        open class BufferedReporter extends Reporter:
             private val buf = new mutable.ArrayBuffer[Error]
-            def errors = buf.toList
-            def report(err: Error) = buf += err
+            open def errors = buf.toList
+            open def report(err: Error) = buf += err
 
-        class TryBufferedReporter(backup: Cache.Data) extends BufferedReporter, TryReporter:
-            def abort()(using Cache.Data): Unit = cache.restore(backup)
+        open class TryBufferedReporter(backup: Cache.Data) extends BufferedReporter, TryReporter:
+            open def abort()(using Cache.Data): Unit = cache.restore(backup)
 
-        class ErrorFound(val error: Error) extends Exception
+        open class ErrorFound(open val error: Error) extends Exception
 
-        class StopEarlyReporter extends Reporter:
-            def report(err: Error) = raise new ErrorFound(err)
+        open class StopEarlyReporter extends Reporter:
+            open def report(err: Error) = raise new ErrorFound(err)
 
         def errorsIn(fn: Reporter ?=> Unit)(using Cache.Data): TryReporter =
             """ Capture all errors with a TryReporter
@@ -419,11 +419,11 @@ object Semantic:
     # ----- Cache for Trees -----------------------------
 
     object TreeCache:
-        class CacheData:
+        open class CacheData:
             private val emptyTrees = mutable.Set[ValOrDefDef]()
             private val templatesToSkip = mutable.Set[Template]()
 
-            def checkTemplateBodyValidity(tpl: Template, className: String)(using Context): Unit =
+            open def checkTemplateBodyValidity(tpl: Template, className: String)(using Context): Unit =
                 if (templatesToSkip.contains(tpl)): raise new TastyTreeException(className)
                 errorCount = ctx.reporter.errorCount
                 tpl.forceFields()
@@ -432,7 +432,7 @@ object Semantic:
                     raise new TastyTreeException(className)
 
             extension (tree: ValOrDefDef):
-                def getRhs(using Context): Tree =
+                open def getRhs(using Context): Tree =
                     def getTree: Tree =
                         errorCount = ctx.reporter.errorCount
                         rhs = tree.rhs
@@ -1247,7 +1247,7 @@ object Semantic:
                 res.ensureHot:
                     "The value to be matched needs to be transitively initialized (Hot). It was found to be " + res.show + ". "
             eval(cases.map(_.body), thisV, klass).join
-        case Return(expr, `from`):
+        case Return(expr, _ as `from`):
             res = eval(expr, thisV, klass)
             extendTrace(expr):
                 res.ensureHot:

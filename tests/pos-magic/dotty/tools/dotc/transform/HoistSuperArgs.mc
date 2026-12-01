@@ -1,24 +1,24 @@
 # package dotty.tools.dotc
 # package transform
-from MegaPhase import *
-from core.DenotTransformers import *
-from core.Symbols import *
-from core.Contexts import *
-from ast import TreeTypeMap
-from core.Types import *
-from core.Flags import *
-from core.Decorators import *
-from collection import mutable
-from ast.Trees import *
-from core.NameKinds import SuperArgName
-from config import Feature
-from core.Decorators import *
+from .MegaPhase import *
+from .core.DenotTransformers import *
+from .core.Symbols import *
+from .core.Contexts import *
+from .ast import TreeTypeMap
+from .core.Types import *
+from .core.Flags import *
+from .core.Decorators import *
+from .collection import mutable
+from .ast.Trees import *
+from .core.NameKinds import SuperArgName
+from .config import Feature
+from .core.Decorators import *
 
 object HoistSuperArgs:
     val name: String = "hoistSuperArgs"
     val description: String = "hoist complex arguments of supercalls to enclosing scope"
 
-class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
+open class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
     """ This phase hoists complex arguments of supercalls and this-calls out of the enclosing class.
         Example:
 
@@ -46,19 +46,19 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
         or, if that is a package, it is made a static method of the class itself.
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    override def phaseName: String = HoistSuperArgs.name
-    override def description: String = HoistSuperArgs.description
-    override def runsAfter: Set[String] = Set(ElimByName.name)
+    from .ast.tpd import *
+    override open def phaseName: String = HoistSuperArgs.name
+    override open def description: String = HoistSuperArgs.description
+    override open def runsAfter: Set[String] = Set(ElimByName.name)
 
     # By name closures need to be introduced first in order to be hoisted out here.
 
-    class Hoister(cls: Symbol)(using Context):
+    open class Hoister(cls: Symbol)(using Context):
         """ Defines methods for hoisting complex supercall arguments out of
             parent super calls and constructor definitions.
             Hoisted superarg methods are collected in `superArgDefs`
         """
-        val superArgDefs: mutable.ListBuffer[DefDef] = new mutable.ListBuffer
+        open val superArgDefs: mutable.ListBuffer[DefDef] = new mutable.ListBuffer
 
         private def hoistSuperArg(arg: Tree, cdef: DefDef, lifted: List[Symbol]): Tree =
             """ If argument is complex, hoist it out into its own method and refer to the
@@ -177,7 +177,7 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                 res
             case _: arg
 
-        def hoistSuperArgsFromCall(superCall: Tree, cdef: DefDef, lifted: mutable.ListBuffer[Symbol]): Tree =
+        open def hoistSuperArgsFromCall(superCall: Tree, cdef: DefDef, lifted: mutable.ListBuffer[Symbol]): Tree =
             """ Hoist complex arguments in super call out of the class."""
             match superCall:
             case Block(defs, expr) if not expr.symbol.owner.`is`(Scala2x):
@@ -202,7 +202,7 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                 )
             case _: superCall
 
-        def hoistSuperArgsFromConstr(stat: Tree): Tree =
+        open def hoistSuperArgsFromConstr(stat: Tree): Tree =
             """ Hoist complex arguments in this-constructor call of secondary constructor out of the class."""
             match stat:
             case (constr: DefDef) if constr.symbol.isClassConstructor:
@@ -217,7 +217,7 @@ class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                 )
             case _: stat
 
-    override def transformTypeDef(tdef: TypeDef)(using Context): Tree =
+    override open def transformTypeDef(tdef: TypeDef)(using Context): Tree =
         match tdef.rhs:
         case Template(cdef, superCall :: others, _, _) as impl:
             hoist = new Hoister(tdef.symbol)

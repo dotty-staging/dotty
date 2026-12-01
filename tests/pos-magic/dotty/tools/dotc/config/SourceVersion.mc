@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package config
-from core.Decorators import *
-from core.Contexts import *
-from Feature import isPreviewEnabled
-from util import Property
+from .core.Decorators import *
+from .core.Contexts import *
+from .Feature import isPreviewEnabled
+from .util import Property
 
 enum SourceVersion:
     case `3.0-migration`, `3.0`

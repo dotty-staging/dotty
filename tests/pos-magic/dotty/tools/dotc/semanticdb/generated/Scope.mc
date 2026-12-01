@@ -5,10 +5,10 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Scope(symlinks: _root_.scala.Seq[_root_.scala.Predef.String] = _root_.scala.Seq.empty, hardlinks: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolInformation] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class Scope(symlinks: _root_.scala.Seq[_root_.scala.Predef.String] = _root_.scala.Seq.empty, hardlinks: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolInformation] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -59,7 +59,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.Scope])
 
 object Scope extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Scope]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Scope] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Scope] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.Scope =
@@ -86,8 +86,8 @@ object Scope extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semant
             hardlinks = _root_.scala.Seq.empty
         )
 
-    val SYMLINKS_FIELD_NUMBER = 1
-    val HARDLINKS_FIELD_NUMBER = 2
+    inline val SYMLINKS_FIELD_NUMBER = 1
+    inline val HARDLINKS_FIELD_NUMBER = 2
 
     def of(symlinks: _root_.scala.Seq[_root_.scala.Predef.String], hardlinks: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolInformation]): _root_.dotty.tools.dotc.semanticdb.Scope =
         _root_.dotty.tools.dotc.semanticdb.Scope(symlinks, hardlinks)

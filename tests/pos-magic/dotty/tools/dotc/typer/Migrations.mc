@@ -1,34 +1,34 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from ast import *
-from Contexts import *
-from Types import *
-from Flags import *
-from Names import *
-from StdNames import *
-from Symbols import *
-from Trees import *
-from ProtoTypes import *
-from Decorators import *
-import config.MigrationVersion as mv
-from config.Feature import sourceVersion, migrateTo3
-from config.SourceVersion import *
-from reporting import *
-from NameKinds import ContextBoundParamName
-from rewrites.Rewrites import patch
-from util.Spans import Span
-from rewrites import Rewrites
-from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
-from dotty.tools.dotc.util import SourcePosition
+from .core import *
+from .ast import *
+from .Contexts import *
+from .Types import *
+from .Flags import *
+from .Names import *
+from .StdNames import *
+from .Symbols import *
+from .Trees import *
+from .ProtoTypes import *
+from .Decorators import *
+from .config import MigrationVersion as mv
+from .config.Feature import sourceVersion, migrateTo3
+from .config.SourceVersion import *
+from .reporting import *
+from .NameKinds import ContextBoundParamName
+from .rewrites.Rewrites import patch
+from .util.Spans import Span
+from .rewrites import Rewrites
+from .dotty.tools.dotc.rewrites.Rewrites import ActionPatch
+from .dotty.tools.dotc.util import SourcePosition
 
 trait Migrations:
     """ A utility trait containing source-dependent deprecation messages
         and migrations.
     """
     val self: Typer
-    from tpd import *
+    from .tpd import *
 
     inline def migrate[T](inline migration: T): T =
         """ Run `migration`, asserting we are in the proper Typer (not a ReTyper)"""
@@ -39,7 +39,7 @@ trait Migrations:
         """ Run `migration`, provided we are in the proper Typer (not a ReTyper)"""
         if not self.isInstanceOf[ReTyper]: migration
 
-    def kindProjectorQMark(tree: untpd.TypeDef, sym: Symbol)(using Context): Unit =
+    open def kindProjectorQMark(tree: untpd.TypeDef, sym: Symbol)(using Context): Unit =
         """ Flag & migrate `?` used as a higher-kinded type parameter
             Warning in 3.0-migration, error from 3.0
         """
@@ -50,7 +50,7 @@ trait Migrations:
             namePos = tree.sourcePos.withSpan(tree.nameSpan)
             report.errorOrMigrationWarning(em"`?` is not a valid type name{addendum}", namePos, mv.Scala2to3)
 
-    def typedAsFunction(tree: untpd.PostfixOp, pt: Type)(using Context): Tree =
+    open def typedAsFunction(tree: untpd.PostfixOp, pt: Type)(using Context): Tree =
         val untpd.PostfixOp(qual, Ident(nme.WILDCARD)) = (tree: @unchecked)
         pt1 = if (defn.isFunctionNType(pt)): pt else: AnyFunctionProto
         nestedCtx = ctx.fresh.setNewTyperState()
@@ -92,7 +92,7 @@ trait Migrations:
             patch(Span(qual.span.end, tree.span.end), suffix)
         res
 
-    def contextBoundParams(tree: Tree, tp: Type, pt: FunProto)(using Context): Unit =
+    open def contextBoundParams(tree: Tree, tp: Type, pt: FunProto)(using Context): Unit =
         """ Flag & migrate explicit normal arguments to parameters coming from context bounds
             Warning in 3.4, error in 3.5, rewrite in 3.5-migration.
         """
@@ -119,7 +119,7 @@ trait Migrations:
             if mversion.needsPatch and pt.args.nonEmpty: patch(Span(pt.args.head.span.start), "using ")
     end contextBoundParams
 
-    def implicitParams(tree: Tree, tp: MethodOrPoly, pt: FunProto)(using Context): Unit =
+    open def implicitParams(tree: Tree, tp: MethodOrPoly, pt: FunProto)(using Context): Unit =
         """ Report implicit parameter lists and rewrite implicit parameter list to contextual params"""
         mversion = mv.ImplicitParamsWithoutUsing
         if tp.companion == ImplicitMethodType and pt.applyKind != ApplyKind.Using and pt.args.nonEmpty and pt.args.head.span.exists:

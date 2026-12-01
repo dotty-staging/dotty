@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package magic
-from collection.immutable import BitSet
-from core.Decorators import *
-from core.StdNames import nme
-from dotty.tools.dotc.core.Names import *
+from .collection.immutable import BitSet
+from .core.Decorators import *
+from .core.StdNames import nme
+from .dotty.tools.dotc.core.Names import *
 
 object Tokens:
     type Token = Int
@@ -153,13 +153,13 @@ object Tokens:
         canStartInfixExprTokens | BitSet(INDENT, IF, WHILE, FOR, TRY, RAISE, WITH, MATCH, NOT)
 
     val canStartTypeTokens: TokenSet = BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, SUPER, LPAREN, LBRACE)
-    val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens
+    inline val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens
     val dclIntroTokens: TokenSet = BitSet(DEF, VAL, VAR, TYPE)
     val defIntroTokens: TokenSet = dclIntroTokens | BitSet(PRIVATE, AT, CLASS, TRAIT, OBJECT, ENUM)
     val arrowTokens: TokenSet = BitSet(ARROW, CTXARROW, THINARROW, THINCTXARROW)
     val modifierTokens: TokenSet = BitSet(PRIVATE)
     val modifierTokensOrCase: TokenSet = modifierTokens | BitSet(CASE)
-    val modifierFollowers = modifierTokensOrCase | defIntroTokens
+    inline val modifierFollowers = modifierTokensOrCase | defIntroTokens
 
     val mustStartStatTokens: TokenSet =
         defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM, USES, DERIVE)

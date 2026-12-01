@@ -1,40 +1,40 @@
 # package dotty.tools
 # package dotc
 # package ast
-from core import *
-from util.Spans import *
-from Types import *
-from Contexts import *
-from Constants import *
-from Names import *
-from NameOps import *
-from Flags import *
-from Symbols import *
-from StdNames import *
-from Trees import *
-from ContextOps import *
-from Decorators import *
-from Annotations import Annotation
-from NameKinds import UniqueName, ContextBoundParamName, ContextFunctionParamName, DefaultGetterName, WildcardParamName
-from typer import Namer, Checking
-from util import Chars, NoSourcePosition, Property, SourceFile, SourcePosition, SrcPos
-from config import Feature, Config
-from config.Feature import sourceVersion, migrateTo3, enabled
-from config.SourceVersion import *
-from collection import mutable
-from mutable import ListBuffer
-from reporting import *
-from printing.Formatting import hl
-from config import Printers
-from parsing import Parsers
-from util.chaining import *
-from collection.immutable import BitSet
+from .core import *
+from .util.Spans import *
+from .Types import *
+from .Contexts import *
+from .Constants import *
+from .Names import *
+from .NameOps import *
+from .Flags import *
+from .Symbols import *
+from .StdNames import *
+from .Trees import *
+from .ContextOps import *
+from .Decorators import *
+from .Annotations import Annotation
+from .NameKinds import UniqueName, ContextBoundParamName, ContextFunctionParamName, DefaultGetterName, WildcardParamName
+from .typer import Namer, Checking
+from .util import Chars, NoSourcePosition, Property, SourceFile, SourcePosition, SrcPos
+from .config import Feature, Config
+from .config.Feature import sourceVersion, migrateTo3, enabled
+from .config.SourceVersion import *
+from .collection import mutable
+from .mutable import ListBuffer
+from .reporting import *
+from .printing.Formatting import hl
+from .config import Printers
+from .parsing import Parsers
+from .util.chaining import *
+from .collection.immutable import BitSet
 from scala.annotation import unchecked as _, *
-from internal import sharable
+from .internal import sharable
 
-class desugar:
-    from untpd import *
-    from DesugarEnums import *
+object desugar:
+    from .untpd import *
+    from .DesugarEnums import *
 
     val DerivingCompanion: Property.Key[SourcePosition] = Property.Key()
     """ An attachment for companion modules of classes that have a `derives` clause.
@@ -104,18 +104,18 @@ class desugar:
 
     # ----- DerivedTypeTrees -----------------------------------
 
-    class SetterParamTree(@constructorOnly #[implicit]# src: SourceFile) extends DerivedTypeTree:
-        def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.info.resultType)
+    open class SetterParamTree(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+        open def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.info.resultType)
 
-    class TypeRefTree(@constructorOnly #[implicit]# src: SourceFile) extends DerivedTypeTree:
-        def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.typeRef)
+    open class TypeRefTree(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+        open def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.typeRef)
 
-    class TermRefTree(@constructorOnly #[implicit]# src: SourceFile) extends DerivedTypeTree:
-        def derivedTree(sym: Symbol)(using Context): tpd.Tree = tpd.ref(sym)
+    open class TermRefTree(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+        open def derivedTree(sym: Symbol)(using Context): tpd.Tree = tpd.ref(sym)
 
-    class DerivedFromParamTree()(@constructorOnly #[implicit]# src: SourceFile) extends DerivedTypeTree:
+    open class DerivedFromParamTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
         """ A type tree that computes its type from an existing parameter."""
-        override def ensureCompletions(using Context): Unit =
+        override open def ensureCompletions(using Context): Unit =
             """ Complete the appropriate constructors so that OriginalSymbol attachments are
                 pushed to DerivedTypeTrees.
             """
@@ -148,7 +148,7 @@ class desugar:
                     if (ctx.owner.`is`(ModuleClass)): completeConstructor(ctx.owner.linkedClass)
                 else: ensureCompletions(using ctx.outer)
 
-        def derivedTree(sym: Symbol)(using Context): tpd.TypeTree =
+        open def derivedTree(sym: Symbol)(using Context): tpd.TypeTree =
             """ Return info of original symbol, where all references to siblings of the
                 original symbol (i.e. sibling and original symbol have the same owner)
                 are rewired to same-named parameters or accessors in the scope enclosing
@@ -1355,7 +1355,7 @@ class desugar:
                      - IrrefutablePatDef,
                        IrrefutableGenFrom:  sel with attachment `CheckIrrefutable -> checkMode`
         """
-        from MatchCheck import *
+        from .MatchCheck import *
         match checkMode:
         case `None`: Annotated(sel, New(ref(defn.UncheckedAnnot.typeRef)))
         case Exhaustive: sel
@@ -1654,11 +1654,15 @@ class desugar:
             )
         case _: tree
 
-    def binop(left: Tree, op: Ident, right: Tree)(using Context): Apply =
+    def binop(left: Tree, op: Ident, right: Tree, singleOperand: Boolean = False)(using Context): Apply =
         """ Translate infix operation expression
 
                l op r     ==>    l.op(r)  if op is left-associative
                           ==>    r.op(l)  if op is right-associative
+
+            If `singleOperand` is true, as it is for Magic, the operand `r` (or `l` for a
+            right-associative operator) is always a single argument. A tuple operand such as
+            `l op (a, b)` is then passed as a tuple, instead of as two arguments.
         """
         def assignToNamedArg(arg: Tree) =
             match arg:
@@ -1670,6 +1674,7 @@ class desugar:
             if (left.sourcePos.endLine < op.sourcePos.startLine): sel.pushAttachment(MultiLineInfix, ())
             match arg:
             case Parens(arg): Apply(sel, assignToNamedArg(arg) :: Nil)
+            case (_: Tuple) if singleOperand: Apply(sel, arg :: Nil)  # not an InfixTuple, so the tuple is never split into arguments
             case Tuple(args) if args.exists(_.isInstanceOf[Assign]):
                 Apply(sel, args.mapConserve(assignToNamedArg))
             case Tuple(args): Apply(sel, arg :: Nil).setApplyKind(ApplyKind.InfixTuple)
@@ -2289,7 +2294,7 @@ class desugar:
                         filtered = Apply(rhsSelect(gen, nme.withFilter), makeLambda(gen, test))
 
                         mode =
-                            from GenCheckMode import *
+                            from .GenCheckMode import *
                             if sourceVersion.enablesBetterFors: if gen.checkMode `eq` FilterAlways: FilterAlways else: Filtered
                             else: Ignore
 
@@ -2545,5 +2550,3 @@ class desugar:
 
         collect(tree)
         buf.toList
-
-object desugar extends desugar

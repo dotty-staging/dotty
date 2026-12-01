@@ -1,10 +1,10 @@
 # package dotty.tools.dotc.quoted
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Symbols import *
 
 object QuoteUtils:
-    from tpd import *
+    from .tpd import *
 
     def treeOwner(tree: Tree)(using Context): Option[Symbol] =
         """ Get the owner of a tree if it has one"""

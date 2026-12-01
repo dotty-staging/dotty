@@ -1,50 +1,50 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from ast import *
-from Contexts import *
-from Types import *
-from Flags import *
-from Names import *
-from StdNames import *
-from Symbols import *
-from Trees import *
-from ProtoTypes import *
-from Scopes import *
-from CheckRealizable import *
-from ErrorReporting import errorTree
-from util.Spans import Span
-from Phases import refchecksPhase
-from Constants import Constant
-from util import SrcPos
-from util.Spans import Span
-from rewrites.Rewrites import patch
-from inlines import Inlines
-from Decorators import *
-from ErrorReporting import err, errorType
-from config.Printers import typr, patmatch
-from NameKinds import DefaultGetterName
-from NameOps import *
-from SymDenotations import NoCompleter, NoDenotation
-from Applications import UnapplyArgs
-from Inferencing import isFullyDefined
-from transform.patmat.SpaceEngine import isIrrefutable, isIrrefutableQuotePattern
-from transform.ValueClasses import underlyingOfValueClass
-from config import Feature
-from Feature import sourceVersion, modularity
-from config.SourceVersion import *
-from config import MigrationVersion
-from printing.Formatting import hlAsKeyword
-from cc import isCaptureChecking, RetainingAnnotation, isRetainsLike, isDisallowedInCapset
-from cc.Mutability import isUpdateMethod
-from collection import mutable
-from reporting import *
-from report import Severity
-from Annotations import ExperimentalAnnotation
+from .core import *
+from .ast import *
+from .Contexts import *
+from .Types import *
+from .Flags import *
+from .Names import *
+from .StdNames import *
+from .Symbols import *
+from .Trees import *
+from .ProtoTypes import *
+from .Scopes import *
+from .CheckRealizable import *
+from .ErrorReporting import errorTree
+from .util.Spans import Span
+from .Phases import refchecksPhase
+from .Constants import Constant
+from .util import SrcPos
+from .util.Spans import Span
+from .rewrites.Rewrites import patch
+from .inlines import Inlines
+from .Decorators import *
+from .ErrorReporting import err, errorType
+from .config.Printers import typr, patmatch
+from .NameKinds import DefaultGetterName
+from .NameOps import *
+from .SymDenotations import NoCompleter, NoDenotation
+from .Applications import UnapplyArgs
+from .Inferencing import isFullyDefined
+from .transform.patmat.SpaceEngine import isIrrefutable, isIrrefutableQuotePattern
+from .transform.ValueClasses import underlyingOfValueClass
+from .config import Feature
+from .Feature import sourceVersion, modularity
+from .config.SourceVersion import *
+from .config import MigrationVersion
+from .printing.Formatting import hlAsKeyword
+from .cc import isCaptureChecking, RetainingAnnotation, isRetainsLike, isDisallowedInCapset
+from .cc.Mutability import isUpdateMethod
+from .collection import mutable
+from .reporting import *
+from .report import Severity
+from .Annotations import ExperimentalAnnotation
 
 object Checking:
-    from tpd import *
+    from .tpd import *
 
     private def showInferred(msg: Message, app: Type, tpt: Tree)(using Context): Message =
         """ Add further information for error messages involving applied types if the
@@ -251,7 +251,7 @@ object Checking:
                 )
         case _: ()
 
-    class CheckNonCyclicMap(sym: Symbol, reportErrors: Boolean)(using Context) extends TypeMap:
+    open class CheckNonCyclicMap(sym: Symbol, reportErrors: Boolean)(using Context) extends TypeMap:
         """ A type map which checks that the only cycles in a type are F-bounds
             and that protects all F-bounded references by LazyRefs.
         """
@@ -285,7 +285,7 @@ object Checking:
             try: checkPart(tp, w)
             finally: nestedCycleOK := saved
 
-        def checkInfo(tp: Type): Type =
+        open def checkInfo(tp: Type): Type =
             """ Check info `tp` for cycles. Throw CyclicReference for illegal cycles,
                 break direct cycle with a LazyRef for legal, F-bounded cycles.
             """
@@ -309,7 +309,7 @@ object Checking:
                 self.cycleOK := savedCycleOK
                 self.nestedCycleOK := savedNestedCycleOK
 
-        def apply(tp: Type): Type =
+        open def apply(tp: Type): Type =
             match tp:
             case (tp: TermRef):
                 self(tp.info)
@@ -366,7 +366,7 @@ object Checking:
                     else: tp
             case _: mapOver(tp)
 
-        override def mapArg(arg: Type, tparam: ParamInfo): Type =
+        override open def mapArg(arg: Type, tparam: ParamInfo): Type =
             varianceDiff = variance != tparam.paramVarianceSign
             atVariance(variance * tparam.paramVarianceSign):
                 # Using tests/pos/i22257.scala as an example,
@@ -900,15 +900,15 @@ object Checking:
     end checkNamedArgumentForJavaAnnotation
 
 trait Checking:
-    from tpd import *
+    from .tpd import *
 
-    def checkNonCyclic(sym: Symbol, info: TypeBounds, reportErrors: Boolean)(using Context): Type =
+    open def checkNonCyclic(sym: Symbol, info: TypeBounds, reportErrors: Boolean)(using Context): Type =
         Checking.checkNonCyclic(sym, info, reportErrors)
 
-    def checkNonCyclicInherited(joint: Type, parents: List[Type], decls: Scope, pos: SrcPos)(using Context): Unit =
+    open def checkNonCyclicInherited(joint: Type, parents: List[Type], decls: Scope, pos: SrcPos)(using Context): Unit =
         Checking.checkNonCyclicInherited(joint, parents, decls, pos)
 
-    def checkStable(tp: Type, pos: SrcPos, kind: String)(using Context): Unit =
+    open def checkStable(tp: Type, pos: SrcPos, kind: String)(using Context): Unit =
         """ Check that type `tp` is stable."""
         def captureSetException =
             match tp:
@@ -919,13 +919,13 @@ trait Checking:
         if not tp.isStable and not tp.isErroneous and not captureSetException:
             report.error(NotAPath(tp, kind), pos)
 
-    def checkRealizableBounds(cls: Symbol, pos: SrcPos)(using Context): Unit =
+    open def checkRealizableBounds(cls: Symbol, pos: SrcPos)(using Context): Unit =
         """ Check that all type members of `tp` have realizable bounds"""
         rstatus = boundsRealizability(cls.thisType)
         if (rstatus `ne` Realizable):
             report.error(em"{cls} cannot be instantiated since it{rstatus.msg}", pos)
 
-    def checkIrrefutable(sel: Tree, pat: Tree, isPatDef: Boolean)(using Context): Boolean =
+    open def checkIrrefutable(sel: Tree, pat: Tree, isPatDef: Boolean)(using Context): Boolean =
         """ Check that pattern `pat` is irrefutable for scrutinee type `sel.tpe`.
             This means `sel` is either marked `: @RuntimeChecked`, `: @unchecked` (old style),
             or `sel.tpe` conforms to the pattern's type. If pattern is an Unapply,
@@ -938,7 +938,7 @@ trait Checking:
             case NonConforming, RefutableExtractor
 
         def fail(pat: Tree, pt: Type, reason: Reason): Boolean =
-            from Reason import *
+            from .Reason import *
 
             message =
                 match reason:
@@ -1039,7 +1039,7 @@ trait Checking:
         if not isIdempotentExpr(path) and not path.tpe.isErroneous:
             report.error(em"import prefix is not a pure expression", path.srcPos)
 
-    def checkLegalImportPath(path: Tree)(using Context): Unit =
+    open def checkLegalImportPath(path: Tree)(using Context): Unit =
         """ Check that `path` is a legal prefix for an import clause"""
         checkLegalImportOrExportPath(path, "import prefix")
         match languageImport(path):
@@ -1049,7 +1049,8 @@ trait Checking:
                 else if prefix == nme.deprecated: defn.LanguageDeprecatedModule
                 else: defn.LanguageModule
 
-            if path.symbol != required:
+            # `magic.language` is an alias of `scala.language`
+            if path.symbol != required and not (path.tpe `frozen_<:<` required.termRef):
                 report.error(
                     em"import looks like a language import, but refers to something else: {path.symbol.showLocated}",
                     path.srcPos
@@ -1059,7 +1060,7 @@ trait Checking:
             if foundClasses.contains(defn.LanguageModule.moduleClass) or foundClasses.contains(defn.LanguageExperimentalModule.moduleClass):
                 report.error(em"no aliases can be used to refer to a language import", path.srcPos)
 
-    def checkLegalExportPath(path: Tree, selectors: List[untpd.ImportSelector])(using Context): Boolean =
+    open def checkLegalExportPath(path: Tree, selectors: List[untpd.ImportSelector])(using Context): Boolean =
         """ Check that `path` is a legal prefix for an export clause.
             @return whether the path itself is legal
         """
@@ -1073,12 +1074,12 @@ trait Checking:
             )
         isLegalPath
 
-    def checkNonRootName(name: Name, nameSpan: Span)(using Context): Unit =
+    open def checkNonRootName(name: Name, nameSpan: Span)(using Context): Unit =
         """ Check that the definition name isn't root."""
         if name == nme.ROOTPKG:
             report.error(em"Illegal use of root package name.", ctx.source.atSpan(nameSpan))
 
-    def checkNoModuleClash(sym: Symbol)(using Context): Unit =
+    open def checkNoModuleClash(sym: Symbol)(using Context): Unit =
         """ Check that module `sym` does not clash with a class of the same name
             that is concurrently compiled in another source file.
         """
@@ -1088,7 +1089,7 @@ trait Checking:
             if conflicting.exists:
                 report.error(AlreadyDefined(sym.name, effectiveOwner, conflicting), sym.srcPos)
 
-    def checkClassType(tp: Type, pos: SrcPos, traitReq: Boolean, stablePrefixReq: Boolean, refinementOK: Boolean = False)(using Context): Type =
+    open def checkClassType(tp: Type, pos: SrcPos, traitReq: Boolean, stablePrefixReq: Boolean, refinementOK: Boolean = False)(using Context): Type =
         """  Check that `tp` is a class type.
              Also, if `traitReq` is true, check that `tp` is a trait.
              Also, if `stablePrefixReq` is true and phase is not after RefChecks,
@@ -1104,7 +1105,7 @@ trait Checking:
             report.error(NotClassType(tp), pos)
             defn.ObjectType
 
-    def checkImplicitConversionDefOK(sym: Symbol)(using Context): Unit =
+    open def checkImplicitConversionDefOK(sym: Symbol)(using Context): Unit =
         """ If `sym` is an old-style implicit conversion, check that implicit conversions are enabled.
             @pre  sym.is(GivenOrImplicit)
         """
@@ -1116,10 +1117,10 @@ trait Checking:
                 sym.srcPos
             )
 
-    def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
+    open def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
         " If `tree` is an application of a new-style implicit conversion (using the apply\n method of a `scala.Conversion` instance), check that the expected type is\n annotated with @\\$into or that implicit conversions are enabled.\n @return  whether to proceed with the conversion"
         sym = tree.symbol
-        if sym.name == nme.apply and sym.owner.derivesFrom(defn.ConversionClass) and not sym.info.isErroneous and not expected.isConversionTargetType:
+        if sym.name == nme.apply and sym.owner.isConversionClass and not sym.info.isErroneous and not expected.isConversionTargetType:
             def conv =
                 match methPart(tree):
                 case Select(qual, _): qual.symbol.orElse(sym.owner)
@@ -1142,7 +1143,7 @@ trait Checking:
         case (_: untpd.Block) | (_: untpd.Match): True
         case _: False
 
-    def checkValidInfix(tree: untpd.InfixOp, meth: Symbol)(using Context): Unit =
+    open def checkValidInfix(tree: untpd.InfixOp, meth: Symbol)(using Context): Unit =
         """ Check that `tree` is a valid infix operation. That is, if the
             operator is alphanumeric, it must be declared `infix`.
         """
@@ -1170,12 +1171,12 @@ trait Checking:
                     patch(Span(tree.op.span.end, tree.op.span.end), "`")
             case _: ()
 
-    def checkFeature(name: TermName, description: => String, featureUseSite: Symbol, pos: SrcPos, severity: Severity = Severity.FeatureWarning)(using Context): Unit =
+    open def checkFeature(name: TermName, description: => String, featureUseSite: Symbol, pos: SrcPos, severity: Severity = Severity.FeatureWarning)(using Context): Unit =
         """ Issue a feature warning if feature is not enabled"""
         if not Feature.enabled(name):
             report.featureWarning(name.toString, description, featureUseSite, severity, pos)
 
-    def checkFeasibleParent(tp: Type, pos: SrcPos, where: => String = "")(using Context): Type =
+    open def checkFeasibleParent(tp: Type, pos: SrcPos, where: => String = "")(using Context): Type =
         """ Check that `tp` is a class type and that any top-level type arguments in this type
             are feasible, i.e. that their lower bound conforms to their upper bound. If a type
             argument is infeasible, issue and error and continue with upper bound.
@@ -1195,14 +1196,14 @@ trait Checking:
         case (tp: RefinedType): tp.derivedRefinedType(refinedInfo = checkGoodBounds(tp.refinedInfo))
         case _: tp
 
-    def excludeFromDoubleDeclCheck(sym: Symbol)(using Context): Boolean = False
+    open def excludeFromDoubleDeclCheck(sym: Symbol)(using Context): Boolean = False
     """ A hook to exclude selected symbols from double declaration check"""
 
-    def matchesSameStatic(decl: Symbol, other: Symbol)(using Context): Boolean =
+    open def matchesSameStatic(decl: Symbol, other: Symbol)(using Context): Boolean =
         def staticNonStaticPair = decl.isScalaStatic != other.isScalaStatic
         decl.matches(other) and not staticNonStaticPair
 
-    def checkNoDoubleDeclaration(cls: Symbol)(using Context): Unit =
+    open def checkNoDoubleDeclaration(cls: Symbol)(using Context): Unit =
         """ Check that class does not declare same symbol twice"""
         seen = mutable.Map.empty[Name, List[Symbol]].withDefaultValue(Nil)
         typr.println(i"check no double declarations {cls}")
@@ -1234,7 +1235,7 @@ trait Checking:
         case _: ()
     end checkNoDoubleDeclaration
 
-    def checkParentCall(call: Tree, caller: ClassSymbol)(using Context): Unit =
+    open def checkParentCall(call: Tree, caller: ClassSymbol)(using Context): Unit =
         if (not ctx.isAfterTyper):
             called = call.tpe.classSymbol
             if (called.`is`(JavaAnnotation)):
@@ -1263,7 +1264,7 @@ trait Checking:
             case Apply(fn, _): checkLegalConstructorCall(fn, call, "")
             case _: ()
 
-    def checkSimpleKinded(tpt: Tree)(using Context): Tree =
+    open def checkSimpleKinded(tpt: Tree)(using Context): Tree =
         """ Check that `tpt` does not define a higher-kinded type"""
         if (not tpt.tpe.hasSimpleKind and not ctx.isJava):
             # be more lenient with missing type params in Java,
@@ -1271,11 +1272,11 @@ trait Checking:
             errorTree(tpt, MissingTypeParameterFor(tpt.tpe))
         else: tpt
 
-    def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
+    open def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
         """ Verify classes extending AnyVal meet the requirements"""
         Checking.checkDerivedValueClass(cdef, clazz, stats)
 
-    def checkCaseInheritance(parent: Symbol, caseCls: ClassSymbol, pos: SrcPos)(using Context): Unit =
+    open def checkCaseInheritance(parent: Symbol, caseCls: ClassSymbol, pos: SrcPos)(using Context): Unit =
         """ Check that case classes are not inherited by case classes."""
         match parent:
         case (parent: ClassSymbol):
@@ -1287,7 +1288,7 @@ trait Checking:
             else: checkCaseInheritance(parent.superClass, caseCls, pos)
         case _: ()
 
-    def checkNoForwardDependencies(vparams: List[ValDef])(using Context): Unit =
+    open def checkNoForwardDependencies(vparams: List[ValDef])(using Context): Unit =
         """ Check that method parameter types do not reference their own parameter
             or later parameters in the same parameter section.
         """
@@ -1300,7 +1301,7 @@ trait Checking:
             checkNoForwardDependencies(vparams1)
         case Nil: ()
 
-    def checkMembersOK(tp: Type, pos: SrcPos)(using Context): Type =
+    open def checkMembersOK(tp: Type, pos: SrcPos)(using Context): Type =
         """ Check that all named types that form part of this type have a denotation.
             Called on inferred (result) types of ValDefs and DefDefs.
             This could fail for types where the member was originally available as part
@@ -1323,7 +1324,7 @@ trait Checking:
         tp.foreachPart(check, StopAt.Static)
         if (ok): tp else: UnspecifiedErrorType
 
-    def checkRefsLegal(tree: tpd.Tree, badOwner: Symbol, allowed: (Name, Symbol) => Boolean, where: String)(using Context): Unit =
+    open def checkRefsLegal(tree: tpd.Tree, badOwner: Symbol, allowed: (Name, Symbol) => Boolean, where: String)(using Context): Unit =
         """ Check that all non-synthetic references of the form `<ident>` or
             `this.<ident>` in `tree` that refer to a member of `badOwner` are
             `allowed`. Also check that there are no other explicit `this` references
@@ -1346,7 +1347,7 @@ trait Checking:
 
         checker.traverse(tree)
 
-    def checkFullyAppliedType(tree: Tree, prefix: String)(using Context): Unit =
+    open def checkFullyAppliedType(tree: Tree, prefix: String)(using Context): Unit =
         """ Check that user-defined (result) type is fully applied"""
         match tree:
         case TypeBoundsTree(lo, hi, alias):
@@ -1361,12 +1362,12 @@ trait Checking:
                 what = if tree.symbol.exists: tree.symbol.show else: i"type {tree}"
                 report.error(em"{prefix}{what} takes type parameters", tree.srcPos)
 
-    def checkInInlineContext(what: String, pos: SrcPos)(using Context): Unit =
+    open def checkInInlineContext(what: String, pos: SrcPos)(using Context): Unit =
         """ Check that we are in an inline context (inside an inline method or in inline code)"""
         if not Inlines.inInlineMethod and not ctx.isInlineContext:
             report.error(em"{what} can only be used in an inline method", pos)
 
-    def checkAnnotClass(tree: Tree)(using Context): Tree =
+    open def checkAnnotClass(tree: Tree)(using Context): Tree =
         """ Check that the class corresponding to this tree is either a Scala or Java annotation.
 
             @return The original tree or an error tree in case `tree` isn't a valid
@@ -1387,7 +1388,7 @@ trait Checking:
             errorTree(tree, em"@assumeSafe cannot be used in safe mode")
         else: tree
 
-    def checkAnnotArgs(tree: Tree)(using Context): {tree} =
+    open def checkAnnotArgs(tree: Tree)(using Context): {tree} =
         """ Check arguments of compiler-defined annotations"""
         cls = Annotations.annotClass(tree)
         match tree:
@@ -1403,7 +1404,7 @@ trait Checking:
         case _: ()
         tree
 
-    def checkEnum(cdef: untpd.TypeDef, cls: Symbol, firstParent: Symbol)(using Context): Unit =
+    open def checkEnum(cdef: untpd.TypeDef, cls: Symbol, firstParent: Symbol)(using Context): Unit =
         """ 1. Check that all case classes that extend `scala.reflect.Enum` are `enum` cases
             2. Check that parameterised `enum` cases do not extend java.lang.Enum.
             3. Check that only a static `enum` base class can extend java.lang.Enum.
@@ -1464,7 +1465,7 @@ trait Checking:
                 report.error(ClassCannotExtendEnum(cls, firstParent), cdef.srcPos)
         if cls.isEnumClass and not isJavaEnum: checkExistingOrdinal
 
-    def checkEnumParent(cls: Symbol, firstParent: Symbol)(using Context): Unit =
+    open def checkEnumParent(cls: Symbol, firstParent: Symbol)(using Context): Unit =
         """ Check that the firstParent for an enum case derives from the declaring enum class, if not, adds it as a parent
             after emitting an error.
 
@@ -1489,7 +1490,7 @@ trait Checking:
         if enumCase.exists: ensureParentDerivesFrom(enumCase)
     end checkEnumParent
 
-    def checkEnumCaseRefsLegal(cdef: TypeDef, enumCtx: Context)(using Context): Unit =
+    open def checkEnumCaseRefsLegal(cdef: TypeDef, enumCtx: Context)(using Context): Unit =
         """ Check that all references coming from enum cases in an enum companion object
             are legal.
             @param  cdef     the enum companion object class
@@ -1539,7 +1540,7 @@ trait Checking:
             for stat in impl.body: checkEnumCaseOrDefault(stat, caseCtx)
         case _: ()
 
-    def checkAnnotApplicable(annot: Tree, sym: Symbol)(using Context): Boolean =
+    open def checkAnnotApplicable(annot: Tree, sym: Symbol)(using Context): Boolean =
         """ check that annotation `annot` is applicable to symbol `sym`"""
         not:
             ctx.reporter.reportsErrorsFor:
@@ -1554,7 +1555,7 @@ trait Checking:
                     report.error(em"`@throws` only allowed for methods and constructors", pos)
                 # TODO: Add more checks here
 
-    def checkNoTargetNameConflict(stats: List[Tree])(using Context): Unit =
+    open def checkNoTargetNameConflict(stats: List[Tree])(using Context): Unit =
         """ Check that symbol's external name does not clash with symbols defined in the same scope"""
         var seen := Set.empty[Name]
         for stat in stats:
@@ -1569,11 +1570,11 @@ trait Checking:
                     )
                 if stat.isDef: seen += tname
 
-    def checkMatchable(tp: Type, pos: SrcPos, pattern: Boolean)(using Context): Unit =
+    open def checkMatchable(tp: Type, pos: SrcPos, pattern: Boolean)(using Context): Unit =
         if not tp.derivesFrom(defn.MatchableClass) and sourceVersion.isAtLeast(`future-migration`):
             report.warning(MatchableWarning(tp, pattern), pos)
 
-    def checkCanThrow(tp: Type, span: Span)(using Context): Tree =
+    open def checkCanThrow(tp: Type, span: Span)(using Context): Tree =
         """ Check that there is an implicit capability to throw a checked exception
             if the saferExceptions feature is turned on. Return that capability is it exists,
             EmptyTree otherwise.
@@ -1582,7 +1583,7 @@ trait Checking:
             ctx.typer.implicitArgTree(defn.CanThrowClass.typeRef.appliedTo(tp), span)
         else: EmptyTree
 
-    def checkCatch(pat: Tree, guard: Tree)(using Context): Unit =
+    open def checkCatch(pat: Tree, guard: Tree)(using Context): Unit =
         """ Check that catch can generate a good CanThrow exception"""
         match pat:
         case Typed(_: Ident, tpt) if isFullyDefined(tpt.tpe, ForceDegree.none) and guard.isEmpty: ()
@@ -1598,7 +1599,7 @@ trait Checking:
                 pat.srcPos
             )
 
-    def checkNoContextFunctionType(tree: Tree)(using Context): Unit =
+    open def checkNoContextFunctionType(tree: Tree)(using Context): Unit =
         """ Check that tree does not define a context function type"""
         def recur(tp: Type): Unit =
             match tp.dealias:
@@ -1609,7 +1610,7 @@ trait Checking:
 
         recur(tree.tpe)
 
-    def checkImportSelectors(qualType: Type, selectors: List[untpd.ImportSelector])(using Context): Unit =
+    open def checkImportSelectors(qualType: Type, selectors: List[untpd.ImportSelector])(using Context): Unit =
         """ (1) Check that every named import selector refers to a type or value member of the
             qualifier type.
             (2) Check that no import selector is renamed more than once.
@@ -1633,62 +1634,64 @@ trait Checking:
     end checkImportSelectors
 
 trait ReChecking extends Checking:
-    from tpd import *
-    override def checkEnumParent(cls: Symbol, firstParent: Symbol)(using Context): Unit = ()
+    from .tpd import *
+    override open def checkEnumParent(cls: Symbol, firstParent: Symbol)(using Context): Unit = ()
 
-    override def checkEnum(cdef: untpd.TypeDef, cls: Symbol, firstParent: Symbol)(using Context): Unit =
+    override open def checkEnum(cdef: untpd.TypeDef, cls: Symbol, firstParent: Symbol)(using Context): Unit =
         ()
 
-    override def checkRefsLegal(tree: tpd.Tree, badOwner: Symbol, allowed: (Name, Symbol) => Boolean, where: String)(using Context): Unit =
+    override open def checkRefsLegal(tree: tpd.Tree, badOwner: Symbol, allowed: (Name, Symbol) => Boolean, where: String)(using Context): Unit =
         ()
 
-    override def checkFullyAppliedType(tree: Tree, prefix: String)(using Context): Unit = ()
-    override def checkEnumCaseRefsLegal(cdef: TypeDef, enumCtx: Context)(using Context): Unit = ()
-    override def checkAnnotApplicable(annot: Tree, sym: Symbol)(using Context): Boolean = True
-    override def checkMatchable(tp: Type, pos: SrcPos, pattern: Boolean)(using Context): Unit = ()
-    override def checkNoModuleClash(sym: Symbol)(using Context) = ()
-    override def checkCanThrow(tp: Type, span: Span)(using Context): Tree = EmptyTree
-    override def checkCatch(pat: Tree, guard: Tree)(using Context): Unit = ()
-    override def checkNoContextFunctionType(tree: Tree)(using Context): Unit = ()
+    override open def checkFullyAppliedType(tree: Tree, prefix: String)(using Context): Unit = ()
+    override open def checkEnumCaseRefsLegal(cdef: TypeDef, enumCtx: Context)(using Context): Unit = ()
+    override open def checkAnnotApplicable(annot: Tree, sym: Symbol)(using Context): Boolean = True
+    override open def checkMatchable(tp: Type, pos: SrcPos, pattern: Boolean)(using Context): Unit = ()
+    override open def checkNoModuleClash(sym: Symbol)(using Context) = ()
+    override open def checkCanThrow(tp: Type, span: Span)(using Context): Tree = EmptyTree
+    override open def checkCatch(pat: Tree, guard: Tree)(using Context): Unit = ()
+    override open def checkNoContextFunctionType(tree: Tree)(using Context): Unit = ()
 
-    override def checkFeature(name: TermName, description: => String, featureUseSite: Symbol, pos: SrcPos, severity: Severity)(using Context): Unit =
+    override open def checkFeature(name: TermName, description: => String, featureUseSite: Symbol, pos: SrcPos, severity: Severity)(using Context): Unit =
         ()
 
 trait NoChecking extends ReChecking:
-    from tpd import *
+    from .tpd import *
 
-    override def checkNonCyclic(sym: Symbol, info: TypeBounds, reportErrors: Boolean)(using Context): Type =
+    override open def checkNonCyclic(sym: Symbol, info: TypeBounds, reportErrors: Boolean)(using Context): Type =
         info
 
-    override def checkNonCyclicInherited(joint: Type, parents: List[Type], decls: Scope, pos: SrcPos)(using Context): Unit =
+    override open def checkNonCyclicInherited(joint: Type, parents: List[Type], decls: Scope, pos: SrcPos)(using Context): Unit =
         ()
 
-    override def checkStable(tp: Type, pos: SrcPos, kind: String)(using Context): Unit = ()
+    override open def checkStable(tp: Type, pos: SrcPos, kind: String)(using Context): Unit = ()
 
-    override def checkClassType(tp: Type, pos: SrcPos, traitReq: Boolean, stablePrefixReq: Boolean, refinementOK: Boolean)(using Context): Type =
+    override open def checkClassType(tp: Type, pos: SrcPos, traitReq: Boolean, stablePrefixReq: Boolean, refinementOK: Boolean)(using Context): Type =
         tp
 
-    override def checkImplicitConversionDefOK(sym: Symbol)(using Context): Unit = ()
-    override def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean = True
+    override open def checkImplicitConversionDefOK(sym: Symbol)(using Context): Unit = ()
 
-    override def checkFeasibleParent(tp: Type, pos: SrcPos, where: => String = "")(using Context): Type =
+    override open def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
+        True
+
+    override open def checkFeasibleParent(tp: Type, pos: SrcPos, where: => String = "")(using Context): Type =
         tp
 
-    override def checkAnnotArgs(tree: Tree)(using Context): {tree} = tree
-    override def checkNoTargetNameConflict(stats: List[Tree])(using Context): Unit = ()
-    override def checkParentCall(call: Tree, caller: ClassSymbol)(using Context): Unit = ()
-    override def checkSimpleKinded(tpt: Tree)(using Context): Tree = tpt
+    override open def checkAnnotArgs(tree: Tree)(using Context): {tree} = tree
+    override open def checkNoTargetNameConflict(stats: List[Tree])(using Context): Unit = ()
+    override open def checkParentCall(call: Tree, caller: ClassSymbol)(using Context): Unit = ()
+    override open def checkSimpleKinded(tpt: Tree)(using Context): Tree = tpt
 
-    override def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
+    override open def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
         ()
 
-    override def checkCaseInheritance(parentSym: Symbol, caseCls: ClassSymbol, pos: SrcPos)(using Context): Unit =
+    override open def checkCaseInheritance(parentSym: Symbol, caseCls: ClassSymbol, pos: SrcPos)(using Context): Unit =
         ()
 
-    override def checkNoForwardDependencies(vparams: List[ValDef])(using Context): Unit = ()
-    override def checkMembersOK(tp: Type, pos: SrcPos)(using Context): Type = tp
-    override def checkInInlineContext(what: String, pos: SrcPos)(using Context): Unit = ()
-    override def checkValidInfix(tree: untpd.InfixOp, meth: Symbol)(using Context): Unit = ()
+    override open def checkNoForwardDependencies(vparams: List[ValDef])(using Context): Unit = ()
+    override open def checkMembersOK(tp: Type, pos: SrcPos)(using Context): Type = tp
+    override open def checkInInlineContext(what: String, pos: SrcPos)(using Context): Unit = ()
+    override open def checkValidInfix(tree: untpd.InfixOp, meth: Symbol)(using Context): Unit = ()
 
-    override def checkImportSelectors(qualType: Type, selectors: List[untpd.ImportSelector])(using Context): Unit =
+    override open def checkImportSelectors(qualType: Type, selectors: List[untpd.ImportSelector])(using Context): Unit =
         ()

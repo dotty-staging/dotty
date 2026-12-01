@@ -2,27 +2,27 @@
 # package dotc
 # package reporting
 import java.lang.System.lineSeparator as EOL
-from core.Contexts import *
-from core.Decorators import *
-from io import AbstractFile
-from printing.Highlighting import Blue, Red, Yellow
-from printing import SyntaxHighlighting
-from Diagnostic import *
-from util import SourcePosition, NoSourcePosition
-from util.Chars import LF, CR, FF, SU
+from .core.Contexts import *
+from .core.Decorators import *
+from .io import AbstractFile
+from .printing.Highlighting import Blue, Red, Yellow
+from .printing import SyntaxHighlighting
+from .Diagnostic import *
+from .util import SourcePosition, NoSourcePosition
+from .util.Chars import LF, CR, FF, SU
 from scala.annotation import switch
 from scala.collection.mutable import StringBuilder
 
 trait MessageRendering:
-    from Highlight import *
-    from Offsets import *
+    from .Highlight import *
+    from .Offsets import *
 
     private inline val maxRenderedLinesAfterPoint = 3
     """ The maximal number of lines of code that are shown in a message after the
         `^` and error message.
     """
 
-    def stripColor(str: String): String =
+    open def stripColor(str: String): String =
         """ Remove ANSI coloring from `str`, useful for getting real length of
            strings
 
@@ -158,9 +158,9 @@ trait MessageRendering:
         if addLine: msgStr + s"{EOL}{offsetBox}" else: msgStr
 
     # path or munge it to normalize for testing
-    #[protected]# def renderPath(path: String): String = path
+    #[protected]# open def renderPath(path: String): String = path
 
-    #[protected]# def posFileStr(pos: SourcePosition): String =
+    #[protected]# open def posFileStr(pos: SourcePosition): String =
         """ The source file path, line and column numbers from the given SourcePosition"""
         path = renderPath(pos.source.path)
         if pos.exists: s"{path}:{pos.line + 1}:{pos.column}" else: path
@@ -194,7 +194,7 @@ trait MessageRendering:
         else: ""
     end posStr
 
-    def explanation(m: Message)(using Context): String =
+    open def explanation(m: Message)(using Context): String =
         """ Explanation rendered under "Explanation" header"""
         sb =
             new StringBuilder(s"|\n          |{Blue("Explanation").show}\n          |{Blue("===========").show}".stripMargin)
@@ -205,7 +205,7 @@ trait MessageRendering:
 
     private def appendFilterHelp(dia: Diagnostic, sb: StringBuilder)(using Context, Level, Offset): Unit =
         extension (sb: StringBuilder) def nl: {sb} = sb.append(EOL).append(offsetBox)
-        from dia import msg
+        from .dia import msg
         hasId = msg.errorId.errorNumber >= 0
         val (category, origin) =
             match dia:
@@ -228,7 +228,7 @@ trait MessageRendering:
         if category.nonEmpty: addHelp("cat=")(category)
         if origin.nonEmpty: addHelp("origin=")(origin)
 
-    def messageAndPos(dia: Diagnostic)(using Context): String =
+    open def messageAndPos(dia: Diagnostic)(using Context): String =
         """ The whole message rendered from `dia.msg`.
 
             For a position in an inline expansion, choose `pos1`

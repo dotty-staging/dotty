@@ -1,23 +1,23 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Contexts import *
-from Decorators import *
-from Definitions import *
-from DenotTransformers import *
-from StdNames import *
-from Symbols import *
-from MegaPhase import *
-from Types import *
-from dotty.tools.dotc.ast import tpd
+from .core import *
+from .Contexts import *
+from .Decorators import *
+from .Definitions import *
+from .DenotTransformers import *
+from .StdNames import *
+from .Symbols import *
+from .MegaPhase import *
+from .Types import *
+from .dotty.tools.dotc.ast import tpd
 
-class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
+open class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
     """ Optimize generic operations on tuples"""
-    from tpd import *
-    override def phaseName: String = TupleOptimizations.name
-    override def description: String = TupleOptimizations.description
+    from .tpd import *
+    override open def phaseName: String = TupleOptimizations.name
+    override open def description: String = TupleOptimizations.description
 
-    override def transformApply(tree: tpd.Apply)(using Context): tpd.Tree =
+    override open def transformApply(tree: tpd.Apply)(using Context): tpd.Tree =
         sym = tree.symbol
         if (not sym.exists or sym.owner != defn.RuntimeTuplesModuleClass): tree
         else if (sym == defn.RuntimeTuples_cons): transformTupleCons(tree)

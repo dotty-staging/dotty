@@ -38,13 +38,13 @@ object Scala2Flags:
     #   parameters (no matter if it's a 'val' parameter or not)
     # for parameters of a primary constructor ('val' or not)
     # for the accessor methods generated for 'val' or 'var' parameters
-    inline val LAZY = 1 << 31  # symbol is a lazy val. can't have MUTABLE unless transformed by typer
-    inline val PRESUPER = 1 << 37  # value is evaluated before super call
-    inline val DEFAULTINIT = 1 << 41  # symbol is initialized to the default value: used by -Xcheckinit
-    inline val ARTIFACT = 1 << 46  # symbol should be ignored when typechecking; will be marked ACC_SYNTHETIC in bytecode
+    inline val LAZY = (1: Long) << 31  # symbol is a lazy val. can't have MUTABLE unless transformed by typer
+    inline val PRESUPER = (1: Long) << 37  # value is evaluated before super call
+    inline val DEFAULTINIT = (1: Long) << 41  # symbol is initialized to the default value: used by -Xcheckinit
+    inline val ARTIFACT = (1: Long) << 46  # symbol should be ignored when typechecking; will be marked ACC_SYNTHETIC in bytecode
     # to see which symbols are marked as ARTIFACT, see scaladocs for FlagValues.ARTIFACT
-    inline val DEFAULTMETHOD = 1 << 47  # symbol is a java default method
-    inline val ENUM = 1 << 48  # symbol is an enum
+    inline val DEFAULTMETHOD = (1: Long) << 47  # symbol is a java default method
+    inline val ENUM = (1: Long) << 48  # symbol is an enum
     inline val PrivateLocal = PRIVATE | LOCAL
     inline val ProtectedLocal = PROTECTED | LOCAL
     inline val AccessFlags = PRIVATE | PROTECTED | LOCAL
@@ -62,23 +62,23 @@ object Scala2Flags:
     inline val ACCESSOR = 1 << 27  # a value or variable accessor (getter or setter)
     inline val SUPERACCESSOR = 1 << 28  # a super accessor
     inline val MODULEVAR = 1 << 30  # for variables: is the variable caching a module value
-    inline val IS_ERROR = 1 << 32  # symbol is an error symbol
-    inline val OVERLOADED = 1 << 33  # symbol is overloaded
-    inline val LIFTED = 1 << 34  # class has been lifted out to package level
+    inline val IS_ERROR = (1: Long) << 32  # symbol is an error symbol
+    inline val OVERLOADED = (1: Long) << 33  # symbol is overloaded
+    inline val LIFTED = (1: Long) << 34  # class has been lifted out to package level
     # local value has been lifted out to class level
     # todo: make LIFTED = latePRIVATE?
-    inline val MIXEDIN = 1 << 35  # term member has been mixed in
-    inline val EXISTENTIAL = 1 << 35  # type is an existential parameter or skolem
-    inline val EXPANDEDNAME = 1 << 36  # name has been expanded with class suffix
-    inline val TRANS_FLAG = 1 << 38  # transient flag guaranteed to be reset after each phase.
-    inline val LOCKED = 1 << 39  # temporary flag to catch cyclic dependencies
-    inline val SPECIALIZED = 1 << 40  # symbol is a generated specialized member
-    inline val VBRIDGE = 1 << 42  # symbol is a varargs bridge
-    inline val VARARGS = 1 << 43  # symbol is a Java-style varargs method
-    inline val TRIEDCOOKING = 1 << 44  # `Cooking` has been tried on this symbol
+    inline val MIXEDIN = (1: Long) << 35  # term member has been mixed in
+    inline val EXISTENTIAL = (1: Long) << 35  # type is an existential parameter or skolem
+    inline val EXPANDEDNAME = (1: Long) << 36  # name has been expanded with class suffix
+    inline val TRANS_FLAG = (1: Long) << 38  # transient flag guaranteed to be reset after each phase.
+    inline val LOCKED = (1: Long) << 39  # temporary flag to catch cyclic dependencies
+    inline val SPECIALIZED = (1: Long) << 40  # symbol is a generated specialized member
+    inline val VBRIDGE = (1: Long) << 42  # symbol is a varargs bridge
+    inline val VARARGS = (1: Long) << 43  # symbol is a Java-style varargs method
+    inline val TRIEDCOOKING = (1: Long) << 44  # `Cooking` has been tried on this symbol
     # A Java method's type is `cooked` by transforming raw types to existentials
 
-    inline val SYNCHRONIZED = 1 << 45  # symbol is a method which should be marked ACC_SYNCHRONIZED
+    inline val SYNCHRONIZED = (1: Long) << 45  # symbol is a method which should be marked ACC_SYNCHRONIZED
     inline val IMPLICIT_PKL = (1 << 0)
     inline val FINAL_PKL = (1 << 1)
     inline val PRIVATE_PKL = (1 << 2)

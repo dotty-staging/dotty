@@ -1,44 +1,44 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from ast import Trees, tpd, untpd, desugar, TreeTypeMap
-from util.Stats import record
-from util import SrcPos, NoSourcePosition
-from Contexts import *
-from Flags import *
-from Symbols import *
-from Denotations import Denotation
-from Types import *
-from Decorators import *
-from ErrorReporting import *
-from Trees import *
-from Names import *
-from StdNames import *
-from ContextOps import *
-from NameKinds import DefaultGetterName
-from Typer import tryEither
-from ProtoTypes import *
-from Inferencing import *
-from reporting import *
-from Nullables import *
-from NullOpsDecorator import *
-from config import Feature, MigrationVersion, SourceVersion
-from util import Property
-from util.chaining import tap
-from collection import mutable
-from config.Printers import overload, typr, unapp
-from inlines import Inlines
-from TypeApplications import *
-from Annotations import Annotation
-from Constants import Constant, IntTag
-from Denotations import SingleDenotation
-from annotation import threadUnsafe
-from cc import adaptCapSet
+from .core import *
+from .ast import Trees, tpd, untpd, desugar, TreeTypeMap
+from .util.Stats import record
+from .util import SrcPos, NoSourcePosition
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .Denotations import Denotation
+from .Types import *
+from .Decorators import *
+from .ErrorReporting import *
+from .Trees import *
+from .Names import *
+from .StdNames import *
+from .ContextOps import *
+from .NameKinds import DefaultGetterName
+from .Typer import tryEither
+from .ProtoTypes import *
+from .Inferencing import *
+from .reporting import *
+from .Nullables import *
+from .NullOpsDecorator import *
+from .config import Feature, MigrationVersion, SourceVersion
+from .util import Property
+from .util.chaining import tap
+from .collection import mutable
+from .config.Printers import overload, typr, unapp
+from .inlines import Inlines
+from .TypeApplications import *
+from .Annotations import Annotation
+from .Constants import Constant, IntTag
+from .Denotations import SingleDenotation
+from .annotation import threadUnsafe
+from .cc import adaptCapSet
 from scala.annotation import tailrec
 
 object Applications:
-    from tpd import *
+    from .tpd import *
 
     val HasSpreads = new Property.StickyKey[Unit]
     """ Attachment key for SeqLiterals containing spreads. Eliminated at PostTyper"""
@@ -183,7 +183,7 @@ object Applications:
             case _: (False, Nil)
         case `None`: (False, Nil)
 
-    class UnapplyArgs(unapplyResult: Type, unapplyFn: Tree, unadaptedArgs: List[untpd.Tree], pos: SrcPos)(using Context):
+    open class UnapplyArgs(unapplyResult: Type, unapplyFn: Tree, unadaptedArgs: List[untpd.Tree], pos: SrcPos)(using Context):
         """ A utility class that matches results of unapplys with patterns. Two queryable members:
                val argTypes: List[Type]
                def typedPatterns(qual: untpd.Tree, typer: Typer): List[Tree]
@@ -257,7 +257,7 @@ object Applications:
                     case _: `None`
                 case _: `None`
 
-        val argTypes: List[Type] =
+        open val argTypes: List[Type] =
             """ The computed argument types which will be the scrutinees of the sub-patterns."""
             if unapplyName == nme.unapplySeq:
                 unapplySeq(unapplyResult)(if (isGetMatch(unapplyResult, pos)): unapplySeq(getTp)(fail) else: fail)
@@ -274,7 +274,7 @@ object Applications:
                         productSelectorTypes(unapplyResult, pos)
                     else: fail
 
-        def typedPatterns(qual: untpd.Tree, typer: Typer): List[Tree] =
+        open def typedPatterns(qual: untpd.Tree, typer: Typer): List[Tree] =
             """ The typed pattens of this unapply"""
             unapp.println(i"unapplyQual = {qual}, unapplyArgs = {unapplyResult} with {argTypes} / {args}")
             for argType in argTypes: assert(not isBounds(argType), unapplyResult.show)
@@ -499,9 +499,9 @@ object Applications:
 trait Applications extends Compatibility:
     val self: Typer & Dynamic
     private val _self_ : {self} = self
-    from Applications import *
-    from tpd import cpy as _, *
-    from untpd import cpy
+    from .Applications import *
+    from .tpd import cpy as _, *
+    from .untpd import cpy
 
     trait Application[Arg](methRef: TermRef, funType: Type, args: List[Arg], resultType: Type)(using Context):
         """ @tparam Arg       the type of arguments, could be tpd.Tree, untpd.Tree, or Type
@@ -556,12 +556,12 @@ trait Applications extends Compatibility:
         #[protected]# def typeOfArg(arg: TypedArg): Type
         """ The type of the given typed argument."""
 
-        #[protected]# def liftFun(): Unit = ()
+        #[protected]# open def liftFun(): Unit = ()
         """ If constructing trees, pull out all parts of the function
             which are not idempotent into separate prefix definitions
         """
 
-        #[protected]# def needLiftFun: Boolean =
+        #[protected]# open def needLiftFun: Boolean =
             """ Whether `liftFun` is needed? It is the case if default arguments are used."""
             def requiredArgNum(tp: Type): Int =
                 match tp.widen:
@@ -580,10 +580,10 @@ trait Applications extends Compatibility:
         private var _ok := True
         """ A flag signalling that the typechecking the application was so far successful"""
 
-        def ok: Boolean = _ok
-        def ok_=(x: Boolean): Unit = _ok := x
+        open def ok: Boolean = _ok
+        open def ok_=(x: Boolean): Unit = _ok := x
 
-        @threadUnsafe lazy val methType: Type =
+        @threadUnsafe open lazy val methType: Type =
             """ The function's type after widening and instantiating polytypes
                 with TypeParamRefs in constraint set
             """
@@ -595,20 +595,20 @@ trait Applications extends Compatibility:
 
             rec(liftedFunType)
 
-        @threadUnsafe lazy val liftedFunType: Type =
+        @threadUnsafe open lazy val liftedFunType: Type =
             if (needLiftFun):
                 liftFun()
                 normalizedFun.tpe
             else: funType
 
-        @threadUnsafe lazy val orderedArgs: List[Arg] =
+        @threadUnsafe open lazy val orderedArgs: List[Arg] =
             """ The arguments re-ordered so that each named argument matches the
                 same-named formal parameter.
             """
             if (hasNamedArg(args)): reorder(args.asInstanceOf[List[untpd.Tree]]).asInstanceOf[List[Arg]]
             else: args
 
-        #[protected]# def init(): Unit =
+        #[protected]# open def init(): Unit =
             match methType:
             case (methType: MethodType):
                 resultApprox = resultTypeApprox(methType)
@@ -627,10 +627,10 @@ trait Applications extends Compatibility:
                 if success: matchArgs(orderedArgs, methType.paramInfos, n = 0)
             case _: if (methType.isError): ok := False else: fail(em"{methString} does not take parameters")
 
-        def success: Boolean = ok
+        open def success: Boolean = ok
         """ The application was successful"""
 
-        #[protected]# def methodType: MethodType = methType.asInstanceOf[MethodType]
+        #[protected]# open def methodType: MethodType = methType.asInstanceOf[MethodType]
 
         private def methString: String =
             def infoStr = if methType.isErroneous: "" else: i": {methType}"
@@ -638,7 +638,7 @@ trait Applications extends Compatibility:
 
         private type TreeList[T <: Untyped] = List[Trees.Tree[T]]
 
-        def reorder[T <: Untyped](args: TreeList[T]): TreeList[T] =
+        open def reorder[T <: Untyped](args: TreeList[T]): TreeList[T] =
             """ Re-order arguments to correctly align named arguments
                 Issue errors in the following situations:
 
@@ -678,7 +678,7 @@ trait Applications extends Compatibility:
 
                 def checkDeprecationOf(usage: Name, pos: SrcPos): Unit =
                     if not ctx.isAfterTyper:
-                        from report import deprecationWarning
+                        from .report import deprecationWarning
                         for dna in deprecatedNames.get(name):
                             match dna.deprecatedName:
                             case `name` | nme.NO_NAME if name == usage:
@@ -759,7 +759,7 @@ trait Applications extends Compatibility:
             handlePositional(methodType.paramNames, args)
         # end reorder
 
-        def isJavaAnnotConstr(sym: Symbol): Boolean =
+        open def isJavaAnnotConstr(sym: Symbol): Boolean =
             """ Is `sym` a constructor of a Java-defined annotation?"""
             sym.`is`(JavaDefined) and sym.isConstructor and sym.owner.`is`(JavaAnnotation)
 
@@ -769,7 +769,7 @@ trait Applications extends Compatibility:
             """
             ctx.mode.`is`(Mode.InAnnotation) and sym.isConstructor and sym.owner.isAnnotation
 
-        def matchArgs(args: List[Arg], formals: List[Type], n: Int): Unit =
+        open def matchArgs(args: List[Arg], formals: List[Type], n: Int): Unit =
             """ Match re-ordered arguments against formal parameters
                 @param n   The position of the first parameter in formals in `methType`.
             """
@@ -891,9 +891,9 @@ trait Applications extends Compatibility:
         """
         type TypedArg = Arg
         type Result = Unit
-        def applyKind = ApplyKind.Regular
+        open def applyKind = ApplyKind.Regular
 
-        #[protected]# def argOK(arg: TypedArg, formal: Type): Boolean =
+        #[protected]# open def argOK(arg: TypedArg, formal: Type): Boolean =
             match argType(arg, formal):
             case (ref: TermRef) if ref.denot.isOverloaded:
                 # in this case we could not resolve overloading because no alternative
@@ -990,54 +990,54 @@ trait Applications extends Compatibility:
         #[protected]# def argType(arg: Arg, formal: Type): Type
         """ The type of the given argument"""
 
-        def typedArg(arg: Arg, formal: Type): Arg = arg
+        open def typedArg(arg: Arg, formal: Type): Arg = arg
         def addArg(arg: TypedArg, formal: Type): Unit = ok := ok & argOK(arg, formal)
-        def makeVarArg(n: Int, elemFormal: Type): Unit = ()
-        def fail(msg: => Message, arg: Arg): Unit = ok := False
-        def fail(msg: => Message): Unit = ok := False
-        def appPos: SrcPos = NoSourcePosition
-        @threadUnsafe lazy val normalizedFun: Tree = ref(methRef, needLoad = False)
+        open def makeVarArg(n: Int, elemFormal: Type): Unit = ()
+        open def fail(msg: => Message, arg: Arg): Unit = ok := False
+        open def fail(msg: => Message): Unit = ok := False
+        open def appPos: SrcPos = NoSourcePosition
+        @threadUnsafe open lazy val normalizedFun: Tree = ref(methRef, needLoad = False)
         init()
 
-    class ApplicableToTrees(methRef: TermRef, args: List[Tree], resultType: Type, argMatch: ArgMatch)(using Context) extends TestApplication(methRef, methRef.widen, args, resultType, argMatch):
+    open class ApplicableToTrees(methRef: TermRef, args: List[Tree], resultType: Type, argMatch: ArgMatch)(using Context) extends TestApplication(methRef, methRef.widen, args, resultType, argMatch):
         """ Subclass of Application for applicability tests with type arguments and value
             argument trees.
         """
-        def argType(arg: Tree, formal: Type): Type =
+        open def argType(arg: Tree, formal: Type): Type =
             if untpd.isContextualClosure(arg) and defn.isContextFunctionType(formal): arg.tpe
             else: normalize(arg.tpe, formal)
 
-        def treeToArg(arg: Tree): Tree = arg
-        def isSpreadArg(arg: Tree): Boolean = tpd.isSpread(arg)
-        def typeOfArg(arg: Tree): Type = arg.tpe
-        def harmonizeArgs(args: List[Tree]): List[Tree] = harmonize(args)
+        open def treeToArg(arg: Tree): Tree = arg
+        open def isSpreadArg(arg: Tree): Boolean = tpd.isSpread(arg)
+        open def typeOfArg(arg: Tree): Type = arg.tpe
+        open def harmonizeArgs(args: List[Tree]): List[Tree] = harmonize(args)
 
-    class ApplicableToTypes(methRef: TermRef, args: List[Type], resultType: Type, argMatch: ArgMatch)(using Context) extends TestApplication(methRef, methRef, args, resultType, argMatch):
+    open class ApplicableToTypes(methRef: TermRef, args: List[Type], resultType: Type, argMatch: ArgMatch)(using Context) extends TestApplication(methRef, methRef, args, resultType, argMatch):
         """ Subclass of Application for applicability tests with value argument types."""
-        def argType(arg: Type, formal: Type): Type = arg
-        def treeToArg(arg: Tree): Type = arg.tpe
-        def isSpreadArg(arg: Type): Boolean = arg.isRepeatedParam
-        def typeOfArg(arg: Type): Type = arg
-        def harmonizeArgs(args: List[Type]): List[Type] = harmonizeTypes(args)
+        open def argType(arg: Type, formal: Type): Type = arg
+        open def treeToArg(arg: Tree): Type = arg.tpe
+        open def isSpreadArg(arg: Type): Boolean = arg.isRepeatedParam
+        open def typeOfArg(arg: Type): Type = arg
+        open def harmonizeArgs(args: List[Type]): List[Type] = harmonizeTypes(args)
 
-    trait TypedApply[T <: Untyped](app: untpd.Apply, fun: Tree, methRef: TermRef, args: List[Trees.Tree[T]], resultType: Type, override val applyKind: ApplyKind)(using Context) extends Application(methRef, fun.tpe, args, resultType):
+    trait TypedApply[T <: Untyped](app: untpd.Apply, fun: Tree, methRef: TermRef, args: List[Trees.Tree[T]], resultType: Type, override open val applyKind: ApplyKind)(using Context) extends Application(methRef, fun.tpe, args, resultType):
         """ Subclass of Application for type checking an Apply node, where
             types of arguments are either known or unknown.
         """
         type TypedArg = Tree
-        def isSpreadArg(arg: Trees.Tree[T]): Boolean = untpd.isSpread(arg)
+        open def isSpreadArg(arg: Trees.Tree[T]): Boolean = untpd.isSpread(arg)
         private var typedArgBuf := new mutable.ListBuffer[Tree]
         private var liftedDefs: mutable.ListBuffer[Tree] | Null := None
         private var myNormalizedFun: Tree := fun
         init()
-        def typeOfArg(arg: tpd.Tree): Type = arg.tpe
+        open def typeOfArg(arg: tpd.Tree): Type = arg.tpe
 
-        def addArg(arg: Tree, formal: Type): Unit =
+        open def addArg(arg: Tree, formal: Type): Unit =
             typedArg = adapt(arg, formal.widenExpr)
             typedArgBuf += typedArg
             ok := ok & (not typedArg.tpe.isError)
 
-        def makeVarArg(n: Int, elemFormal: Type): Unit =
+        open def makeVarArg(n: Int, elemFormal: Type): Unit =
             args = typedArgBuf.takeRight(n).toList
             typedArgBuf.dropRightInPlace(n)
             elemTpe = elemFormal.normalizedTupleType
@@ -1053,26 +1053,26 @@ trait Applications extends Compatibility:
             if args1 `ne` args: seqLit.putAttachment(HasSpreads, ())
             typedArgBuf += seqToRepeated(seqLit)
 
-        def harmonizeArgs(args: List[TypedArg]): List[Tree] =
+        open def harmonizeArgs(args: List[TypedArg]): List[Tree] =
             # harmonize args only if resType depends on parameter types
             if (isFullyDefined(methodType.resType, ForceDegree.none)): args else: harmonize(args)
 
-        override def appPos: SrcPos = app.srcPos
+        override open def appPos: SrcPos = app.srcPos
 
-        def fail(msg: => Message, arg: Trees.Tree[T]): Unit =
+        open def fail(msg: => Message, arg: Trees.Tree[T]): Unit =
             report.error(msg, arg.srcPos)
             ok := False
 
-        def fail(msg: => Message): Unit =
+        open def fail(msg: => Message): Unit =
             report.error(msg, app.srcPos)
             ok := False
 
-        def normalizedFun: Tree = myNormalizedFun
+        open def normalizedFun: Tree = myNormalizedFun
 
         private def lifter(using Context) =
             if (methRef.symbol.hasDefaultParams): LiftComplex else: LiftImpure
 
-        override def liftFun(): Unit =
+        override open def liftFun(): Unit =
             if (liftedDefs == None):
                 lds = new mutable.ListBuffer[Tree]
                 liftedDefs := lds
@@ -1094,14 +1094,14 @@ trait Applications extends Compatibility:
 
         private def sameSeq[T <: Trees.Tree[?]](xs: List[T], ys: List[T]): Boolean = firstDiff(xs, ys) < 0
 
-        def isSafeArg(arg: Tree) =
+        open def isSafeArg(arg: Tree) =
             """ An argument is safe if it is a pure expression or a default getter call
                 If all arguments are safe, no reordering is necessary
             """
             isPureExpr(arg)
             or arg.isInstanceOf[RefTree | Apply | TypeApply] and arg.symbol.name.`is`(DefaultGetterName)
 
-        def defaultsAddendum(args: List[Tree]): Unit =
+        open def defaultsAddendum(args: List[Tree]): Unit =
             def usesDefault(arg: Tree): Boolean =
                 match arg:
                 case TypeApply(Select(_, name), _): name.`is`(DefaultGetterName)
@@ -1119,7 +1119,7 @@ trait Applications extends Compatibility:
                     case msg: dia
                 case dia: dia
 
-        val result: Tree =
+        open val result: Tree =
             var typedArgs := typedArgBuf.toList
             def app0 = cpy.Apply(app)(normalizedFun, typedArgs)  # needs to be a `def` because typedArgs can change later
 
@@ -1175,29 +1175,29 @@ trait Applications extends Compatibility:
 
             wrapDefs(liftedDefs, app1)
 
-    class ApplyToUntyped(app: untpd.Apply, fun: Tree, methRef: TermRef, proto: FunProto, resultType: Type)(using Context) extends TypedApply(app, fun, methRef, proto.args, resultType, proto.applyKind):
+    open class ApplyToUntyped(app: untpd.Apply, fun: Tree, methRef: TermRef, proto: FunProto, resultType: Type)(using Context) extends TypedApply(app, fun, methRef, proto.args, resultType, proto.applyKind):
         """ Subclass of Application for type checking an Apply node with untyped arguments."""
-        def typedArg(arg: untpd.Tree, formal: Type): TypedArg = proto.typedArg(arg, formal)
-        def treeToArg(arg: Tree): untpd.Tree = untpd.TypedSplice(arg)
+        open def typedArg(arg: untpd.Tree, formal: Type): TypedArg = proto.typedArg(arg, formal)
+        open def treeToArg(arg: Tree): untpd.Tree = untpd.TypedSplice(arg)
 
-    class ApplyToTyped(app: untpd.Apply, fun: Tree, methRef: TermRef, args: List[Tree], resultType: Type, applyKind: ApplyKind)(using Context) extends TypedApply(app, fun, methRef, args, resultType, applyKind):
+    open class ApplyToTyped(app: untpd.Apply, fun: Tree, methRef: TermRef, args: List[Tree], resultType: Type, applyKind: ApplyKind)(using Context) extends TypedApply(app, fun, methRef, args, resultType, applyKind):
         """ Subclass of Application for type checking an Apply node with typed arguments."""
-        def typedArg(arg: Tree, formal: Type): TypedArg = arg
-        def treeToArg(arg: Tree): Tree = arg
+        open def typedArg(arg: Tree, formal: Type): TypedArg = arg
+        open def treeToArg(arg: Tree): Tree = arg
 
-    def argCtx(app: untpd.Tree)(using Context): Context =
+    open def argCtx(app: untpd.Tree)(using Context): Context =
         """ If `app` is a `this(...)` constructor call, the this-call argument context,
             otherwise the current context.
         """
         if (ctx.owner.isClassConstructor and untpd.isSelfConstrCall(app)): ctx.thisCallArgContext else: ctx
 
-    def isAcceptedSpuriousApply(fun: Tree, args: List[untpd.Tree])(using Context): Boolean =
+    open def isAcceptedSpuriousApply(fun: Tree, args: List[untpd.Tree])(using Context): Boolean =
         """ Overridden in InlineTyper to accept applications `fun()` of parameterless
             methods `fun` that override some Java-defined method.
         """
         False
 
-    def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
+    open def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
         """ Typecheck application. Result could be an `Apply` node,
             or, if application is an operator assignment, also an `Assign` or
             Block node.
@@ -1362,7 +1362,14 @@ trait Applications extends Compatibility:
                         # an inline function that it should expand only if there are no enclosing
                         # applications of inline functions.
                         match tree.args:
-                        case (Match(EmptyTree, cases) as arg) :: Nil:
+                        case (Match(EmptyTree, cases0) as arg) :: Nil:
+                            # Drop parentheses around patterns such as `case (x: T) => ...`
+                            def stripParens(pat: untpd.Tree): untpd.Tree =
+                                match pat:
+                                case untpd.Parens(pat1): stripParens(pat1)
+                                case _: pat
+
+                            cases = cases0.mapConserve(cdef => untpd.cpy.CaseDef(cdef)(pat = stripParens(cdef.pat)))
                             cases.foreach:
                                 case CaseDef(Typed(_: untpd.Ident, _), _, _): ()  # OK
                                 case CaseDef(Bind(_, Typed(_: untpd.Ident, _)), _, _): ()  # OK
@@ -1447,7 +1454,7 @@ trait Applications extends Compatibility:
 
         ConstFold(app2)
 
-    def ApplyTo(app: untpd.Apply, fun: tpd.Tree, methRef: TermRef, proto: FunProto, resultType: Type)(using Context): tpd.Tree =
+    open def ApplyTo(app: untpd.Apply, fun: tpd.Tree, methRef: TermRef, proto: FunProto, resultType: Type)(using Context): tpd.Tree =
         """ Typecheck an Apply node with a typed function and possibly-typed arguments coming from `proto`"""
         typer = ctx.typer
         if (proto.allArgTypesAreCurrent()):
@@ -1455,7 +1462,7 @@ trait Applications extends Compatibility:
         else:
             typer.ApplyToUntyped(app, fun, methRef, proto, resultType)(using fun.nullableInArgContext(using argCtx(app))).result
 
-    #[protected]# def handleUnexpectedFunType(tree: untpd.Apply, fun: Tree)(using Context): Tree =
+    #[protected]# open def handleUnexpectedFunType(tree: untpd.Apply, fun: Tree)(using Context): Tree =
         """ Overridden in ReTyper to handle primitive operations that can be generated after erasure"""
         if ctx.reporter.errorsReported: raise TypeError(em"unexpected function type: {methPart(fun).tpe}")
         else:
@@ -1463,7 +1470,7 @@ trait Applications extends Compatibility:
                 Error:
                     i"unexpected type.\n  fun = {fun},\n  methPart(fun) = {methPart(fun)},\n  methPart(fun).tpe = {methPart(fun).tpe},\n  tpe = {fun.tpe}"
 
-    def typedNamedArgs(args: List[untpd.Tree])(using Context): List[NamedArg] =
+    open def typedNamedArgs(args: List[untpd.Tree])(using Context): List[NamedArg] =
         args.traverse:
             case NamedArg(id, argtpt) as arg:
                 yield:
@@ -1476,7 +1483,7 @@ trait Applications extends Compatibility:
                     cpy.NamedArg(arg)(id, argtpt1).withType(argtpt1.tpe)
             case _: ()
 
-    def typedTypeApply(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
+    open def typedTypeApply(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
         if (ctx.mode.`is`(Mode.Pattern)): return errorTree(tree, em"invalid pattern")
         match tree.fun:
         case (_: untpd.SplicePattern) if Feature.quotedPatternsWithPolymorphicFunctionsEnabled:
@@ -1521,7 +1528,7 @@ trait Applications extends Compatibility:
             if (typedFn.tpe `eq` TryDynamicCallType): tryDynamicTypeApply()
             else: assignType(cpy.TypeApply(tree)(typedFn, typedArgs), typedFn, typedArgs)
 
-    def convertNewGenericArray(tree: Tree)(using Context): Tree =
+    open def convertNewGenericArray(tree: Tree)(using Context): Tree =
         """ Rewrite `new Array[T](....)` if T is an unbounded generic to calls to newGenericArray.
             It is performed during typer as creation of generic arrays needs a classTag.
             we rely on implicit search to find one.
@@ -1535,7 +1542,7 @@ trait Applications extends Compatibility:
             else: tree
         case _: tree
 
-    def isUnary(tp: Type, skipImplicit: Boolean)(using Context): Boolean =
+    open def isUnary(tp: Type, skipImplicit: Boolean)(using Context): Boolean =
         """ Is `tp` a unary function type or an overloaded type with only unary function
             types as alternatives?
             If `skipImplicit` is true, leading implicit parameter sections are
@@ -1551,7 +1558,7 @@ trait Applications extends Compatibility:
         case (tp: TermRef): tp.denot.alternatives.forall(alt => isUnary(alt.info, skipImplicit))
         case _: False
 
-    def needsTupledDual(funType: Type, pt: FunProto)(using Context): Boolean =
+    open def needsTupledDual(funType: Type, pt: FunProto)(using Context): Boolean =
         """ Should we tuple or untuple the argument before application?
             If auto-tupling is enabled then
 
@@ -1567,7 +1574,7 @@ trait Applications extends Compatibility:
         case args:
             args.lengthCompare(1) > 0 and isUnary(funType, skipImplicit) and Feature.autoTuplingEnabled
 
-    def widenEnumCase(tree: Tree, pt: Type)(using Context): Tree =
+    open def widenEnumCase(tree: Tree, pt: Type)(using Context): Tree =
         """ If `tree` is a complete application of a compiler-generated `apply`
             or `copy` method of an enum case, widen its type to the underlying
             type by means of a type ascription, as long as the widened type is
@@ -1585,7 +1592,7 @@ trait Applications extends Compatibility:
             if widened <:< pt: Typed(tree, TypeTree(widened, inferred = True)) else: tree
         else: tree
 
-    def saysNotFound(state: TyperState, memberName: Name)(using Context): Boolean =
+    open def saysNotFound(state: TyperState, memberName: Name)(using Context): Boolean =
         """ Does `state` contain a  "NotAMember" or "MissingIdent" message as
             first pending error message? That message would be
             `$memberName is not a member of ...` or `Not found: $memberName`.
@@ -1598,7 +1605,7 @@ trait Applications extends Compatibility:
             case _: False
         case _: False
 
-    def typedUnApply(tree: untpd.Apply, selType0: Type)(using Context): Tree =
+    open def typedUnApply(tree: untpd.Apply, selType0: Type)(using Context): Tree =
         record("typedUnApply")
         val Apply(qual, unadaptedArgs) = tree
 
@@ -1938,13 +1945,13 @@ trait Applications extends Compatibility:
             typedArgsErr = unadaptedArgs.mapconserve(typed(_, defn.AnyType))
             cpy.UnApply(tree)(unapplyErr, Nil, typedArgsErr).withType(unapplyErr.tpe)
 
-    def typedUnApply(tree: untpd.UnApply, selType: Type)(using Context): UnApply =
+    open def typedUnApply(tree: untpd.UnApply, selType: Type)(using Context): UnApply =
         """ A typed unapply hook, can be overridden by re any-typers between frontend
             and pattern matcher.
         """
         raise new UnsupportedOperationException("cannot type check an UnApply node")
 
-    def typedAppliedConstructorType(nw: untpd.New, args: List[untpd.Tree], tree: untpd.Apply)(using Context) =
+    open def typedAppliedConstructorType(nw: untpd.New, args: List[untpd.Tree], tree: untpd.Apply)(using Context) =
         """ Typecheck an applied constructor type – An Apply node in Type mode.
             This expands to the type this term would have if it were typed as an expression.
 
@@ -1969,7 +1976,7 @@ trait Applications extends Compatibility:
             report.warning(PointlessAppliedConstructorType(nw.tpt, args, classTp), tree.srcPos)
         TypeTree(preciseTp)
 
-    def isApplicableMethodRef(methRef: TermRef, args: List[Tree], resultType: Type, keepConstraint: Boolean, argMatch: ArgMatch)(using Context): Boolean =
+    open def isApplicableMethodRef(methRef: TermRef, args: List[Tree], resultType: Type, keepConstraint: Boolean, argMatch: ArgMatch)(using Context): Boolean =
         """ Is given method reference applicable to argument trees `args`?
             @param  resultType   The expected result type of the application
         """
@@ -1978,20 +1985,20 @@ trait Applications extends Compatibility:
 
         if (keepConstraint): isApp else: explore(isApp)
 
-    def isApplicableMethodRef(methRef: TermRef, args: List[Type], resultType: Type, argMatch: ArgMatch)(using Context): Boolean =
+    open def isApplicableMethodRef(methRef: TermRef, args: List[Type], resultType: Type, argMatch: ArgMatch)(using Context): Boolean =
         """ Is given method reference applicable to argument types `args`?
             @param  resultType   The expected result type of the application
         """
         explore(new ApplicableToTypes(methRef, args, resultType, argMatch).success)
 
-    def isApplicableType(tp: Type, args: List[Tree], resultType: Type, keepConstraint: Boolean)(using Context): Boolean =
+    open def isApplicableType(tp: Type, args: List[Tree], resultType: Type, keepConstraint: Boolean)(using Context): Boolean =
         """ Is given type applicable to argument trees `args`, possibly after inserting an `apply`?
             @param  resultType   The expected result type of the application
         """
         onMethod(tp, args.nonEmpty):
             isApplicableMethodRef(_, args, resultType, keepConstraint, ArgMatch.Compatible)
 
-    def isApplicableType(tp: Type, args: List[Type], resultType: Type)(using Context): Boolean =
+    open def isApplicableType(tp: Type, args: List[Type], resultType: Type)(using Context): Boolean =
         """ Is given type applicable to argument types `args`, possibly after inserting an `apply`?
             @param  resultType   The expected result type of the application
         """
@@ -2003,7 +2010,7 @@ trait Applications extends Compatibility:
         case (mt: MethodicType): p(mt.narrow())
         case _: followApply and tp.member(nme.apply).hasAltWith(d => p(TermRef(tp, nme.apply, d)))
 
-    def hasExtensionMethodNamed(tp: Type, xname: TermName, argType: Type, resultType: Type)(using Context) =
+    open def hasExtensionMethodNamed(tp: Type, xname: TermName, argType: Type, resultType: Type)(using Context) =
         """ Does `tp` have an extension method named `xname` with this-argument `argType` and
             result matching `resultType`?
         """
@@ -2013,14 +2020,14 @@ trait Applications extends Compatibility:
 
         tp.memberBasedOnFlags(xname, required = ExtensionMethod).hasAltWithInline(qualifies)
 
-    def stripInferrable(tp: Type)(using Context): Type =
+    open def stripInferrable(tp: Type)(using Context): Type =
         """ Drop any leading type or implicit parameter sections"""
         match tp:
         case (mt: MethodType) if mt.isImplicitMethod: stripInferrable(resultTypeApprox(mt))
         case (pt: PolyType): stripInferrable(pt.resType)
         case _: tp
 
-    def compareOwner(sym1: Symbol, sym2: Symbol)(using Context): Int =
+    open def compareOwner(sym1: Symbol, sym2: Symbol)(using Context): Int =
         """ Compare owner inheritance level.
             @param    sym1 The first owner
             @param    sym2 The second owner
@@ -2084,7 +2091,7 @@ trait Applications extends Compatibility:
         case New  # New rules: better means generalize, givens (and extensions) always beat implicits
     end CompareScheme
 
-    def compare(alt1: TermRef, alt2: TermRef, preferGeneral: Boolean = False)(using Context): Int =
+    open def compare(alt1: TermRef, alt2: TermRef, preferGeneral: Boolean = False)(using Context): Int =
         """ Compare two alternatives of an overloaded call or an implicit search.
 
             @param  alt1, alt2      Non-overloaded references indicating the two choices
@@ -2329,7 +2336,7 @@ trait Applications extends Compatibility:
                 # continue by comparing implicits parameters
     end compare
 
-    def narrowMostSpecific(alts: List[TermRef])(using Context): List[TermRef] =
+    open def narrowMostSpecific(alts: List[TermRef])(using Context): List[TermRef] =
         record("narrowMostSpecific")
         match alts:
         case Nil: alts
@@ -2358,7 +2365,7 @@ trait Applications extends Compatibility:
 
             best :: asGood(rest)
 
-    def resolveOverloaded(alts: List[TermRef], pt: Type)(using Context): List[TermRef] =
+    open def resolveOverloaded(alts: List[TermRef], pt: Type)(using Context): List[TermRef] =
         """ Resolve overloaded alternative `alts`, given expected type `pt`.
             Two trials: First, without implicits or SAM conversions enabled. Then,
             if the first finds no eligible candidates, with implicits and SAM conversions enabled.
@@ -2706,12 +2713,12 @@ trait Applications extends Compatibility:
                             else: candidates
     end resolveOverloaded1
 
-    def ptIsCorrectProduct(formal: Type, params: List[untpd.ValDef])(using Context): Boolean =
+    open def ptIsCorrectProduct(formal: Type, params: List[untpd.ValDef])(using Context): Boolean =
         """ Is `formal` a product type which is elementwise compatible with `params`?"""
         isFullyDefined(formal, ForceDegree.flipBottom) and (defn.isProductSubType(formal) or formal.isNamedTupleType)
         and tupleComponentTypes(formal).corresponds(params)((argType, param) => param.tpt.isEmpty or argType.widenExpr <:< typedAheadType(param.tpt).tpe)
 
-    def trimParamss(t: Type, paramss: List[List[Symbol]])(using Context): (List[List[Symbol]], Int) =
+    open def trimParamss(t: Type, paramss: List[List[Symbol]])(using Context): (List[List[Symbol]], Int) =
         """ The largest suffix of `paramss` that has the same first parameter name as `t`,
             plus the number of term parameters in `paramss` that come before that suffix.
         """
@@ -2730,7 +2737,7 @@ trait Applications extends Compatibility:
             recur(paramss, 0)
         case _: (Nil, 0)
 
-    def resolveMapped(alts: List[TermRef], f: TermRef => Type, pt: Type)(using Context): List[TermRef] =
+    open def resolveMapped(alts: List[TermRef], f: TermRef => Type, pt: Type)(using Context): List[TermRef] =
         """ Resolve overloading by mapping to a different problem where each alternative's
             type is mapped with `f`, alternatives with non-existing types or symbols are dropped, and the
             expected type is `pt`. Map the results back to the original alternatives.
@@ -2846,7 +2853,7 @@ trait Applications extends Compatibility:
             if (canAdapt): ts1 else: ts
         else: ts
 
-    def harmonize(trees: List[Tree])(using Context): List[Tree] =
+    open def harmonize(trees: List[Tree])(using Context): List[Tree] =
         """ If `trees` all have numeric value types, and they do not have all the same type,
             pick a common numeric supertype and try to convert all constant Int literals to this type.
             If the resulting trees all have the same type, return them instead of the original ones.
@@ -2858,7 +2865,7 @@ trait Applications extends Compatibility:
 
         if (ctx.isAfterTyper): trees else: harmonizeWith(trees)(_.tpe, adaptDeep)
 
-    def harmonic[T](harmonize: List[T] => List[T], pt: Type)(op: => List[T])(using Context): List[T] =
+    open def harmonic[T](harmonize: List[T] => List[T], pt: Type)(op: => List[T])(using Context): List[T] =
         """ Apply a transformation `harmonize` on the results of operation `op`,
             unless the expected type `pt` is fully defined.
             If the result is different (wrt eq) from the original results of `op`,
@@ -2890,7 +2897,7 @@ trait Applications extends Compatibility:
         """
         harmonizeWith(tpes)(identity, (tp, pt) => pt)
 
-    def extMethodApply(methodRef: untpd.Tree, receiver: Tree, pt: Type)(using Context): Tree =
+    open def extMethodApply(methodRef: untpd.Tree, receiver: Tree, pt: Type)(using Context): Tree =
         """ The typed application
 
              <methodRef>(<receiver>)    or
@@ -2917,7 +2924,7 @@ trait Applications extends Compatibility:
                 ctx.typerState.ownedVars
             )
 
-    def tryApplyingExtensionMethod(methodRef: TermRef, receiver: Tree)(using Context): Option[Tree] =
+    open def tryApplyingExtensionMethod(methodRef: TermRef, receiver: Tree)(using Context): Option[Tree] =
         """ Assuming methodRef is a reference to an extension method defined e.g. as
 
             extension [T1, T2](using A)(using B, C)(receiver: R)(using D)
@@ -2965,10 +2972,10 @@ trait Applications extends Compatibility:
             Some(replaceCallee(appliedTree, methodRefTree))
         else: `None`
 
-    def isApplicableExtensionMethod(methodRef: TermRef, receiverType: Type)(using Context): Boolean =
+    open def isApplicableExtensionMethod(methodRef: TermRef, receiverType: Type)(using Context): Boolean =
         methodRef.symbol.`is`(ExtensionMethod) and not receiverType.isBottomType
         and tryApplyingExtensionMethod(methodRef, nullLiteral.asInstance(receiverType)).nonEmpty
 
-    def captureWildcardsCompat(tp: Type, pt: Type)(using Context): Type =
+    open def captureWildcardsCompat(tp: Type, pt: Type)(using Context): Type =
         captured = captureWildcards(tp)
         if (captured `ne` tp) and isCompatible(captured, pt): captured else: tp

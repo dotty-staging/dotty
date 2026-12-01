@@ -8,8 +8,8 @@
 # package dotty.tools.dotc
 # package parsing
 # package xml
-from Utility import *
-from util.Chars import SU
+from .Utility import *
+from .util.Chars import SU
 from scala.collection import BufferedIterator
 
 private[dotty] trait MarkupParserCommon:
@@ -17,7 +17,7 @@ private[dotty] trait MarkupParserCommon:
         between the library level XML parser and the compiler's.
         All members should be accessed through those.
     """
-    #[protected]# def unreachable: Nothing = scala.sys.error("Cannot be reached.")
+    #[protected]# open def unreachable: Nothing = scala.sys.error("Cannot be reached.")
     # type HandleType       // MarkupHandler, SymbolicXMLBuilder
     type InputType  # Source, CharArrayReader
     type PositionType  # Int, Position
@@ -27,7 +27,7 @@ private[dotty] trait MarkupParserCommon:
     def mkAttributes(name: String, pscope: NamespaceType): AttributesType
     def mkProcInstr(position: PositionType, name: String, text: String): ElementType
 
-    #[protected]# def xTag(pscope: NamespaceType): (String, AttributesType) =
+    #[protected]# open def xTag(pscope: NamespaceType): (String, AttributesType) =
         """ parse a start or empty tag.
             [40] STag         ::= '<' Name { S Attribute } [S]
             [44] EmptyElemTag ::= '<' Name { S Attribute } [S]
@@ -36,7 +36,7 @@ private[dotty] trait MarkupParserCommon:
         xSpaceOpt()
         (name, mkAttributes(name, pscope))
 
-    def xProcInstr: ElementType =
+    open def xProcInstr: ElementType =
         """ '<?' ProcInstr ::= Name [S ({Char} - ({Char}'>?' {Char})]'?>'
 
            see [15]
@@ -45,7 +45,7 @@ private[dotty] trait MarkupParserCommon:
         xSpaceOpt()
         xTakeUntil(mkProcInstr(_, n, _), () => tmppos, "?>")
 
-    def xAttributeValue(endCh: Char): String =
+    open def xAttributeValue(endCh: Char): String =
         """ attribute value, terminated by either `'` or `"`. value may not contain `<`.
            @param endCh either `'` or `"`
         """
@@ -59,7 +59,7 @@ private[dotty] trait MarkupParserCommon:
         # @todo: normalize attribute value
         buf.toString
 
-    def xAttributeValue(): String =
+    open def xAttributeValue(): String =
         str = xAttributeValue(ch_returning_nextch)
         # well-formedness constraint
         normalizeAttributeValue(str)
@@ -72,14 +72,14 @@ private[dotty] trait MarkupParserCommon:
             case ch: buf `append` ch
         scala.sys.error("Expected '%s'".format(end))
 
-    def xEndTag(startName: String): Unit =
+    open def xEndTag(startName: String): Unit =
         """ [42]  '<' xmlEndTag ::=  '<' '/' Name S? '>'"""
         xToken("/")
         if (xName != startName): errorNoEnd(startName)
         xSpaceOpt()
         xToken(">")
 
-    def xName: String =
+    open def xName: String =
         """ actually, Name ::= (Letter | '_' | ':') (NameChar)*  but starting with ':' cannot happen
             Name ::= (Letter | '_') (NameChar)*
 
@@ -127,7 +127,7 @@ private[dotty] trait MarkupParserCommon:
                 case c: c
         buf.toString
 
-    def xCharRef(ch: () => Char, nextch: () => Unit): String =
+    open def xCharRef(ch: () => Char, nextch: () => Unit): String =
         """ CharRef ::= "&#" '0'..'9' {'0'..'9'} ";"
                       | "&#x" '0'..'9'|'A'..'F'|'a'..'f' { hexdigit } ";"
 
@@ -135,11 +135,11 @@ private[dotty] trait MarkupParserCommon:
         """
         Utility.parseCharRef(ch, nextch, reportSyntaxError(_), truncatedError(_))
 
-    def xCharRef(it: Iterator[Char]): String =
+    open def xCharRef(it: Iterator[Char]): String =
         var c := it.next()
         Utility.parseCharRef(() => c, () => c := it.next(), reportSyntaxError(_), truncatedError(_))
 
-    def xCharRef: String = xCharRef(() => ch, () => nextch())
+    open def xCharRef: String = xCharRef(() => ch, () => nextch())
 
     def lookahead(): BufferedIterator[Char]
     """ Create a lookahead reader which does not influence the input"""
@@ -164,43 +164,43 @@ private[dotty] trait MarkupParserCommon:
     def truncatedError(msg: String): Nothing
     def errorNoEnd(tag: String): Nothing
 
-    #[protected]# def errorAndResult[T](msg: String, x: T): T =
+    #[protected]# open def errorAndResult[T](msg: String, x: T): T =
         reportSyntaxError(msg)
         x
 
-    def xToken(that: Char): Unit =
+    open def xToken(that: Char): Unit =
         if (ch == that): nextch() else: xHandleError(that, "'%s' expected instead of '%s'".format(that, ch))
 
-    def xToken(that: Seq[Char]): Unit = that `foreach` xToken
+    open def xToken(that: Seq[Char]): Unit = that `foreach` xToken
 
-    def xEQ(): Unit =
+    open def xEQ(): Unit =
         xSpaceOpt()
         xToken("=")
         xSpaceOpt()
     """ scan [S] '=' [S]"""
 
-    def xSpaceOpt(): Unit = while (isSpace(ch) and not eof): nextch()
+    open def xSpaceOpt(): Unit = while (isSpace(ch) and not eof): nextch()
     """ skip optional space S?"""
 
-    def xSpace(): Unit =
+    open def xSpace(): Unit =
         """ scan [3] S ::= (#x20 | #x9 | #xD | #xA)+"""
         if (isSpace(ch)):
             nextch()
             xSpaceOpt()
         else: xHandleError(ch, "whitespace expected")
 
-    def returning[T](x: T)(f: T => Unit): T =
+    open def returning[T](x: T)(f: T => Unit): T =
         f(x)
         x
     """ Apply a function and return the passed value"""
 
-    def saving[A, B](getter: A, setter: A => Unit)(body: => B): B =
+    open def saving[A, B](getter: A, setter: A => Unit)(body: => B): B =
         """ Execute body with a variable saved and restored after execution"""
         saved = getter
         try: body
         finally: setter(saved)
 
-    #[protected]# def xTakeUntil[T](handler: (PositionType, String) => T, positioner: () => PositionType, until: String): T =
+    #[protected]# open def xTakeUntil[T](handler: (PositionType, String) => T, positioner: () => PositionType, until: String): T =
         """ Take characters from input stream until given String "until"
             is seen.  Once seen, the accumulated characters are passed
             along with the current Position to the supplied handler function.

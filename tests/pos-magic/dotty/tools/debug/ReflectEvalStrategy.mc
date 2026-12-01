@@ -1,6 +1,6 @@
 # package dotty.tools.debug
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.util.Property import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.util.Property import *
 
 private enum ReflectEvalStrategy:
     """The [[ExtractExpression]] phase attaches an [[ReflectEvalStrategy]] to each `reflectEval` node

@@ -1,30 +1,30 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Types import *
-from Symbols import *
-from Contexts import *
-from Decorators import *
-from util import SimpleIdentitySet, MutableIdentitySet, EqHashMap
-from util.common import alwaysTrue
+from .core import *
+from .Types import *
+from .Symbols import *
+from .Contexts import *
+from .Decorators import *
+from .util import SimpleIdentitySet, MutableIdentitySet, EqHashMap
+from .util.common import alwaysTrue
 from scala.collection import mutable
-from CCState import *
-from Periods import NoRunId, RunId, RunWidth
-from StdNames import nme
-from CaptureSet import Refs, emptyRefs, VarState
-from Annotations import Annotation
-from Flags import *
-from config.Printers import capt
-from annotation import constructorOnly
-from ast import tpd
-from tpd import *
-from printing import Printer, Showable
-from printing.Texts import Text
-from reporting import Message, trace
-from NameOps import isImpureFunction
-from annotation.internal import sharable
-from collection import immutable
+from .CCState import *
+from .Periods import NoRunId, RunId, RunWidth
+from .StdNames import nme
+from .CaptureSet import Refs, emptyRefs, VarState
+from .Annotations import Annotation
+from .Flags import *
+from .config.Printers import capt
+from .annotation import constructorOnly
+from .ast import tpd
+from .tpd import *
+from .printing import Printer, Showable
+from .printing.Texts import Text
+from .reporting import Message, trace
+from .NameOps import isImpureFunction
+from .annotation.internal import sharable
+from .collection import immutable
 
 object Capabilities:
     """ Capabilities are members of capture sets. They partially overlap with types
@@ -67,13 +67,13 @@ object Capabilities:
 
     trait RootCapability extends Capability:
         """ The base trait of all root capabilities"""
-        val rootId = nextRootId
+        open val rootId = nextRootId
         nextRootId += 1
         def descr(using Context): String
 
     trait CoreCapability extends TypeProxy, Capability:
         """ The base trait of all capabilities represented as types"""
-        override def toText(printer: Printer): Text = printer.toText(self)
+        override open def toText(printer: Printer): Text = printer.toText(self)
 
     trait ObjectCapability extends CoreCapability
     trait SetCapability extends CoreCapability
@@ -86,7 +86,7 @@ object Capabilities:
             @pre: `c` is of an acceptable type for this capabilitty class
         """
 
-        def derivedCapability(c: Capability): DerivedCapability =
+        open def derivedCapability(c: Capability): DerivedCapability =
             """ The same capability but with `c` as underlying.
                 @pre: `c` is of an acceptable type for this capabilitty class
             """
@@ -156,23 +156,23 @@ object Capabilities:
             canon = maximal.sortBy(_.fullName.toString)
             if only.isTopClassifier and canon.isEmpty: ref else: ref.cached(Classified(ref, only, canon))
 
-    class GlobalCap(val fullName: String) extends RootCapability:
+    open class GlobalCap(open val fullName: String) extends RootCapability:
         """ A class for the global root capabilities referenced as `caps.any` and `caps.fresh`.
             They do not subsume other capabilities, except in arguments of `withCapAsRoot` calls.
         """
-        def descr(using Context) = s"the root capability {fullName}"
-        override val maybe = Maybe(self)
-        override val readOnly = ReadOnly(self)
-        override def restrict(cls: ClassSymbol)(using Context) = mkClassified(self, cls, Nil)
+        open def descr(using Context) = s"the root capability {fullName}"
+        override open val maybe = Maybe(self)
+        override open val readOnly = ReadOnly(self)
+        override open def restrict(cls: ClassSymbol)(using Context) = mkClassified(self, cls, Nil)
 
-        override def exclude(cls: ClassSymbol)(using Context) =
+        override open def exclude(cls: ClassSymbol)(using Context) =
             mkClassified(self, defn.AnyClass, cls :: Nil)
 
-        override def singletonCaptureSet(using Context) = CaptureSet.universal
-        override def captureSetOfInfo(using Context) = singletonCaptureSet
-        override def transClassifiers(using Context) = Unclassified
+        override open def singletonCaptureSet(using Context) = CaptureSet.universal
+        override open def captureSetOfInfo(using Context) = singletonCaptureSet
+        override open def transClassifiers(using Context) = Unclassified
         private[Capabilities] override def cached[C <: DerivedCapability](newRef: C): C = newRef
-        override def invalidateCaches() = ()
+        override open def invalidateCaches() = ()
 
     @sharable object GlobalAny extends GlobalCap("caps.any")  # We override in GlobalCap all operations that access internal capability state
     """ The global root capability referenced as `caps.any`"""
@@ -348,7 +348,7 @@ object Capabilities:
                 case ref :: refs1:
                     exists =
                         match ref:
-                        case Classified(_, only, `except`):
+                        case Classified(_, only, _ as `except`):
                             match newRef:
                             case Classified(_, newOnly, newExcept): only == newOnly and `except` == newExcept
                             case _: False
@@ -361,18 +361,18 @@ object Capabilities:
 
             recur(caches.myDerived)
 
-        def maybe: Maybe =
+        open def maybe: Maybe =
             match self:
             case (_self_ : Maybe): _self_
             case _: cached(Maybe(self))
 
-        def readOnly: ReadOnly | Maybe =
+        open def readOnly: ReadOnly | Maybe =
             match self:
             case Maybe(ref1): Maybe(ref1.readOnly)
             case (_self_ : ReadOnly): _self_
             case (_self_ : (CoreCapability | RootCapability | Classified)): cached(ReadOnly(_self_))
 
-        def restrict(cls: ClassSymbol)(using Context): Capability =
+        open def restrict(cls: ClassSymbol)(using Context): Capability =
             """ The restricted version `this.only[cls]` of this capability, which stands
                 for the parts of this capability that are classified as `cls` or a subclass.
                 `cls == AnyClass` is the identity.
@@ -383,10 +383,10 @@ object Capabilities:
                 case Maybe(ref1): Maybe(ref1.restrict(cls))
                 case ReadOnly(ref1):
                     ReadOnly(ref1.restrict(cls).asInstanceOf[CoreCapability | RootCapability | Classified])
-                case Classified(ref1, only, `except`): mkClassified(ref1, leastClassifier(only, cls), `except`)
+                case Classified(ref1, only, _ as `except`): mkClassified(ref1, leastClassifier(only, cls), `except`)
                 case (_self_ : (CoreCapability | RootCapability)): mkClassified(_self_, cls, Nil)
 
-        def exclude(cls: ClassSymbol)(using Context): Capability =
+        open def exclude(cls: ClassSymbol)(using Context): Capability =
             """ The excluded version `this.except[cls]` of this capability, which stands
                 for the parts of this capability that are not classified as `cls` or a
                 subclass of `cls`.
@@ -395,7 +395,7 @@ object Capabilities:
             case Maybe(ref1): Maybe(ref1.exclude(cls))
             case ReadOnly(ref1):
                 ReadOnly(ref1.exclude(cls).asInstanceOf[CoreCapability | RootCapability | Classified])
-            case Classified(ref1, only, `except`): mkClassified(ref1, only, `except` :+ cls)
+            case Classified(ref1, only, _ as `except`): mkClassified(ref1, only, `except` :+ cls)
             case (_self_ : (CoreCapability | RootCapability)): mkClassified(_self_, defn.AnyClass, cls :: Nil)
 
         def remainderAfter(that: Classified)(using Context): List[Capability] =
@@ -415,7 +415,7 @@ object Capabilities:
                 look at the classifiers of the underlying capability.
             """
             match stripMaybe.stripReadOnly:
-            case Classified(_, only, `except`):
+            case Classified(_, only, _ as `except`):
                 least = leastClassifier(only, cls)
                 least == defn.NothingClass or `except`.exists(e => least.isSubClass(e))
             case _: cls == defn.NothingClass
@@ -460,7 +460,7 @@ object Capabilities:
                 keeping exclusions in place.
             """
             match self:
-            case Classified(ref1, only, `except`):
+            case Classified(ref1, only, _ as `except`):
                 if not only.isTopClassifier and cls.isSubClass(only): mkClassified(ref1, defn.AnyClass, `except`)
                 else: self
             case ReadOnly(ref1): ref1.stripRestricted(cls).readOnly
@@ -474,7 +474,7 @@ object Capabilities:
                 keeping restrictions in place.
             """
             match self:
-            case Classified(ref1, only, `except`):
+            case Classified(ref1, only, _ as `except`):
                 kept = `except`.filterNot(e => e.isSubClass(cls))
                 if kept.length == `except`.length: self else: mkClassified(ref1, only, kept)
             case ReadOnly(ref1): ref1.stripExcluded(cls).readOnly
@@ -636,18 +636,18 @@ object Capabilities:
             case (_self_ : LocalCap): vis.widenOwner(skipModules = False)
             case _: if vis.`is`(Param): vis.owner else: vis
 
-        def derivesFromCapTrait(cls: ClassSymbol)(using Context): Boolean =
+        open def derivesFromCapTrait(cls: ClassSymbol)(using Context): Boolean =
             """ Tests whether the capability derives from capability class `cls`."""
             match self:
             case (_self_ : DerivedCapability): _self_.underlying.derivesFromCapTrait(cls)
             case (_self_ : CoreCapability): _self_.superType.derivesFromCapTrait(cls)
             case _: False
 
-        def singletonCaptureSet(using Context): CaptureSet.Const =
+        open def singletonCaptureSet(using Context): CaptureSet.Const =
             """ The capture set consisting of exactly this reference"""
             initialize(caches.mySingletonCaptureSet, caches.mySingletonCaptureSet := _, CaptureSet(self))
 
-        def captureSetOfInfo(using Context): CaptureSet =
+        open def captureSetOfInfo(using Context): CaptureSet =
             """ The capture set of the type underlying this reference"""
             if caches.captureSetValid == currentId: caches.myCaptureSet.nn
             else if caches.computingInfo: CaptureSet.empty
@@ -670,13 +670,13 @@ object Capabilities:
                     caches.captureSetValid := currentId
                 computed
 
-        def hiddenSet(using Context): Refs = computeHiddenSet(identity)
+        open def hiddenSet(using Context): Refs = computeHiddenSet(identity)
         """ The elements hidden by this capability, if this is a LocalCap
             or a derived version of one. Read-only status and restrictions
             are transferred from the capability to its hidden set.
         """
 
-        def computeHiddenSet(f: Refs => Refs)(using Context): Refs =
+        open def computeHiddenSet(f: Refs => Refs)(using Context): Refs =
             """ Compute result based on hidden set of this capability.
                 Restrictions and read-only status transfer from the capability to its
                 hidden set.
@@ -684,12 +684,12 @@ object Capabilities:
             """
             match self:
             case (_self_ : LocalCap): f(_self_.hiddenSet.elems)
-            case Classified(elem1, only, `except`):
+            case Classified(elem1, only, _ as `except`):
                 elem1.computeHiddenSet(f).map(r => `except`.foldLeft(r.restrict(only))(_.exclude(_)))
             case ReadOnly(elem1): elem1.computeHiddenSet(f).map(_.readOnly)
             case _: emptyRefs
 
-        def transClassifiers(using Context): Classifiers =
+        open def transClassifiers(using Context): Classifiers =
             """ A sound upper bound of the classifier classes all parts of this capability
                 derive from (following `captureSetOfInfo`). One of, per the `Classifiers` enum:
                 `ClassifiedAs(cs)` (each part derives from some class in `cs`), `Unclassified`
@@ -723,7 +723,7 @@ object Capabilities:
             caches.myClassifiers
         end transClassifiers
 
-        def tryClassifyAs(cls: ClassSymbol)(using Context): Boolean =
+        open def tryClassifyAs(cls: ClassSymbol)(using Context): Boolean =
             """ May this capability be admitted into a capture set classified as `cls`? The
                 classifier gate for adding an element to a classified variable. Permissive:
                 roots fit anywhere, a `.only[O]` fits iff `O <: cls`.
@@ -742,13 +742,13 @@ object Capabilities:
 
         # Ignores exclusions: sound but loose. `CaptureSet.accountsFor` takes exclusions
         # into account when it splits a capability across several projections.
-        def isKnownClassifiedAs(cls: ClassSymbol)(using Context): Boolean =
+        open def isKnownClassifiedAs(cls: ClassSymbol)(using Context): Boolean =
             """ Is every part of this capability provably classified as `cls` or a subclass?"""
             match transClassifiers:
             case ClassifiedAs(cs): cs.forall(_.isSubClass(cls))
             case _: False
 
-        def isKnownDisjointFrom(cls: ClassSymbol)(using Context): Boolean =
+        open def isKnownDisjointFrom(cls: ClassSymbol)(using Context): Boolean =
             """ Is this capability provably free of any parts classified under `cls`?
                 True if all its classifiers are on branches unrelated to `cls`, or an exclusion
                 already removed the `cls` subtree. Unlike `transClassifiers`, this looks at
@@ -766,7 +766,7 @@ object Capabilities:
                 leastClassifier(_self_.inheritedClassifier, cls) == defn.NothingClass
                 or captureSetOfInfo.isKnownDisjointFrom(cls)
 
-        def isKnownEmpty(using Context): Boolean =
+        open def isKnownEmpty(using Context): Boolean =
             """ Is this capability provably the empty capture set?"""
             match self:
             case Classified(ref1, only, _):
@@ -782,7 +782,7 @@ object Capabilities:
             case (_: ObjectCapability) if ccState.isSepCheck: captureSetOfInfo.dropEmpties().elems.isEmpty
             case _: False
 
-        def invalidateCaches() =
+        open def invalidateCaches() =
             caches.captureSetValid := invalid
             caches.classifiersValid := invalid
 
@@ -826,7 +826,7 @@ object Capabilities:
                     or viaInfo(y.info)(subsumingRefs(self, _))
                 case Maybe(y1): self.stripMaybe.subsumes(y1)
                 case ReadOnly(y1): self.stripReadOnly.subsumes(y1)
-                case Classified(y1, only, `except`): `except`.foldLeft(self)((c, e) => c.stripExcluded(e)).stripRestricted(only).subsumes(y1)
+                case Classified(y1, only, _ as `except`): `except`.foldLeft(self)((c, e) => c.stripExcluded(e)).stripRestricted(only).subsumes(y1)
                 case (y: TypeRef) if y.derivesFromCapSet:
                     # The upper and lower bounds don't have to be in the form of `CapSet^{...}`.
                     # They can be other capture set variables, which are bounded by `CapSet`,
@@ -838,7 +838,7 @@ object Capabilities:
                 case (y: ThisType) if y.cls.`is`(Module): self.subsumes(y.cls.sourceModule.termRef)
                 case _: False
             or self.matchWith:
-                case Classified(x1, only, `except`):
+                case Classified(x1, only, _ as `except`):
                     (only.isTopClassifier or y.isKnownClassifiedAs(only)) and `except`.forall(e => y.isKnownDisjointFrom(e))
                     and x1.subsumes(y)
                 case (x: TermRef): viaInfo(x.info)(subsumingRefs(_, y))
@@ -852,7 +852,7 @@ object Capabilities:
                 case _: False
         end subsumes
 
-        def maxSubsumes(y: Capability, canAddHidden: Boolean)(using ctx: Context)(using vs: VarState = VarState.Separate): Boolean =
+        open def maxSubsumes(y: Capability, canAddHidden: Boolean)(using ctx: Context)(using vs: VarState = VarState.Separate): Boolean =
             """ This is a maximal capability that subsumes `y` in given context and VarState.
                 @param canAddHidden  If true we allow maximal capabilities to subsume all other capabilities.
                                      We add those capabilities to the hidden set if this is a LocalCap instance.
@@ -894,13 +894,13 @@ object Capabilities:
                     case _: globalCapSubsumes
                 # also had: || y.derivesFromCapTrait(defn.Caps_SharedCapability)
                 # but this fails i25863a.scala, i.e compilers without errors where there should be
-                case Classified(x1, only, `except`):
+                case Classified(x1, only, _ as `except`):
                     (only.isTopClassifier or y.isKnownClassifiedAs(only)) and `except`.forall(e => y.isKnownDisjointFrom(e))
                     and x1.maxSubsumes(y, canAddHidden)
                 case _:
                     match y:
                     case ReadOnly(y1): self.stripReadOnly.maxSubsumes(y1, canAddHidden)
-                    case Classified(y1, only, `except`):
+                    case Classified(y1, only, _ as `except`):
                         `except`.foldLeft(self)((c, e) => c.stripExcluded(e)).stripRestricted(only).maxSubsumes(
                             y1,
                             canAddHidden
@@ -972,10 +972,10 @@ object Capabilities:
                     case _: False
                 case _: False
 
-        def assumedContainsOf(x: TypeRef)(using Context): SimpleIdentitySet[Capability] =
+        open def assumedContainsOf(x: TypeRef)(using Context): SimpleIdentitySet[Capability] =
             CaptureSet.assumedContains.getOrElse(x, SimpleIdentitySet.empty)
 
-        def toType(using Context): Type =
+        open def toType(using Context): Type =
             """ The type representing this capability.
                 Note this method does not distinguish different `RootCapability` instances,
                 and should only be used for printing or phases not related to CC.
@@ -987,14 +987,14 @@ object Capabilities:
                 c1 = c.underlying.toType
                 match c:
                 case (_: ReadOnly): ReadOnlyCapability(c1)
-                case Classified(_, only, `except`):
+                case Classified(_, only, _ as `except`):
                     t0 = if only.isTopClassifier: c1 else: OnlyCapability(c1, only)
                     `except`.foldLeft(t0)((t, e) => ExceptCapability(t, e))
                 case (_: Maybe): MaybeCapability(c1)
                 case _: c1
 
-        def showAsCapability(using Context) = i"{ctx.printer.toTextCapability(self).show}"
-        def toText(printer: Printer): Text = printer.toTextCapability(self)
+        open def showAsCapability(using Context) = i"{ctx.printer.toTextCapability(self).show}"
+        open def toText(printer: Printer): Text = printer.toTextCapability(self)
     end Capability
 
     enum Classifiers:
@@ -1120,7 +1120,7 @@ object Capabilities:
 
     # ---------- Maps between different kinds of root capabilities -----------------
 
-    class GlobalCapToLocal(origin: Origin)(using Context) extends BiTypeMap, FollowAliasesMap:
+    open class GlobalCapToLocal(origin: Origin)(using Context) extends BiTypeMap, FollowAliasesMap:
         """ Map each occurrence of `caps.any` to a different LocalCap instance
             Exception: Capture set references like an `X` with `type X^ = {caps.any}`
             are kept as they are. The `caps.any` in the alias is freshened once when
@@ -1130,10 +1130,10 @@ object Capabilities:
         """
         private val thisMap: {self} = self
 
-        #[protected]# def globalizes(c: LocalCap): Boolean = True
+        #[protected]# open def globalizes(c: LocalCap): Boolean = True
         """ Should the inverse map `c` back to `caps.any`? Overridden in `localCapToGlobal`."""
 
-        override def apply(t: Type) =
+        override open def apply(t: Type) =
             if variance < 0: t
             else:
                 match t:
@@ -1146,7 +1146,7 @@ object Capabilities:
                 case defn.RefinedFunctionOf(mt) as t: t.derivedRefinedType(refinedInfo = mapOver(mt))
                 case _: mapFollowingAliases(t)
 
-        override def mapCapability(c: Capability): Capability =
+        override open def mapCapability(c: Capability): Capability =
             match c:
             case GlobalAny:
                 # Roots at invariant positions are not adopted into closure parameter
@@ -1158,31 +1158,31 @@ object Capabilities:
             case (c: TypeRef) if c.derivesFromCapSet: c
             case _: super.mapCapability(c)
 
-        override def fuse(next: BiTypeMap)(using Context) =
+        override open def fuse(next: BiTypeMap)(using Context) =
             match next:
             case (next: Inverse):
                 assert(False)
                 Some(IdentityTypeMap)
             case _: `None`
 
-        override def toString = "GlobalToLocalCap"
+        override open def toString = "GlobalToLocalCap"
 
-        class Inverse extends BiTypeMap, FollowAliasesMap:
-            def apply(t: Type): Type =
+        open class Inverse extends BiTypeMap, FollowAliasesMap:
+            open def apply(t: Type): Type =
                 match t:
                 case CapturingType(_, refs) as t: mapOver(t)
                 case _: mapFollowingAliases(t)
 
-            override def mapCapability(c: Capability): Capability =
+            override open def mapCapability(c: Capability): Capability =
                 match c:
                 case (c: LocalCap) if globalizes(c): GlobalAny
                 case (c: TypeRef) if c.derivesFromCapSet: c
                 case _: super.mapCapability(c)
 
-            def inverse = thisMap
-            override def toString = thisMap.toString + ".inverse"
+            open def inverse = thisMap
+            override open def toString = thisMap.toString + ".inverse"
 
-        lazy val inverse = Inverse()
+        open lazy val inverse = Inverse()
     end GlobalCapToLocal
 
     def globalCapToLocal(tp: Type, origin: Origin)(using Context): Type =
@@ -1209,29 +1209,29 @@ object Capabilities:
 
         map.inverse(tp)
 
-    class Internalize(binder: MethodType)(using Context) extends BiTypeMap:
+    open class Internalize(binder: MethodType)(using Context) extends BiTypeMap:
         """ The local dual of a result type of a closure type.
             @param binder  the method type of the anonymous function whose result is mapped
             @pre           the context's owner is the anonymous function
         """
         private val thisMap: {self} = self
-        val sym = ctx.owner
+        open val sym = ctx.owner
         assert(sym.isAnonymousFunction)
         # We need to ask one phase before since `sym` should not be completed as a side effect.
         # The result of Internalize is used to se the result type of an anonymous function, and
         # the new info of that function is built with the result.
-        val paramSyms = atPhase(ctx.phase.prev)(sym.paramSymss.head)
-        val resultToAny = EqHashMap[ResultCap, LocalCap]()
-        val anyToResult = EqHashMap[LocalCap, ResultCap]()
+        open val paramSyms = atPhase(ctx.phase.prev)(sym.paramSymss.head)
+        open val resultToAny = EqHashMap[ResultCap, LocalCap]()
+        open val anyToResult = EqHashMap[LocalCap, ResultCap]()
 
-        override def apply(t: Type) =
+        override open def apply(t: Type) =
             if variance < 0: t
             else:
                 match t:
                 case (t: ParamRef): if t.binder == self.binder: paramSyms(t.paramNum).termRef else: t
                 case _: mapOver(t)
 
-        override def mapCapability(c: Capability): Capability =
+        override open def mapCapability(c: Capability): Capability =
             match c:
             case (r: ResultCap) if r.binder == self.binder:
                 match resultToAny.get(r):
@@ -1243,15 +1243,15 @@ object Capabilities:
                     f
             case _: super.mapCapability(c)
 
-        class Inverse extends BiTypeMap:
-            def apply(t: Type): Type =
+        open class Inverse extends BiTypeMap:
+            open def apply(t: Type): Type =
                 if variance < 0: t
                 else:
                     match t:
                     case (t: TermRef) if paramSyms.contains(t): binder.paramRefs(paramSyms.indexOf(t.symbol))
                     case _: mapOver(t)
 
-            override def mapCapability(c: Capability): Capability =
+            override open def mapCapability(c: Capability): Capability =
                 match c:
                 case (f: LocalCap) if f.owner == sym:
                     match anyToResult.get(f):
@@ -1263,12 +1263,12 @@ object Capabilities:
                         r
                 case _: super.mapCapability(c)
 
-            def inverse = thisMap
-            override def toString = thisMap.toString + ".inverse"
+            open def inverse = thisMap
+            override open def toString = thisMap.toString + ".inverse"
         end Inverse
 
-        override def toString = "InternalizeClosureResult"
-        def inverse = Inverse()
+        override open def toString = "InternalizeClosureResult"
+        open def inverse = Inverse()
     end Internalize
 
     def resultToAny(tp: Type, mkOrigin: ResultCap => Origin)(using Context): Type =
@@ -1310,16 +1310,16 @@ object Capabilities:
     end resultToAny
 
     trait CapMap(using Context) extends BiTypeMap:
-        override def mapOver(t: Type): Type =
+        override open def mapOver(t: Type): Type =
             match t:
             case FunctionOrMethod(_, _) as t if variance > 0 and not t.isAliasFun: t  # `t` should be mapped in this case by a different call to `toResult`. See [[toResultInResults]].
             case (t: (LazyRef | TypeVar)): mapConserveSuper(t)
             case _: super.mapOver(t)
 
-    class ToResult(mt: MethodicType, sym: Symbol)(using Context) extends CapMap:
-        def apply(t: Type) = mapOver(t)
+    open class ToResult(mt: MethodicType, sym: Symbol)(using Context) extends CapMap:
+        open def apply(t: Type) = mapOver(t)
 
-        override def mapCapability(c: Capability) =
+        override open def mapCapability(c: Capability) =
             match c:
             case (c: LocalCap):
                 if variance >= 0:
@@ -1334,7 +1334,7 @@ object Capabilities:
             case _: super.mapCapability(c)
 
         #.showing(i"mapcap $t = $result")
-        override def toString = "toVar"
+        override open def toString = "toVar"
 
         object inverse extends BiTypeMap:
             def apply(t: Type) = mapOver(t)
@@ -1356,13 +1356,13 @@ object Capabilities:
         end inverse
     end ToResult
 
-    class RetractResult(rcs: SimpleIdentitySet[ResultCap])(using Context) extends TypeMap:
+    open class RetractResult(rcs: SimpleIdentitySet[ResultCap])(using Context) extends TypeMap:
         """ Map all ResultCaps that have the same primaryResultCap as one of the elements
             of `rcs` to their LocalCap origins.
         """
-        def apply(t: Type) = mapOver(t)
+        open def apply(t: Type) = mapOver(t)
 
-        override def mapCapability(c: Capability) =
+        override open def mapCapability(c: Capability) =
             match c:
             case (c: ResultCap) if rcs.exists(_.primaryResultCap == c.primaryResultCap):
                 match c.primaryResultCap.origin:

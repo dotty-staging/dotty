@@ -1,34 +1,34 @@
 # package dotty.tools
 # package dotc
 # package core
-from TypeErasure import ErasedValueType
-from Types import *
-from Contexts import *
-from Symbols import *
-from Flags import *
-from Decorators import *
-from SymDenotations import *
-from Names import Name, TermName
-from Constants import Constant
-from Names import Name
-from StdNames import nme
-from config import Feature
+from .TypeErasure import ErasedValueType
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .Decorators import *
+from .SymDenotations import *
+from .Names import Name, TermName
+from .Constants import Constant
+from .Names import Name
+from .StdNames import nme
+from .config import Feature
 
-class TypeUtils:
+open class TypeUtils:
     extension (_self_ : Type):
-        def isErasedValueType(using Context): Boolean =
+        open def isErasedValueType(using Context): Boolean =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
             _self_.isInstanceOf[ErasedValueType]
 
-        def isPrimitiveValueType(using Context): Boolean =
+        open def isPrimitiveValueType(using Context): Boolean =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
             _self_.classSymbol.isPrimitiveValueClass
 
-        def isCheckedException(using Context): Boolean =
+        open def isCheckedException(using Context): Boolean =
             """ Is this type a checked exception? This is the case if the type
                 derives from Exception but not from RuntimeException. According to
                 that definition Throwable is unchecked. That makes sense since you should
@@ -37,13 +37,13 @@ class TypeUtils:
             """
             _self_.derivesFrom(defn.ExceptionClass) and not _self_.derivesFrom(defn.RuntimeExceptionClass)
 
-        def isByName: Boolean =
+        open def isByName: Boolean =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
             _self_.isInstanceOf[ExprType]
 
-        def ensureMethodic(using Context): Type =
+        open def ensureMethodic(using Context): Type =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
@@ -51,7 +51,7 @@ class TypeUtils:
             case (_self_ : MethodicType): _self_
             case _: if (ctx.erasedTypes): MethodType(Nil, _self_) else: ExprType(_self_)
 
-        def widenToParents(using Context): Type =
+        open def widenToParents(using Context): Type =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
@@ -59,7 +59,7 @@ class TypeUtils:
             case Nil: _self_
             case ps: ps.reduceLeft(AndType(_, _))
 
-        def widenSkolems(using Context): Type =
+        open def widenSkolems(using Context): Type =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
@@ -69,11 +69,11 @@ class TypeUtils:
 
             widenSkolemsMap(_self_)
 
-        def tupleElementTypes(using Context): Option[List[Type]] =
+        open def tupleElementTypes(using Context): Option[List[Type]] =
             """ The element types of this tuple type, which can be made up of EmptyTuple, TupleX and `*:` pairs"""
             tupleElementTypesUpTo(Int.MaxValue)
 
-        def tupleElementTypesUpTo(bound: Int, normalize: Boolean = True)(using Context): Option[List[Type]] =
+        open def tupleElementTypesUpTo(bound: Int, normalize: Boolean = True)(using Context): Option[List[Type]] =
             """ The element types of this tuple type, which can be made up of EmptyTuple, TupleX and `*:` pairs
                 @param bound     The maximum number of elements that needs generating minus 1
                                  The generation will stop once more than bound elems have been generated
@@ -104,20 +104,20 @@ class TypeUtils:
 
             recur(_self_.stripTypeVar, bound)
 
-        def isGenericTuple(using Context): Boolean =
+        open def isGenericTuple(using Context): Boolean =
             """ Is this a generic tuple but not already an instance of one of Tuple1..22?"""
             _self_.derivesFrom(defn.PairClass) and not defn.isTupleNType(_self_.widenDealias)
 
-        def isSmallGenericTuple(using Context): Boolean = genericTupleArityCompare < 0
+        open def isSmallGenericTuple(using Context): Boolean = genericTupleArityCompare < 0
         """ Is this a generic tuple that would fit into the range 1..22?
             In this case we need to cast it to make the TupleN members accessible.
             This works only for generic tuples of known size up to 22.
         """
 
-        def isLargeGenericTuple(using Context): Boolean = genericTupleArityCompare > 0
+        open def isLargeGenericTuple(using Context): Boolean = genericTupleArityCompare > 0
         """ Is this a generic tuple with an arity above 22?"""
 
-        def genericTupleArityCompare(using Context): Int =
+        open def genericTupleArityCompare(using Context): Int =
             """ If this is a generic tuple with element types, compare the arity and return:
                   * -1, if the generic tuple is small (<= MaxTupleArity)
                   * 1, if the generic tuple is large (> MaxTupleArity)
@@ -129,7 +129,7 @@ class TypeUtils:
                     case _: 0
             else: 0
 
-        def isTupleXXLExtract(pat: Type)(using Context): Boolean =
+        open def isTupleXXLExtract(pat: Type)(using Context): Boolean =
             """ Is this a large generic tuple and is `pat` TupleXXL?
                 TupleXXL.unapplySeq extracts values of type TupleXXL
                 but large scrutinee terms are typed as large generic tuples.
@@ -139,13 +139,13 @@ class TypeUtils:
             """
             pat.typeSymbol == defn.TupleXXLClass and _self_.isLargeGenericTuple
 
-        def toNestedPairs(using Context): Type =
+        open def toNestedPairs(using Context): Type =
             """ The `*:` equivalent of an instance of a Tuple class"""
             match tupleElementTypes:
             case Some(types): TypeOps.nestedPairs(types)
             case `None`: raise new AssertionError("not a tuple")
 
-        def namedTupleElementTypesUpTo(bound: Int, derived: Boolean, normalize: Boolean = True)(using Context): List[(TermName, Type)] =
+        open def namedTupleElementTypesUpTo(bound: Int, derived: Boolean, normalize: Boolean = True)(using Context): List[(TermName, Type)] =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
@@ -166,13 +166,13 @@ class TypeUtils:
             case defn.NamedTuple(nmes, vals): extractNamesTypes(nmes, vals)
             case t: Nil
 
-        def namedTupleElementTypes(derived: Boolean)(using Context): List[(TermName, Type)] =
+        open def namedTupleElementTypes(derived: Boolean)(using Context): List[(TermName, Type)] =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
             namedTupleElementTypesUpTo(Int.MaxValue, derived)
 
-        def normalizedTupleType(using Context): Type =
+        open def normalizedTupleType(using Context): Type =
             """ If this is a generic tuple type with arity <= MaxTupleArity, return the
                 corresponding TupleN type, otherwise return this.
             """
@@ -182,7 +182,7 @@ class TypeUtils:
                 case _: _self_
             else: _self_
 
-        def isNamedTupleType(using Context): Boolean =
+        open def isNamedTupleType(using Context): Boolean =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
@@ -190,7 +190,7 @@ class TypeUtils:
             case defn.NamedTuple(_, _): True
             case _: False
 
-        def stripNamedTuple(using Context): Type =
+        open def stripNamedTuple(using Context): Type =
             """ Drop all named elements in tuple type"""
             match _self_.normalized.dealias:
             case defn.NamedTuple(_, vals): vals
@@ -199,24 +199,24 @@ class TypeUtils:
                 if tp1 `ne` tp: AnnotatedType(tp1, annot) else: _self_
             case _: _self_
 
-        def refinedWith(name: Name, info: Type)(using Context) = RefinedType(_self_, name, info)
+        open def refinedWith(name: Name, info: Type)(using Context) = RefinedType(_self_, name, info)
         """ A decorator that provides methods on types
             that are needed in the transformer pipeline.
         """
 
-        def takesParams(using Context): Boolean =
+        open def takesParams(using Context): Boolean =
             """ Is this type a methodic type that takes at least one parameter?"""
             match _self_.stripPoly:
             case (mt: MethodType): mt.paramNames.nonEmpty or mt.resType.takesParams
             case _: False
 
-        def takesImplicitParams(using Context): Boolean =
+        open def takesImplicitParams(using Context): Boolean =
             """ Is this type a methodic type that takes implicit parameters (both old and new) at some point?"""
             match _self_.stripPoly:
             case (mt: MethodType): mt.isImplicitMethod or mt.resType.takesImplicitParams
             case _: False
 
-        def isTransparent(traitOnly: Boolean = False)(using Context): Boolean =
+        open def isTransparent(traitOnly: Boolean = False)(using Context): Boolean =
             """ Is this a type deriving only from transparent classes?
                 @param traitOnly  if true, all class symbols must be transparent traits
             """
@@ -226,7 +226,7 @@ class TypeUtils:
                 cls = _self_.underlyingClassRef(refinementOK = False).typeSymbol
                 cls.isTransparentClass and (not traitOnly or cls.`is`(Trait))
 
-        def isThisTypeOf(cls: Symbol)(using Context) =
+        open def isThisTypeOf(cls: Symbol)(using Context) =
             """ Is this type the ThisType of class `cls?`. Note we can't use `self eq cls.thisType` for this,
                 since ThisTypes take TermRef parameters and semantically equal TermRefs could have different
                 forms (for instance one could use as a prefix the ThisType of an enclosing static module or package,
@@ -236,7 +236,7 @@ class TypeUtils:
             case (_self_ : Types.ThisType): _self_.cls == cls
             case _: False
 
-        def makePackageObjPrefixExplicit(using Context): Type =
+        open def makePackageObjPrefixExplicit(using Context): Type =
             """ If `self` is of the form `p.x` where `p` refers to a package
                 but `x` is not owned by a package, expand it to
 
@@ -260,7 +260,7 @@ class TypeUtils:
                 if tpe.prefix.refersToPackage: tryInsert(tpe, tpe.prefix.packageClass) else: tpe
             case tpe: tpe
 
-        def packageClass(using Context): Symbol =
+        open def packageClass(using Context): Symbol =
             """ If this type refers to a package, the class representing that package,
                 otherwise NoSymbol.
             """
@@ -269,18 +269,18 @@ class TypeUtils:
             case (_self_ : TermRef) if _self_.symbol.`is`(Package): _self_.symbol.moduleClass
             case _: NoSymbol
 
-        def refersToPackage(using Context): Boolean = packageClass.exists
+        open def refersToPackage(using Context): Boolean = packageClass.exists
         """ A decorator that provides methods on types
             that are needed in the transformer pipeline.
         """
 
-        def stripRefinement: Type =
+        open def stripRefinement: Type =
             """ Strip all outer refinements off this type"""
             match _self_ :
             case (_self_ : RefinedOrRecType): _self_.parent.stripRefinement
             case seld: _self_
 
-        def applicableConstructors(argTypes: List[Type], adaptVarargs: Boolean)(using Context): List[Symbol] =
+        open def applicableConstructors(argTypes: List[Type], adaptVarargs: Boolean)(using Context): List[Symbol] =
             """ The constructors of this type that are applicable to `argTypes`, without needing
                 an implicit conversion. Curried constructors are always excluded.
                 @param adaptVarargs   if true, allow a constructor with just a varargs argument to
@@ -302,7 +302,7 @@ class TypeUtils:
 
             _self_.decl(nme.CONSTRUCTOR).altsWith(isApplicable).map(_.symbol)
 
-        def showRef(using Context): String =
+        open def showRef(using Context): String =
             """ A decorator that provides methods on types
                 that are needed in the transformer pipeline.
             """
@@ -310,7 +310,7 @@ class TypeUtils:
             case (_self_ : SingletonType): ctx.printer.toTextRef(_self_).show
             case _: _self_.show
 
-        def hasMeaningfulParamNames(using Context): Boolean =
+        open def hasMeaningfulParamNames(using Context): Boolean =
             """ True if `tp` is a method or poly type whose term parameter names are
                 worth surfacing in printed types and capture sets — they are
                 user-given (not all `x$N` synthetic, not all `_$N` wildcard) and there
@@ -323,7 +323,7 @@ class TypeUtils:
             case (pt: PolyType): pt.resType.hasMeaningfulParamNames
             case _: False
 
-        def curryPolyFunction(psym: Symbol)(using Context): Type =
+        open def curryPolyFunction(psym: Symbol)(using Context): Type =
             """ If `psym` is `PolyFunction` and `self` is a method type with more
                 than one parameter section, convert the result type of `self` to a
                 FunctionType. This is needed to convert old representations of
@@ -339,7 +339,7 @@ class TypeUtils:
             case _: _self_
 
     extension (_self_ : AppliedType):
-        def derivedFlexibleType(hi: Type)(using Context): Type =
+        open def derivedFlexibleType(hi: Type)(using Context): Type =
             match _self_ :
             case FlexibleType(hi0) if hi `eq` hi0: _self_
             case _: FlexibleType.make(hi)

@@ -1,21 +1,21 @@
 # package dotty.tools.backend.sjs
 from scala.collection import mutable
-from dotty.tools.dotc.core import *
-from Contexts import *
-from Flags import *
-from Types import *
-from Symbols import *
-from NameOps import *
-from Names import *
-from StdNames import *
-from dotty.tools.dotc.transform.sjs.JSSymUtils import *
-from dotty.tools.sjs import ir
-from dotty.tools.sjs.ir import Trees as js, Types as jstpe, WellKnownNames as jswkn
-from dotty.tools.sjs.ir.Names import LocalName, LabelName, SimpleFieldName, FieldName, SimpleMethodName, MethodName, ClassName
-from dotty.tools.sjs.ir import OriginalName
-from dotty.tools.sjs.ir.OriginalName import NoOriginalName
-from dotty.tools.sjs.ir import UTF8String
-from JSDefinitions import jsdefn
+from .dotty.tools.dotc.core import *
+from .Contexts import *
+from .Flags import *
+from .Types import *
+from .Symbols import *
+from .NameOps import *
+from .Names import *
+from .StdNames import *
+from .dotty.tools.dotc.transform.sjs.JSSymUtils import *
+from .dotty.tools.sjs import ir
+from .dotty.tools.sjs.ir import Trees as js, Types as jstpe, WellKnownNames as jswkn
+from .dotty.tools.sjs.ir.Names import LocalName, LabelName, SimpleFieldName, FieldName, SimpleMethodName, MethodName, ClassName
+from .dotty.tools.sjs.ir import OriginalName
+from .dotty.tools.sjs.ir.OriginalName import NoOriginalName
+from .dotty.tools.sjs.ir import UTF8String
+from .JSDefinitions import jsdefn
 
 object JSEncoding:
     """ Encoding of symbol names for JavaScript
@@ -49,15 +49,15 @@ object JSEncoding:
 
     # Fresh local name generator ----------------------------------------------
 
-    class LocalNameGenerator:
-        from LocalNameGenerator import *
+    open class LocalNameGenerator:
+        from .LocalNameGenerator import *
         private val usedLocalNames = mutable.Set.empty[LocalName]
         private val localSymbolNames = mutable.Map.empty[Symbol, LocalName]
         private val usedLabelNames = mutable.Set.empty[LabelName]
         private val labelSymbolNames = mutable.Map.empty[Symbol, LabelName]
         private var returnLabelName: Option[LabelName] := `None`
 
-        def reserveLocalName(name: LocalName): Unit =
+        open def reserveLocalName(name: LocalName): Unit =
             require(
                 usedLocalNames.isEmpty,
                 s"Trying to reserve the name '{name}' but names have already been allocated"
@@ -73,22 +73,24 @@ object JSEncoding:
             usedNamesSet += result
             result
 
-        def freshName(base: LocalName): LocalName = freshNameGeneric(base, usedLocalNames)(_.withSuffix(_))
-        def freshName(base: String): LocalName = freshName(LocalName(base))
+        open def freshName(base: LocalName): LocalName =
+            freshNameGeneric(base, usedLocalNames)(_.withSuffix(_))
 
-        def freshLocalIdent()(#[implicit]# pos: ir.Position): js.LocalIdent =
+        open def freshName(base: String): LocalName = freshName(LocalName(base))
+
+        open def freshLocalIdent()(using pos: ir.Position): js.LocalIdent =
             js.LocalIdent(freshName(xLocalName))
 
-        def freshLocalIdent(base: LocalName)(#[implicit]# pos: ir.Position): js.LocalIdent =
+        open def freshLocalIdent(base: LocalName)(using pos: ir.Position): js.LocalIdent =
             js.LocalIdent(freshName(base))
 
-        def freshLocalIdent(base: String)(#[implicit]# pos: ir.Position): js.LocalIdent =
+        open def freshLocalIdent(base: String)(using pos: ir.Position): js.LocalIdent =
             freshLocalIdent(LocalName(base))
 
-        def freshLocalIdent(base: TermName)(#[implicit]# pos: ir.Position): js.LocalIdent =
+        open def freshLocalIdent(base: TermName)(using pos: ir.Position): js.LocalIdent =
             freshLocalIdent(base.mangledString)
 
-        def localSymbolName(sym: Symbol)(using Context): LocalName =
+        open def localSymbolName(sym: Symbol)(using Context): LocalName =
             localSymbolNames.getOrElseUpdate(sym, local:
                 #[ The emitter does not like local variables that start with a '$',
                  * because it needs to encode them not to clash with emitter-generated
@@ -111,22 +113,22 @@ object JSEncoding:
                 freshName(base)
             )
 
-        def freshLabelName(base: LabelName): LabelName =
+        open def freshLabelName(base: LabelName): LabelName =
             freshNameGeneric(base, usedLabelNames)(_.withSuffix(_))
 
-        def freshLabelName(base: String): LabelName = freshLabelName(LabelName(base))
+        open def freshLabelName(base: String): LabelName = freshLabelName(LabelName(base))
 
-        def labelSymbolName(sym: Symbol)(using Context): LabelName =
+        open def labelSymbolName(sym: Symbol)(using Context): LabelName =
             labelSymbolNames.getOrElseUpdate(sym, freshLabelName(sym.javaSimpleName))
 
-        def getEnclosingReturnLabel(): LabelName =
+        open def getEnclosingReturnLabel(): LabelName =
             if (returnLabelName.isEmpty): returnLabelName := Some(freshLabelName("_return"))
             returnLabelName.get
 
         #[ If this `LocalNameGenerator` has a `returnLabelName` (often added in the
          * construction of the `body` argument), wrap the resulting js.Tree to use that label.
         ]#
-        def makeLabeledIfRequiresEnclosingReturn(tpe: jstpe.Type)(body: js.Tree)(#[implicit]# pos: ir.Position): js.Tree =
+        open def makeLabeledIfRequiresEnclosingReturn(tpe: jstpe.Type)(body: js.Tree)(using pos: ir.Position): js.Tree =
             match returnLabelName:
             case `None`: body
             case Some(labelName): js.Labeled(labelName, tpe, body)
@@ -136,11 +138,11 @@ object JSEncoding:
 
     # Encoding methods ----------------------------------------------------------
 
-    def encodeLabelSym(sym: Symbol)(#[implicit]# ctx: Context, localNames: LocalNameGenerator): LabelName =
+    def encodeLabelSym(sym: Symbol)(using ctx: Context, localNames: LocalNameGenerator): LabelName =
         require(sym.`is`(Flags.Label), "encodeLabelSym called with non-label symbol: " + sym)
         localNames.labelSymbolName(sym)
 
-    def encodeFieldSym(sym: Symbol)(#[implicit]# ctx: Context, pos: ir.Position): js.FieldIdent =
+    def encodeFieldSym(sym: Symbol)(using ctx: Context, pos: ir.Position): js.FieldIdent =
         js.FieldIdent(FieldName(encodeClassName(sym.owner), SimpleFieldName(encodeFieldSymAsString(sym))))
 
     def anonJSClassFieldIdentToStringLiteral(ident: js.FieldIdent): js.StringLiteral =
@@ -163,7 +165,7 @@ object JSEncoding:
         name0 = sym.javaSimpleName
         if (name0.charAt(name0.length() - 1) != " "): name0 else: name0.substring(0, name0.length() - 1)
 
-    def encodeMethodSym(sym: Symbol, reflProxy: Boolean = False)(#[implicit]# ctx: Context, pos: ir.Position): js.MethodIdent =
+    def encodeMethodSym(sym: Symbol, reflProxy: Boolean = False)(using ctx: Context, pos: ir.Position): js.MethodIdent =
         require(sym.`is`(Flags.Method), "encodeMethodSym called with non-method symbol: " + sym)
         tpe = sym.info
         paramTypeRefs0 = tpe.firstParamTypes.map(paramOrResultTypeRef(_))
@@ -232,7 +234,7 @@ object JSEncoding:
     def encodeClassRef(sym: Symbol)(using Context): jstpe.ClassRef =
         jstpe.ClassRef(encodeClassName(sym))
 
-    def encodeClassNameIdent(sym: Symbol)(#[implicit]# ctx: Context, pos: ir.Position): js.ClassIdent =
+    def encodeClassNameIdent(sym: Symbol)(using ctx: Context, pos: ir.Position): js.ClassIdent =
         js.ClassIdent(encodeClassName(sym))
 
     def encodeClassName(sym: Symbol)(using Context): ClassName =
@@ -338,7 +340,7 @@ object JSEncoding:
         """
         if (sym.isConstructor): defn.UnitType else: sym.info.resultType
 
-    def originalNameOfLocal(sym: Symbol)(#[implicit]# ctx: Context, localNames: LocalNameGenerator): OriginalName =
+    def originalNameOfLocal(sym: Symbol)(using ctx: Context, localNames: LocalNameGenerator): OriginalName =
         irName = localNames.localSymbolName(sym)
         originalName = UTF8String(sym.name.unexpandedName.toString)
         if (UTF8String.equals(originalName, irName.encoded)): NoOriginalName

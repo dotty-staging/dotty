@@ -3,16 +3,16 @@
 # package core
 from scala.annotation import tailrec
 from scala.collection.mutable import ListBuffer
-from Contexts import *
-from Names import *
-from Phases import *
-from Symbols import *
-from Types import *
-from printing import Printer, Showable
-from printing.Formatting import *
-from printing.Texts import *
-from transform import MegaPhase
-from reporting import Message, NoExplanation
+from .Contexts import *
+from .Names import *
+from .Phases import *
+from .Symbols import *
+from .Types import *
+from .printing import Printer, Showable
+from .printing.Formatting import *
+from .printing.Texts import *
+from .transform import MegaPhase
+from .reporting import Message, NoExplanation
 
 object Decorators:
     """ This object provides useful extension methods for types defined elsewhere"""

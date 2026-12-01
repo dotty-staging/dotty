@@ -1,25 +1,25 @@
 # package dotty.tools
 # package dotc
 # package ast
-from core import *
-from util.Spans import *
-from Types import *
-from Contexts import *
-from Constants import *
-from Names import *
-from Flags import *
-from Symbols import *
-from StdNames import *
-from Trees import *
-from Decorators import *
-from util import Property, SourceFile
-from typer.ErrorReporting import *
-from transform.SyntheticMembers import ExtendsSingletonMirror
+from .core import *
+from .util.Spans import *
+from .Types import *
+from .Contexts import *
+from .Constants import *
+from .Names import *
+from .Flags import *
+from .Symbols import *
+from .StdNames import *
+from .Trees import *
+from .Decorators import *
+from .util import Property, SourceFile
+from .typer.ErrorReporting import *
+from .transform.SyntheticMembers import ExtendsSingletonMirror
 from scala.annotation.internal import sharable
 
 object DesugarEnums:
     """ Helper methods to desugar enums"""
-    from untpd import *
+    from .untpd import *
 
     enum CaseKind:
         case Simple, Object, Class
@@ -97,7 +97,7 @@ object DesugarEnums:
         else if (isEnumCase(cdef)): cdef.withMods(cdef.mods.withAddedFlags(Final, cdef.span))
         else: cdef
 
-    private def valuesDot(name: PreName)(#[implicit]# src: SourceFile) =
+    private def valuesDot(name: PreName)(using src: SourceFile) =
         Select(Ident(nme.DOLLAR_VALUES), name.toTermName)
 
     private def ArrayLiteral(values: List[Tree], tpt: Tree)(using Context): Tree =

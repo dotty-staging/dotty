@@ -280,6 +280,7 @@ object Main:
         case (_ as `from`, to): `from`
         case Some((_: Int) as `from`): `from`
         case `from`.X: 0
+        case (_ as `from`) :: rest: `from`
 
     trait Adder:
         def add(x: Int): Int
@@ -762,3 +763,12 @@ object OpenClasses:
     def local =
         class Local
         new Local
+
+object PairWithPartialFunction:
+    val byKey: Map[Int, Any => Int] =
+        Map:
+            (1, local:
+                case (s: String): s.length
+            )
+
+    val pair = (1, 2)

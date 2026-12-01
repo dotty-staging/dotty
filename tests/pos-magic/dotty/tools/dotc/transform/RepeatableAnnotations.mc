@@ -1,23 +1,23 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from ast.tpd import *
-from Contexts import *
-from MegaPhase import *
-from Annotations import *
-from Symbols import defn
-from Constants import *
-from Types import *
-from Decorators import *
-from Flags import *
+from .core import *
+from .ast.tpd import *
+from .Contexts import *
+from .MegaPhase import *
+from .Annotations import *
+from .Symbols import defn
+from .Constants import *
+from .Types import *
+from .Decorators import *
+from .Flags import *
 from scala.collection import mutable
 
-class RepeatableAnnotations extends MiniPhase:
-    override def phaseName: String = RepeatableAnnotations.name
-    override def description: String = RepeatableAnnotations.description
-    override def transformTypeDef(tree: TypeDef)(using Context): Tree = transformDef(tree)
-    override def transformValDef(tree: ValDef)(using Context): Tree = transformDef(tree)
-    override def transformDefDef(tree: DefDef)(using Context): Tree = transformDef(tree)
+open class RepeatableAnnotations extends MiniPhase:
+    override open def phaseName: String = RepeatableAnnotations.name
+    override open def description: String = RepeatableAnnotations.description
+    override open def transformTypeDef(tree: TypeDef)(using Context): Tree = transformDef(tree)
+    override open def transformValDef(tree: ValDef)(using Context): Tree = transformDef(tree)
+    override open def transformDefDef(tree: DefDef)(using Context): Tree = transformDef(tree)
 
     private def transformDef(tree: DefTree)(using Context) =
         annotations = tree.symbol.annotations
@@ -50,7 +50,7 @@ class RepeatableAnnotations extends MiniPhase:
 
     private def stableGroupBy[A, K](ins: Seq[A], f: A => K): scala.collection.MapView[K, List[A]] =
         out = new mutable.LinkedHashMap[K, mutable.ListBuffer[A]]
-        for `in` in ins:
+        for _ as `in` in ins:
             buffer = out.getOrElseUpdate(f(`in`), new mutable.ListBuffer)
             buffer += `in`
         out.view.mapValues(_.toList)

@@ -2,25 +2,25 @@
 # package dotc
 # package core
 # package tasty
-from dotty.tools.tasty import TastyBuffer, TastyFormat, TastyHash
-from dotty.tools.tasty.besteffort import BestEffortTastyFormat
-from TastyFormat import *
-from TastyBuffer import *
-from collection import mutable
-from core.Symbols import ClassSymbol
-from Decorators import *
+from .dotty.tools.tasty import TastyBuffer, TastyFormat, TastyHash
+from .dotty.tools.tasty.besteffort import BestEffortTastyFormat
+from .TastyFormat import *
+from .TastyBuffer import *
+from .collection import mutable
+from .core.Symbols import ClassSymbol
+from .Decorators import *
 
 object TastyPickler:
     private val versionString = s"Scala {config.Properties.simpleVersionString}"
 
-class TastyPickler(val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
+open class TastyPickler(open val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
     private val sections = new mutable.ArrayBuffer[(NameRef, TastyBuffer)]
-    val nameBuffer: NameBuffer = new NameBuffer
+    open val nameBuffer: NameBuffer = new NameBuffer
 
-    def newSection(name: String, buf: TastyBuffer): Unit =
+    open def newSection(name: String, buf: TastyBuffer): Unit =
         sections += (nameBuffer.nameIndex(name.toTermName), buf)
 
-    def assembleParts(): Array[Byte] =
+    open def assembleParts(): Array[Byte] =
         def lengthWithLength(buf: TastyBuffer) = buf.length + natSize(buf.length)
         nameBuffer.assemble()
         sections.foreach(_._2.assemble())
@@ -30,7 +30,7 @@ class TastyPickler(val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
         # Hash of name table and tree
         val uuidLow: Long = nameBufferHash ^ treeSectionHash
         # Hash of positions, comments and any additional section
-        val uuidHi: Long = otherSectionHashes.fold(0)(_ ^ _)
+        val uuidHi: Long = otherSectionHashes.fold((0: Long))(_ ^ _)
 
         headerBuffer =
             fileHeader = if isBestEffortTasty: BestEffortTastyFormat.bestEffortHeader else: header

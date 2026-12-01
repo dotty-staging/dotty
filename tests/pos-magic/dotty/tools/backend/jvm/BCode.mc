@@ -1,8 +1,8 @@
 # package dotty.tools.backend.jvm
-from dotty.tools.dotc.ast.tpd import TypeDef
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.backend import ScalaPrimitives
-from org.objectweb.asm.tree import ClassNode
+from .dotty.tools.dotc.ast.tpd import TypeDef
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.backend import ScalaPrimitives
+from .org.objectweb.asm.tree import ClassNode
 
 class BCode(knownBTypes: KnownBTypes, bTypeLoader: BTypeLoader, primitives: ScalaPrimitives, callGraph: CallGraph):
     """ Interface to the series of `BCode*` traits."""
@@ -12,7 +12,7 @@ class BCode(knownBTypes: KnownBTypes, bTypeLoader: BTypeLoader, primitives: Scal
 
     def genClassNode(typeDef: TypeDef)(using Context): ClassNode =
         """ Generates a ClassNode for the given type definition."""
-        new impl.SyncAndTryBuilder.genPlainClass(typeDef)
+        (new impl.SyncAndTryBuilder).genPlainClass(typeDef)
 
     def genMirrorClassNode(typeDef: TypeDef)(using Context): Option[ClassNode] =
         """ Generates a mirror ClassNode for the given type definition, if necessary."""

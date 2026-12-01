@@ -1,31 +1,31 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Decorators import *
-from Flags import *
-from Types import *
-from Contexts import *
-from Symbols import *
-from Constants import *
-from ast.Trees import *
-from ast import TreeTypeMap, untpd
-from util.Spans import *
-from NameKinds import *
-from dotty.tools.dotc.ast import tpd
+from .core import *
+from .Decorators import *
+from .Flags import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Constants import *
+from .ast.Trees import *
+from .ast import TreeTypeMap, untpd
+from .util.Spans import *
+from .NameKinds import *
+from .dotty.tools.dotc.ast import tpd
 from scala.collection import mutable
-from dotty.tools.dotc.core.Annotations import *
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.quoted import *
-from dotty.tools.dotc.staging.StagingLevel import *
-from dotty.tools.dotc.staging import QuoteTypeTags
-from dotty.tools.dotc.staging.QuoteTypeTags import *
+from .dotty.tools.dotc.core.Annotations import *
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.quoted import *
+from .dotty.tools.dotc.staging.StagingLevel import *
+from .dotty.tools.dotc.staging import QuoteTypeTags
+from .dotty.tools.dotc.staging.QuoteTypeTags import *
 from scala.annotation import constructorOnly
 
 object Splicing:
     val name: String = "splicing"
 
-class Splicing extends MacroTransform:
+open class Splicing extends MacroTransform:
     """ Transforms level 1 splices into holes. To do so it transforms the contents of the splice into
         a lambda that receives all cross-quote references.
 
@@ -66,10 +66,13 @@ class Splicing extends MacroTransform:
 
         and then performs the same transformation on `'{ g(${x1$}, ${x2$}) }`.
     """
-    from tpd import *
-    override def phaseName: String = Splicing.name
-    override #[protected]# def run(using Context): Unit = if ctx.compilationUnit.needsStaging: super.run
-    #[protected]# def newTransformer(using Context): Transformer = Level0QuoteTransformer
+    from .tpd import *
+    override open def phaseName: String = Splicing.name
+
+    override #[protected]# open def run(using Context): Unit =
+        if ctx.compilationUnit.needsStaging: super.run
+
+    #[protected]# open def newTransformer(using Context): Transformer = Level0QuoteTransformer
 
     private object Level0QuoteTransformer extends Transformer:
         """ Transforms all quotes at level 0 using the `QuoteTransformer`"""
@@ -221,8 +224,8 @@ class Splicing extends MacroTransform:
             val (tags, body1) = inContextWithQuoteTypeTags(transform(quote.body)(using quoteContext))
             cpy.Quote(quote)(body1, quote.tags ::: tags)
 
-        class ArgsClause(val args: List[Tree]):
-            def isTerm: Boolean = args.isEmpty or args.head.isTerm
+        open class ArgsClause(open val args: List[Tree]):
+            open def isTerm: Boolean = args.isEmpty or args.head.isTerm
 
         private object CapturedApplication:
             def unapply(tree: Tree)(using Context): Option[(RefTree, List[ArgsClause])] =

@@ -325,11 +325,11 @@ object ClassfileConstants:
     inline val breakpoint = 0xca
     inline val impdep1 = 0xfe
     inline val impdep2 = 0xff
-    from Flags import *
+    from .Flags import *
 
     trait FlagTranslation:
-        #[protected]# def baseFlags(jflags: Int): FlagSet = EmptyFlags
-        #[protected]# def isClass: Boolean = False
+        #[protected]# open def baseFlags(jflags: Int): FlagSet = EmptyFlags
+        #[protected]# open def isClass: Boolean = False
 
         private def translateFlag(jflag: Int): FlagSet =
             match (jflag: @switch):
@@ -360,7 +360,7 @@ object ClassfileConstants:
             res := addFlag(res, jflags & JAVA_ACC_ANNOTATION)
             res
 
-        def flags(jflags: Int): FlagSet = translateFlags(jflags, baseFlags(jflags))
+        open def flags(jflags: Int): FlagSet = translateFlags(jflags, baseFlags(jflags))
 
     val classTranslation: FlagTranslation =
         new FlagTranslation:

@@ -1,15 +1,15 @@
 # package dotty.tools.dotc
 # package transform
-from ast.tpd import *
-from core.Contexts import *
-from core.NameKinds import *
-from core.Symbols import *
-from core.Flags import *
-from core.Decorators import *
-from core.Names import TermName
-from MegaPhase import MiniPhase
-from config.Printers import transforms
-from dotty.tools.dotc.util import Property
+from .ast.tpd import *
+from .core.Contexts import *
+from .core.NameKinds import *
+from .core.Symbols import *
+from .core.Flags import *
+from .core.Decorators import *
+from .core.Names import TermName
+from .MegaPhase import MiniPhase
+from .config.Printers import transforms
+from .dotty.tools.dotc.util import Property
 
 object ProtectedAccessors:
     """ Add accessors for all protected accesses. An accessor is needed if
@@ -49,13 +49,13 @@ object ProtectedAccessors:
             needsAccessorIfNotInSubclass(sym) and not needsAccessorIsSubclass(sym)
         case _: False
 
-class ProtectedAccessors extends MiniPhase:
-    override def phaseName: String = ProtectedAccessors.name
-    override def description: String = ProtectedAccessors.description
+open class ProtectedAccessors extends MiniPhase:
+    override open def phaseName: String = ProtectedAccessors.name
+    override open def description: String = ProtectedAccessors.description
     private val AccessorsKey = new Property.Key[Accessors]
     private def accessors(using Context): Accessors = ctx.property(AccessorsKey).get
 
-    override def prepareForUnit(tree: Tree)(using Context): Context =
+    override open def prepareForUnit(tree: Tree)(using Context): Context =
         ctx.fresh.setProperty(AccessorsKey, new Accessors)
 
     private class Accessors extends AccessProxies:
@@ -76,17 +76,17 @@ class ProtectedAccessors extends MiniPhase:
                     )
                     reference
 
-    override def transformIdent(tree: Ident)(using Context): Tree =
+    override open def transformIdent(tree: Ident)(using Context): Tree =
         accessors.insert.accessorIfNeeded(tree)
 
-    override def transformSelect(tree: Select)(using Context): Tree =
+    override open def transformSelect(tree: Select)(using Context): Tree =
         accessors.insert.accessorIfNeeded(tree)
 
-    override def transformAssign(tree: Assign)(using Context): Tree =
+    override open def transformAssign(tree: Assign)(using Context): Tree =
         match tree.lhs:
         case (lhs: RefTree) if lhs.name.`is`(ProtectedAccessorName):
             cpy.Apply(tree)(accessors.insert.useSetter(lhs), tree.rhs :: Nil)
         case _: tree
 
-    override def transformTemplate(tree: Template)(using Context): Tree =
+    override open def transformTemplate(tree: Template)(using Context): Tree =
         cpy.Template(tree)(body = accessors.addAccessorDefs(tree.symbol.owner, tree.body))

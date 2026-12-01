@@ -1,16 +1,16 @@
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.ast.tpd import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.StdNames import nme
-from dotty.tools.dotc.core import NameKinds
-import dotty.tools.dotc.semanticdb as s
+from .dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.StdNames import nme
+from .dotty.tools.dotc.core import NameKinds
+from .dotty.tools.dotc import semanticdb as s
 
-private[semanticdb] class SyntheticsExtractor:
-    from Scala3 import *, witness *
-    val visited = collection.mutable.Set.empty[Tree]
+private[semanticdb] open class SyntheticsExtractor:
+    from .Scala3 import *, witness *
+    open val visited = collection.mutable.Set.empty[Tree]
 
-    def tryFindSynthetic(tree: Tree)(using Context, SemanticSymbolBuilder, TypeOps): Option[s.Synthetic] =
+    open def tryFindSynthetic(tree: Tree)(using Context, SemanticSymbolBuilder, TypeOps): Option[s.Synthetic] =
         extension (synth: s.Synthetic) def toOpt: Some[s.Synthetic] = Some(synth)
 
         forSynthetic =  # not yet supported (for synthetics)

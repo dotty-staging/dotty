@@ -2,25 +2,29 @@
 # package core
 # package tasty
 from java.util import UUID
-from dotty.tools.tasty import TastyFormat, TastyVersion, TastyBuffer, TastyReader, TastyHeaderUnpickler, UnpicklerConfig
-from dotty.tools.tasty.besteffort import BestEffortTastyHeader, BestEffortTastyHeaderUnpickler
-from TastyFormat.NameTags import *
-from TastyFormat import nameTagToString
-from TastyBuffer import NameRef
+from .dotty.tools.tasty import TastyFormat, TastyVersion, TastyBuffer, TastyReader, TastyHeaderUnpickler, UnpicklerConfig
+from .dotty.tools.tasty.besteffort import BestEffortTastyHeader, BestEffortTastyHeaderUnpickler
+from .TastyFormat.NameTags import *
+from .TastyFormat import nameTagToString
+from .TastyBuffer import NameRef
 from scala.collection import mutable
-from Names import TermName, termName, EmptyTermName
-from NameKinds import *
-from dotty.tools.tasty import TastyHeader
+from .Names import TermName, termName, EmptyTermName
+from .NameKinds import *
+from .dotty.tools.tasty import TastyHeader
+case class CommonTastyHeader(uuid: UUID, majorVersion: Int, minorVersion: Int, experimentalVersion: Int, toolingVersion: String)
 
-case class CommonTastyHeader(uuid: UUID, majorVersion: Int, minorVersion: Int, experimentalVersion: Int, toolingVersion: String):
-    {{<def this(h: TastyHeader) =
-      this(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)>}}
+object CommonTastyHeader:
+    def apply(h: TastyHeader): CommonTastyHeader =
+        CommonTastyHeader(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)
 
-    {{<def this(h: BestEffortTastyHeader) =
-      this(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)>}}
+    def apply(h: BestEffortTastyHeader): CommonTastyHeader =
+        CommonTastyHeader(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)
 
 object TastyUnpickler:
     type NameTable = mutable.ArrayBuffer[TermName]
+
+    def apply(bytes: Array[Byte], isBestEffortTasty: Boolean = False): TastyUnpickler =
+        new TastyUnpickler(new TastyReader(bytes), isBestEffortTasty)
 
     def getUuidBytes(tasty: Array[Byte]): Array[Byte] =
         uuid = new TastyHeaderUnpickler(TastyUnpickler.scala3CompilerConfig, tasty).readHeader()
@@ -31,7 +35,7 @@ object TastyUnpickler:
         buffer.writeUncompressedLong(hi)
         buffer.bytes
 
-    trait SectionUnpickler[R](val name: String):
+    trait SectionUnpickler[R](open val name: String):
         def unpickle(reader: TastyReader, nameAtRef: NameTable): R
 
     trait Scala3CompilerConfig extends UnpicklerConfig:
@@ -67,14 +71,12 @@ object TastyUnpickler:
         class _anonymous_ extends Scala3CompilerConfig, UnpicklerConfig.DefaultTastyVersion
         _anonymous_()
 
-from TastyUnpickler import *
+from .TastyUnpickler import *
 
-class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: Boolean):
-    from reader import *
-    {{<def this(bytes: Array[Byte]) = this(new TastyReader(bytes), false)>}}
-    {{<def this(bytes: Array[Byte], isBestEffortTasty: Boolean) = this(new TastyReader(bytes), isBestEffortTasty)>}}
+open class TastyUnpickler(#[protected]# open val reader: TastyReader, isBestEffortTasty: Boolean):
+    from .reader import *
     private val sectionReader = mutable.Map.empty[String, TastyReader]
-    val nameAtRef: mutable.ArrayBuffer[TermName] = new mutable.ArrayBuffer[TermName]
+    open val nameAtRef: mutable.ArrayBuffer[TermName] = new mutable.ArrayBuffer[TermName]
     private def readName(): TermName = nameAtRef(readNat())
     private def readString(): String = readName().toString
 
@@ -123,14 +125,14 @@ class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: B
         result
 
     # This advances the reader position, it cannot be a lazy val or def!
-    val header: CommonTastyHeader =
+    open val header: CommonTastyHeader =
         if isBestEffortTasty:
-            new CommonTastyHeader(new BestEffortTastyHeaderUnpickler(scala3CompilerConfig, reader).readFullHeader())
-        else: new CommonTastyHeader(new TastyHeaderUnpickler(reader).readFullHeader())
+            CommonTastyHeader(new BestEffortTastyHeaderUnpickler(scala3CompilerConfig, reader).readFullHeader())
+        else: CommonTastyHeader(new TastyHeaderUnpickler(reader).readFullHeader())
 
-    def readNames(): Unit = until(readEnd())(nameAtRef += readNameContents())
+    open def readNames(): Unit = until(readEnd())(nameAtRef += readNameContents())
 
-    def loadSections(): Unit =
+    open def loadSections(): Unit =
         while (not isAtEnd):
             secName = readString()
             secEnd = readEnd()
@@ -140,7 +142,7 @@ class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: B
     readNames()
     loadSections()
 
-    def unpickle[R](sec: SectionUnpickler[R]): Option[R] =
+    open def unpickle[R](sec: SectionUnpickler[R]): Option[R] =
         [sec.unpickle(reader, nameAtRef) for reader in sectionReader.get(sec.name)]
 
-    private[dotc] def bytes: Array[Byte] = reader.bytes
+    private[dotc] open def bytes: Array[Byte] = reader.bytes

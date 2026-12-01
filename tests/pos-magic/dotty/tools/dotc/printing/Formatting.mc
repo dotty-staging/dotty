@@ -1,16 +1,16 @@
 # package dotty.tools
 # package dotc
 # package printing
-from core import *
-from Texts import *
-from Types import *
-from Flags import *
-from Symbols import *
-from Contexts import *
-from Decorators import *
-from reporting import Message
-from util import Chars, DiffUtil, SimpleIdentitySet
-from Highlighting import *
+from .core import *
+from .Texts import *
+from .Types import *
+from .Flags import *
+from .Symbols import *
+from .Contexts import *
+from .Decorators import *
+from .reporting import Message
+from .util import Chars, DiffUtil, SimpleIdentitySet
+from .Highlighting import *
 
 object Formatting:
     trait Delay[T]:
@@ -47,7 +47,7 @@ object Formatting:
                 case (seq: Seq[_]): seq.map(toStr).mkString("[", ", ", "]")
                 case res: res.tryToShow
 
-        from Shown import runCtxShow
+        from .Shown import runCtxShow
 
         sealed trait Show[-T]:
             def show(x: T): Shown
@@ -69,17 +69,17 @@ object Formatting:
             """ The base implementation, passing the argument to StringFormatter which will try to `.show` it."""
             def show(x: Any): Shown = x
 
-        class ShowImplicits4:
-            witness class given_Show_|[X: Show] extends Show[X | Null]:
-                def show(x: X | Null) = if x == None: "null" else: CtxShow(toStr(x))
+        open class ShowImplicits4:
+            witness open class given_Show_|[X: Show] extends Show[X | Null]:
+                open def show(x: X | Null) = if x == None: "null" else: CtxShow(toStr(x))
 
-        class ShowImplicits3 extends ShowImplicits4:
+        open class ShowImplicits3 extends ShowImplicits4:
             witness val given_Show_Product: Show[Product] = ShowAny
 
-        class ShowImplicits2 extends ShowImplicits3:
+        open class ShowImplicits2 extends ShowImplicits3:
             witness val given_Show_ParamInfo: Show[ParamInfo] = ShowAny
 
-        class ShowImplicits1 extends ShowImplicits2:
+        open class ShowImplicits1 extends ShowImplicits2:
             witness val given_Show_ImplicitRef: Show[ImplicitRef] = ShowAny
             witness val given_Show_Designator: Show[Names.Designator] = ShowAny
             witness val given_Show_SrcPos: Show[util.SrcPos] = ShowAny
@@ -87,12 +87,12 @@ object Formatting:
         object Show extends ShowImplicits1:
             inline def apply[A](using inline z: Show[A]): Show[A] = z
 
-            witness class given_Show_Option[X: Show] extends Show[Option[X]]:
-                def show(x: Option[X]) = CtxShow(x.map(toStr))
+            witness open class given_Show_Option[X: Show] extends Show[Option[X]]:
+                open def show(x: Option[X]) = CtxShow(x.map(toStr))
             end given_Show_Option
 
-            witness class given_Show_Seq[X: Show] extends Show[Seq[X]]:
-                def show(x: Seq[X]) = CtxShow(x.map(toStr))
+            witness open class given_Show_Seq[X: Show] extends Show[Seq[X]]:
+                open def show(x: Seq[X]) = CtxShow(x.map(toStr))
 
             witness def given_Show_Delay[X: Show]: Show[Delay[X]] =
                 new Show:
@@ -101,14 +101,14 @@ object Formatting:
             witness object given_Show_Seq extends Show[Seq[Nothing]]:
                 def show(x: Seq[Nothing]) = CtxShow(x)
 
-            witness class given_Show_Map[K: Show, V: Show] extends Show[Map[K, V]]:
-                def show(x: Map[K, V]) = CtxShow(x.map((k, v) => s"{toStr(k)} => {toStr(v)}"))
+            witness open class given_Show_Map[K: Show, V: Show] extends Show[Map[K, V]]:
+                open def show(x: Map[K, V]) = CtxShow(x.map((k, v) => s"{toStr(k)} => {toStr(v)}"))
 
-            witness class given_Show_*:[H: Show, T <: Tuple: Show] extends Show[H *: T]:
-                def show(x: H *: T) = CtxShow(toStr(x.head) *: toShown(x.tail).asInstanceOf[Tuple])
+            witness open class given_Show_*:[H: Show, T <: Tuple: Show] extends Show[H *: T]:
+                open def show(x: H *: T) = CtxShow(toStr(x.head) *: toShown(x.tail).asInstanceOf[Tuple])
 
-            witness class given_Show_SimpleIdentitySet[X <: AnyRef: Show] extends Show[SimpleIdentitySet[X]]:
-                def show(x: SimpleIdentitySet[X]) = summon[Show[List[X]]].show(x.toList)
+            witness open class given_Show_SimpleIdentitySet[X <: AnyRef: Show] extends Show[SimpleIdentitySet[X]]:
+                open def show(x: SimpleIdentitySet[X]) = summon[Show[List[X]]].show(x.toList)
 
             witness object given_Show_FlagSet extends Show[FlagSet]:
                 def show(x: FlagSet) = x.flagsString
@@ -170,7 +170,7 @@ object Formatting:
 
     from ShownDef export Show, Shown
 
-    class StringFormatter(#[protected]# val sc: StringContext):
+    open class StringFormatter(#[protected]# open val sc: StringContext):
         """ General purpose string formatter, with the following features:
 
             1. Invokes the `show` extension method on the interpolated arguments.
@@ -180,7 +180,7 @@ object Formatting:
                of the string context *before* inserting the arguments. That way, we guard
                against accidentally treating an interpolated value as a margin.
         """
-        #[protected]# def showArg(arg: Any)(using Context): String = arg.tryToShow
+        #[protected]# open def showArg(arg: Any)(using Context): String = arg.tryToShow
 
         private def treatArg(arg: Shown, suffix: String)(using Context): (String, String) =
             match arg.runCtxShow:
@@ -191,7 +191,7 @@ object Formatting:
             case (arg: Seq[_]): (arg.map(showArg).mkString("[", ", ", "]"), suffix)
             case arg: (showArg(arg), suffix)
 
-        def assemble(args: Seq[Shown])(using Context): String =
+        open def assemble(args: Seq[Shown])(using Context): String =
             # compatible with CharArrayReader (not StringOps)
             inline def isLineBreak(c: Char) = c == Chars.LF or c == Chars.FF
 

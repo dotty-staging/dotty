@@ -1,9 +1,9 @@
 # package dotty.tools.dotc
 # package coverage
-from ast.tpd import *
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.util import SourceFile
+from .ast.tpd import *
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.util import SourceFile
 
 case class Location(packageName: String, className: String, fullClassName: String, classType: String, methodName: String, sourcePath: String)
 """ Information about the location of a coverable piece of code.

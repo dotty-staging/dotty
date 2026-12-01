@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
+from .Types import *
 
 enum Atoms:
     """ Indicates the singleton types that a type must or may consist of.

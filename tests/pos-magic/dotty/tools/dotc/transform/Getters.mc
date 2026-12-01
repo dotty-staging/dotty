@@ -1,18 +1,18 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from reporting import *
-from DenotTransformers import SymTransformer
-from Contexts import *
-from SymDenotations import SymDenotation
-from Types import *
-from Symbols import *
-from MegaPhase import *
-from Flags import *
-from NameOps import *
+from .core import *
+from .reporting import *
+from .DenotTransformers import SymTransformer
+from .Contexts import *
+from .SymDenotations import SymDenotation
+from .Types import *
+from .Symbols import *
+from .MegaPhase import *
+from .Flags import *
+from .NameOps import *
 from scala.collection import mutable
 
-class Getters extends MiniPhase, SymTransformer:
+open class Getters extends MiniPhase, SymTransformer:
     """ Performs the following rewritings for fields of a class:
 
           <mods> val x: T = e
@@ -56,11 +56,11 @@ class Getters extends MiniPhase, SymTransformer:
         This allows subsequent code motions in Flatten.
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    override def phaseName: String = Getters.name
-    override def description: String = Getters.description
+    from .ast.tpd import *
+    override open def phaseName: String = Getters.name
+    override open def description: String = Getters.description
 
-    override def transformSym(d: SymDenotation)(using Context): SymDenotation =
+    override open def transformSym(d: SymDenotation)(using Context): SymDenotation =
         def noGetterNeeded =
             d.isOneOf(NoGetterNeededFlags) or d.isAllOf(PrivateLocal) and not d.owner.`is`(Trait) and not d.owner.isDerivedValueClass and not d.`is`(Lazy) or d.`is`(Module) and d.isStatic or d.hasAnnotation(defn.ScalaStaticAnnot)
             or d.isSelfSym
@@ -84,9 +84,9 @@ class Getters extends MiniPhase, SymTransformer:
         d1
 
     private val NoGetterNeededFlags = Method | Param | JavaDefined | JavaStatic | PhantomSymbol | Erased
-    val newSetters = mutable.Set.empty[Symbol]
+    open val newSetters = mutable.Set.empty[Symbol]
 
-    def ensureSetter(sym: TermSymbol)(using Context): Symbol =
+    open def ensureSetter(sym: TermSymbol)(using Context): Symbol =
         setter = sym.setter
         if setter.exists or newSetters.contains(setter): setter
         else:
@@ -100,7 +100,7 @@ class Getters extends MiniPhase, SymTransformer:
                     report.error(DoubleDefinition(newSetter, other, sym.owner), sym.srcPos)
             newSetter
 
-    override def transformValDef(tree: ValDef)(using Context): Tree =
+    override open def transformValDef(tree: ValDef)(using Context): Tree =
         sym = tree.symbol
         if not sym.`is`(Method): return tree
         getterDef = DefDef(sym.asTerm, tree.rhs).withSpan(tree.span).withAttachmentsFrom(tree)
@@ -110,7 +110,7 @@ class Getters extends MiniPhase, SymTransformer:
         setterDef = DefDef(setter.asTerm, unitLiteral)
         Thicket(getterDef, setterDef)
 
-    override def transformAssign(tree: Assign)(using Context): Tree =
+    override open def transformAssign(tree: Assign)(using Context): Tree =
         lsym = tree.lhs.symbol.asTerm
         if lsym.`is`(Method):
             setter = ensureSetter(lsym)

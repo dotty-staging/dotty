@@ -5,7 +5,7 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
 sealed trait Schema(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum:
@@ -22,22 +22,22 @@ sealed trait Schema(val value: _root_.scala.Int) extends SemanticdbGeneratedEnum
 object Schema:
     sealed trait Recognized extends Schema
 
-    @SerialVersionUID(0) case object LEGACY extends Schema(0), Schema.Recognized:
+    @SerialVersionUID((0: Long)) case object LEGACY extends Schema(0), Schema.Recognized:
         val index = 0
         val name = "LEGACY"
         override def isLegacy: _root_.scala.Boolean = True
 
-    @SerialVersionUID(0) case object SEMANTICDB3 extends Schema(3), Schema.Recognized:
+    @SerialVersionUID((0: Long)) case object SEMANTICDB3 extends Schema(3), Schema.Recognized:
         val index = 1
         val name = "SEMANTICDB3"
         override def isSemanticdb3: _root_.scala.Boolean = True
 
-    @SerialVersionUID(0) case object SEMANTICDB4 extends Schema(4), Schema.Recognized:
+    @SerialVersionUID((0: Long)) case object SEMANTICDB4 extends Schema(4), Schema.Recognized:
         val index = 2
         val name = "SEMANTICDB4"
         override def isSemanticdb4: _root_.scala.Boolean = True
 
-    @SerialVersionUID(0) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Schema(unrecognizedValue), SemanticdbUnrecognizedEnum
+    @SerialVersionUID((0: Long)) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Schema(unrecognizedValue), SemanticdbUnrecognizedEnum
     lazy val values = scala.collection.immutable.Seq(LEGACY, SEMANTICDB3, SEMANTICDB4)
 
     def fromValue(__value: _root_.scala.Int): Schema =

@@ -5,45 +5,45 @@
 from java.io import IOException
 from java.lang.Float import intBitsToFloat
 from java.lang.Double import longBitsToDouble
-from Contexts import *
-from Symbols import *
-from Types import *
-from Scopes import *
-from SymDenotations import *
-from Names import *
-from NameOps import *
-from StdNames import *
-from Denotations import *
-from NameOps import *
-from Flags import *
-from Constants import *
-from Annotations import *
-from Phases import *
-from NameKinds import Scala2MethodNameKinds, SuperAccessorName, ExpandedName
-from util.Spans import *
-from dotty.tools.dotc.ast import tpd, untpd
-from ast.tpd import *
-from ast.untpd import Modifiers
-from backend.sjs import JSDefinitions
-from printing.Texts import *, witness *
-from printing import Printer
-from io import AbstractFile
-from util.common import *
-from util import NoSourcePosition
-from typer.Checking import checkNonCyclic
-from typer.Nullables import *
-from PickleBuffer import *
-from PickleFormat import *
-from Decorators import *
-from TypeApplications import *
-from classfile import ClassfileParser
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Scopes import *
+from .SymDenotations import *
+from .Names import *
+from .NameOps import *
+from .StdNames import *
+from .Denotations import *
+from .NameOps import *
+from .Flags import *
+from .Constants import *
+from .Annotations import *
+from .Phases import *
+from .NameKinds import Scala2MethodNameKinds, SuperAccessorName, ExpandedName
+from .util.Spans import *
+from .dotty.tools.dotc.ast import tpd, untpd
+from .ast.tpd import *
+from .ast.untpd import Modifiers
+from .backend.sjs import JSDefinitions
+from .printing.Texts import *, witness *
+from .printing import Printer
+from .io import AbstractFile
+from .util.common import *
+from .util import NoSourcePosition
+from .typer.Checking import checkNonCyclic
+from .typer.Nullables import *
+from .PickleBuffer import *
+from .PickleFormat import *
+from .Decorators import *
+from .TypeApplications import *
+from .classfile import ClassfileParser
 from scala.collection import mutable
 from scala.collection.mutable import ListBuffer
 from scala.annotation import switch
-from reporting import *
+from .reporting import *
 
 object Scala2Unpickler:
-    class BadSignature(msg: String) extends RuntimeException(msg)
+    open class BadSignature(msg: String) extends RuntimeException(msg)
     """ Exception thrown if classfile is corrupted"""
 
     case class TempPolyType(tparams: List[TypeSymbol], tpe: Type) extends UncachedGroundType:
@@ -135,14 +135,14 @@ object Scala2Unpickler:
         denot.info := tempInfo.finalized(normalizedParents)
         denot.ensureTypeParamsInCorrectOrder()
 
-class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClassRoot: ClassDenotation)(ictx: Context) extends PickleBuffer(bytes, 0, -1), ClassfileParser.Embedded:
+open class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClassRoot: ClassDenotation)(ictx: Context) extends PickleBuffer(bytes, 0, -1), ClassfileParser.Embedded:
     """ Unpickle symbol table information descending from a class and/or module root
         from an array of bytes.
         @param bytes      bytearray from which we unpickle
         @param classRoot  the top-level class which is unpickled, or NoSymbol if inapplicable
         @param moduleClassRoot the top-level module class which is unpickled, or NoSymbol if inapplicable
     """
-    def showPickled(): Unit =
+    open def showPickled(): Unit =
         atReadPos(0, () =>
             println(s"classRoot = {classRoot.debugString}, moduleClassRoot = {moduleClassRoot.debugString}")
             util.ShowPickled.printFile(self)
@@ -150,8 +150,8 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
     # print("unpickling "); showPickled() // !!! DEBUG
 
-    from Scala2Unpickler import *
-    val moduleRoot: SymDenotation = inContext(ictx)(moduleClassRoot.sourceModule.denot)
+    from .Scala2Unpickler import *
+    open val moduleRoot: SymDenotation = inContext(ictx)(moduleClassRoot.sourceModule.denot)
     assert(moduleRoot.isTerm)
     checkVersion(using ictx)
     private val loadingMirror = defn(using ictx)  # was: mirrorThatLoaded(classRoot)
@@ -168,19 +168,19 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
     private val paramsOfMethodType = new java.util.IdentityHashMap[MethodType, List[Symbol]]
     """ A mapping from method types to the parameters used in constructing them"""
 
-    #[protected]# def errorBadSignature(msg: String, original: Option[RuntimeException] = `None`)(using Context): Nothing =
+    #[protected]# open def errorBadSignature(msg: String, original: Option[RuntimeException] = `None`)(using Context): Nothing =
         ex =
             new BadSignature(i"error reading Scala signature of {classRoot} from {source}:\n         |error occurred at position {readIndex}: {msg}")
 
         if (ctx.settings.YdebugMissingRefs.value): original.getOrElse(ex).printStackTrace()
         raise ex
 
-    #[protected]# def handleRuntimeException(ex: RuntimeException)(using Context): Nothing =
+    #[protected]# open def handleRuntimeException(ex: RuntimeException)(using Context): Nothing =
         match ex:
         case (ex: BadSignature): raise ex
         case _: errorBadSignature(s"a runtime exception occurred: {ex}", Some(ex))
 
-    def run()(using Context): Unit =
+    open def run()(using Context): Unit =
         try:
             var i := 0
             while (i < index.length):
@@ -212,7 +212,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                 i += 1
         except RuntimeException as ex: handleRuntimeException(ex)
 
-    def source(using Context): AbstractFile =
+    open def source(using Context): AbstractFile =
         f = classRoot.symbol.associatedFile
         if (f != None): f
         else:
@@ -227,35 +227,35 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             raise:
                 new IOException("Scala signature " + classRoot.fullName + " has wrong version\n expected: " + MajorVersion + "." + MinorVersion + "\n found: " + major + "." + minor + " in " + source)
 
-    #[protected]# def symScope(sym: Symbol): Scope = symScopes.getOrElseUpdate(sym, newScope(0))
+    #[protected]# open def symScope(sym: Symbol): Scope = symScopes.getOrElseUpdate(sym, newScope(0))
     """ The `decls` scope associated with given symbol"""
 
-    #[protected]# def isSymbolEntry(i: Int)(using Context): Boolean =
+    #[protected]# open def isSymbolEntry(i: Int)(using Context): Boolean =
         """ Does entry represent an (internal) symbol"""
         tag = bytes(index(i)).toInt
         (firstSymTag <= tag and tag <= lastSymTag and (tag != CLASSsym or not isRefinementSymbolEntry(i)))
 
-    #[protected]# def isSymbolRef(i: Int): Boolean =
+    #[protected]# open def isSymbolRef(i: Int): Boolean =
         """ Does entry represent an (internal or external) symbol"""
         tag = bytes(index(i))
         (firstSymTag <= tag and tag <= lastExtSymTag)
 
-    #[protected]# def isNameEntry(i: Int): Boolean =
+    #[protected]# open def isNameEntry(i: Int): Boolean =
         """ Does entry represent a name?"""
         tag = bytes(index(i)).toInt
         tag == TERMname or tag == TYPEname
 
-    #[protected]# def isSymbolAnnotationEntry(i: Int): Boolean =
+    #[protected]# open def isSymbolAnnotationEntry(i: Int): Boolean =
         """ Does entry represent a symbol annotation?"""
         tag = bytes(index(i)).toInt
         tag == SYMANNOT
 
-    #[protected]# def isChildrenEntry(i: Int): Boolean =
+    #[protected]# open def isChildrenEntry(i: Int): Boolean =
         """ Does the entry represent children of a symbol?"""
         tag = bytes(index(i)).toInt
         tag == CHILDREN
 
-    #[protected]# def isRefinementSymbolEntry(i: Int)(using Context): Boolean =
+    #[protected]# open def isRefinementSymbolEntry(i: Int)(using Context): Boolean =
         """ Does entry represent a refinement symbol?
             pre: Entry is a class symbol
         """
@@ -268,16 +268,17 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         readIndex := savedIndex
         result
 
-    #[protected]# def isRefinementClass(sym: Symbol)(using Context): Boolean =
+    #[protected]# open def isRefinementClass(sym: Symbol)(using Context): Boolean =
         sym.name == tpnme.REFINE_CLASS
 
-    #[protected]# def isLocal(sym: Symbol)(using Context): Boolean = isUnpickleRoot(sym.topLevelClass)
+    #[protected]# open def isLocal(sym: Symbol)(using Context): Boolean =
+        isUnpickleRoot(sym.topLevelClass)
 
-    #[protected]# def isUnpickleRoot(sym: Symbol)(using Context): Boolean =
+    #[protected]# open def isUnpickleRoot(sym: Symbol)(using Context): Boolean =
         d = sym.denot
         d == moduleRoot or d == moduleClassRoot or d == classRoot
 
-    #[protected]# def at[T <: AnyRef](i: Int, op: () => T): T =
+    #[protected]# open def at[T <: AnyRef](i: Int, op: () => T): T =
         """ If entry at <code>i</code> is undefined, define it by performing
             operation <code>op</code> with <code>readIndex at start of i'th
             entry. Restore <code>readIndex</code> afterwards.
@@ -289,13 +290,13 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             entries(i) := r
         r.asInstanceOf[T]
 
-    #[protected]# def atReadPos[T](start: Int, op: () => T): T =
+    #[protected]# open def atReadPos[T](start: Int, op: () => T): T =
         savedIndex = readIndex
         readIndex := start
         try: op()
         finally: readIndex := savedIndex
 
-    #[protected]# def readName()(using Context): Name =
+    #[protected]# open def readName()(using Context): Name =
         """ Read a name"""
         tag = readByte()
         len = readNat()
@@ -304,13 +305,13 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         case TYPEname: typeName(bytes, readIndex, len)
         case _: errorBadSignature("bad name tag: " + tag)
 
-    #[protected]# def readTermName()(using Context): TermName = readName().toTermName
-    #[protected]# def readTypeName()(using Context): TypeName = readName().toTypeName
+    #[protected]# open def readTermName()(using Context): TermName = readName().toTermName
+    #[protected]# open def readTypeName()(using Context): TypeName = readName().toTypeName
 
-    #[protected]# def readSymbol()(using Context): Symbol = readDisambiguatedSymbol(alwaysTrue)()
+    #[protected]# open def readSymbol()(using Context): Symbol = readDisambiguatedSymbol(alwaysTrue)()
     """ Read a symbol"""
 
-    #[protected]# def readDisambiguatedSymbol(p: Symbol => Boolean)()(using Context): Symbol =
+    #[protected]# open def readDisambiguatedSymbol(p: Symbol => Boolean)()(using Context): Symbol =
         """ Read a symbol, with possible disambiguation"""
         start = indexCoord(readIndex)
         tag = readByte()
@@ -550,16 +551,16 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                         owner,
                         name.asTermName,
                         flags,
-                        new LocalUnpickler.withModuleClass(owner.info.decls.lookup(name.moduleClassName).suchThat(_.`is`(Module)).symbol),
+                        (new LocalUnpickler).withModuleClass(owner.info.decls.lookup(name.moduleClassName).suchThat(_.`is`(Module)).symbol),
                         privateWithin,
                         coord = start
                     )
             case _: errorBadSignature("bad symbol tag: " + tag)
 
-    class LocalUnpickler extends LazyType:
-        def startCoord(denot: SymDenotation): Coord = denot.symbol.coord
+    open class LocalUnpickler extends LazyType:
+        open def startCoord(denot: SymDenotation): Coord = denot.symbol.coord
 
-        def paramssOfType(tp: Type): List[List[Symbol]] =
+        open def paramssOfType(tp: Type): List[List[Symbol]] =
             match tp:
             case TempPolyType(tparams, restpe): tparams :: paramssOfType(restpe)
             case (mt: MethodType):
@@ -568,7 +569,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                 if params == None: rest else: params :: rest
             case _: Nil
 
-        def complete(denot: SymDenotation)(using Context): Unit =
+        open def complete(denot: SymDenotation)(using Context): Unit =
             try:
                 def parseToCompletion(denot: SymDenotation)(using Context) =
                     tag = readByte()
@@ -631,7 +632,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
     object localMemberUnpickler extends LocalUnpickler
 
-    class ClassUnpickler(infoRef: Int) extends LocalUnpickler, TypeParamsCompleter:
+    open class ClassUnpickler(infoRef: Int) extends LocalUnpickler, TypeParamsCompleter:
         private var myTypeParams: List[TypeSymbol] | Null := None
 
         private def readTypeParams()(using Context): Unit =
@@ -646,17 +647,17 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         private def loadTypeParams()(using Context) =
             atReadPos(index(infoRef), () => readTypeParams()(using ctx))
 
-        def areParamsInitialized: Boolean = myTypeParams `ne` None
+        open def areParamsInitialized: Boolean = myTypeParams `ne` None
         """ Have the type params of this class already been unpickled?"""
 
-        def init()(using Context): List[TypeSymbol] =
+        open def init()(using Context): List[TypeSymbol] =
             """ Force reading type params early, we need them in setClassInfo of subclasses."""
             if not areParamsInitialized: loadTypeParams()
             myTypeParams.nn
 
-        override def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] = init()
+        override open def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] = init()
 
-    def rootClassUnpickler(start: Coord, cls: Symbol, module: Symbol, infoRef: Int): ClassUnpickler =
+    open def rootClassUnpickler(start: Coord, cls: Symbol, module: Symbol, infoRef: Int): ClassUnpickler =
         local:
             class _anonymous_ extends ClassUnpickler(infoRef), SymbolLoaders.SecondCompleter:
                 override def startCoord(denot: SymDenotation): Coord = start
@@ -664,7 +665,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             _anonymous_()
         .withDecls(symScope(cls)).withSourceModule(module)
 
-    def elimExistentials(boundSyms: List[Symbol], tp: Type)(using Context): Type =
+    open def elimExistentials(boundSyms: List[Symbol], tp: Type)(using Context): Type =
         """ Convert
               tp { type name = sym } forSome { sym >: L <: H }
             to
@@ -745,7 +746,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         case (pre: TypeRef) if pre.symbol.`is`(Package): pre.symbol.thisType
         case pre: pre
 
-    #[protected]# def readType()(using Context): Type =
+    #[protected]# open def readType()(using Context): Type =
         """ Read a type
 
             @param forceProperType is used to ease the transition to NullaryMethodTypes (commentmarker: NMT_TRANSITION)
@@ -851,7 +852,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         case ANNOTATEDtpe: AnnotatedType.make(readTypeRef(), until(end, () => readAnnotationRef()))
         case _: noSuchTypeTag(tag, end)
 
-    def readTypeParams()(using Context): List[Symbol] =
+    open def readTypeParams()(using Context): List[Symbol] =
         tag = readByte()
         end = readNat() + readIndex
         if (tag == POLYtpe):
@@ -859,16 +860,16 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             until(end, () => readSymbolRef())
         else: Nil
 
-    def noSuchTypeTag(tag: Int, end: Int)(using Context): Type =
+    open def noSuchTypeTag(tag: Int, end: Int)(using Context): Type =
         errorBadSignature("bad type tag: " + tag)
 
-    #[protected]# def readConstant()(using Context): Constant | TermRef =
+    #[protected]# open def readConstant()(using Context): Constant | TermRef =
         """ Read a constant"""
         tag = readByte().toInt
         len = readNat()
         match (tag: @switch):
         case LITERALunit: Constant(())
-        case LITERALboolean: Constant(readLong(len) != 0)
+        case LITERALboolean: Constant(readLong(len) != (0: Long))
         case LITERALbyte: Constant(readLong(len).toByte)
         case LITERALshort: Constant(readLong(len).toShort)
         case LITERALchar: Constant(readLong(len).toChar)
@@ -882,10 +883,10 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         case LITERALenum: readSymbolRef().termRef
         case _: noSuchConstantTag(tag, len)
 
-    def noSuchConstantTag(tag: Int, len: Int)(using Context): Constant =
+    open def noSuchConstantTag(tag: Int, len: Int)(using Context): Constant =
         errorBadSignature("bad constant tag: " + tag)
 
-    #[protected]# def readChildren()(using Context): Unit =
+    #[protected]# open def readChildren()(using Context): Unit =
         """ Read children and store them into the corresponding symbol."""
         tag = readByte()
         assert(tag == CHILDREN)
@@ -897,7 +898,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             target.addAnnotation(Annotation.Child.later(atReadPos(start, () => readSymbolRef()), NoSpan))
 
     #[ Read a reference to a pickled item ]#
-    #[protected]# def readSymbolRef()(using Context): Symbol =  #OPT inlined from: at(readNat(), readSymbol) to save on closure creation
+    #[protected]# open def readSymbolRef()(using Context): Symbol =  #OPT inlined from: at(readNat(), readSymbol) to save on closure creation
         i = readNat()
         var r := entries(i)
         if (r `eq` None):
@@ -909,27 +910,27 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             readIndex := savedIndex
         r.asInstanceOf[Symbol]
 
-    #[protected]# def readDisambiguatedSymbolRef(p: Symbol => Boolean)(using Context): Symbol =
+    #[protected]# open def readDisambiguatedSymbolRef(p: Symbol => Boolean)(using Context): Symbol =
         at(readNat(), () => readDisambiguatedSymbol(p)())
 
-    #[protected]# def readNameRef()(using Context): Name = at(readNat(), () => readName())
-    #[protected]# def readTypeRef()(using Context): Type = at(readNat(), () => readType())  # after the NMT_TRANSITION period, we can leave off the () => ... ()
+    #[protected]# open def readNameRef()(using Context): Name = at(readNat(), () => readName())
+    #[protected]# open def readTypeRef()(using Context): Type = at(readNat(), () => readType())  # after the NMT_TRANSITION period, we can leave off the () => ... ()
 
-    #[protected]# def readConstantRef()(using Context): Constant | TermRef =
+    #[protected]# open def readConstantRef()(using Context): Constant | TermRef =
         at(readNat(), () => readConstant())
 
-    #[protected]# def readTypeNameRef()(using Context): TypeName = readNameRef().toTypeName
-    #[protected]# def readTermNameRef()(using Context): TermName = readNameRef().toTermName
+    #[protected]# open def readTypeNameRef()(using Context): TypeName = readNameRef().toTypeName
+    #[protected]# open def readTermNameRef()(using Context): TermName = readNameRef().toTermName
 
-    #[protected]# def readAnnotationRef()(using Context): Annotation =
+    #[protected]# open def readAnnotationRef()(using Context): Annotation =
         at(readNat(), () => readAnnotation())
 
-    #[protected]# def readModifiersRef(isType: Boolean)(using Context): Modifiers =
+    #[protected]# open def readModifiersRef(isType: Boolean)(using Context): Modifiers =
         at(readNat(), () => readModifiers(isType))
 
-    #[protected]# def readTreeRef()(using Context): Tree = at(readNat(), () => readTree())
+    #[protected]# open def readTreeRef()(using Context): Tree = at(readNat(), () => readTree())
 
-    #[protected]# def readAnnotArg(i: Int)(using Context): untpd.Tree =
+    #[protected]# open def readAnnotArg(i: Int)(using Context): untpd.Tree =
         """ Read an annotation argument, which is pickled either
             as a Constant or a Tree.
 
@@ -959,13 +960,13 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             end = readNat() + readIndex
             readAnnotationContents(end)
 
-    #[protected]# def readClassfileAnnotArg(i: Int)(using Context): untpd.Tree =
+    #[protected]# open def readClassfileAnnotArg(i: Int)(using Context): untpd.Tree =
         match bytes(index(i)):
         case ANNOTINFO: at(i, () => readAnnotInfoArg())
         case ANNOTARGARRAY: at(i, () => readArrayAnnotArg())
         case _: readAnnotArg(i)
 
-    #[protected]# def readAnnotationContents(end: Int)(using Context): Tree =
+    #[protected]# open def readAnnotationContents(end: Int)(using Context): Tree =
         """ Read an annotation's contents. Not to be called directly, use
             readAnnotation, readSymbolAnnotation, or readAnnotInfoArg
         """
@@ -985,7 +986,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
         untpd.resolveConstructor(atp, args)
 
-    #[protected]# def readSymbolAnnotation()(using Context): Unit =
+    #[protected]# open def readSymbolAnnotation()(using Context): Unit =
         """ Read an annotation and as a side effect store it into
             the symbol it requests. Called at top-level, for all
             (symbol, annotInfo) entries.
@@ -996,7 +997,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         target = readSymbolRef()
         target.addAnnotation(deferredAnnot(end))
 
-    #[protected]# def readAnnotation()(using Context): Annotation =
+    #[protected]# open def readAnnotation()(using Context): Annotation =
         """ Read an annotation and return it. Used when unpickling
             an ANNOTATED(WSELF)tpe or a NestedAnnotArg
         """
@@ -1005,7 +1006,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         end = readNat() + readIndex
         deferredAnnot(end)
 
-    #[protected]# def deferredAnnot(end: Int)(using Context): Annotation =
+    #[protected]# open def deferredAnnot(end: Int)(using Context): Annotation =
         """ A deferred annotation that can be completed by reading
             the bytes between `readIndex` and `end`.
         """
@@ -1015,7 +1016,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             atReadPos(start, () => atPhase(phase)(readAnnotationContents(end)))
 
     #[ Read an abstract syntax tree ]#
-    #[protected]# def readTree()(using Context): Tree =
+    #[protected]# open def readTree()(using Context): Tree =
         outerTag = readByte()
         if (outerTag != TREE): errorBadSignature("tree expected (" + outerTag + ")")
         end = readNat() + readIndex
@@ -1039,7 +1040,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             """ Read a Symbol"""
             readSymbolRef()
 
-        #[implicit]# val span: Span = NoSpan
+        witness val span: Span = NoSpan
         match tag:
         case EMPTYtree: EmptyTree
         case PACKAGEtree:
@@ -1229,13 +1230,13 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             TypeTree(tpe)
         case _: noSuchTreeTag(tag, end)
 
-    def noSuchTreeTag(tag: Int, end: Int)(using Context): Nothing =
+    open def noSuchTreeTag(tag: Int, end: Int)(using Context): Nothing =
         errorBadSignature("unknown tree type (" + tag + ")")
 
-    def unimplementedTree(what: String)(using Context): Nothing =
+    open def unimplementedTree(what: String)(using Context): Nothing =
         errorBadSignature(s"cannot read {what} trees from Scala 2.x signatures")
 
-    def readModifiers(isType: Boolean)(using Context): Modifiers =
+    open def readModifiers(isType: Boolean)(using Context): Modifiers =
         tag = readNat()
         if (tag != MODIFIERS): errorBadSignature("expected a modifiers tag (" + tag + ")")
         end = readNat() + readIndex
@@ -1246,27 +1247,27 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         privateWithin = readNameRef().asTypeName
         Modifiers(flags, privateWithin, Nil)
 
-    #[protected]# def readTemplateRef()(using Context): Template =
+    #[protected]# open def readTemplateRef()(using Context): Template =
         match readTreeRef():
         case (templ: Template): templ
         case other: errorBadSignature("expected a template (" + other + ")")
 
-    #[protected]# def readCaseDefRef()(using Context): CaseDef =
+    #[protected]# open def readCaseDefRef()(using Context): CaseDef =
         match readTreeRef():
         case (tree: CaseDef): tree
         case other: errorBadSignature("expected a case def (" + other + ")")
 
-    #[protected]# def readValDefRef()(using Context): ValDef =
+    #[protected]# open def readValDefRef()(using Context): ValDef =
         match readTreeRef():
         case (tree: ValDef): tree
         case other: errorBadSignature("expected a ValDef (" + other + ")")
 
-    #[protected]# def readIdentRef()(using Context): Ident =
+    #[protected]# open def readIdentRef()(using Context): Ident =
         match readTreeRef():
         case (tree: Ident): tree
         case other: errorBadSignature("expected an Ident (" + other + ")")
 
-    #[protected]# def readTypeDefRef()(using Context): TypeDef =
+    #[protected]# open def readTypeDefRef()(using Context): TypeDef =
         match readTreeRef():
         case (tree: TypeDef): tree
         case other: errorBadSignature("expected an TypeDef (" + other + ")")

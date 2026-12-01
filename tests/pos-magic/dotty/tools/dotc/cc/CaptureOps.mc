@@ -1,28 +1,28 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Types import *
-from Symbols import *
-from Contexts import *
-from Annotations import *
-from Flags import *
-from Names import Name, TermName
-from ast import tpd, untpd
-from Decorators import *
-from NameOps import *
-from config.Printers import capt
-from util.Property import Key
-from tpd import *
-from Annotations import Annotation
-from CaptureSet import VarState
-from Capabilities import *
-from Mutability import isStatefulType
-from StdNames import nme, tpnme
-from config import Feature
-from NameKinds import TryOwnerName, DefaultGetterName
-from TypeOps import AsSeenFromMap
-from typer.ProtoTypes import WildcardSelectionProto
+from .core import *
+from .Types import *
+from .Symbols import *
+from .Contexts import *
+from .Annotations import *
+from .Flags import *
+from .Names import Name, TermName
+from .ast import tpd, untpd
+from .Decorators import *
+from .NameOps import *
+from .config.Printers import capt
+from .util.Property import Key
+from .tpd import *
+from .Annotations import Annotation
+from .CaptureSet import VarState
+from .Capabilities import *
+from .Mutability import isStatefulType
+from .StdNames import nme, tpnme
+from .config import Feature
+from .NameKinds import TryOwnerName, DefaultGetterName
+from .TypeOps import AsSeenFromMap
+from .typer.ProtoTypes import WildcardSelectionProto
 from scala.collection import mutable
 
 def isCaptureChecking(using Context): Boolean =
@@ -49,7 +49,7 @@ def depFun(args: List[Type], resultType: Type, isContextual: Boolean, paramNames
 
     mt.toFunctionType(alwaysDependent = True)
 
-class IllegalCaptureRef(tpe: Type)(using Context) extends Exception(tpe.show)
+open class IllegalCaptureRef(tpe: Type)(using Context) extends Exception(tpe.show)
 """ An exception thrown if a @retains argument is not syntactically a Capability"""
 
 def ccState(using Context): CCState =
@@ -842,17 +842,17 @@ extension (clss: List[ClassSymbol]):
     def commonAncestor(using Context): Symbol =
         if clss.isEmpty: NoSymbol else: clss.reduce(greatestClassifier)
 
-class PathSelectionProto(val selector: Symbol, val pt: Type, val tree: Tree) extends typer.ProtoTypes.WildcardSelectionProto
+open class PathSelectionProto(open val selector: Symbol, open val pt: Type, open val tree: Tree) extends typer.ProtoTypes.WildcardSelectionProto
 """ A prototype that indicates selection"""
 
-class CleanupRetains(using Context) extends TypeMap:
+open class CleanupRetains(using Context) extends TypeMap:
     """ Drop retains annotations in the inferred type if CC is not enabled
         or transform them into retains annotations with Nothing (i.e. empty set) as
          argument if CC is enabled (we need to do that to keep by-name status).
     """
     var retainsFound: Boolean := False
 
-    def apply(tp: Type): Type =
+    open def apply(tp: Type): Type =
         match tp:
         case AnnotatedType(parent, annot: RetainingAnnotation) as tp:
             if Feature.ccEnabled:
@@ -867,10 +867,10 @@ trait AnnotatedCapability(annotCls: Context ?=> ClassSymbol):
     """ A base class for extractors that match annotated types with a specific
         Capability annotation.
     """
-    def apply(tp: Type)(using Context): AnnotatedType =
+    open def apply(tp: Type)(using Context): AnnotatedType =
         AnnotatedType(tp, Annotation(annotCls, util.Spans.NoSpan))
 
-    def unapply(tree: AnnotatedType)(using Context): Option[Type] =
+    open def unapply(tree: AnnotatedType)(using Context): Option[Type] =
         match tree:
         case AnnotatedType(parent: Type, ann) if ann.hasSymbol(annotCls): Some(parent)
         case _: `None`
@@ -890,10 +890,10 @@ trait ClassifiedCapability(annotCls: Context ?=> ClassSymbol):
     """ A base class for extractors that match annotated types carrying a classifier
         class as type argument of their annotation.
     """
-    def apply(tp: Type, cls: ClassSymbol)(using Context): AnnotatedType =
+    open def apply(tp: Type, cls: ClassSymbol)(using Context): AnnotatedType =
         AnnotatedType(tp, Annotation(annotCls.typeRef.appliedTo(cls.typeRef), Nil, util.Spans.NoSpan))
 
-    def unapply(tree: AnnotatedType)(using Context): Option[(Type, ClassSymbol)] =
+    open def unapply(tree: AnnotatedType)(using Context): Option[(Type, ClassSymbol)] =
         match tree:
         case AnnotatedType(parent: Type, ann) if ann.hasSymbol(annotCls):
             match ann.tree.tpe.argTypes.head.dealias.typeSymbol:
@@ -947,11 +947,11 @@ object ContainsParam:
 
 trait DeepTypeAccumulator[T](using Context) extends TypeAccumulator[T]:
     """ A class encapsulating the accumulator logic needed for `CaptureSet.ofTypeDeeply`."""
-    val seen = mutable.Set.empty[Symbol]
+    open val seen = mutable.Set.empty[Symbol]
     #[protected]# def capturingCase(acc: T, parent: Type, refs: CaptureSet, boxed: Boolean): T
     #[protected]# def abstractTypeCase(acc: T, t: TypeRef, upperBound: Type): T
 
-    def apply(acc: T, t: Type) =
+    open def apply(acc: T, t: Type) =
         if variance < 0: acc
         else:
             match t.dealias:

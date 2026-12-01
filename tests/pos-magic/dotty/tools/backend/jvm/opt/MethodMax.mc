@@ -1,8 +1,8 @@
 # package dotty.tools.backend.jvm.opt
-from dotty.tools.backend.jvm import BCodeUtils
-from dotty.tools.backend.jvm.analysis import InstructionStackEffect
-from org.objectweb.asm import Opcodes
-from org.objectweb.asm.tree import AbstractInsnNode, IincInsnNode, JumpInsnNode, LookupSwitchInsnNode, MethodNode, TableSwitchInsnNode, VarInsnNode
+from .dotty.tools.backend.jvm import BCodeUtils
+from .dotty.tools.backend.jvm.analysis import InstructionStackEffect
+from .org.objectweb.asm import Opcodes
+from .org.objectweb.asm.tree import AbstractInsnNode, IincInsnNode, JumpInsnNode, LookupSwitchInsnNode, MethodNode, TableSwitchInsnNode, VarInsnNode
 
 object MethodMax:
     def maxLocals(method: MethodNode): Int =

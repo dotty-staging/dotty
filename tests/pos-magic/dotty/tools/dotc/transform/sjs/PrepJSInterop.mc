@@ -2,26 +2,26 @@
 # package transform
 # package sjs
 from scala.collection import mutable
-from ast import tpd
-from core import *
-from typer import Checking
-from util import SrcPos
-from Annotations import *
-from Constants import *
-from Contexts import *
-from Decorators import *
-from DenotTransformers import *
-from Flags import *
-from NameKinds import DefaultGetterName, ModuleClassName
-from NameOps import *
-from StdNames import *
-from Symbols import *
-from Types import *
-from JSSymUtils import *
-from dotty.tools.sjs.ir.Trees import JSGlobalRef
-from dotty.tools.backend.sjs.JSDefinitions import jsdefn
+from .ast import tpd
+from .core import *
+from .typer import Checking
+from .util import SrcPos
+from .Annotations import *
+from .Constants import *
+from .Contexts import *
+from .Decorators import *
+from .DenotTransformers import *
+from .Flags import *
+from .NameKinds import DefaultGetterName, ModuleClassName
+from .NameOps import *
+from .StdNames import *
+from .Symbols import *
+from .Types import *
+from .JSSymUtils import *
+from .dotty.tools.sjs.ir.Trees import JSGlobalRef
+from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
-class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
+open class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
     """ A macro transform that runs after typer and before pickler to perform
         additional Scala.js-specific checks and transformations necessary for
         interoperability with JavaScript.
@@ -47,16 +47,18 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
         pickling.
     """
     private val thisPhase: {self} = self
-    from PrepJSInterop import *
-    from tpd import *
-    override def phaseName: String = PrepJSInterop.name
-    override def description: String = PrepJSInterop.description
-    override def isEnabled(using Context): Boolean = ctx.settings.scalajs.value
-    override def changesMembers: Boolean = True  # the phase adds export forwarders
-    #[protected]# def newTransformer(using Context): Transformer = new ScalaJSPrepJSInteropTransformer
+    from .PrepJSInterop import *
+    from .tpd import *
+    override open def phaseName: String = PrepJSInterop.name
+    override open def description: String = PrepJSInterop.description
+    override open def isEnabled(using Context): Boolean = ctx.settings.scalajs.value
+    override open def changesMembers: Boolean = True  # the phase adds export forwarders
 
-    class ScalaJSPrepJSInteropTransformer extends Transformer, Checking:
-        from PrepJSExports import *
+    #[protected]# open def newTransformer(using Context): Transformer =
+        new ScalaJSPrepJSInteropTransformer
+
+    open class ScalaJSPrepJSInteropTransformer extends Transformer, Checking:
+        from .PrepJSExports import *
 
         private var enclosingOwner: OwnerKind := OwnerKind.`None`
         """ Kind of the directly enclosing (most nested) owner."""
@@ -96,7 +98,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
         private val exporters = mutable.Map.empty[Symbol, mutable.ListBuffer[Tree]]
         """ DefDefs in class templates that export methods to JavaScript"""
 
-        override def transform(tree: Tree)(using Context): Tree =
+        override open def transform(tree: Tree)(using Context): Tree =
             match tree:
             case (tree: ValDef) if tree.symbol.`is`(Module):
                 #[ Never apply this transformation on the term definition of modules.

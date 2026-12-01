@@ -17,17 +17,17 @@ from scala.annotation import switch
 from scala.collection.immutable import IntMap
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb.asm.Opcodes import *
-from org.objectweb.asm import Type
-from org.objectweb.asm.tree import *
-from dotty.tools.dotc.util import NoSourcePosition
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm.analysis import AnalysisUtils, AsmAnalyzer, ProdConsAnalyzer
-from BCodeUtils import *
-from OptimizerUtils import *
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm import Type
+from .org.objectweb.asm.tree import *
+from .dotty.tools.dotc.util import NoSourcePosition
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm.analysis import AnalysisUtils, AsmAnalyzer, ProdConsAnalyzer
+from .BCodeUtils import *
+from .OptimizerUtils import *
 
-class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, bTypesFromClassfile: BTypesFromClassfile, settings: OptimizerSettings):
-    from ClosureOptimizer import *
+open class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, bTypesFromClassfile: BTypesFromClassfile, settings: OptimizerSettings):
+    from .ClosureOptimizer import *
 
     private object closureInitOrdering extends Ordering[ClosureInstantiation]:
         override def compare(x: ClosureInstantiation, y: ClosureInstantiation): Int =
@@ -44,7 +44,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
 
             pos(x) - pos(y)
 
-    def rewriteClosureApplyInvocations(methods: Option[Iterable[MethodNode]], inlinerState: mutable.Map[MethodNode, MethodInlinerState], issueSink: OptimizerIssue => Unit): mutable.LinkedHashSet[MethodNode] =
+    open def rewriteClosureApplyInvocations(methods: Option[Iterable[MethodNode]], inlinerState: mutable.Map[MethodNode, MethodInlinerState], issueSink: OptimizerIssue => Unit): mutable.LinkedHashSet[MethodNode] =
         """If a closure is allocated and invoked within the same method, re-write the invocation to the
            closure body method.
 
@@ -101,7 +101,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
                     LocalOptImpls.minimalRemoveUnreachableCode(method, ownerClass, callGraph)
                     if (Limits.sizeOKForSourceValue(method)):
                         closureInits = callGraph.getClosureInstantiations(method)
-                        prodCons = new ProdConsAnalyzer(method, ownerClass)
+                        prodCons = ProdConsAnalyzer(method, ownerClass)
                         for init in closureInits.valuesIterator:
                             closureCallsites(init, prodCons).foreach:
                                 case Left(warning):

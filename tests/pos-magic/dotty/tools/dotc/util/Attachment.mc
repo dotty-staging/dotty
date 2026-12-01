@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package util
-from core.Contexts import Context
+from .core.Contexts import Context
 
 object Attachment:
     """ A class inheriting from Attachment.Container supports
@@ -9,7 +9,7 @@ object Attachment:
         Attachments whose key is an instance of `StickyKey` will be kept when the attachments
         are copied using `withAttachmentsFrom`.
     """
-    from Property import Key, StickyKey
+    from .Property import Key, StickyKey
 
     trait LinkSource:
         """ An implementation trait for attachments.
@@ -95,7 +95,7 @@ object Attachment:
                 current := current.next
             self
 
-        def withAttachment[V](key: Key[V], value: V): {self} =
+        open def withAttachment[V](key: Key[V], value: V): {self} =
             putAttachment(key, value)
             self
 

@@ -1,21 +1,21 @@
 # package dotty.tools.dotc.interactive
-from dotty.tools.dotc.classpath import SourceFileEntry
-from dotty.tools.dotc.classpath import ClassPath
-from dotty.tools.io import *
-from dotty.tools.io.PlainFile import toPlainFile
+from .dotty.tools.dotc.classpath import SourceFileEntry
+from .dotty.tools.dotc.classpath import ClassPath
+from .dotty.tools.io import *
+from .dotty.tools.io.PlainFile import toPlainFile
 from java.io import File
 
-class LogicalSourcePath(val sourcepath: String, rootPackage: LogicalPackage) extends ClassPath:
+open class LogicalSourcePath(open val sourcepath: String, rootPackage: LogicalPackage) extends ClassPath:
     """A ClassPath implementation that can find sources regardless of the directory where they're declared."""
-    override def hasPackage(inPackage: String): Boolean = findPackage(inPackage).isDefined
+    override open def hasPackage(inPackage: String): Boolean = findPackage(inPackage).isDefined
 
-    override def packages(inPackage: String): Iterable[String] =
+    override open def packages(inPackage: String): Iterable[String] =
         """ Return all packages contained inside `inPackage`. Package entries contain the *full name* of the package."""
         match findPackage(inPackage):
         case Some(pkg): packagesIn(pkg, inPackage)
         case `None`: Iterable.empty
 
-    override def sources(inPackage: String): Iterable[SourceFileEntry] =
+    override open def sources(inPackage: String): Iterable[SourceFileEntry] =
         """ Return all sources contained directly inside `inPackage`"""
         match findPackage(inPackage):
         case Some(pkg): sourcesIn(pkg)
@@ -27,7 +27,7 @@ class LogicalSourcePath(val sourcepath: String, rootPackage: LogicalPackage) ext
         pre = if (prefix.isEmpty): prefix else: s"{prefix}."
         pkg.packages.map(p => pre + p.name)
 
-    override def searchLocations: Iterable[AbstractFile] =
+    override open def searchLocations: Iterable[AbstractFile] =
         sourcepath.split(File.pathSeparator).map(s => java.nio.file.Path.of(s).toPlainFile)
 
     private def findPackage(fullName: String): Option[LogicalPackage] =
@@ -36,4 +36,4 @@ class LogicalSourcePath(val sourcepath: String, rootPackage: LogicalPackage) ext
         else:
             fullName.split(".").foldLeft(Option(rootPackage))((pkg, name) => pkg.flatMap(_.getPackage(name)))
 
-    override def toString: String = rootPackage.prettyPrint()
+    override open def toString: String = rootPackage.prettyPrint()

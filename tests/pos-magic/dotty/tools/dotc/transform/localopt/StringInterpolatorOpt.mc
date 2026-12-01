@@ -1,18 +1,18 @@
 # package dotty.tools.dotc
 # package transform.localopt
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Constants import Constant
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.printing.Formatting import *
-from dotty.tools.dotc.reporting import BadFormatInterpolation
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
-from dotty.tools.dotc.typer import ConstFold
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Constants import Constant
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.printing.Formatting import *
+from .dotty.tools.dotc.reporting import BadFormatInterpolation
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.typer import ConstFold
 
-class StringInterpolatorOpt extends MiniPhase:
+open class StringInterpolatorOpt extends MiniPhase:
     """ MiniPhase to transform s and raw string interpolators from using StringContext to string
         concatenation. Since string concatenation uses the Java String builder, we get a performance
         improvement in terms of these two interpolators.
@@ -20,12 +20,12 @@ class StringInterpolatorOpt extends MiniPhase:
         More info here:
         https://medium.com/@dkomanov/scala-string-interpolation-performance-21dc85e83afd
     """
-    from tpd import *
-    from StringInterpolatorOpt import *
-    override def phaseName: String = name
-    override def description: String = StringInterpolatorOpt.description
+    from .tpd import *
+    from .StringInterpolatorOpt import *
+    override open def phaseName: String = name
+    override open def description: String = StringInterpolatorOpt.description
 
-    override def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: tpd.Tree)(using Context): Unit =
         match tree:
         case (tree: RefTree):
             sym = tree.symbol
@@ -34,6 +34,13 @@ class StringInterpolatorOpt extends MiniPhase:
                 i"{tree} in {ctx.owner.showLocated} should have been rewritten by phase {phaseName}"
             )
         case _: ()
+
+    private def isMagicSource(tree: Tree): Boolean = tree.source.ext.isMagic
+    """ Is `tree` from a Magic source? The Magic scanner processes escapes in the parts of
+        interpolated strings like in other strings, so `s` and `f` must not process them again.
+        The source of the tree, not the compilation unit, decides, since inlined code keeps
+        the source it comes from.
+    """
 
     private object Literals:
         """ Matches a list of constant literals"""
@@ -80,9 +87,9 @@ class StringInterpolatorOpt extends MiniPhase:
         def unapply(tree: Apply)(using Context): Option[(List[Literal], List[Tree])] =
             match tree:
             case SOrRawInterpolator(strs, elems):  # tree.symbol == defn.StringContextS
-                if tree.symbol == defn.StringContext_raw: Some(strs, elems)
+                if tree.symbol == defn.StringContext_raw or isMagicSource(tree): Some(strs, elems)
                 else:
-                    from dotty.tools.dotc.util import SourcePosition
+                    from .dotty.tools.dotc.util import SourcePosition
                     var stringPosition: SourcePosition := strs.head.sourcePos  # ok because strs is non-empty
                     try:
                         escapedStrs =
@@ -102,7 +109,7 @@ class StringInterpolatorOpt extends MiniPhase:
                         case _: raise
             case _: `None`
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         def mkConcat(strs: List[Literal], elems: List[Tree]): Tree =
             stri = strs.iterator
             elemi = elems.iterator
@@ -214,7 +221,7 @@ class StringInterpolatorOpt extends MiniPhase:
             case StringContextIntrinsic(strs: List[Literal], elems: List[Tree]): mkConcat(strs, elems)
             case Apply(intp, args :: Nil):
                 if sym `eq` defn.StringContext_f: transformF(intp, args)
-                else: transformS(intp, args, isRaw = sym `eq` defn.StringContext_raw)
+                else: transformS(intp, args, isRaw = (sym `eq` defn.StringContext_raw) or isMagicSource(tree))
         else:
             match tree.tpe:
             case (_: ConstantType): tree
@@ -223,7 +230,7 @@ class StringInterpolatorOpt extends MiniPhase:
                 case ConstantType(x): Literal(x).withSpan(tree.span).ensureConforms(tree.tpe)
                 case _: tree
 
-    override def transformSelect(tree: Select)(using Context): Tree =
+    override open def transformSelect(tree: Select)(using Context): Tree =
         match ConstFold.Select(tree).tpe:
         case ConstantType(x): Literal(x).withSpan(tree.span).ensureConforms(tree.tpe)
         case _: tree

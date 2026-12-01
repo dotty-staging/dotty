@@ -1,36 +1,36 @@
 # package dotty.tools
 # package dotc
 # package printing
-from core import *
-from Texts import *, witness *
-from ast.Trees import *
-from Types import Type, SingletonType, LambdaParam, LambdaType, NamedType, RefinedType
-from Symbols import Symbol
-from Scopes import Scope
-from Constants import Constant
-from Names import Name
-from Denotations import *
-from Annotations import Annotation
-from Contexts import Context
-from typer.Implicits import *
-from util import SourcePosition
-from typer import ImportInfo
-from cc import CaptureSet
-from cc.Capabilities import Capability
+from .core import *
+from .Texts import *, witness *
+from .ast.Trees import *
+from .Types import Type, SingletonType, LambdaParam, LambdaType, NamedType, RefinedType
+from .Symbols import Symbol
+from .Scopes import Scope
+from .Constants import Constant
+from .Names import Name
+from .Denotations import *
+from .Annotations import Annotation
+from .Contexts import Context
+from .typer.Implicits import *
+from .util import SourcePosition
+from .typer import ImportInfo
+from .cc import CaptureSet
+from .cc.Capabilities import Capability
 from scala.annotation.internal import sharable
 
 trait Printer:
     """ The base class of all printers"""
     private var prec: Precedence := GlobalPrec
 
-    def currentPrecedence: Precedence = prec
+    open def currentPrecedence: Precedence = prec
     """ The current precedence level.
         When pretty-printing arguments of operator `op`, `currentPrecedence` must equal `op`'s precedence level,
         so that pretty-printing expressions using lower-precedence operators can insert parentheses automatically
         by calling `changePrec`.
     """
 
-    def atPrec(prec: Precedence)(op: => Text): Text =
+    open def atPrec(prec: Precedence)(op: => Text): Text =
         """ Generate text using `op`, assuming a given precedence level `prec`.
 
             ### `atPrec` vs `changePrec`
@@ -47,7 +47,7 @@ trait Printer:
         try: op
         finally: self.prec := outerPrec
 
-    def changePrec(prec: Precedence)(op: => Text): Text =
+    open def changePrec(prec: Precedence)(op: => Text): Text =
         """ Generate text using `op`, assuming a given precedence level `prec`.
             If new level `prec` is lower than previous level, put text in parentheses.
 
@@ -175,23 +175,23 @@ trait Printer:
     def toText(c: GadtConstraint): Text
     """ Textual representation of a GADT constraint"""
 
-    def toTextLocal(elem: Showable): Text =
+    open def toTextLocal(elem: Showable): Text =
         """ Render element within highest precedence"""
         atPrec(DotPrec)(elem.toText(self))
 
-    def toTextGlobal(elem: Showable): Text =
+    open def toTextGlobal(elem: Showable): Text =
         """ Render element within lowest precedence"""
         atPrec(GlobalPrec)(elem.toText(self))
 
-    def toText(elems: Iterable[Showable], sep: String): Text =
+    open def toText(elems: Iterable[Showable], sep: String): Text =
         """ Render elements alternating with `sep` string"""
         Text(elems.map(_.toText(self)), sep)
 
-    def toTextLocal(elems: Iterable[Showable], sep: String): Text =
+    open def toTextLocal(elems: Iterable[Showable], sep: String): Text =
         """ Render elements within highest precedence"""
         atPrec(DotPrec)(toText(elems, sep))
 
-    def toTextGlobal(elems: Iterable[Showable], sep: String): Text =
+    open def toTextGlobal(elems: Iterable[Showable], sep: String): Text =
         """ Render elements within lowest precedence"""
         atPrec(GlobalPrec)(toText(elems, sep))
 

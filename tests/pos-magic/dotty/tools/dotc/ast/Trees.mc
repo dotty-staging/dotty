@@ -1,32 +1,32 @@
 # package dotty.tools
 # package dotc
 # package ast
-from core import *
-from Types import *
-from Names import *
-from NameOps import *
-from Flags import *
-from util.Spans import *
-from Contexts import *
-from Constants import *
-from typer import ConstFold, ProtoTypes
-from SymDenotations import *
-from Symbols import *
-from Denotations import *
-from StdNames import *
-from Comments import *
-from collection.mutable import ListBuffer
-from printing import Printer
-from printing.Texts import Text
-from util import Stats, Attachment, Property, SourceFile, NoSource, SrcPos, SourcePosition
-from config import Config
-from config.Printers import overload
-from annotation.internal import sharable
-from annotation.unchecked import uncheckedVariance
-from annotation import constructorOnly
-from compiletime import uninitialized
-from Decorators import *
-from staging.StagingLevel import *
+from .core import *
+from .Types import *
+from .Names import *
+from .NameOps import *
+from .Flags import *
+from .util.Spans import *
+from .Contexts import *
+from .Constants import *
+from .typer import ConstFold, ProtoTypes
+from .SymDenotations import *
+from .Symbols import *
+from .Denotations import *
+from .StdNames import *
+from .Comments import *
+from .collection.mutable import ListBuffer
+from .printing import Printer
+from .printing.Texts import Text
+from .util import Stats, Attachment, Property, SourceFile, NoSource, SrcPos, SourcePosition
+from .config import Config
+from .config.Printers import overload
+from .annotation.internal import sharable
+from .annotation.unchecked import uncheckedVariance
+from .annotation import constructorOnly
+from .compiletime import uninitialized
+from .Decorators import *
+from .staging.StagingLevel import *
 
 object Trees:
     type Untyped = Type | Null
@@ -45,7 +45,7 @@ object Trees:
     val CaptureVar: Property.StickyKey[Unit] = Property.StickyKey()
     """ Property key for marking capture-set variables and members"""
 
-    trait Tree[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends Positioned, SrcPos, Product, Attachment.Container, printing.Showable:
+    trait Tree[+T <: Untyped](using @constructorOnly src: SourceFile) extends Positioned, SrcPos, Product, Attachment.Container, printing.Showable:
         """ Trees take a parameter indicating what the type of their `tpe` field
             is. Two choices: `Type` or `Untyped`.
             Untyped trees have type `Tree[Untyped]`.
@@ -68,7 +68,7 @@ object Trees:
 
         #[protected]# var myTpe: T @uncheckedVariance := uninitialized
 
-        private[dotc] def overwriteType(tpe: T @uncheckedVariance): Unit =
+        private[dotc] open def overwriteType(tpe: T @uncheckedVariance): Unit =
             """ Destructively set the type of the tree. This should be called only when it is known that
                 it is safe under sharing to do so. One use-case is in the withType method below
                 which implements copy-on-write. Another use-case is in method interpolateAndAdapt in Typer,
@@ -95,7 +95,7 @@ object Trees:
         }
         ]#
 
-        def withType(tpe: Type)(using Context): ThisTree[Type] =
+        open def withType(tpe: Type)(using Context): ThisTree[Type] =
             """ Return a typed tree that's isomorphic to this tree, but has given
                 type. (Overridden by empty trees)
             """
@@ -121,7 +121,7 @@ object Trees:
                     case (xs: List[_]): checkChildrenTyped(xs.iterator)
                     case _: ()
 
-        def withTypeUnchecked(tpe: Type): ThisTree[Type] =
+        open def withTypeUnchecked(tpe: Type): ThisTree[Type] =
             tree =
                 (if (myTpe == None or (myTpe.asInstanceOf[AnyRef] `eq` tpe.asInstanceOf[AnyRef])): self else: cloneIn(source)).asInstanceOf[Tree[Type]]
 
@@ -140,7 +140,7 @@ object Trees:
             case (tp: Type): tp
             case None: NoType
 
-        def denot(using Context): Denotation = NoDenotation
+        open def denot(using Context): Denotation = NoDenotation
         """ The denotation referred to by this tree.
             Defined for `DenotingTree`s and `ProxyTree`s, NoDenotation for other
             kinds of trees
@@ -149,22 +149,22 @@ object Trees:
         def symbol(using Context): Symbol = denot.symbol
         """ Shorthand for `denot.symbol`."""
 
-        def isType: Boolean = False
+        open def isType: Boolean = False
         """ Does this tree represent a type?"""
 
-        def isTerm: Boolean = False
+        open def isTerm: Boolean = False
         """ Does this tree represent a term?"""
 
-        def isPattern: Boolean = False
+        open def isPattern: Boolean = False
         """ Is this a legal part of a pattern which is not at the same time a term?"""
 
-        def isDef: Boolean = False
+        open def isDef: Boolean = False
         """ Does this tree define a new symbol that is not defined elsewhere?"""
 
-        def isEmpty: Boolean = False
+        open def isEmpty: Boolean = False
         """ Is this tree either the empty tree or the empty ValDef or an empty type ident?"""
 
-        def toList: List[Tree[T]] = self :: Nil
+        open def toList: List[Tree[T]] = self :: Nil
         """ Convert tree to a list. Gives a singleton list, except
             for thickets which return their element trees.
         """
@@ -173,7 +173,7 @@ object Trees:
             """ if this tree is the empty tree, the alternative, else this tree"""
             if (self `eq` genericEmptyTree): that else: self
 
-        def treeSize: Int =
+        open def treeSize: Int =
             """ The number of nodes in this tree"""
             var s := 1
 
@@ -186,14 +186,14 @@ object Trees:
             productIterator `foreach` addSize
             s
 
-        def foreachInThicket(op: Tree[T] => Unit): Unit = op(self)
+        open def foreachInThicket(op: Tree[T] => Unit): Unit = op(self)
         """ If this is a thicket, perform `op` on each of its trees
             otherwise, perform `op` ion tree itself.
         """
 
-        override def toText(printer: Printer): Text = printer.toText(self)
+        override open def toText(printer: Printer): Text = printer.toText(self)
 
-        def sameTree(that: Tree[?]): Boolean =
+        open def sameTree(that: Tree[?]): Boolean =
             def isSame(x: Any, y: Any): Boolean =
                 x.asInstanceOf[AnyRef].eq(y.asInstanceOf[AnyRef]) or:
                     match x:
@@ -212,11 +212,11 @@ object Trees:
                 it2 = that.productIterator
                 it1.corresponds(it2)(isSame)
 
-        override def hashCode(): Int = System.identityHashCode(self)
-        override def equals(that: Any): Boolean = self `eq` that.asInstanceOf[AnyRef]
+        override open def hashCode(): Int = System.identityHashCode(self)
+        override open def equals(that: Any): Boolean = self `eq` that.asInstanceOf[AnyRef]
 
-    class UnAssignedTypeException[T <: Untyped](tree: Tree[T]) extends RuntimeException:
-        override def getMessage: String = s"type of {tree} is not assigned"
+    open class UnAssignedTypeException[T <: Untyped](tree: Tree[T]) extends RuntimeException:
+        override open def getMessage: String = s"type of {tree} is not assigned"
 
     type LazyTree[#[+]#T <: Untyped] = Tree[T] | Lazy[Tree[T]]
     type LazyTreeList[#[+]#T <: Untyped] = List[Tree[T]] | Lazy[List[Tree[T]]]
@@ -228,90 +228,90 @@ object Trees:
             Note that some trees have isType = true without being TypTrees (e.g. Ident, Annotated)
         """
         type ThisTree[#[+]#T <: Untyped] <: TypTree[T]
-        override def isType: Boolean = True
+        override open def isType: Boolean = True
 
     trait TermTree[+T <: Untyped] extends Tree[T]:
         """ Instances of this class are trees for which isTerm is definitely true.
             Note that some trees have isTerm = true without being TermTrees (e.g. Ident, Annotated)
         """
         type ThisTree[#[+]#T <: Untyped] <: TermTree[T]
-        override def isTerm: Boolean = True
+        override open def isTerm: Boolean = True
 
     trait PatternTree[+T <: Untyped] extends Tree[T]:
         """ Instances of this class are trees which are not terms but are legal
             parts of patterns.
         """
         type ThisTree[#[+]#T <: Untyped] <: PatternTree[T]
-        override def isPattern: Boolean = True
+        override open def isPattern: Boolean = True
 
-    trait DenotingTree[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends Tree[T]:
+    trait DenotingTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends Tree[T]:
         """ Tree's denotation can be derived from its type"""
         type ThisTree[#[+]#T <: Untyped] <: DenotingTree[T]
 
-        override def denot(using Context): Denotation =
+        override open def denot(using Context): Denotation =
             match typeOpt.stripped:
             case (tpe: NamedType): tpe.denot
             case (tpe: ThisType): tpe.cls.denot
             case _: NoDenotation
 
-    trait ProxyTree[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends Tree[T]:
+    trait ProxyTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends Tree[T]:
         """ Tree's denot/isType/isTerm properties come from a subtree
             identified by `forwardTo`.
         """
         type ThisTree[#[+]#T <: Untyped] <: ProxyTree[T]
         def forwardTo: Tree[T]
-        override def denot(using Context): Denotation = forwardTo.denot
-        override def isTerm: Boolean = forwardTo.isTerm
-        override def isType: Boolean = forwardTo.isType
+        override open def denot(using Context): Denotation = forwardTo.denot
+        override open def isTerm: Boolean = forwardTo.isTerm
+        override open def isType: Boolean = forwardTo.isType
 
-    trait NameTree[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends DenotingTree[T]:
+    trait NameTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends DenotingTree[T]:
         """ Tree has a name"""
         type ThisTree[#[+]#T <: Untyped] <: NameTree[T]
         def name: Name
 
-    trait RefTree[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends NameTree[T]:
+    trait RefTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends NameTree[T]:
         """ Tree refers by name to a denotation"""
         type ThisTree[#[+]#T <: Untyped] <: RefTree[T]
         def qualifier: Tree[T]
-        override def isType: Boolean = name.isTypeName
-        override def isTerm: Boolean = name.isTermName
+        override open def isType: Boolean = name.isTypeName
+        override open def isTerm: Boolean = name.isTermName
 
     trait DefTree[+T <: Untyped] extends DenotingTree[T]:
         """ Tree defines a new symbol"""
         type ThisTree[#[+]#T <: Untyped] <: DefTree[T]
         private var myMods: untpd.Modifiers | Null := None
 
-        private[dotc] def rawMods: untpd.Modifiers =
+        private[dotc] open def rawMods: untpd.Modifiers =
             match myMods:
             case None: untpd.EmptyModifiers
             case mods: mods
 
-        def withAnnotations(annots: List[untpd.Tree]): ThisTree[Untyped] =
+        open def withAnnotations(annots: List[untpd.Tree]): ThisTree[Untyped] =
             withMods(rawMods.withAnnotations(annots))
 
-        def withMods(mods: untpd.Modifiers): ThisTree[Untyped] =
+        open def withMods(mods: untpd.Modifiers): ThisTree[Untyped] =
             tree = if (myMods == None or (myMods == mods)): self else: cloneIn(source)
             tree.setMods(mods)
             tree.asInstanceOf[ThisTree[Untyped]]
 
-        def withFlags(flags: FlagSet): ThisTree[Untyped] = withMods(untpd.Modifiers(flags))
-        def withAddedFlags(flags: FlagSet): ThisTree[Untyped] = withMods(rawMods | flags)
+        open def withFlags(flags: FlagSet): ThisTree[Untyped] = withMods(untpd.Modifiers(flags))
+        open def withAddedFlags(flags: FlagSet): ThisTree[Untyped] = withMods(rawMods | flags)
 
-        def withAddedAnnotation(annot: Tree[Untyped]): ThisTree[Untyped] =
+        open def withAddedAnnotation(annot: Tree[Untyped]): ThisTree[Untyped] =
             withMods(rawMods.withAddedAnnotation(annot))
 
-        def setMods(mods: untpd.Modifiers): Unit = myMods := mods
+        open def setMods(mods: untpd.Modifiers): Unit = myMods := mods
         """ Destructively update modifiers. To be used with care."""
 
-        override def isDef: Boolean = True
-        def namedType: NamedType = tpe.asInstanceOf[NamedType]
+        override open def isDef: Boolean = True
+        open def namedType: NamedType = tpe.asInstanceOf[NamedType]
 
     extension (mdef: untpd.DefTree) def mods: untpd.Modifiers = mdef.rawMods
 
     sealed trait WithEndMarker[+T <: Untyped]:
         val self: PackageDef[T] | NamedDefTree[T] | Apply[T]
         private val _self_ : {self} = self
-        from WithEndMarker import *
+        from .WithEndMarker import *
 
         def endSpan(using Context): Span =
             """ The span of the name in the end marker, or `NoSpan` if none."""
@@ -346,16 +346,16 @@ object Trees:
         """
     end WithEndMarker
 
-    trait NamedDefTree[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends NameTree[T], DefTree[T], WithEndMarker[T]:
+    trait NamedDefTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends NameTree[T], DefTree[T], WithEndMarker[T]:
         type ThisTree[#[+]#T <: Untyped] <: NamedDefTree[T]
 
-        #[protected]# def srcName(using Context): Name =
+        #[protected]# open def srcName(using Context): Name =
             if name == nme.CONSTRUCTOR: nme.this_
             else:
                 sym = self.symbol
                 if sym.isPackageObject: sym.owner.name else: name
 
-        def nameSpan(using Context): Span =
+        open def nameSpan(using Context): Span =
             """ The position of the name defined by this definition.
                 This is a point position if the definition is synthetic, or a range position
                 if the definition comes from source.
@@ -372,28 +372,28 @@ object Trees:
                     Span(point, point + realName.length, point)
             else: span
 
-        def namePos(using Context): SourcePosition = source.atSpan(nameSpan)
+        open def namePos(using Context): SourcePosition = source.atSpan(nameSpan)
         """ The source position of the name defined by this definition.
             This is a point position if the definition is synthetic, or a range position
             if the definition comes from source.
         """
 
-    trait MemberDef[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends NamedDefTree[T]:
+    trait MemberDef[+T <: Untyped](using @constructorOnly src: SourceFile) extends NamedDefTree[T]:
         """ Tree defines a new symbol and carries modifiers.
             The position of a MemberDef contains only the defined identifier or pattern.
             The envelope of a MemberDef contains the whole definition and has its point
             on the opening keyword (or the next token after that if keyword is missing).
         """
         type ThisTree[#[+]#T <: Untyped] <: MemberDef[T]
-        def rawComment: Option[Comment] = getAttachment(DocComment)
+        open def rawComment: Option[Comment] = getAttachment(DocComment)
 
-        def setComment(comment: Option[Comment]): {self} =
+        open def setComment(comment: Option[Comment]): {self} =
             comment.map(putAttachment(DocComment, _))
             self
 
         def name: Name
 
-    trait ValOrDefDef[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends MemberDef[T], WithLazyFields:
+    trait ValOrDefDef[+T <: Untyped](using @constructorOnly src: SourceFile) extends MemberDef[T], WithLazyFields:
         """ A ValDef or DefDef tree"""
         type ThisTree[#[+]#T <: Untyped] <: ValOrDefDef[T]
         def name: TermName
@@ -408,17 +408,17 @@ object Trees:
 
     # ----------- Tree case classes ------------------------------------
 
-    case class Ident[+T <: Untyped] #[private[ast]]# (name: Name)(@constructorOnly #[implicit]# src: SourceFile) extends RefTree[T]:
+    case class Ident[+T <: Untyped] #[private[ast]]# (name: Name)(using @constructorOnly src: SourceFile) extends RefTree[T]:
         """ name"""
         type ThisTree[#[+]#T <: Untyped] = Ident[T]
         def qualifier: Tree[T] = genericEmptyTree
         def isBackquoted: Boolean = hasAttachment(Backquoted)
 
-    class SearchFailureIdent[+T <: Untyped] #[private[ast]]# (name: Name, expl: => String)(@constructorOnly #[implicit]# src: SourceFile) extends Ident[T](name):
-        def explanation = expl
-        override def toString: String = s"SearchFailureIdent({explanation})"
+    open class SearchFailureIdent[+T <: Untyped] #[private[ast]]# (name: Name, expl: => String)(using @constructorOnly src: SourceFile) extends Ident[T](name):
+        open def explanation = expl
+        override open def toString: String = s"SearchFailureIdent({explanation})"
 
-    case class Select[+T <: Untyped] #[private[ast]]# (qualifier: Tree[T], name: Name)(@constructorOnly #[implicit]# src: SourceFile) extends RefTree[T]:
+    case class Select[+T <: Untyped] #[private[ast]]# (qualifier: Tree[T], name: Name)(using @constructorOnly src: SourceFile) extends RefTree[T]:
         """ qualifier.name, or qualifier#name, if qualifier is a type"""
         type ThisTree[#[+]#T <: Untyped] = Select[T]
 
@@ -443,10 +443,10 @@ object Trees:
                 else: Span(point, span.end, point)
             else: span
 
-    class SelectWithSig[+T <: Untyped] #[private[ast]]# (qualifier: Tree[T], name: Name, val sig: Signature)(@constructorOnly #[implicit]# src: SourceFile) extends Select[T](qualifier, name):
-        override def toString: String = s"SelectWithSig({qualifier}, {name}, {sig})"
+    open class SelectWithSig[+T <: Untyped] #[private[ast]]# (qualifier: Tree[T], name: Name, open val sig: Signature)(using @constructorOnly src: SourceFile) extends Select[T](qualifier, name):
+        override open def toString: String = s"SelectWithSig({qualifier}, {name}, {sig})"
 
-    case class This[+T <: Untyped] #[private[ast]]# (qual: untpd.Ident)(@constructorOnly #[implicit]# src: SourceFile) extends DenotingTree[T], TermTree[T]:
+    case class This[+T <: Untyped] #[private[ast]]# (qual: untpd.Ident)(using @constructorOnly src: SourceFile) extends DenotingTree[T], TermTree[T]:
         """ qual.this"""
         type ThisTree[#[+]#T <: Untyped] = This[T]
 
@@ -456,16 +456,16 @@ object Trees:
             case TermRef(pre, _) as tpe if tpe.symbol.`is`(Module): tpe.symbol.moduleClass.denot.asSeenFrom(pre)
             case _: super.denot
 
-    case class Super[+T <: Untyped] #[private[ast]]# (qual: Tree[T], mix: untpd.Ident)(@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree[T], TermTree[T]:
+    case class Super[+T <: Untyped] #[private[ast]]# (qual: Tree[T], mix: untpd.Ident)(using @constructorOnly src: SourceFile) extends ProxyTree[T], TermTree[T]:
         """ C.super[mix], where qual = C.this"""
         type ThisTree[#[+]#T <: Untyped] = Super[T]
         def forwardTo: Tree[T] = qual
 
-    trait GenericApply[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree[T], TermTree[T]:
+    trait GenericApply[+T <: Untyped](using @constructorOnly src: SourceFile) extends ProxyTree[T], TermTree[T]:
         type ThisTree[#[+]#T <: Untyped] <: GenericApply[T]
         val fun: Tree[T]
         val args: List[Tree[T]]
-        def forwardTo: Tree[T] = fun
+        open def forwardTo: Tree[T] = fun
 
     object GenericApply:
         def unapply[T <: Untyped](tree: Tree[T]): Option[(Tree[T], List[Tree[T]])] =
@@ -479,7 +479,7 @@ object Trees:
         case Using  # r.f(using x)
         case InfixTuple  # r f (x1, ..., xN) where N != 1; needs to be treated specially for an error message in typedApply
 
-    case class Apply[+T <: Untyped] #[private[ast]]# (fun: Tree[T], args: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends GenericApply[T], WithEndMarker[T]:
+    case class Apply[+T <: Untyped] #[private[ast]]# (fun: Tree[T], args: List[Tree[T]])(using @constructorOnly src: SourceFile) extends GenericApply[T], WithEndMarker[T]:
         """ fun(args)"""
         type ThisTree[#[+]#T <: Untyped] = Apply[T]
 
@@ -504,47 +504,47 @@ object Trees:
                 if funTpe.exists and funTpe.widen.stripPoly.isImplicitMethod: ApplyKind.Using
                 else: ApplyKind.Regular
 
-    case class TypeApply[+T <: Untyped] #[private[ast]]# (fun: Tree[T], args: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends GenericApply[T]:
+    case class TypeApply[+T <: Untyped] #[private[ast]]# (fun: Tree[T], args: List[Tree[T]])(using @constructorOnly src: SourceFile) extends GenericApply[T]:
         """ fun[args]"""
         type ThisTree[#[+]#T <: Untyped] = TypeApply[T]
 
-    case class Literal[+T <: Untyped] #[private[ast]]# (const: Constant)(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T], TermTree[T]:
+    case class Literal[+T <: Untyped] #[private[ast]]# (const: Constant)(using @constructorOnly src: SourceFile) extends Tree[T], TermTree[T]:
         """ const"""
         type ThisTree[#[+]#T <: Untyped] = Literal[T]
 
-    case class New[+T <: Untyped] #[private[ast]]# (tpt: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T], TermTree[T]:
+    case class New[+T <: Untyped] #[private[ast]]# (tpt: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T], TermTree[T]:
         """ new tpt, but no constructor call"""
         type ThisTree[#[+]#T <: Untyped] = New[T]
 
-    case class Typed[+T <: Untyped] #[private[ast]]# (expr: Tree[T], tpt: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree[T], TermTree[T]:
+    case class Typed[+T <: Untyped] #[private[ast]]# (expr: Tree[T], tpt: Tree[T])(using @constructorOnly src: SourceFile) extends ProxyTree[T], TermTree[T]:
         """ expr : tpt"""
         type ThisTree[#[+]#T <: Untyped] = Typed[T]
         def forwardTo: Tree[T] = expr
 
-    case class NamedArg[+T <: Untyped] #[private[ast]]# (name: Name, arg: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T]:
+    case class NamedArg[+T <: Untyped] #[private[ast]]# (name: Name, arg: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ name = arg, in a parameter list"""
         type ThisTree[#[+]#T <: Untyped] = NamedArg[T]
 
-    case class Assign[+T <: Untyped] #[private[ast]]# (lhs: Tree[T], rhs: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class Assign[+T <: Untyped] #[private[ast]]# (lhs: Tree[T], rhs: Tree[T])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ name = arg, outside a parameter list"""
         type ThisTree[#[+]#T <: Untyped] = Assign[T]
 
-    case class Block[+T <: Untyped] #[private[ast]]# (stats: List[Tree[T]], expr: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T]:
+    case class Block[+T <: Untyped] #[private[ast]]# (stats: List[Tree[T]], expr: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ { stats; expr }"""
         type ThisTree[#[+]#T <: Untyped] = Block[T]
         override def isType: Boolean = expr.isType
         override def isTerm: Boolean = not isType  # this will classify empty trees as terms, which is necessary
 
-    case class If[+T <: Untyped] #[private[ast]]# (cond: Tree[T], thenp: Tree[T], elsep: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class If[+T <: Untyped] #[private[ast]]# (cond: Tree[T], thenp: Tree[T], elsep: Tree[T])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ if cond then thenp else elsep"""
         type ThisTree[#[+]#T <: Untyped] = If[T]
         def isInline = False
 
-    class InlineIf[+T <: Untyped] #[private[ast]]# (cond: Tree[T], thenp: Tree[T], elsep: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends If(cond, thenp, elsep):
-        override def isInline = True
-        override def toString = s"InlineIf({cond}, {thenp}, {elsep})"
+    open class InlineIf[+T <: Untyped] #[private[ast]]# (cond: Tree[T], thenp: Tree[T], elsep: Tree[T])(using @constructorOnly src: SourceFile) extends If(cond, thenp, elsep):
+        override open def isInline = True
+        override open def toString = s"InlineIf({cond}, {thenp}, {elsep})"
 
-    case class Closure[+T <: Untyped] #[private[ast]]# (env: List[Tree[T]], meth: Tree[T], tpt: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class Closure[+T <: Untyped] #[private[ast]]# (env: List[Tree[T]], meth: Tree[T], tpt: Tree[T])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ A closure with an environment and a reference to a method.
             @param env    The captured parameters of the closure
             @param meth   A ref tree that refers to the method of the closure.
@@ -556,30 +556,30 @@ object Trees:
         """
         type ThisTree[#[+]#T <: Untyped] = Closure[T]
 
-    case class Match[+T <: Untyped] #[private[ast]]# (selector: Tree[T], cases: List[CaseDef[T]])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class Match[+T <: Untyped] #[private[ast]]# (selector: Tree[T], cases: List[CaseDef[T]])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ selector match { cases }"""
         type ThisTree[#[+]#T <: Untyped] = Match[T]
         def isInline = False
         def isSubMatch = False
 
-    class InlineMatch[+T <: Untyped] #[private[ast]]# (selector: Tree[T], cases: List[CaseDef[T]])(@constructorOnly #[implicit]# src: SourceFile) extends Match(selector, cases):
-        override def isInline = True
-        override def toString = s"InlineMatch({selector}, {cases})"
+    open class InlineMatch[+T <: Untyped] #[private[ast]]# (selector: Tree[T], cases: List[CaseDef[T]])(using @constructorOnly src: SourceFile) extends Match(selector, cases):
+        override open def isInline = True
+        override open def toString = s"InlineMatch({selector}, {cases})"
 
-    class SubMatch[+T <: Untyped] #[private[ast]]# (selector: Tree[T], cases: List[CaseDef[T]])(@constructorOnly #[implicit]# src: SourceFile) extends Match(selector, cases):
+    class SubMatch[+T <: Untyped] #[private[ast]]# (selector: Tree[T], cases: List[CaseDef[T]])(using @constructorOnly src: SourceFile) extends Match(selector, cases):
         """ with selector match { cases }"""
         override def isSubMatch = True
 
-    case class CaseDef[+T <: Untyped] #[private[ast]]# (pat: Tree[T], guard: Tree[T], body: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T]:
+    case class CaseDef[+T <: Untyped] #[private[ast]]# (pat: Tree[T], guard: Tree[T], body: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ case pat if guard => body"""
         type ThisTree[#[+]#T <: Untyped] = CaseDef[T]
 
-    case class Labeled[+T <: Untyped] #[private[ast]]# (bind: Bind[T], expr: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends NameTree[T]:
+    case class Labeled[+T <: Untyped] #[private[ast]]# (bind: Bind[T], expr: Tree[T])(using @constructorOnly src: SourceFile) extends NameTree[T]:
         """ label[tpt]: { expr }"""
         type ThisTree[#[+]#T <: Untyped] = Labeled[T]
         def name: Name = bind.name
 
-    case class Return[+T <: Untyped] #[private[ast]]# (expr: Tree[T], `from`: Tree[T] = genericEmptyTree)(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class Return[+T <: Untyped] #[private[ast]]# (expr: Tree[T], `from`: Tree[T] = genericEmptyTree)(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ return expr
             where `from` refers to the method or label from which the return takes place
             After program transformations this is not necessarily the enclosing method, because
@@ -587,25 +587,25 @@ object Trees:
         """
         type ThisTree[#[+]#T <: Untyped] = Return[T]
 
-    case class WhileDo[+T <: Untyped] #[private[ast]]# (cond: Tree[T], body: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class WhileDo[+T <: Untyped] #[private[ast]]# (cond: Tree[T], body: Tree[T])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ while (cond) { body }"""
         type ThisTree[#[+]#T <: Untyped] = WhileDo[T]
 
-    case class Try[+T <: Untyped] #[private[ast]]# (expr: Tree[T], cases: List[CaseDef[T]], finalizer: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class Try[+T <: Untyped] #[private[ast]]# (expr: Tree[T], cases: List[CaseDef[T]], finalizer: Tree[T])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ try block catch cases finally finalizer"""
         type ThisTree[#[+]#T <: Untyped] = Try[T]
 
-    case class SeqLiteral[+T <: Untyped] #[private[ast]]# (elems: List[Tree[T]], elemtpt: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T]:
+    case class SeqLiteral[+T <: Untyped] #[private[ast]]# (elems: List[Tree[T]], elemtpt: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ Seq(elems)
             @param  tpt  The element type of the sequence.
         """
         type ThisTree[#[+]#T <: Untyped] = SeqLiteral[T]
 
-    class JavaSeqLiteral[+T <: Untyped] #[private[ast]]# (elems: List[Tree[T]], elemtpt: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends SeqLiteral(elems, elemtpt):
+    open class JavaSeqLiteral[+T <: Untyped] #[private[ast]]# (elems: List[Tree[T]], elemtpt: Tree[T])(using @constructorOnly src: SourceFile) extends SeqLiteral(elems, elemtpt):
         """ Array(elems)"""
-        override def toString: String = s"JavaSeqLiteral({elems}, {elemtpt})"
+        override open def toString: String = s"JavaSeqLiteral({elems}, {elemtpt})"
 
-    case class Inlined[+T <: Untyped] #[private[ast]]# (call: tpd.Tree, bindings: List[MemberDef[T]], expansion: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T]:
+    case class Inlined[+T <: Untyped] #[private[ast]]# (call: tpd.Tree, bindings: List[MemberDef[T]], expansion: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ A tree representing inlined code.
 
             @param  call      Info about the original call that was inlined
@@ -627,7 +627,7 @@ object Trees:
         override def isTerm = expansion.isTerm
         override def isType = expansion.isType
 
-    case class Quote[+T <: Untyped] #[private[ast]]# (body: Tree[T], tags: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class Quote[+T <: Untyped] #[private[ast]]# (body: Tree[T], tags: List[Tree[T]])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ A tree representing a quote `'{ body }` or `'[ body ]`.
             `Quote`s are created by the `Parser`. In typer they can be typed as a
             `Quote` with a known `tpt` or desugared and typed as a quote pattern.
@@ -661,7 +661,7 @@ object Trees:
             quoteType = #[ `Quotes ?=> Expr[T]` or `Quotes ?=> Type[T]` ]# defn.FunctionType(1, isContextual = True).appliedTo(defn.QuotesClass.typeRef, exprType)
             withType(quoteType)
 
-    case class Splice[+T <: Untyped] #[private[ast]]# (expr: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class Splice[+T <: Untyped] #[private[ast]]# (expr: Tree[T])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ A tree representing a splice `${ expr }`
 
             `Splice`s are created by the `Parser`. In typer they can be typed as a
@@ -675,7 +675,7 @@ object Trees:
         """
         type ThisTree[#[+]#T <: Untyped] = Splice[T]
 
-    case class QuotePattern[+T <: Untyped] #[private[ast]]# (bindings: List[Tree[T]], body: Tree[T], quotes: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends PatternTree[T]:
+    case class QuotePattern[+T <: Untyped] #[private[ast]]# (bindings: List[Tree[T]], body: Tree[T], quotes: Tree[T])(using @constructorOnly src: SourceFile) extends PatternTree[T]:
         """ A tree representing a quote pattern `'{ type binding1; ...; body }` or `'[ type binding1; ...; body ]`.
             `QuotePattern`s are created by the type checker when typing an `untpd.Quote` in a pattern context.
 
@@ -690,7 +690,7 @@ object Trees:
         """
         type ThisTree[#[+]#T <: Untyped] = QuotePattern[T]
 
-    case class SplicePattern[+T <: Untyped] #[private[ast]]# (body: Tree[T], typeargs: List[Tree[T]], args: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends TermTree[T]:
+    case class SplicePattern[+T <: Untyped] #[private[ast]]# (body: Tree[T], typeargs: List[Tree[T]], args: List[Tree[T]])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ A tree representing a pattern splice `${ pattern }`, `$ident` or `$ident(args*)` in a quote pattern.
 
             Parser will only create `${ pattern }` and `$ident`, hence they will not have args.
@@ -705,14 +705,14 @@ object Trees:
         """
         type ThisTree[#[+]#T <: Untyped] = SplicePattern[T]
 
-    case class TypeTree[+T <: Untyped]()(@constructorOnly #[implicit]# src: SourceFile) extends DenotingTree[T], TypTree[T]:
+    case class TypeTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends DenotingTree[T], TypTree[T]:
         """ A type tree that represents an existing or inferred type"""
         type ThisTree[#[+]#T <: Untyped] <: TypeTree[T]
         override def isEmpty: Boolean = not hasType
         override def toString: String = s"TypeTree{if (hasType): s"[{typeOpt}]" else: ""}"
         def isInferred = False
 
-    case class Hole[+T <: Untyped](override isTerm: Boolean, idx: Int, args: List[Tree[T]], content: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T]:
+    case class Hole[+T <: Untyped](override isTerm: Boolean, idx: Int, args: List[Tree[T]], content: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ Tree that replaces a level 1 splices in pickled (level 0) quotes.
             It is only used when pickling quotes (will never be in a TASTy file).
 
@@ -724,30 +724,30 @@ object Trees:
         type ThisTree[#[+]#T <: Untyped] <: Hole[T]
         override def isType: Boolean = not isTerm
 
-    class InferredTypeTree[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends TypeTree[T]:
+    open class InferredTypeTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends TypeTree[T]:
         """ A type tree whose type is inferred. These trees appear in two contexts
               - as an argument of a TypeApply. In that case its type is always a TypeVar
               - as a (result-)type of an inferred ValDef or DefDef.
             Every TypeVar is created as the type of one InferredTypeTree.
         """
         type ThisTree[#[+]#T <: Untyped] <: InferredTypeTree[T]
-        override def isInferred = True
+        override open def isInferred = True
 
-    case class SingletonTypeTree[+T <: Untyped] #[private[ast]]# (ref: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends DenotingTree[T], TypTree[T]:
+    case class SingletonTypeTree[+T <: Untyped] #[private[ast]]# (ref: Tree[T])(using @constructorOnly src: SourceFile) extends DenotingTree[T], TypTree[T]:
         """ ref.type"""
         type ThisTree[#[+]#T <: Untyped] = SingletonTypeTree[T]
 
-    case class RefinedTypeTree[+T <: Untyped] #[private[ast]]# (tpt: Tree[T], refinements: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree[T], TypTree[T]:
+    case class RefinedTypeTree[+T <: Untyped] #[private[ast]]# (tpt: Tree[T], refinements: List[Tree[T]])(using @constructorOnly src: SourceFile) extends ProxyTree[T], TypTree[T]:
         """ tpt { refinements }"""
         type ThisTree[#[+]#T <: Untyped] = RefinedTypeTree[T]
         def forwardTo: Tree[T] = tpt
 
-    case class AppliedTypeTree[+T <: Untyped] #[private[ast]]# (tpt: Tree[T], args: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree[T], TypTree[T]:
+    case class AppliedTypeTree[+T <: Untyped] #[private[ast]]# (tpt: Tree[T], args: List[Tree[T]])(using @constructorOnly src: SourceFile) extends ProxyTree[T], TypTree[T]:
         """ tpt[args]"""
         type ThisTree[#[+]#T <: Untyped] = AppliedTypeTree[T]
         def forwardTo: Tree[T] = tpt
 
-    case class LambdaTypeTree[+T <: Untyped] #[private[ast]]# (tparams: List[TypeDef[T]], body: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TypTree[T]:
+    case class LambdaTypeTree[+T <: Untyped] #[private[ast]]# (tparams: List[TypeDef[T]], body: Tree[T])(using @constructorOnly src: SourceFile) extends TypTree[T]:
         """ [typeparams] -> tpt
 
             Note: the type of such a tree is not necessarily a `HKTypeLambda`, it can
@@ -773,24 +773,24 @@ object Trees:
         """
         type ThisTree[#[+]#T <: Untyped] = LambdaTypeTree[T]
 
-    case class TermLambdaTypeTree[+T <: Untyped] #[private[ast]]# (params: List[ValDef[T]], body: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TypTree[T]:
+    case class TermLambdaTypeTree[+T <: Untyped] #[private[ast]]# (params: List[ValDef[T]], body: Tree[T])(using @constructorOnly src: SourceFile) extends TypTree[T]:
         type ThisTree[#[+]#T <: Untyped] = TermLambdaTypeTree[T]
 
-    case class MatchTypeTree[+T <: Untyped] #[private[ast]]# (bound: Tree[T], selector: Tree[T], cases: List[CaseDef[T]])(@constructorOnly #[implicit]# src: SourceFile) extends TypTree[T]:
+    case class MatchTypeTree[+T <: Untyped] #[private[ast]]# (bound: Tree[T], selector: Tree[T], cases: List[CaseDef[T]])(using @constructorOnly src: SourceFile) extends TypTree[T]:
         """ [bound] selector match { cases }"""
         type ThisTree[#[+]#T <: Untyped] = MatchTypeTree[T]
 
-    case class ByNameTypeTree[+T <: Untyped] #[private[ast]]# (result: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TypTree[T]:
+    case class ByNameTypeTree[+T <: Untyped] #[private[ast]]# (result: Tree[T])(using @constructorOnly src: SourceFile) extends TypTree[T]:
         """ => T"""
         type ThisTree[#[+]#T <: Untyped] = ByNameTypeTree[T]
 
-    case class TypeBoundsTree[+T <: Untyped] #[private[ast]]# (lo: Tree[T], hi: Tree[T], alias: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends TypTree[T]:
+    case class TypeBoundsTree[+T <: Untyped] #[private[ast]]# (lo: Tree[T], hi: Tree[T], alias: Tree[T])(using @constructorOnly src: SourceFile) extends TypTree[T]:
         """ >: lo <: hi
             >: lo <: hi = alias  for RHS of bounded opaque type
         """
         type ThisTree[#[+]#T <: Untyped] = TypeBoundsTree[T]
 
-    case class Bind[+T <: Untyped] #[private[ast]]# (name: Name, body: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends NamedDefTree[T], PatternTree[T]:
+    case class Bind[+T <: Untyped] #[private[ast]]# (name: Name, body: Tree[T])(using @constructorOnly src: SourceFile) extends NamedDefTree[T], PatternTree[T]:
         """ name @ body"""
         type ThisTree[#[+]#T <: Untyped] = Bind[T]
         override def isType: Boolean = name.isTypeName
@@ -799,11 +799,11 @@ object Trees:
         override def nameSpan(using Context): Span =
             if span.exists: Span(span.start, span.start + name.length) else: span
 
-    case class Alternative[+T <: Untyped] #[private[ast]]# (trees: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends PatternTree[T]:
+    case class Alternative[+T <: Untyped] #[private[ast]]# (trees: List[Tree[T]])(using @constructorOnly src: SourceFile) extends PatternTree[T]:
         """ tree_1 | ... | tree_n"""
         type ThisTree[#[+]#T <: Untyped] = Alternative[T]
 
-    case class UnApply[+T <: Untyped] #[private[ast]]# (fun: Tree[T], implicits: List[Tree[T]], patterns: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree[T], PatternTree[T]:
+    case class UnApply[+T <: Untyped] #[private[ast]]# (fun: Tree[T], implicits: List[Tree[T]], patterns: List[Tree[T]])(using @constructorOnly src: SourceFile) extends ProxyTree[T], PatternTree[T]:
         """ The typed translation of `extractor(patterns)` in a pattern. The translation has the following
             components:
 
@@ -821,7 +821,7 @@ object Trees:
         type ThisTree[#[+]#T <: Untyped] = UnApply[T]
         def forwardTo = fun
 
-    case class ValDef[+T <: Untyped] #[private[ast]]# (name: TermName, tpt: Tree[T], private var preRhs: LazyTree[T])(@constructorOnly #[implicit]# src: SourceFile) extends ValOrDefDef[T], ValOrTypeDef[T]:
+    case class ValDef[+T <: Untyped] #[private[ast]]# (name: TermName, tpt: Tree[T], private var preRhs: LazyTree[T])(using @constructorOnly src: SourceFile) extends ValOrDefDef[T], ValOrTypeDef[T]:
         """ mods val name: tpt = rhs"""
         type ThisTree[#[+]#T <: Untyped] = ValDef[T]
         assert(isEmpty or (tpt `ne` genericEmptyTree))
@@ -832,7 +832,7 @@ object Trees:
             forceFields()
             preRhs.asInstanceOf[Tree[T]]
 
-    case class DefDef[+T <: Untyped] #[private[ast]]# (name: TermName, paramss: List[ParamClause[T]], tpt: Tree[T], private var preRhs: LazyTree[T])(@constructorOnly #[implicit]# src: SourceFile) extends ValOrDefDef[T]:
+    case class DefDef[+T <: Untyped] #[private[ast]]# (name: TermName, paramss: List[ParamClause[T]], tpt: Tree[T], private var preRhs: LazyTree[T])(using @constructorOnly src: SourceFile) extends ValOrDefDef[T]:
         """ `mods def name[tparams](vparams_1)...(vparams_n): tpt = rhs`"""
         type ThisTree[#[+]#T <: Untyped] = DefDef[T]
         assert(tpt `ne` genericEmptyTree)
@@ -856,7 +856,7 @@ object Trees:
         def termParamss(using Context): List[List[ValDef[T]]] =
             (if ctx.erasedTypes: paramss else: untpd.termParamssIn(paramss)).asInstanceOf[List[List[ValDef[T]]]]
 
-    case class TypeDef[+T <: Untyped] #[private[ast]]# (name: TypeName, rhs: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends MemberDef[T], ValOrTypeDef[T]:
+    case class TypeDef[+T <: Untyped] #[private[ast]]# (name: TypeName, rhs: Tree[T])(using @constructorOnly src: SourceFile) extends MemberDef[T], ValOrTypeDef[T]:
         """ mods class name template     or
             mods trait name template     or
             mods type name = rhs   or
@@ -870,7 +870,7 @@ object Trees:
 
         def isBackquoted: Boolean = hasAttachment(Backquoted)
 
-    case class Template[+T <: Untyped] #[private[ast]]# (constr: DefDef[T], private var preParentsOrDerived: LazyTreeList[T], _self_ : ValDef[T], private var preBody: LazyTreeList[T])(@constructorOnly #[implicit]# src: SourceFile) extends DefTree[T], WithLazyFields:
+    case class Template[+T <: Untyped] #[private[ast]]# (constr: DefDef[T], private var preParentsOrDerived: LazyTreeList[T], _self_ : ValDef[T], private var preBody: LazyTreeList[T])(using @constructorOnly src: SourceFile) extends DefTree[T], WithLazyFields:
         """ extends parents { self => body }
             @param preParentsOrDerived A list of parents followed by a list of derived classes,
                                        if this is of class untpd.DerivingTemplate.
@@ -895,42 +895,42 @@ object Trees:
         def parents(using Context): List[Tree[T]] = parentsOrDerived  # overridden by DerivingTemplate
         def derived: List[untpd.Tree] = Nil  # overridden by DerivingTemplate
 
-    trait ImportOrExport[+T <: Untyped](@constructorOnly #[implicit]# src: SourceFile) extends DenotingTree[T]:
+    trait ImportOrExport[+T <: Untyped](using @constructorOnly src: SourceFile) extends DenotingTree[T]:
         type ThisTree[#[+]#T <: Untyped] <: ImportOrExport[T]
         val expr: Tree[T]
         val selectors: List[untpd.ImportSelector]
 
-    case class Import[+T <: Untyped] #[private[ast]]# (expr: Tree[T], selectors: List[untpd.ImportSelector])(@constructorOnly #[implicit]# src: SourceFile) extends ImportOrExport[T]:
+    case class Import[+T <: Untyped] #[private[ast]]# (expr: Tree[T], selectors: List[untpd.ImportSelector])(using @constructorOnly src: SourceFile) extends ImportOrExport[T]:
         """ import expr.selectors
             where a selector is either an untyped `Ident`, `name` or
             an untyped thicket consisting of `name` and `rename`.
         """
         type ThisTree[#[+]#T <: Untyped] = Import[T]
 
-    case class Export[+T <: Untyped] #[private[ast]]# (expr: Tree[T], selectors: List[untpd.ImportSelector])(@constructorOnly #[implicit]# src: SourceFile) extends ImportOrExport[T]:
+    case class Export[+T <: Untyped] #[private[ast]]# (expr: Tree[T], selectors: List[untpd.ImportSelector])(using @constructorOnly src: SourceFile) extends ImportOrExport[T]:
         """ export expr.selectors
             where a selector is either an untyped `Ident`, `name` or
             an untyped thicket consisting of `name` and `rename`.
         """
         type ThisTree[#[+]#T <: Untyped] = Export[T]
 
-    case class PackageDef[+T <: Untyped] #[private[ast]]# (pid: RefTree[T], stats: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree[T], WithEndMarker[T]:
+    case class PackageDef[+T <: Untyped] #[private[ast]]# (pid: RefTree[T], stats: List[Tree[T]])(using @constructorOnly src: SourceFile) extends ProxyTree[T], WithEndMarker[T]:
         """ package pid { stats }"""
         type ThisTree[#[+]#T <: Untyped] = PackageDef[T]
         def forwardTo: RefTree[T] = pid
         #[protected]# def srcName(using Context): Name = pid.name
 
-    case class Annotated[+T <: Untyped] #[private[ast]]# (arg: Tree[T], annot: Tree[T])(@constructorOnly #[implicit]# src: SourceFile) extends ProxyTree[T]:
+    case class Annotated[+T <: Untyped] #[private[ast]]# (arg: Tree[T], annot: Tree[T])(using @constructorOnly src: SourceFile) extends ProxyTree[T]:
         """ arg @annot"""
         type ThisTree[#[+]#T <: Untyped] = Annotated[T]
         def forwardTo: Tree[T] = arg
 
     trait WithoutTypeOrPos[+T <: Untyped] extends Tree[T]:
-        override def withTypeUnchecked(tpe: Type): ThisTree[Type] = self.asInstanceOf[ThisTree[Type]]
-        override def span: Span = NoSpan
-        override def span_=(span: Span): Unit = ()
+        override open def withTypeUnchecked(tpe: Type): ThisTree[Type] = self.asInstanceOf[ThisTree[Type]]
+        override open def span: Span = NoSpan
+        override open def span_=(span: Span): Unit = ()
 
-    case class Thicket[+T <: Untyped](trees: List[Tree[T]])(@constructorOnly #[implicit]# src: SourceFile) extends Tree[T], WithoutTypeOrPos[T]:
+    case class Thicket[+T <: Untyped](trees: List[Tree[T]])(using @constructorOnly src: SourceFile) extends Tree[T], WithoutTypeOrPos[T]:
         """ Temporary class that results from translation of ModuleDefs
             (and possibly other statements).
             The contained trees will be integrated when transformed with
@@ -960,15 +960,15 @@ object Trees:
 
         override def withSpan(span: Span): {self} = mapElems(_.withSpan(span)).asInstanceOf[{self}]
 
-    class EmptyTree[T <: Untyped] extends Thicket(Nil)(using NoSource):
+    open class EmptyTree[T <: Untyped] extends Thicket(Nil)(using NoSource):
         # assert(uniqueId != 1492)
-        override def withSpan(span: Span) = raise AssertionError("Cannot change span of EmptyTree")
+        override open def withSpan(span: Span) = raise AssertionError("Cannot change span of EmptyTree")
 
-    class EmptyValDef[T <: Untyped] extends ValDef[T](nme.WILDCARD, genericEmptyTree[T], genericEmptyTree[T])(using NoSource), WithoutTypeOrPos[T]:
+    open class EmptyValDef[T <: Untyped] extends ValDef[T](nme.WILDCARD, genericEmptyTree[T], genericEmptyTree[T])(using NoSource), WithoutTypeOrPos[T]:
         myTpe := NoType.asInstanceOf[T]
         setMods(untpd.Modifiers(PrivateLocal))
-        override def isEmpty: Boolean = True
-        override def withSpan(span: Span) = raise AssertionError("Cannot change span of EmptyValDef")
+        override open def isEmpty: Boolean = True
+        override open def withSpan(span: Span) = raise AssertionError("Cannot change span of EmptyValDef")
 
     @sharable val theEmptyTree = new EmptyTree[Type]
     @sharable val theEmptyValDef = new EmptyValDef[Type]
@@ -1008,7 +1008,7 @@ object Trees:
         """ A tree that can have a lazy fields.
             Such fields are variables of type `T | Lazy[T]`, for some tyope `T`.
         """
-        #[protected]# def force[T <: AnyRef](x: T | Lazy[T])(using Context): T =
+        #[protected]# open def force[T <: AnyRef](x: T | Lazy[T])(using Context): T =
             """ If `x` is lazy, computes the underlying value"""
             match x:
             case (x: Lazy[T] @unchecked): x.complete
@@ -1095,21 +1095,19 @@ object Trees:
         type Annotated = Trees.Annotated[T]
         type Thicket = Trees.Thicket[T]
         type Hole = Trees.Hole[T]
-        @sharable val EmptyTree: Thicket = genericEmptyTree
-        @sharable val EmptyValDef: ValDef = genericEmptyValDef
+        @sharable open val EmptyTree: Thicket = genericEmptyTree
+        @sharable open val EmptyValDef: ValDef = genericEmptyValDef
         # ----- Auxiliary creation methods ------------------
 
-        def Thicket(): Thicket = EmptyTree
+        open def Thicket(): Thicket = EmptyTree
+        open def Thicket(x1: Tree, x2: Tree)(using src: SourceFile): Thicket = new Thicket(x1 :: x2 :: Nil)
 
-        def Thicket(x1: Tree, x2: Tree)(#[implicit]# src: SourceFile): Thicket =
-            new Thicket(x1 :: x2 :: Nil)
-
-        def Thicket(x1: Tree, x2: Tree, x3: Tree)(#[implicit]# src: SourceFile): Thicket =
+        open def Thicket(x1: Tree, x2: Tree, x3: Tree)(using src: SourceFile): Thicket =
             new Thicket(x1 :: x2 :: x3 :: Nil)
 
-        def Thicket(xs: List[Tree])(#[implicit]# src: SourceFile) = new Thicket(xs)
+        open def Thicket(xs: List[Tree])(using src: SourceFile) = new Thicket(xs)
 
-        def flatTree(xs: List[Tree])(#[implicit]# src: SourceFile): Tree =
+        open def flatTree(xs: List[Tree])(using src: SourceFile): Tree =
             match flatten(xs):
             case x :: Nil: x
             case ys: Thicket(ys)
@@ -1129,23 +1127,23 @@ object Trees:
             #[protected]# def postProcess(tree: Tree, copied: untpd.Tree): copied.ThisTree[T]
             #[protected]# def postProcess(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[T]
 
-            #[protected]# def sourceFile(tree: Tree): SourceFile = tree.source
+            #[protected]# open def sourceFile(tree: Tree): SourceFile = tree.source
             """ Source of the copied tree"""
 
-            #[protected]# def finalize(tree: Tree, copied: untpd.Tree): copied.ThisTree[T] =
+            #[protected]# open def finalize(tree: Tree, copied: untpd.Tree): copied.ThisTree[T] =
                 Stats.record(s"TreeCopier.finalize/{tree.getClass == copied.getClass}")
                 postProcess(tree, copied.withSpan(tree.span).withAttachmentsFrom(tree))
 
-            #[protected]# def finalize(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[T] =
+            #[protected]# open def finalize(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[T] =
                 Stats.record(s"TreeCopier.finalize/{tree.getClass == copied.getClass}")
                 postProcess(tree, copied.withSpan(tree.span).withAttachmentsFrom(tree))
 
-            def Ident(tree: Tree)(name: Name)(using Context): Ident =
+            open def Ident(tree: Tree)(name: Name)(using Context): Ident =
                 match tree:
                 case (tree: Ident) if name == tree.name: tree
                 case _: finalize(tree, untpd.Ident(name)(using sourceFile(tree)))
 
-            def Select(tree: Tree)(qualifier: Tree, name: Name)(using Context): Select =
+            open def Select(tree: Tree)(qualifier: Tree, name: Name)(using Context): Select =
                 match tree:
                 case (tree: Select) if (qualifier `eq` tree.qualifier) and (name == tree.name): tree
                 case _:
@@ -1156,110 +1154,110 @@ object Trees:
 
                     finalize(tree, tree1)
 
-            def Ref(tree: RefTree)(name: Name)(using Context): RefTree =
+            open def Ref(tree: RefTree)(name: Name)(using Context): RefTree =
                 """ Copy Ident or Select trees"""
                 match tree:
                 case Ident(_): Ident(tree)(name)
                 case Select(qual, _): Select(tree)(qual, name)
 
-            def This(tree: Tree)(qual: untpd.Ident)(using Context): This =
+            open def This(tree: Tree)(qual: untpd.Ident)(using Context): This =
                 match tree:
                 case (tree: This) if (qual `eq` tree.qual): tree
                 case _: finalize(tree, untpd.This(qual)(using sourceFile(tree)))
 
-            def Super(tree: Tree)(qual: Tree, mix: untpd.Ident)(using Context): Super =
+            open def Super(tree: Tree)(qual: Tree, mix: untpd.Ident)(using Context): Super =
                 match tree:
                 case (tree: Super) if (qual `eq` tree.qual) and (mix `eq` tree.mix): tree
                 case _: finalize(tree, untpd.Super(qual, mix)(using sourceFile(tree)))
 
-            def Apply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): Apply =
+            open def Apply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): Apply =
                 match tree:
                 case (tree: Apply) if (fun `eq` tree.fun) and (args `eq` tree.args): tree
                 case _: finalize(tree, untpd.Apply(fun, args)(using sourceFile(tree)))
                 #.ensuring(res => res.uniqueId != 2213, s"source = $tree, ${tree.uniqueId}, ${tree.span}")
 
-            def TypeApply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): TypeApply =
+            open def TypeApply(tree: Tree)(fun: Tree, args: List[Tree])(using Context): TypeApply =
                 match tree:
                 case (tree: TypeApply) if (fun `eq` tree.fun) and (args `eq` tree.args): tree
                 case _: finalize(tree, untpd.TypeApply(fun, args)(using sourceFile(tree)))
 
-            def Literal(tree: Tree)(const: Constant)(using Context): Literal =
+            open def Literal(tree: Tree)(const: Constant)(using Context): Literal =
                 match tree:
                 case (tree: Literal) if const == tree.const: tree
                 case _: finalize(tree, untpd.Literal(const)(using sourceFile(tree)))
 
-            def New(tree: Tree)(tpt: Tree)(using Context): New =
+            open def New(tree: Tree)(tpt: Tree)(using Context): New =
                 match tree:
                 case (tree: New) if (tpt `eq` tree.tpt): tree
                 case _: finalize(tree, untpd.New(tpt)(using sourceFile(tree)))
 
-            def Typed(tree: Tree)(expr: Tree, tpt: Tree)(using Context): Typed =
+            open def Typed(tree: Tree)(expr: Tree, tpt: Tree)(using Context): Typed =
                 match tree:
                 case (tree: Typed) if (expr `eq` tree.expr) and (tpt `eq` tree.tpt): tree
                 case tree: finalize(tree, untpd.Typed(expr, tpt)(using sourceFile(tree)))
 
-            def NamedArg(tree: Tree)(name: Name, arg: Tree)(using Context): NamedArg =
+            open def NamedArg(tree: Tree)(name: Name, arg: Tree)(using Context): NamedArg =
                 match tree:
                 case (tree: NamedArg) if (name == tree.name) and (arg `eq` tree.arg): tree
                 case _: finalize(tree, untpd.NamedArg(name, arg)(using sourceFile(tree)))
 
-            def Assign(tree: Tree)(lhs: Tree, rhs: Tree)(using Context): Assign =
+            open def Assign(tree: Tree)(lhs: Tree, rhs: Tree)(using Context): Assign =
                 match tree:
                 case (tree: Assign) if (lhs `eq` tree.lhs) and (rhs `eq` tree.rhs): tree
                 case _: finalize(tree, untpd.Assign(lhs, rhs)(using sourceFile(tree)))
 
-            def Block(tree: Tree)(stats: List[Tree], expr: Tree)(using Context): Block =
+            open def Block(tree: Tree)(stats: List[Tree], expr: Tree)(using Context): Block =
                 match tree:
                 case (tree: Block) if (stats `eq` tree.stats) and (expr `eq` tree.expr): tree
                 case _: finalize(tree, untpd.Block(stats, expr)(using sourceFile(tree)))
 
-            def If(tree: Tree)(cond: Tree, thenp: Tree, elsep: Tree)(using Context): If =
+            open def If(tree: Tree)(cond: Tree, thenp: Tree, elsep: Tree)(using Context): If =
                 match tree:
                 case (tree: If) if (cond `eq` tree.cond) and (thenp `eq` tree.thenp) and (elsep `eq` tree.elsep):
                     tree
                 case (tree: InlineIf): finalize(tree, untpd.InlineIf(cond, thenp, elsep)(using sourceFile(tree)))
                 case _: finalize(tree, untpd.If(cond, thenp, elsep)(using sourceFile(tree)))
 
-            def Closure(tree: Tree)(env: List[Tree], meth: Tree, tpt: Tree)(using Context): Closure =
+            open def Closure(tree: Tree)(env: List[Tree], meth: Tree, tpt: Tree)(using Context): Closure =
                 match tree:
                 case (tree: Closure) if (env `eq` tree.env) and (meth `eq` tree.meth) and (tpt `eq` tree.tpt): tree
                 case _: finalize(tree, untpd.Closure(env, meth, tpt)(using sourceFile(tree)))
 
-            def Match(tree: Tree)(selector: Tree, cases: List[CaseDef])(using Context): Match =
+            open def Match(tree: Tree)(selector: Tree, cases: List[CaseDef])(using Context): Match =
                 match tree:
                 case (tree: Match) if (selector `eq` tree.selector) and (cases `eq` tree.cases): tree
                 case (tree: InlineMatch): finalize(tree, untpd.InlineMatch(selector, cases)(using sourceFile(tree)))
                 case (tree: SubMatch): finalize(tree, untpd.SubMatch(selector, cases)(using sourceFile(tree)))
                 case _: finalize(tree, untpd.Match(selector, cases)(using sourceFile(tree)))
 
-            def CaseDef(tree: Tree)(pat: Tree, guard: Tree, body: Tree)(using Context): CaseDef =
+            open def CaseDef(tree: Tree)(pat: Tree, guard: Tree, body: Tree)(using Context): CaseDef =
                 match tree:
                 case (tree: CaseDef) if (pat `eq` tree.pat) and (guard `eq` tree.guard) and (body `eq` tree.body):
                     tree
                 case _: finalize(tree, untpd.CaseDef(pat, guard, body)(using sourceFile(tree)))
 
-            def Labeled(tree: Tree)(bind: Bind, expr: Tree)(using Context): Labeled =
+            open def Labeled(tree: Tree)(bind: Bind, expr: Tree)(using Context): Labeled =
                 match tree:
                 case (tree: Labeled) if (bind `eq` tree.bind) and (expr `eq` tree.expr): tree
                 case _: finalize(tree, untpd.Labeled(bind, expr)(using sourceFile(tree)))
 
-            def Return(tree: Tree)(expr: Tree, `from`: Tree)(using Context): Return =
+            open def Return(tree: Tree)(expr: Tree, `from`: Tree)(using Context): Return =
                 match tree:
                 case (tree: Return) if (expr `eq` tree.expr) and (`from` `eq` tree.`from`): tree
                 case _: finalize(tree, untpd.Return(expr, `from`)(using sourceFile(tree)))
 
-            def WhileDo(tree: Tree)(cond: Tree, body: Tree)(using Context): WhileDo =
+            open def WhileDo(tree: Tree)(cond: Tree, body: Tree)(using Context): WhileDo =
                 match tree:
                 case (tree: WhileDo) if (cond `eq` tree.cond) and (body `eq` tree.body): tree
                 case _: finalize(tree, untpd.WhileDo(cond, body)(using sourceFile(tree)))
 
-            def Try(tree: Tree)(expr: Tree, cases: List[CaseDef], finalizer: Tree)(using Context): Try =
+            open def Try(tree: Tree)(expr: Tree, cases: List[CaseDef], finalizer: Tree)(using Context): Try =
                 match tree:
                 case (tree: Try) if (expr `eq` tree.expr) and (cases `eq` tree.cases) and (finalizer `eq` tree.finalizer):
                     tree
                 case _: finalize(tree, untpd.Try(expr, cases, finalizer)(using sourceFile(tree)))
 
-            def SeqLiteral(tree: Tree)(elems: List[Tree], elemtpt: Tree)(using Context): SeqLiteral =
+            open def SeqLiteral(tree: Tree)(elems: List[Tree], elemtpt: Tree)(using Context): SeqLiteral =
                 match tree:
                 case (tree: JavaSeqLiteral):
                     if ((elems `eq` tree.elems) and (elemtpt `eq` tree.elemtpt)): tree
@@ -1269,7 +1267,7 @@ object Trees:
 
             # Positions of trees are automatically pushed down except when we reach an Inlined tree. Therefore, we
             # make sure the new expansion has a position by copying the one of the original Inlined tree.
-            def Inlined(tree: Inlined)(call: tpd.Tree, bindings: List[MemberDef], expansion: Tree)(using Context): Inlined =
+            open def Inlined(tree: Inlined)(call: tpd.Tree, bindings: List[MemberDef], expansion: Tree)(using Context): Inlined =
                 if (call `eq` tree.call) and (bindings `eq` tree.bindings) and (expansion `eq` tree.expansion): tree
                 else:
                     # Copy the span from the original Inlined tree if the new expansion doesn't have a span.
@@ -1278,136 +1276,136 @@ object Trees:
 
                     finalize(tree, untpd.Inlined(call, bindings, expansionWithSpan)(using sourceFile(tree)))
 
-            def Quote(tree: Tree)(body: Tree, tags: List[Tree])(using Context): Quote =
+            open def Quote(tree: Tree)(body: Tree, tags: List[Tree])(using Context): Quote =
                 match tree:
                 case (tree: Quote) if (body `eq` tree.body) and (tags `eq` tree.tags): tree
                 case _: finalize(tree, untpd.Quote(body, tags)(using sourceFile(tree)))
 
-            def Splice(tree: Tree)(expr: Tree)(using Context): Splice =
+            open def Splice(tree: Tree)(expr: Tree)(using Context): Splice =
                 match tree:
                 case (tree: Splice) if (expr `eq` tree.expr): tree
                 case _: finalize(tree, untpd.Splice(expr)(using sourceFile(tree)))
 
-            def QuotePattern(tree: Tree)(bindings: List[Tree], body: Tree, quotes: Tree)(using Context): QuotePattern =
+            open def QuotePattern(tree: Tree)(bindings: List[Tree], body: Tree, quotes: Tree)(using Context): QuotePattern =
                 match tree:
                 case (tree: QuotePattern) if (bindings `eq` tree.bindings) and (body `eq` tree.body) and (quotes `eq` tree.quotes):
                     tree
                 case _: finalize(tree, untpd.QuotePattern(bindings, body, quotes)(using sourceFile(tree)))
 
-            def SplicePattern(tree: Tree)(body: Tree, typeargs: List[Tree], args: List[Tree])(using Context): SplicePattern =
+            open def SplicePattern(tree: Tree)(body: Tree, typeargs: List[Tree], args: List[Tree])(using Context): SplicePattern =
                 match tree:
                 case (tree: SplicePattern) if ((body `eq` tree.body) and (typeargs `eq` tree.typeargs)) & (args `eq` tree.args):
                     tree
                 case _: finalize(tree, untpd.SplicePattern(body, typeargs, args)(using sourceFile(tree)))
 
-            def SingletonTypeTree(tree: Tree)(ref: Tree)(using Context): SingletonTypeTree =
+            open def SingletonTypeTree(tree: Tree)(ref: Tree)(using Context): SingletonTypeTree =
                 match tree:
                 case (tree: SingletonTypeTree) if (ref `eq` tree.ref): tree
                 case _: finalize(tree, untpd.SingletonTypeTree(ref)(using sourceFile(tree)))
 
-            def RefinedTypeTree(tree: Tree)(tpt: Tree, refinements: List[Tree])(using Context): RefinedTypeTree =
+            open def RefinedTypeTree(tree: Tree)(tpt: Tree, refinements: List[Tree])(using Context): RefinedTypeTree =
                 match tree:
                 case (tree: RefinedTypeTree) if (tpt `eq` tree.tpt) and (refinements `eq` tree.refinements): tree
                 case _: finalize(tree, untpd.RefinedTypeTree(tpt, refinements)(using sourceFile(tree)))
 
-            def AppliedTypeTree(tree: Tree)(tpt: Tree, args: List[Tree])(using Context): AppliedTypeTree =
+            open def AppliedTypeTree(tree: Tree)(tpt: Tree, args: List[Tree])(using Context): AppliedTypeTree =
                 match tree:
                 case (tree: AppliedTypeTree) if (tpt `eq` tree.tpt) and (args `eq` tree.args): tree
                 case _: finalize(tree, untpd.AppliedTypeTree(tpt, args)(using sourceFile(tree)))
 
-            def LambdaTypeTree(tree: Tree)(tparams: List[TypeDef], body: Tree)(using Context): LambdaTypeTree =
+            open def LambdaTypeTree(tree: Tree)(tparams: List[TypeDef], body: Tree)(using Context): LambdaTypeTree =
                 match tree:
                 case (tree: LambdaTypeTree) if (tparams `eq` tree.tparams) and (body `eq` tree.body): tree
                 case _: finalize(tree, untpd.LambdaTypeTree(tparams, body)(using sourceFile(tree)))
 
-            def TermLambdaTypeTree(tree: Tree)(params: List[ValDef], body: Tree)(using Context): TermLambdaTypeTree =
+            open def TermLambdaTypeTree(tree: Tree)(params: List[ValDef], body: Tree)(using Context): TermLambdaTypeTree =
                 match tree:
                 case (tree: TermLambdaTypeTree) if (params `eq` tree.params) and (body `eq` tree.body): tree
                 case _: finalize(tree, untpd.TermLambdaTypeTree(params, body)(using sourceFile(tree)))
 
-            def MatchTypeTree(tree: Tree)(bound: Tree, selector: Tree, cases: List[CaseDef])(using Context): MatchTypeTree =
+            open def MatchTypeTree(tree: Tree)(bound: Tree, selector: Tree, cases: List[CaseDef])(using Context): MatchTypeTree =
                 match tree:
                 case (tree: MatchTypeTree) if (bound `eq` tree.bound) and (selector `eq` tree.selector) and (cases `eq` tree.cases):
                     tree
                 case _: finalize(tree, untpd.MatchTypeTree(bound, selector, cases)(using sourceFile(tree)))
 
-            def ByNameTypeTree(tree: Tree)(result: Tree)(using Context): ByNameTypeTree =
+            open def ByNameTypeTree(tree: Tree)(result: Tree)(using Context): ByNameTypeTree =
                 match tree:
                 case (tree: ByNameTypeTree) if (result `eq` tree.result): tree
                 case _: finalize(tree, untpd.ByNameTypeTree(result)(using sourceFile(tree)))
 
-            def TypeBoundsTree(tree: Tree)(lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree =
+            open def TypeBoundsTree(tree: Tree)(lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree =
                 match tree:
                 case (tree: TypeBoundsTree) if (lo `eq` tree.lo) and (hi `eq` tree.hi) and (alias `eq` tree.alias):
                     tree
                 case _: finalize(tree, untpd.TypeBoundsTree(lo, hi, alias)(using sourceFile(tree)))
 
-            def Bind(tree: Tree)(name: Name, body: Tree)(using Context): Bind =
+            open def Bind(tree: Tree)(name: Name, body: Tree)(using Context): Bind =
                 match tree:
                 case (tree: Bind) if (name `eq` tree.name) and (body `eq` tree.body): tree
                 case _: finalize(tree, untpd.Bind(name, body)(using sourceFile(tree)))
 
-            def Alternative(tree: Tree)(trees: List[Tree])(using Context): Alternative =
+            open def Alternative(tree: Tree)(trees: List[Tree])(using Context): Alternative =
                 match tree:
                 case (tree: Alternative) if (trees `eq` tree.trees): tree
                 case _: finalize(tree, untpd.Alternative(trees)(using sourceFile(tree)))
 
-            def UnApply(tree: Tree)(fun: Tree, implicits: List[Tree], patterns: List[Tree])(using Context): UnApply =
+            open def UnApply(tree: Tree)(fun: Tree, implicits: List[Tree], patterns: List[Tree])(using Context): UnApply =
                 match tree:
                 case (tree: UnApply) if (fun `eq` tree.fun) and (implicits `eq` tree.implicits) and (patterns `eq` tree.patterns):
                     tree
                 case _: finalize(tree, untpd.UnApply(fun, implicits, patterns)(using sourceFile(tree)))
 
-            def ValDef(tree: Tree)(name: TermName, tpt: Tree, rhs: LazyTree)(using Context): ValDef =
+            open def ValDef(tree: Tree)(name: TermName, tpt: Tree, rhs: LazyTree)(using Context): ValDef =
                 match tree:
                 case (tree: ValDef) if (name == tree.name) and (tpt `eq` tree.tpt) and (rhs `eq` tree.unforcedRhs):
                     tree
                 case _: finalize(tree, untpd.ValDef(name, tpt, rhs)(using sourceFile(tree)))
 
-            def DefDef(tree: Tree)(name: TermName, paramss: List[ParamClause], tpt: Tree, rhs: LazyTree)(using Context): DefDef =
+            open def DefDef(tree: Tree)(name: TermName, paramss: List[ParamClause], tpt: Tree, rhs: LazyTree)(using Context): DefDef =
                 match tree:
                 case (tree: DefDef) if (name == tree.name) and (paramss `eq` tree.paramss) and (tpt `eq` tree.tpt) and (rhs `eq` tree.unforcedRhs):
                     tree
                 case _: finalize(tree, untpd.DefDef(name, paramss, tpt, rhs)(using sourceFile(tree)))
 
-            def TypeDef(tree: Tree)(name: TypeName, rhs: Tree)(using Context): TypeDef =
+            open def TypeDef(tree: Tree)(name: TypeName, rhs: Tree)(using Context): TypeDef =
                 match tree:
                 case (tree: TypeDef) if (name == tree.name) and (rhs `eq` tree.rhs): tree
                 case _: finalize(tree, untpd.TypeDef(name, rhs)(using sourceFile(tree)))
 
-            def Template(tree: Tree)(constr: DefDef, parents: List[Tree], derived: List[untpd.Tree], _self_ : ValDef, body: LazyTreeList)(using Context): Template =
+            open def Template(tree: Tree)(constr: DefDef, parents: List[Tree], derived: List[untpd.Tree], _self_ : ValDef, body: LazyTreeList)(using Context): Template =
                 match tree:
                 case (tree: Template) if (constr `eq` tree.constr) and (parents `eq` tree.parents) and (derived `eq` tree.derived) and (_self_ `eq` tree._self_) and (body `eq` tree.unforcedBody):
                     tree
                 case tree:
                     finalize(tree, untpd.Template(constr, parents, derived, _self_, body)(using sourceFile(tree)))
 
-            def Import(tree: Tree)(expr: Tree, selectors: List[untpd.ImportSelector])(using Context): Import =
+            open def Import(tree: Tree)(expr: Tree, selectors: List[untpd.ImportSelector])(using Context): Import =
                 match tree:
                 case (tree: Import) if (expr `eq` tree.expr) and (selectors `eq` tree.selectors): tree
                 case _: finalize(tree, untpd.Import(expr, selectors)(using sourceFile(tree)))
 
-            def Export(tree: Tree)(expr: Tree, selectors: List[untpd.ImportSelector])(using Context): Export =
+            open def Export(tree: Tree)(expr: Tree, selectors: List[untpd.ImportSelector])(using Context): Export =
                 match tree:
                 case (tree: Export) if (expr `eq` tree.expr) and (selectors `eq` tree.selectors): tree
                 case _: finalize(tree, untpd.Export(expr, selectors)(using sourceFile(tree)))
 
-            def PackageDef(tree: Tree)(pid: RefTree, stats: List[Tree])(using Context): PackageDef =
+            open def PackageDef(tree: Tree)(pid: RefTree, stats: List[Tree])(using Context): PackageDef =
                 match tree:
                 case (tree: PackageDef) if (pid `eq` tree.pid) and (stats `eq` tree.stats): tree
                 case _: finalize(tree, untpd.PackageDef(pid, stats)(using sourceFile(tree)))
 
-            def Annotated(tree: Tree)(arg: Tree, annot: Tree)(using Context): Annotated =
+            open def Annotated(tree: Tree)(arg: Tree, annot: Tree)(using Context): Annotated =
                 match tree:
                 case (tree: Annotated) if (arg `eq` tree.arg) and (annot `eq` tree.annot): tree
                 case _: finalize(tree, untpd.Annotated(arg, annot)(using sourceFile(tree)))
 
-            def Thicket(tree: Tree)(trees: List[Tree])(using Context): Thicket =
+            open def Thicket(tree: Tree)(trees: List[Tree])(using Context): Thicket =
                 match tree:
                 case (tree: Thicket) if (trees `eq` tree.trees): tree
                 case _: finalize(tree, untpd.Thicket(trees)(using sourceFile(tree)))
 
-            def Hole(tree: Tree)(isTerm: Boolean, idx: Int, args: List[Tree], content: Tree)(using Context): Hole =
+            open def Hole(tree: Tree)(isTerm: Boolean, idx: Int, args: List[Tree], content: Tree)(using Context): Hole =
                 match tree:
                 case (tree: Hole) if isTerm == tree.isTerm and idx == tree.idx and args.eq(tree.args) and content.eq(tree.content) and content.eq(tree.content):
                     tree
@@ -1415,40 +1413,40 @@ object Trees:
 
             # Copier methods with default arguments; these demand that the original tree
             # is of the same class as the copy. We only include trees with more than 2 elements here.
-            def If(tree: If)(cond: Tree = tree.cond, thenp: Tree = tree.thenp, elsep: Tree = tree.elsep)(using Context): If =
+            open def If(tree: If)(cond: Tree = tree.cond, thenp: Tree = tree.thenp, elsep: Tree = tree.elsep)(using Context): If =
                 If(tree: Tree)(cond, thenp, elsep)
 
-            def Closure(tree: Closure)(env: List[Tree] = tree.env, meth: Tree = tree.meth, tpt: Tree = tree.tpt)(using Context): Closure =
+            open def Closure(tree: Closure)(env: List[Tree] = tree.env, meth: Tree = tree.meth, tpt: Tree = tree.tpt)(using Context): Closure =
                 Closure(tree: Tree)(env, meth, tpt)
 
-            def CaseDef(tree: CaseDef)(pat: Tree = tree.pat, guard: Tree = tree.guard, body: Tree = tree.body)(using Context): CaseDef =
+            open def CaseDef(tree: CaseDef)(pat: Tree = tree.pat, guard: Tree = tree.guard, body: Tree = tree.body)(using Context): CaseDef =
                 CaseDef(tree: Tree)(pat, guard, body)
 
-            def Try(tree: Try)(expr: Tree = tree.expr, cases: List[CaseDef] = tree.cases, finalizer: Tree = tree.finalizer)(using Context): Try =
+            open def Try(tree: Try)(expr: Tree = tree.expr, cases: List[CaseDef] = tree.cases, finalizer: Tree = tree.finalizer)(using Context): Try =
                 Try(tree: Tree)(expr, cases, finalizer)
 
-            def UnApply(tree: UnApply)(fun: Tree = tree.fun, implicits: List[Tree] = tree.implicits, patterns: List[Tree] = tree.patterns)(using Context): UnApply =
+            open def UnApply(tree: UnApply)(fun: Tree = tree.fun, implicits: List[Tree] = tree.implicits, patterns: List[Tree] = tree.patterns)(using Context): UnApply =
                 UnApply(tree: Tree)(fun, implicits, patterns)
 
-            def ValDef(tree: ValDef)(name: TermName = tree.name, tpt: Tree = tree.tpt, rhs: LazyTree = tree.unforcedRhs)(using Context): ValDef =
+            open def ValDef(tree: ValDef)(name: TermName = tree.name, tpt: Tree = tree.tpt, rhs: LazyTree = tree.unforcedRhs)(using Context): ValDef =
                 ValDef(tree: Tree)(name, tpt, rhs)
 
-            def DefDef(tree: DefDef)(name: TermName = tree.name, paramss: List[ParamClause] = tree.paramss, tpt: Tree = tree.tpt, rhs: LazyTree = tree.unforcedRhs)(using Context): DefDef =
+            open def DefDef(tree: DefDef)(name: TermName = tree.name, paramss: List[ParamClause] = tree.paramss, tpt: Tree = tree.tpt, rhs: LazyTree = tree.unforcedRhs)(using Context): DefDef =
                 DefDef(tree: Tree)(name, paramss, tpt, rhs)
 
-            def TypeDef(tree: TypeDef)(name: TypeName = tree.name, rhs: Tree = tree.rhs)(using Context): TypeDef =
+            open def TypeDef(tree: TypeDef)(name: TypeName = tree.name, rhs: Tree = tree.rhs)(using Context): TypeDef =
                 TypeDef(tree: Tree)(name, rhs)
 
-            def Template(tree: Template)(using Context)(constr: DefDef = tree.constr, parents: List[Tree] = tree.parents, derived: List[untpd.Tree] = tree.derived, _self_ : ValDef = tree._self_, body: LazyTreeList = tree.unforcedBody): Template =
+            open def Template(tree: Template)(using Context)(constr: DefDef = tree.constr, parents: List[Tree] = tree.parents, derived: List[untpd.Tree] = tree.derived, _self_ : ValDef = tree._self_, body: LazyTreeList = tree.unforcedBody): Template =
                 Template(tree: Tree)(constr, parents, derived, _self_, body)
 
-            def Hole(tree: Hole)(isTerm: Boolean = tree.isTerm, idx: Int = tree.idx, args: List[Tree] = tree.args, content: Tree = tree.content)(using Context): Hole =
+            open def Hole(tree: Hole)(isTerm: Boolean = tree.isTerm, idx: Int = tree.idx, args: List[Tree] = tree.args, content: Tree = tree.content)(using Context): Hole =
                 Hole(tree: Tree)(isTerm, idx, args, content)
 
-        #[protected]# def skipTransform(tree: Tree)(using Context): Boolean = False
+        #[protected]# open def skipTransform(tree: Tree)(using Context): Boolean = False
         """ Hook to indicate that a transform of some subtree should be skipped"""
 
-        #[protected]# def inlineContext(tree: Inlined)(using Context): Context = ctx
+        #[protected]# open def inlineContext(tree: Inlined)(using Context): Context = ctx
         """ For untyped trees, this is just the identity.
             For typed trees, a context derived form `ctx` that records `call` as the
             innermost enclosing call for which the inlined version is currently
@@ -1458,7 +1456,7 @@ object Trees:
         def localCtx(tree: Tree)(using Context): Context
         """ The context to use when mapping or accumulating over a tree"""
 
-        def transformCtx(tree: Tree)(using Context): Context =
+        open def transformCtx(tree: Tree)(using Context): Context =
             """ The context to use when transforming a tree.
                It ensures that the source is correct, and that the local context is used if
                that's necessary for transforming the whole tree.
@@ -1470,10 +1468,10 @@ object Trees:
             case (t: (MemberDef | PackageDef | LambdaTypeTree | TermLambdaTypeTree)): localCtx(t)(using sourced)
             case _: sourced
 
-        trait TreeMap(val cpy: TreeCopier = inst.cpy):
+        trait TreeMap(open val cpy: TreeCopier = inst.cpy):
             private val _self_ : {self} = self
 
-            def transform(tree: Tree)(using Context): Tree =
+            open def transform(tree: Tree)(using Context): Tree =
                 inContext(transformCtx(tree)):
                     Stats.record(s"TreeMap.transform/{getClass}")
                     if (skipTransform(tree)): tree
@@ -1496,7 +1494,7 @@ object Trees:
                         case Match(selector, cases): cpy.Match(tree)(transform(selector), transformSub(cases))
                         case CaseDef(pat, guard, body): cpy.CaseDef(tree)(transform(pat), transform(guard), transform(body))
                         case Labeled(bind, expr): cpy.Labeled(tree)(transformSub(bind), transform(expr))
-                        case Return(expr, `from`): cpy.Return(tree)(transform(expr), transformSub(`from`))
+                        case Return(expr, _ as `from`): cpy.Return(tree)(transform(expr), transformSub(`from`))
                         case WhileDo(cond, body): cpy.WhileDo(tree)(transform(cond), transform(body))
                         case Try(block, cases, finalizer):
                             cpy.Try(tree)(transform(block), transformSub(cases), transform(finalizer))
@@ -1557,27 +1555,27 @@ object Trees:
                             cpy.Hole(tree)(isTerm, idx, transform(args), transform(content))
                         case _: transformMoreCases(tree)
 
-            def transformStats(trees: List[Tree], exprOwner: Symbol)(using Context): List[Tree] =
+            open def transformStats(trees: List[Tree], exprOwner: Symbol)(using Context): List[Tree] =
                 transform(trees)
 
-            def transformBlock(blk: Block)(using Context): Block =
+            open def transformBlock(blk: Block)(using Context): Block =
                 cpy.Block(blk)(transformStats(blk.stats, ctx.owner), transform(blk.expr))
 
-            def transform(trees: List[Tree])(using Context): List[Tree] =
+            open def transform(trees: List[Tree])(using Context): List[Tree] =
                 flatten(trees `mapConserve` (transform(_)))
 
-            def transformSub[Tr <: Tree](tree: Tr)(using Context): Tr = transform(tree).asInstanceOf[Tr]
+            open def transformSub[Tr <: Tree](tree: Tr)(using Context): Tr = transform(tree).asInstanceOf[Tr]
 
-            def transformSub[Tr <: Tree](trees: List[Tr])(using Context): List[Tr] =
+            open def transformSub[Tr <: Tree](trees: List[Tr])(using Context): List[Tr] =
                 transform(trees).asInstanceOf[List[Tr]]
 
-            def transformParams(params: ParamClause)(using Context): ParamClause =
+            open def transformParams(params: ParamClause)(using Context): ParamClause =
                 transform(params).asInstanceOf[ParamClause]
 
-            def transformParamss(paramss: List[ParamClause])(using Context): List[ParamClause] =
+            open def transformParamss(paramss: List[ParamClause])(using Context): List[ParamClause] =
                 paramss.mapConserve(transformParams)
 
-            #[protected]# def transformMoreCases(tree: Tree)(using Context): Tree =
+            #[protected]# open def transformMoreCases(tree: Tree)(using Context): Tree =
                 assert(ctx.reporter.errorsReported)
                 tree
 
@@ -1586,7 +1584,7 @@ object Trees:
             # Ties the knot of the traversal: call `foldOver(x, tree))` to dive in the `tree` node.
             def apply(x: X, tree: Tree)(using Context): X
 
-            def apply(x: X, trees: List[Tree])(using Context): X =
+            open def apply(x: X, trees: List[Tree])(using Context): X =
                 def fold(x: X, trees: List[Tree]): X =
                     match trees:
                     case tree :: rest: fold(apply(x, tree), rest)
@@ -1594,7 +1592,7 @@ object Trees:
 
                 fold(x, trees)
 
-            def foldOver(x: X, tree: Tree)(using Context): X =
+            open def foldOver(x: X, tree: Tree)(using Context): X =
                 ctx.handleRecursive("folding over", tree):
                     if (tree.source != ctx.source and tree.source.exists):
                         foldOver(x, tree)(using ctx.withSource(tree.source))
@@ -1618,7 +1616,7 @@ object Trees:
                         case Match(selector, cases): self(self(x, selector), cases)
                         case CaseDef(pat, guard, body): self(self(self(x, pat), guard), body)
                         case Labeled(bind, expr): self(self(x, bind), expr)
-                        case Return(expr, `from`): self(self(x, expr), `from`)
+                        case Return(expr, _ as `from`): self(self(x, expr), `from`)
                         case WhileDo(cond, body): self(self(x, cond), body)
                         case Try(block, handler, finalizer): self(self(self(x, block), handler), finalizer)
                         case SeqLiteral(elems, elemtpt): self(self(x, elems), elemtpt)
@@ -1656,7 +1654,7 @@ object Trees:
                         case Hole(_, _, args, content): self(self(x, args), content)
                         case _: foldMoreCases(x, tree)
 
-            def foldMoreCases(x: X, tree: Tree)(using Context): X =
+            open def foldMoreCases(x: X, tree: Tree)(using Context): X =
                 assert(
                     ctx.reporter.hasUnreportedErrors or ctx.reporter.errorsReported or ctx.mode.`is`(Mode.Interactive),
                     tree
@@ -1669,23 +1667,23 @@ object Trees:
 
         trait TreeTraverser extends TreeAccumulator[Unit]:
             def traverse(tree: Tree)(using Context): Unit
-            def traverse(trees: List[Tree])(using Context) = apply((), trees)
-            def apply(x: Unit, tree: Tree)(using Context): Unit = traverse(tree)
-            #[protected]# def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)
+            open def traverse(trees: List[Tree])(using Context) = apply((), trees)
+            open def apply(x: Unit, tree: Tree)(using Context): Unit = traverse(tree)
+            #[protected]# open def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)
 
-        class DeepFolder[X](f: (X, Tree) => X) extends TreeAccumulator[X]:
+        open class DeepFolder[X](f: (X, Tree) => X) extends TreeAccumulator[X]:
             """ Fold `f` over all tree nodes, in depth-first, prefix order"""
-            def apply(x: X, tree: Tree)(using Context): X = foldOver(f(x, tree), tree)
+            open def apply(x: X, tree: Tree)(using Context): X = foldOver(f(x, tree), tree)
 
-        class ShallowFolder[X](f: (X, Tree) => X) extends TreeAccumulator[X]:
+        open class ShallowFolder[X](f: (X, Tree) => X) extends TreeAccumulator[X]:
             """ Fold `f` over all tree nodes, in depth-first, prefix order, but don't visit
                 subtrees where `f` returns a different result for the root, i.e. `f(x, root) ne x`.
             """
-            def apply(x: X, tree: Tree)(using Context): X =
+            open def apply(x: X, tree: Tree)(using Context): X =
                 x1 = f(x, tree)
                 if (x1.asInstanceOf[AnyRef] `ne` x.asInstanceOf[AnyRef]): x1 else: foldOver(x1, tree)
 
-        def rename(tree: NameTree, newName: Name)(using Context): tree.ThisTree[T] =
+        open def rename(tree: NameTree, newName: Name)(using Context): tree.ThisTree[T] =
             tree.matchWith:
                 case (tree: Ident): cpy.Ident(tree)(newName)
                 case (tree: Select): cpy.Select(tree)(tree.qualifier, newName)
@@ -1726,7 +1724,7 @@ object Trees:
                 case OrType(tp1, tp2): (collectAltTypes(tp1) ::: collectAltTypes(tp2))
                 case _: List(t)
 
-        def termParamssIn(paramss: List[ParamClause]): List[List[ValDef]] =
+        open def termParamssIn(paramss: List[ParamClause]): List[List[ValDef]] =
             match paramss:
             case ValDefs(vparams) :: paramss1:
                 paramss2 = termParamssIn(paramss1)
@@ -1734,7 +1732,7 @@ object Trees:
             case _ :: paramss1: termParamssIn(paramss1)
             case nil: Nil
 
-        def joinParams(tparams: List[TypeDef], paramss: List[ParamClause]): List[ParamClause] =
+        open def joinParams(tparams: List[TypeDef], paramss: List[ParamClause]): List[ParamClause] =
             """ If `tparams` is non-empty, add it to the left `paramss`, merging
                 it with a leading type parameter list of `paramss`, if one exists.
             """
@@ -1744,7 +1742,7 @@ object Trees:
                 case TypeDefs(tparams1) :: paramss1: (tparams ++ tparams1) :: paramss1
                 case _: tparams :: paramss
 
-        def isTermOnly(paramss: List[ParamClause]): Boolean =
+        open def isTermOnly(paramss: List[ParamClause]): Boolean =
             match paramss:
             case Nil: True
             case params :: paramss1:
@@ -1752,14 +1750,14 @@ object Trees:
                 case (param: untpd.TypeDef) :: _: False
                 case _: isTermOnly(paramss1)
 
-        def asTermOnly(paramss: List[ParamClause]): List[List[ValDef]] =
+        open def asTermOnly(paramss: List[ParamClause]): List[List[ValDef]] =
             assert(isTermOnly(paramss))
             paramss.asInstanceOf[List[List[ValDef]]]
 
         #[protected]# def FunProto(args: List[Tree], resType: Type)(using Context): ProtoTypes.FunProto
         """ Delegate to FunProto or FunProtoTyped depending on whether the prefix is `untpd` or `tpd`."""
 
-        def applyOverloaded(receiver: tpd.Tree, method: TermName, args: List[Tree], targs: List[Type], expectedType: Type)(using parentCtx: Context): tpd.Tree =
+        open def applyOverloaded(receiver: tpd.Tree, method: TermName, args: List[Tree], targs: List[Type], expectedType: Type)(using parentCtx: Context): tpd.Tree =
             """ Construct the application `$receiver.$method[$targs]($args)` using overloading resolution
                 to find a matching overload of `$method` if necessary.
                 This is useful when overloading resolution needs to be performed in a phase after typer.
@@ -1768,7 +1766,7 @@ object Trees:
                 @param expectedType  An expected type of the application used to guide overloading resolution
             """
             witness val ctx: Context = parentCtx.retractMode(Mode.ImplicitsEnabled)
-            from dotty.tools.dotc.ast.tpd import TreeOps
+            from .dotty.tools.dotc.ast.tpd import select, appliedToTypes
             typer = ctx.typer
             proto = FunProto(args, expectedType)
             denot = receiver.tpe.member(method)
@@ -1802,7 +1800,7 @@ object Trees:
             apply = untpd.Apply(fun, args)
             typer.ApplyTo(apply, fun, selected, proto, expectedType)
 
-        def resolveConstructor(atp: Type, args: List[Tree])(using Context): tpd.Tree =
+        open def resolveConstructor(atp: Type, args: List[Tree])(using Context): tpd.Tree =
             targs = atp.argTypes
             withoutMode(Mode.PatternOrTypeBits):
                 applyOverloaded(tpd.New(atp.typeConstructor), nme.CONSTRUCTOR, args, targs, atp)

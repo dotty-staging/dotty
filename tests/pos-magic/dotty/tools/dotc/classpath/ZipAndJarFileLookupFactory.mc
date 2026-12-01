@@ -6,9 +6,9 @@
 from java.io import File
 from java.nio.file import Files
 from java.nio.file.attribute import BasicFileAttributes, FileTime
-from dotty.tools.io import AbstractFile, FileZipArchive
-from dotty.tools.dotc.core.Contexts import *
-from FileUtils import *
+from .dotty.tools.io import AbstractFile, FileZipArchive
+from .dotty.tools.dotc.core.Contexts import *
+from .FileUtils import *
 
 private sealed trait ZipAndJarFileLookupFactory:
     """A trait providing an optional cache for classpath entries obtained from zip and jar files.

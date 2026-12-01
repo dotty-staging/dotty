@@ -1,22 +1,22 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from Flags import *
-from SymDenotations import *
-from DenotTransformers import InfoTransformer
-from NameKinds import SuperArgName
-from core.StdNames import nme
-from MegaPhase import *
-from Decorators import *
-from typer import RefChecks
-from reporting import trace
-from dotty.tools.dotc.core.Names import Name
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .SymDenotations import *
+from .DenotTransformers import InfoTransformer
+from .NameKinds import SuperArgName
+from .core.StdNames import nme
+from .MegaPhase import *
+from .Decorators import *
+from .typer import RefChecks
+from .reporting import trace
+from .dotty.tools.dotc.core.Names import Name
 
-class ElimByName extends MiniPhase, InfoTransformer:
+open class ElimByName extends MiniPhase, InfoTransformer:
     """ This phase implements the following transformations:
 
         1. For types of method and class parameters:
@@ -51,11 +51,11 @@ class ElimByName extends MiniPhase, InfoTransformer:
         and up to erasure.
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    override def phaseName: String = ElimByName.name
-    override def description: String = ElimByName.description
+    from .ast.tpd import *
+    override open def phaseName: String = ElimByName.name
+    override open def description: String = ElimByName.description
 
-    override def runsAfterGroupsOf: Set[String] =
+    override open def runsAfterGroupsOf: Set[String] =
         Set(ExpandSAMs.name, ElimRepeated.name, RefChecks.name)
 
     # - ExpanSAMs applied to partial functions creates methods that need
@@ -67,7 +67,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
     #   comparisons of signatures, and ElimByName distorts these signatures by not
     #   replacing `=>` with `() ?=> T` everywhere.
 
-    override def changesParents: Boolean = True
+    override open def changesParents: Boolean = True
 
     # Expr types in parent type arguments are changed to function types.
 
@@ -75,7 +75,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
         """ If denotation had an ExprType before, it now gets a function type"""
         symd.`is`(Param) or symd.`is`(ParamAccessor, butNot = Method)
 
-    def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
+    open def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         match tp:
         case ExprType(rt) if exprBecomesFunction(sym): defn.ByNameFunction(rt)
         case (tp: MethodType):
@@ -97,10 +97,10 @@ class ElimByName extends MiniPhase, InfoTransformer:
         case (tp: PolyType): tp.derivedLambdaType(resType = transformInfo(tp.resType, sym))
         case _: tp
 
-    override def infoMayChange(sym: Symbol)(using Context): Boolean =
+    override open def infoMayChange(sym: Symbol)(using Context): Boolean =
         sym.`is`(Method) or exprBecomesFunction(sym)
 
-    def byNameClosure(arg: Tree, argType: Type)(using Context): Tree =
+    open def byNameClosure(arg: Tree, argType: Type)(using Context): Tree =
         report.log(i"creating by name closure for {argType}")
         meth = newAnonFun(ctx.owner, MethodType(Nil, argType), coord = arg.span)
         # Note: this will forget any captures on the original by-name type
@@ -118,10 +118,10 @@ class ElimByName extends MiniPhase, InfoTransformer:
             atPhase(next)(tree0.select(defn.ContextFunction0_apply).appliedToNone)
         else: tree
 
-    override def transformIdent(tree: Ident)(using Context): Tree = applyIfFunction(tree)
-    override def transformSelect(tree: Select)(using Context): Tree = applyIfFunction(tree)
+    override open def transformIdent(tree: Ident)(using Context): Tree = applyIfFunction(tree)
+    override open def transformSelect(tree: Select)(using Context): Tree = applyIfFunction(tree)
 
-    override def transformTypeApply(tree: TypeApply)(using Context): Tree =
+    override open def transformTypeApply(tree: TypeApply)(using Context): Tree =
         match tree:
         case TypeApply(Select(_, nme.asInstanceOf_), arg :: Nil):
             # tree might be of form e.asInstanceOf[x.type] where x becomes a function.
@@ -129,7 +129,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
             applyIfFunction(tree)
         case _: tree
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         trace(s"transforming {tree.show} at phase {ctx.phase}", show = True):
             def transformArg(arg: Tree, formal: Type): Tree =
                 match formal:
@@ -151,7 +151,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
             args1 = tree.args.zipWithConserve(mt.paramInfos)(transformArg)
             cpy.Apply(tree)(tree.fun, args1)
 
-    override def transformValDef(tree: ValDef)(using Context): Tree =
+    override open def transformValDef(tree: ValDef)(using Context): Tree =
         atPhase(next):
             if exprBecomesFunction(tree.symbol): cpy.ValDef(tree)(tpt = tree.tpt.withType(tree.symbol.info))
             else: tree

@@ -1,26 +1,26 @@
 # package dotty.tools.dotc
 # package parsing
-from dotty.tools.dotc.config import Config
-from dotty.tools.dotc.core.Contexts import Context, ctx
-from dotty.tools.dotc.core.Phases import Phase
-from dotty.tools.dotc.typer.ImportInfo import withRootImports
-from dotty.tools.dotc import CompilationUnit, ast, report
-from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
-from dotty.tools.dotc.util.Stats import record
-from dotty.tools import unsupported
+from .dotty.tools.dotc.config import Config
+from .dotty.tools.dotc.core.Contexts import Context, ctx
+from .dotty.tools.dotc.core.Phases import Phase
+from .dotty.tools.dotc.typer.ImportInfo import withRootImports
+from .dotty.tools.dotc import CompilationUnit, ast, report
+from .dotty.tools.dotc.util import NoSourcePosition, SourcePosition
+from .dotty.tools.dotc.util.Stats import record
+from .dotty.tools import unsupported
 
-class Parser extends Phase:
-    override def phaseName: String = Parser.name
-    override def description: String = Parser.description
+open class Parser extends Phase:
+    override open def phaseName: String = Parser.name
+    override open def description: String = Parser.description
     # We run TreeChecker only after type checking
-    override def isCheckable: Boolean = False
+    override open def isCheckable: Boolean = False
 
     private[dotc] var firstXmlPos: SourcePosition := NoSourcePosition
     """ The position of the first XML literal encountered while parsing,
         NoSourcePosition if there were no XML literals.
     """
 
-    def parse(using Context): Boolean =
+    open def parse(using Context): Boolean =
         monitor("parser"):
             unit = ctx.compilationUnit
             unit.untpdTree :=
@@ -40,7 +40,7 @@ class Parser extends Phase:
             if (Config.checkPositions):
                 unit.untpdTree.checkPos(nonOverlapping = not unit.isJava and not ctx.reporter.hasErrors)
 
-    override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         unitContexts =
             units.traverse: unit =>
                 yield:
@@ -62,7 +62,7 @@ class Parser extends Phase:
             printer = printing.MagicPrinter(scalaPrinter, fromScala = True, unit.comments)
             println(printer.toText(unit.untpdTree).mkString())
 
-    #[protected]# def run(using Context): Unit = unsupported("run")
+    #[protected]# open def run(using Context): Unit = unsupported("run")
 
 object Parser:
     val name: String = "parser"

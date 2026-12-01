@@ -1,35 +1,35 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from MegaPhase import MiniPhase
-from dotty.tools.dotc.core.Contexts import *
-from ast import *
-from Flags import *
-from Symbols import *
-from Contexts import *
-from Decorators import *
-from DenotTransformers import *
-from ExplicitOuter import isOuterParamAccessor
-from CountOuterAccesses import mightBeDropped
-from collection import mutable
+from .core import *
+from .MegaPhase import MiniPhase
+from .dotty.tools.dotc.core.Contexts import *
+from .ast import *
+from .Flags import *
+from .Symbols import *
+from .Contexts import *
+from .Decorators import *
+from .DenotTransformers import *
+from .ExplicitOuter import isOuterParamAccessor
+from .CountOuterAccesses import mightBeDropped
+from .collection import mutable
 
 object DropOuterAccessors:
     val name: String = "dropOuterAccessors"
     val description: String = "drop unused outer accessors"
 
-class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
+open class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
     """ Drops unused outer accessors of inner classes that are visible only in one
         toplevel class. For other classes, we can't tell whether an outer accessor
         is used or not. It could for instance be used in a type test in some other source.
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    override def phaseName: String = DropOuterAccessors.name
-    override def description: String = DropOuterAccessors.description
-    override def runsAfterGroupsOf: Set[String] = Set(CountOuterAccesses.name)
-    override def changesMembers: Boolean = True  # the phase drops outer accessors
+    from .tpd import *
+    override open def phaseName: String = DropOuterAccessors.name
+    override open def description: String = DropOuterAccessors.description
+    override open def runsAfterGroupsOf: Set[String] = Set(CountOuterAccesses.name)
+    override open def changesMembers: Boolean = True  # the phase drops outer accessors
 
-    override def transformTemplate(impl: Template)(using Context): Tree =
+    override open def transformTemplate(impl: Template)(using Context): Tree =
         outerAccessCount =
             ctx.base.countOuterAccessesPhase.asInstanceOf[CountOuterAccesses].outerAccessCount
 

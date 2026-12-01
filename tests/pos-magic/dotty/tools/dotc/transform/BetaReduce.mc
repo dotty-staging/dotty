@@ -1,19 +1,19 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Flags import *
-from MegaPhase import *
-from Symbols import *
-from Contexts import *
-from Types import *
-from Decorators import *
-from StdNames import nme
-from ast import TreeTypeMap
-from Constants import Constant
+from .core import *
+from .Flags import *
+from .MegaPhase import *
+from .Symbols import *
+from .Contexts import *
+from .Types import *
+from .Decorators import *
+from .StdNames import nme
+from .ast import TreeTypeMap
+from .Constants import Constant
 from scala.collection.mutable import ListBuffer
 
-class BetaReduce extends MiniPhase:
+open class BetaReduce extends MiniPhase:
     """ Rewrite an application
 
           (([X1, ..., Xm] => (x1, ..., xn) => b): T)[T1, ..., Tm](y1, ..., yn)
@@ -35,22 +35,22 @@ class BetaReduce extends MiniPhase:
         A typical use case is eliminating redundant closures for blackbox macros that
         return context functions. See i6375.scala.
     """
-    from ast.tpd import *
-    override def phaseName: String = BetaReduce.name
-    override def description: String = BetaReduce.description
+    from .ast.tpd import *
+    override open def phaseName: String = BetaReduce.name
+    override open def description: String = BetaReduce.description
 
-    override def transformApply(app: Apply)(using Context): Tree =
+    override open def transformApply(app: Apply)(using Context): Tree =
         app1 = BetaReduce(app)
         if app1 `ne` app: report.log(i"beta reduce {app} -> {app1}")
         app1
 
-    override def transformTypeApply(app: TypeApply)(using Context): Tree =
+    override open def transformTypeApply(app: TypeApply)(using Context): Tree =
         app1 = BetaReduce(app)
         if app1 `ne` app: report.log(i"beta reduce {app} -> {app1}")
         app1
 
 object BetaReduce:
-    from ast.tpd import *
+    from .ast.tpd import *
     val name: String = "betaReduce"
     val description: String = "reduce closure applications"
 

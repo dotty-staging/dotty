@@ -1,15 +1,15 @@
 # package dotty.tools.backend.jvm.opt
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm import *
-from dotty.tools.backend.jvm.analysis import AnalysisUtils
-from dotty.tools.dotc.core import Definitions
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm import *
+from .dotty.tools.backend.jvm.analysis import AnalysisUtils
+from .dotty.tools.dotc.core import Definitions
 from java.util.concurrent import ConcurrentHashMap
 from scala.annotation import switch
 from scala.collection import BitSet, mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb import asm
-from org.objectweb.asm.tree import *
-from org.objectweb.asm import Handle, Opcodes, Type
+from .org.objectweb import asm
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm import Handle, Opcodes, Type
 
 object OptimizerUtils:
     """This component hosts tools and utilities used in the optimizer that require access to an `OptimizerKnownBTypes` instance."""
@@ -221,7 +221,7 @@ object OptimizerUtils:
         and modulesAllowSkipInitialization(mi.desc.stripPrefix("()L").stripSuffix(";"))
 
     private val nonForwarderInstructionTypes: BitSet =
-        from AbstractInsnNode import *
+        from .AbstractInsnNode import *
         BitSet(FIELD_INSN, INVOKE_DYNAMIC_INSN, JUMP_INSN, IINC_INSN, TABLESWITCH_INSN, LOOKUPSWITCH_INSN)
 
     # ===

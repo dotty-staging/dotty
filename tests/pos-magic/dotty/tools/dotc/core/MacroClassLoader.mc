@@ -1,10 +1,10 @@
 # package dotty.tools.dotc.core
-from dotty.tools.io import AbstractFile, AbstractFileClassLoader
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core import Mode
-from dotty.tools.dotc.util import Property
-from dotty.tools.dotc.reporting import trace
-from dotty.tools.dotc.classpath import ClassPath
+from .dotty.tools.io import AbstractFile, AbstractFileClassLoader
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core import Mode
+from .dotty.tools.dotc.util import Property
+from .dotty.tools.dotc.reporting import trace
+from .dotty.tools.dotc.classpath import ClassPath
 
 object MacroClassLoader:
     private val MacroClassLoaderKey = new Property.Key[ClassLoader]

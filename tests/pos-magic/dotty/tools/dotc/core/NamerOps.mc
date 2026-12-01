@@ -1,24 +1,24 @@
 # package dotty.tools
 # package dotc
 # package core
-from Contexts import *
-from Symbols import *
-from Types import *
-from Flags import *
-from Scopes import *
-from Decorators import *
-from Names import *
-from NameOps import *
-from SymDenotations import LazyType, SymDenotation
-from StdNames import nme
-from ContextOps import enter
-from config import Feature
-from reporting import AlreadyDefined
-from TypeApplications import EtaExpansion
-from collection import mutable
-from config.Printers import typr
-from rewrites.Rewrites import patch
-from util.Spans import Span
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .Scopes import *
+from .Decorators import *
+from .Names import *
+from .NameOps import *
+from .SymDenotations import LazyType, SymDenotation
+from .StdNames import nme
+from .ContextOps import enter
+from .config import Feature
+from .reporting import AlreadyDefined
+from .TypeApplications import EtaExpansion
+from .collection import mutable
+from .config.Printers import typr
+from .rewrites.Rewrites import patch
+from .util.Spans import Span
 
 object NamerOps:
     """ Operations that are shared between Namer and TreeUnpickler"""
@@ -33,9 +33,9 @@ object NamerOps:
             action instead.
         """
         private var cleanupActions: List[() => Unit] := Nil
-        def addCleanupAction(op: () => Unit): Unit = cleanupActions := op :: cleanupActions
+        open def addCleanupAction(op: () => Unit): Unit = cleanupActions := op :: cleanupActions
 
-        def cleanup(): Unit =
+        open def cleanup(): Unit =
             if cleanupActions.nonEmpty:
                 cleanupActions.reverse.foreach(_())
                 cleanupActions := Nil
@@ -169,9 +169,9 @@ object NamerOps:
         sym.isClass and not sym.flagsUNSAFE.isOneOf(NoConstructorProxyNeededFlags) and not sym.isAnonymousClass
         or sym.isType and sym.`is`(Exported) and underlyingStableClassRef(sym.info.loBound).exists
 
-    class ApplyProxyCompleter(constr: Symbol)(using Context) extends LazyType:
+    open class ApplyProxyCompleter(constr: Symbol)(using Context) extends LazyType:
         """ The completer of a constructor proxy apply method"""
-        def complete(denot: SymDenotation)(using Context): Unit = denot.info := constr.info
+        open def complete(denot: SymDenotation)(using Context): Unit = denot.info := constr.info
 
     def addConstructorApplies(scope: MutableScope, cls: ClassSymbol, modcls: ClassSymbol)(using Context): {scope} =
         """ Add constructor proxy apply methods to `scope`. Proxies are for constructors

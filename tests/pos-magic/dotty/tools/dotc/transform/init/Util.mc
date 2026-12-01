@@ -1,15 +1,15 @@
 # package dotty.tools.dotc
 # package transform
 # package init
-from core import *
-from Contexts import *
-from Types import *
-from Symbols import *
-from StdNames import *
-from ast.tpd import *
-import reporting.trace as log
-import config.Printers.init as printer
-from Trace import *
+from .core import *
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .StdNames import *
+from .ast.tpd import *
+from .reporting import trace as log
+from .config.Printers import init as printer
+from .Trace import *
 
 object Util:
     case class TastyTreeException(msg: String) extends RuntimeException(msg)

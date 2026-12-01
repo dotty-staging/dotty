@@ -1,38 +1,38 @@
 # package dotty.tools
 # package dotc
 # package transform
-from ast import tpd
-from core import *
-from Contexts import *
-from Decorators import *
-from Symbols import *
-from Flags import *
-from StdNames import *
-from reporting import trace
-from util import Property
-from MegaPhase import *
+from .ast import tpd
+from .core import *
+from .Contexts import *
+from .Decorators import *
+from .Symbols import *
+from .Flags import *
+from .StdNames import *
+from .reporting import trace
+from .util import Property
+from .MegaPhase import *
 
-class ArrayApply extends MiniPhase:
+open class ArrayApply extends MiniPhase:
     """ This phase rewrites calls to `Array.apply` to a direct instantiation of the array in the bytecode.
 
         Transforms `scala.Array.apply([....])` and `scala.Array.apply(..., [....])` into `[...]`
     """
-    from tpd import *
-    override def phaseName: String = ArrayApply.name
-    override def description: String = ArrayApply.description
+    from .tpd import *
+    override open def phaseName: String = ArrayApply.name
+    override open def description: String = ArrayApply.description
     private val TransformListApplyBudgetKey = new Property.Key[Int]
 
     private def transformListApplyBudget(using Context) =
         ctx.property(TransformListApplyBudgetKey).getOrElse(8)
     # default is 8, as originally implemented in nsc
 
-    override def prepareForApply(tree: Apply)(using Context): Context =
+    override open def prepareForApply(tree: Apply)(using Context): Context =
         match tree:
         case SeqApplyArgs(elems):
             ctx.fresh.setProperty(TransformListApplyBudgetKey, transformListApplyBudget - elems.length)
         case _: ctx
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         if isArrayModuleApply(tree.symbol):
             match tree.args:
             case StripAscription(Apply(wrapRefArrayMeth, (seqLit: JavaSeqLiteral) :: Nil)) :: ct :: Nil if defn.WrapArrayMethods().contains(wrapRefArrayMeth.symbol) and elideClassTag(ct):

@@ -1,24 +1,24 @@
 # package dotty.tools
 # package dotc
 # package typer
-from backend.sjs import JSDefinitions
-from core import *
-from Contexts import *
-from Types import *
-from Symbols import *
-from Names import *
-from Decorators import *
-from ProtoTypes import *
-from Flags import *
-from SymDenotations import *
-from NameKinds import FlatName
-from StdNames import *
-from config.Printers import implicits, implicitsDetailed
-from ast import untpd, tpd
-from Implicits import hasExtMethod, Candidate
+from .backend.sjs import JSDefinitions
+from .core import *
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .Names import *
+from .Decorators import *
+from .ProtoTypes import *
+from .Flags import *
+from .SymDenotations import *
+from .NameKinds import FlatName
+from .StdNames import *
+from .config.Printers import implicits, implicitsDetailed
+from .ast import untpd, tpd
+from .Implicits import hasExtMethod, Candidate
 from java.util import Timer, TimerTask
-from collection import mutable
-from cc import isCaptureChecking
+from .collection import mutable
+from .cc import isCaptureChecking
 
 trait ImportSuggestions:
     """ This trait defines the method `importSuggestionAddendum` that adds an addendum
@@ -29,7 +29,7 @@ trait ImportSuggestions:
     inline val MaxSuggestions = 10
     """ The maximal number of suggested imports to make"""
 
-    from tpd import *
+    from .tpd import *
 
     private inline val testOneImplicitTimeOut = 500
     """ Timeout to test a single implicit value as a suggestion, in ms"""
@@ -253,7 +253,7 @@ trait ImportSuggestions:
             (run.importSuggestionBudget - used) `max` (run.importSuggestionBudget / 2)
 
     extension (refs: List[(TermRef, String)]):
-        def distinctRefs(using Context): List[TermRef] =
+        open def distinctRefs(using Context): List[TermRef] =
             """ The `ref` parts of this list of pairs, discarding subsequent elements that
                 have the same String part. Elements are sorted by their String parts.
             """
@@ -266,7 +266,7 @@ trait ImportSuggestions:
             buf.toList
 
     extension (refs: List[TermRef]):
-        def best(n: Int)(using Context): List[TermRef] =
+        open def best(n: Int)(using Context): List[TermRef] =
             """ The best `n` references in `refs`, according to `compare`
                 `compare` is a partial order. If there's a tie, we take elements
                 in the order thy appear in the list.
@@ -293,7 +293,7 @@ trait ImportSuggestions:
 
     #end best  TODO: re-enable with new syntax
 
-    override def importSuggestionAddendum(pt: Type)(using Context): String =
+    override open def importSuggestionAddendum(pt: Type)(using Context): String =
         """ An addendum to an error message where the error might be fixed
             by some implicit value of type `pt` that is however not found.
             The addendum suggests given imports that might fix the problem.

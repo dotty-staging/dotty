@@ -5,25 +5,30 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class TextDocument(schema: dotty.tools.dotc.semanticdb.Schema = dotty.tools.dotc.semanticdb.Schema.LEGACY, uri: _root_.scala.Predef.String = "", text: _root_.scala.Predef.String = "", md5: _root_.scala.Predef.String = "", language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE, symbols: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolInformation] = _root_.scala.Seq.empty, occurrences: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolOccurrence] = _root_.scala.Seq.empty, diagnostics: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Diagnostic] = _root_.scala.Seq.empty, synthetics: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Synthetic] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class TextDocument(schema: dotty.tools.dotc.semanticdb.Schema = dotty.tools.dotc.semanticdb.Schema.LEGACY, uri: _root_.scala.Predef.String = "", text: _root_.scala.Predef.String = "", md5: _root_.scala.Predef.String = "", language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE, symbols: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolInformation] = _root_.scala.Seq.empty, occurrences: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolOccurrence] = _root_.scala.Seq.empty, diagnostics: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Diagnostic] = _root_.scala.Seq.empty, synthetics: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Synthetic] = _root_.scala.Seq.empty) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = schema.value
-        if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(1, __value)
-        __value = uri
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(2, __value)
-        __value = text
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(3, __value)
-        __value = md5
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(11, __value)
-        __value = language.value
-        if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(10, __value)
+        local:
+            __value = schema.value
+            if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(1, __value)
+        local:
+            __value = uri
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(2, __value)
+        local:
+            __value = text
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(3, __value)
+        local:
+            __value = md5
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(11, __value)
+        local:
+            __value = language.value
+            if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(10, __value)
         symbols.foreach: __item =>
             __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
@@ -46,12 +51,15 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        __v = schema.value
-        if (__v != 0): _output__.writeEnum(1, __v)
-        __v = uri
-        if (not __v.isEmpty): _output__.writeString(2, __v)
-        __v = text
-        if (not __v.isEmpty): _output__.writeString(3, __v)
+        local:
+            __v = schema.value
+            if (__v != 0): _output__.writeEnum(1, __v)
+        local:
+            __v = uri
+            if (not __v.isEmpty): _output__.writeString(2, __v)
+        local:
+            __v = text
+            if (not __v.isEmpty): _output__.writeString(3, __v)
         symbols.foreach: __v =>
             __m = __v
             _output__.writeTag(5, 2)
@@ -67,10 +75,12 @@ from scala.annotation.internal import sharable
             _output__.writeTag(7, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        __v = language.value
-        if (__v != 0): _output__.writeEnum(10, __v)
-        __v = md5
-        if (not __v.isEmpty): _output__.writeString(11, __v)
+        local:
+            __v = language.value
+            if (__v != 0): _output__.writeEnum(10, __v)
+        local:
+            __v = md5
+            if (not __v.isEmpty): _output__.writeString(11, __v)
         synthetics.foreach: __v =>
             __m = __v
             _output__.writeTag(12, 2)
@@ -128,7 +138,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.TextDocument])
 
 object TextDocument extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TextDocument]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TextDocument] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TextDocument] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.TextDocument =
@@ -194,15 +204,15 @@ object TextDocument extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
             synthetics = _root_.scala.Seq.empty
         )
 
-    val SCHEMA_FIELD_NUMBER = 1
-    val URI_FIELD_NUMBER = 2
-    val TEXT_FIELD_NUMBER = 3
-    val MD5_FIELD_NUMBER = 11
-    val LANGUAGE_FIELD_NUMBER = 10
-    val SYMBOLS_FIELD_NUMBER = 5
-    val OCCURRENCES_FIELD_NUMBER = 6
-    val DIAGNOSTICS_FIELD_NUMBER = 7
-    val SYNTHETICS_FIELD_NUMBER = 12
+    inline val SCHEMA_FIELD_NUMBER = 1
+    inline val URI_FIELD_NUMBER = 2
+    inline val TEXT_FIELD_NUMBER = 3
+    inline val MD5_FIELD_NUMBER = 11
+    inline val LANGUAGE_FIELD_NUMBER = 10
+    inline val SYMBOLS_FIELD_NUMBER = 5
+    inline val OCCURRENCES_FIELD_NUMBER = 6
+    inline val DIAGNOSTICS_FIELD_NUMBER = 7
+    inline val SYNTHETICS_FIELD_NUMBER = 12
 
     def of(schema: dotty.tools.dotc.semanticdb.Schema, uri: _root_.scala.Predef.String, text: _root_.scala.Predef.String, md5: _root_.scala.Predef.String, language: dotty.tools.dotc.semanticdb.Language, symbols: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolInformation], occurrences: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolOccurrence], diagnostics: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Diagnostic], synthetics: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Synthetic]): _root_.dotty.tools.dotc.semanticdb.TextDocument =
         _root_.dotty.tools.dotc.semanticdb.TextDocument(

@@ -1,19 +1,19 @@
 # package dotty.tools
 # package dotc
 # package config
-from WrappedProperties import AccessControl
-from io import Directory
-from classpath import ClassPath, ClassPathFactory
-from PartialFunction import condOpt
-from core.Contexts import *
-from Settings import *
-from dotty.tools.io import File
-from dotty.tools.dotc.interactive import LogicalPackage
+from .WrappedProperties import AccessControl
+from .io import Directory
+from .classpath import ClassPath, ClassPathFactory
+from .PartialFunction import condOpt
+from .core.Contexts import *
+from .Settings import *
+from .dotty.tools.io import File
+from .dotty.tools.dotc.interactive import LogicalPackage
 
 object PathResolver:
     # Imports property/environment functions which suppress
     # security exceptions.
-    from AccessControl import *
+    from .AccessControl import *
 
     def ppcp(s: String): String =
         """ pretty print class path"""
@@ -126,10 +126,10 @@ object PathResolver:
                 println("RESIDUAL: 'scala %s'\n".format(rest.mkString(" ")))
                 println(pr.result)
 
-from PathResolver import Defaults, ppcp
+from .PathResolver import Defaults, ppcp
 
-class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(using c: Context):
-    from c.base import settings
+open class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(using c: Context):
+    from .c.base import settings
 
     private def cmdLineOrElse(name: String, alt: String) =
         match commandLineFor(name):
@@ -199,7 +199,7 @@ class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(u
                 ppcp(sourcePath)
             )
 
-    lazy val result: ClassPath =
+    open lazy val result: ClassPath =
         cp = ClassPath.aggregate(Calculated.containers)
         if (settings.YlogClasspath.value):
             Console.println:

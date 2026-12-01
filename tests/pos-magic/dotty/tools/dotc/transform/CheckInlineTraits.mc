@@ -1,34 +1,34 @@
 # package dotty.tools.dotc.transform
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.ast.tpd import *
-from dotty.tools.dotc.core import Flags
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc import report
-from dotty.tools.dotc.reporting import IllegalUseOfSpecialized
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.NameKinds import ContextBoundParamName
-from dotty.tools.dotc.core.Contexts import ctx
-from dotty.tools.dotc.core.Decorators import em
-from dotty.tools.dotc.inlines import Inlines
-from dotty.tools.dotc.transform.Specialization import isSpecializationCandidate
-from dotty.tools.dotc.transform.Specialization import isSpecializedTrait
-from dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc.core import Flags
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.reporting import IllegalUseOfSpecialized
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.NameKinds import ContextBoundParamName
+from .dotty.tools.dotc.core.Contexts import ctx
+from .dotty.tools.dotc.core.Decorators import em
+from .dotty.tools.dotc.inlines import Inlines
+from .dotty.tools.dotc.transform.Specialization import isSpecializationCandidate
+from .dotty.tools.dotc.transform.Specialization import isSpecializedTrait
+from .dotty.tools.dotc.util import SrcPos
 
 object CheckInlineTraits:
     val name: String = "checkInlineTraits"
     val description: String = "check if inline & specialized traits are present and are correctly used"
 
-class CheckInlineTraits extends MiniPhase:
-    override def phaseName: String = CheckInlineTraits.name
-    override def description: String = CheckInlineTraits.description
-    override def changesMembers: Boolean = False
-    override def changesParents: Boolean = False
-    override def runsAfter: Set[String] = Set("typer")
+open class CheckInlineTraits extends MiniPhase:
+    override open def phaseName: String = CheckInlineTraits.name
+    override open def description: String = CheckInlineTraits.description
+    override open def changesMembers: Boolean = False
+    override open def changesParents: Boolean = False
+    override open def runsAfter: Set[String] = Set("typer")
 
-    override def transformIdent(tree: Ident)(using Context): Tree =
+    override open def transformIdent(tree: Ident)(using Context): Tree =
         if not tree.name.isTypeName:
             sym = tree.symbol
             if sym == defn.SpecializedModule and (ctx.owner `ne` defn.SpecializedModule.moduleClass):
@@ -43,11 +43,11 @@ class CheckInlineTraits extends MiniPhase:
                 srcPos
             )
 
-    override def transformValDef(tree: ValDef)(using Context): Tree =
+    override open def transformValDef(tree: ValDef)(using Context): Tree =
         checkInlTraitPrivateMemberIsLocal(tree.symbol, tree.srcPos)
         tree
 
-    override def transformDefDef(tree: DefDef)(using Context): Tree =
+    override open def transformDefDef(tree: DefDef)(using Context): Tree =
         sym = tree.symbol
         checkInlTraitPrivateMemberIsLocal(sym, tree.srcPos)
         isConstructorOfNonInlineType = sym.isConstructor and not sym.owner.`is`(Inline)
@@ -61,7 +61,7 @@ class CheckInlineTraits extends MiniPhase:
                     )
         tree
 
-    override def prepareForOther(tree: Tree)(using Context): Context =
+    override open def prepareForOther(tree: Tree)(using Context): Context =
         match tree:
         case (tree: AppliedTypeTree):
             sym = tree.tpt.symbol
@@ -70,7 +70,7 @@ class CheckInlineTraits extends MiniPhase:
             ctx
         case _: ctx
 
-    override def transformTypeDef(tree: TypeDef)(using Context): Tree =
+    override open def transformTypeDef(tree: TypeDef)(using Context): Tree =
         sym = tree.symbol
         if sym.isInlineTrait: registerSpecializationsInUnit
         containUseOfSpecialized = tree.rhs.tpe.existsPart(t => t.typeSymbol == defn.SpecializedClass.asType)
@@ -78,7 +78,7 @@ class CheckInlineTraits extends MiniPhase:
             report.error(IllegalUseOfSpecialized(), tree.srcPos)
         tree
 
-    override def transformBlock(tree: Block)(using Context): Tree =
+    override open def transformBlock(tree: Block)(using Context): Tree =
         match tree:
         case AnonymousClassInstance(anon):
             def deandify(tp: Type): Iterator[Type] =
@@ -131,7 +131,7 @@ class CheckInlineTraits extends MiniPhase:
                 tree
         case _: tree
 
-    override def transformTemplate(tree: Template)(using Context): Tree =
+    override open def transformTemplate(tree: Template)(using Context): Tree =
         if tree.parents.exists(parent => Inlines.symbolFromParent(parent).isInlineTrait):
             registerSpecializationsInUnit
         tree

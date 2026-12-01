@@ -1,18 +1,18 @@
 # package dotty.tools.dotc
 # package transform
-from ast import tpd
-from core import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from Flags import *
-from Phases import *
-from DenotTransformers import *
-from MegaPhase import *
-from TreeExtractors import *
-from ValueClasses import *
+from .ast import tpd
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .Phases import *
+from .DenotTransformers import *
+from .MegaPhase import *
+from .TreeExtractors import *
+from .ValueClasses import *
 
-class VCElideAllocations extends MiniPhase, IdentityDenotTransformer:
+open class VCElideAllocations extends MiniPhase, IdentityDenotTransformer:
     """ This phase elides unnecessary value class allocations
 
         For a value class V defined as:
@@ -21,12 +21,12 @@ class VCElideAllocations extends MiniPhase, IdentityDenotTransformer:
            new V(u1) == new V(u2) => u1 == u2   provided V does not redefine `equals`
           (new V(u)).underlying() => u
     """
-    from tpd import *
-    override def phaseName: String = VCElideAllocations.name
-    override def description: String = VCElideAllocations.description
-    override def runsAfter: Set[String] = Set(ElimErasedValueType.name)
+    from .tpd import *
+    override open def phaseName: String = VCElideAllocations.name
+    override open def description: String = VCElideAllocations.description
+    override open def runsAfter: Set[String] = Set(ElimErasedValueType.name)
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         def hasUserDefinedEquals(tp: Type): Boolean =
             eql = atPhase(erasurePhase)(defn.Any_equals.matchingMember(tp.typeSymbol.thisType))
             eql.owner != defn.AnyClass and not eql.`is`(Synthetic)

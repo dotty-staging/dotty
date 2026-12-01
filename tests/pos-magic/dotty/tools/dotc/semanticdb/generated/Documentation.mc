@@ -5,19 +5,21 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Documentation(message: _root_.scala.Predef.String = "", format: dotty.tools.dotc.semanticdb.Documentation.Format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class Documentation(message: _root_.scala.Predef.String = "", format: dotty.tools.dotc.semanticdb.Documentation.Format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = message
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
-        __value = format.value
-        if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(2, __value)
+        local:
+            __value = message
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
+        local:
+            __value = format.value
+            if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(2, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -28,10 +30,12 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        __v = message
-        if (not __v.isEmpty): _output__.writeString(1, __v)
-        __v = format.value
-        if (__v != 0): _output__.writeEnum(2, __v)
+        local:
+            __v = message
+            if (not __v.isEmpty): _output__.writeString(1, __v)
+        local:
+            __v = format.value
+            if (__v != 0): _output__.writeEnum(2, __v)
 
     def withMessage(__v: _root_.scala.Predef.String): Documentation = copy(message = __v)
 
@@ -40,7 +44,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.Documentation])
 
 object Documentation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Documentation]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Documentation] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Documentation] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.Documentation =
@@ -82,32 +86,32 @@ object Documentation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
     object Format:
         sealed trait Recognized extends Format
 
-        @SerialVersionUID(0) case object HTML extends Format(0), Format.Recognized:
+        @SerialVersionUID((0: Long)) case object HTML extends Format(0), Format.Recognized:
             val index = 0
             val name = "HTML"
             override def isHtml: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object MARKDOWN extends Format(1), Format.Recognized:
+        @SerialVersionUID((0: Long)) case object MARKDOWN extends Format(1), Format.Recognized:
             val index = 1
             val name = "MARKDOWN"
             override def isMarkdown: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object JAVADOC extends Format(2), Format.Recognized:
+        @SerialVersionUID((0: Long)) case object JAVADOC extends Format(2), Format.Recognized:
             val index = 2
             val name = "JAVADOC"
             override def isJavadoc: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object SCALADOC extends Format(3), Format.Recognized:
+        @SerialVersionUID((0: Long)) case object SCALADOC extends Format(3), Format.Recognized:
             val index = 3
             val name = "SCALADOC"
             override def isScaladoc: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object KDOC extends Format(4), Format.Recognized:
+        @SerialVersionUID((0: Long)) case object KDOC extends Format(4), Format.Recognized:
             val index = 4
             val name = "KDOC"
             override def isKdoc: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Format(unrecognizedValue), SemanticdbUnrecognizedEnum
+        @SerialVersionUID((0: Long)) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Format(unrecognizedValue), SemanticdbUnrecognizedEnum
         lazy val values = scala.collection.immutable.Seq(HTML, MARKDOWN, JAVADOC, SCALADOC, KDOC)
 
         def fromValue(__value: _root_.scala.Int): Format =
@@ -119,8 +123,8 @@ object Documentation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
             case 4: KDOC
             case __other: Unrecognized(__other)
 
-    val MESSAGE_FIELD_NUMBER = 1
-    val FORMAT_FIELD_NUMBER = 2
+    inline val MESSAGE_FIELD_NUMBER = 1
+    inline val FORMAT_FIELD_NUMBER = 2
 
     def of(message: _root_.scala.Predef.String, format: dotty.tools.dotc.semanticdb.Documentation.Format): _root_.dotty.tools.dotc.semanticdb.Documentation =
         _root_.dotty.tools.dotc.semanticdb.Documentation(message, format)

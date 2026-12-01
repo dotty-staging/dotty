@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package transform
 # package init
-from core import *
-from Contexts import *
-from ast import tpd
-from tpd import Tree
+from .core import *
+from .Contexts import *
+from .ast import tpd
+from .tpd import Tree
 
-class Cache[Config, Res]:
+open class Cache[Config, Res]:
     """ The co-inductive cache used for analysis
 
         The cache contains two maps from `(Config, Tree)` to `Res`:
@@ -52,7 +52,7 @@ class Cache[Config, Res]:
         @tparam Config The analysis state that matters for evaluating an expression.
         @tparam Res The result from the evaluation the given expression.
     """
-    from Cache import *
+    from .Cache import *
 
     #[protected]# var last: ExprValueCache[Config, Res] := Map.empty
     """ The cache for expression values from last iteration"""
@@ -82,12 +82,12 @@ class Cache[Config, Res]:
     #[protected]# witness val given_MutableTreeWrapper: MutableTreeWrapper = new MutableTreeWrapper
     """ Used to avoid allocation, its state does not matter"""
 
-    def get(config: Config, expr: Tree): Option[Res] =
+    open def get(config: Config, expr: Tree): Option[Res] =
         res = current.get(config, expr)
         cacheUsed := cacheUsed or res.nonEmpty
         res
 
-    def cachedEval(config: Config, expr: Tree, cacheResult: Boolean, default: Res)(eval: Tree => Res): Res =
+    open def cachedEval(config: Config, expr: Tree, cacheResult: Boolean, default: Res)(eval: Tree => Res): Res =
         """ Evaluate an expression with cache
 
             The algorithmic skeleton is as follows:
@@ -127,10 +127,10 @@ class Cache[Config, Res]:
                 actual
     end cachedEval
 
-    def hasChanged = changed
-    def isUsed = cacheUsed
+    open def hasChanged = changed
+    open def isUsed = cacheUsed
 
-    def prepareForNextIteration()(using Context) =
+    open def prepareForNextIteration()(using Context) =
         """ Prepare cache for the next iteration
 
             1. Reset changed flag.
@@ -157,10 +157,10 @@ object Cache:
 
         override def hashCode = tree.hashCode
 
-    class ImmutableTreeWrapper(val tree: Tree) extends TreeWrapper
+    open class ImmutableTreeWrapper(open val tree: Tree) extends TreeWrapper
     """ The immutable wrapper is intended to be stored as key in the heap."""
 
-    class MutableTreeWrapper extends TreeWrapper:
+    open class MutableTreeWrapper extends TreeWrapper:
         """ For queries on the heap, reuse the same wrapper to avoid unnecessary allocation.
 
             A `MutableTreeWrapper` is only ever used temporarily for querying a map,
@@ -168,7 +168,7 @@ object Cache:
         """
         var queryTree: Tree | Null := None
 
-        def tree: Tree =
+        open def tree: Tree =
             match queryTree:
             case (tree: Tree): tree
             case None: ???

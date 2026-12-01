@@ -1,13 +1,13 @@
 # package dotty.tools.dotc
 # package core
-from Annotations import Annotation
-from Contexts import *
-from Flags import *
-from StdNames import nme, tpnme
-from Symbols import *
-from Types import *
-from Decorators import i
-from reporting import *
+from .Annotations import Annotation
+from .Contexts import *
+from .Flags import *
+from .StdNames import nme, tpnme
+from .Symbols import *
+from .Types import *
+from .Decorators import i
+from .reporting import *
 
 object ImplicitNullInterop:
     """ This module defines methods to interpret types originating from sources without explicit nulls

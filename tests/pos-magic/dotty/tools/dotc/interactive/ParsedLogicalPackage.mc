@@ -1,9 +1,9 @@
 # package dotty.tools.dotc.interactive
 from scala.collection import mutable
-from dotty.tools.io import AbstractFile
+from .dotty.tools.io import AbstractFile
 from scala.jdk.CollectionConverters import *
 
-class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPackage]) extends LogicalPackage:
+open class ParsedLogicalPackage(open val name: String, open val parent: Option[ParsedLogicalPackage]) extends LogicalPackage:
     """Represent a package and its contents in a way that's close to the file system.
 
        A package contains any number of nested packages and source files. It is mutable in order to allow adding
@@ -16,50 +16,49 @@ class ParsedLogicalPackage(val name: String, val parent: Option[ParsedLogicalPac
         (name.trim.isEmpty and parent.isEmpty) or (name.trim.nonEmpty and parent.nonEmpty),
         s"Unexpected package name `{name}` and parent `{parent}`."
     )
-
-    {{<def this(name: String, parent: ParsedLogicalPackage) =
-      this(name, Some(parent))>}}
-
     private val subpackages = mutable.LinkedHashMap.empty[String, ParsedLogicalPackage]
     private val directSources = mutable.ListBuffer.empty[AbstractFile]
 
-    def fullName: String =
+    open def fullName: String =
         if (parent.isEmpty or parent.get.name.isEmpty): name else: s"{parent.get.fullName}.{name}"
 
-    def removeEmptyPackages(): Unit =
+    open def removeEmptyPackages(): Unit =
         subpackages.values.foreach(_.removeEmptyPackages())
         if subpackages.isEmpty and directSources.isEmpty: parent.foreach(_.subpackages.remove(name))
 
-    def enterPackage(name: String): ParsedLogicalPackage =
+    open def enterPackage(name: String): ParsedLogicalPackage =
         """Return the existing member package, or create a new one and add it to this package."""
         synchronized:
             match subpackages.get(name):
             case Some(p): p
             case `None`:
-                p = new ParsedLogicalPackage(name, self)
+                p = ParsedLogicalPackage(name, self)
                 subpackages(name) := p
                 p
 
-    def getPackage(name: String): Option[ParsedLogicalPackage] = subpackages.get(name)
+    open def getPackage(name: String): Option[ParsedLogicalPackage] = subpackages.get(name)
 
-    def enterSource(file: AbstractFile): {self} =
+    open def enterSource(file: AbstractFile): {self} =
         synchronized:
             directSources += file
             self
 
-    def packages: Seq[ParsedLogicalPackage] = subpackages.values.toList
+    open def packages: Seq[ParsedLogicalPackage] = subpackages.values.toList
     """ Return all member packages. Only direct members are returned."""
 
-    def sources: Seq[AbstractFile] = directSources.toSeq.distinct
+    open def sources: Seq[AbstractFile] = directSources.toSeq.distinct
     """Return all sources contained by this package. Only direct members are returned, and there are no duplicates.
 
        The return type is a sequence and not a Set in order to have deterministic runs
     """
 
-    override def toString(): String =
+    override open def toString(): String =
         s"package {name}({packages.size} packages and {sources.size} files)"
 
 object ParsedLogicalPackage:
+    def apply(name: String, parent: ParsedLogicalPackage): ParsedLogicalPackage =
+        new ParsedLogicalPackage(name, Some(parent))
+
     def fromMbtIndex(packages: java.util.Map[String, java.util.Set[java.nio.file.Path]]): ParsedLogicalPackage =
         root = new ParsedLogicalPackage("", `None`)
         val disallowedPackages: Set[String] = Set("scala", "scala.test", "_empty_")

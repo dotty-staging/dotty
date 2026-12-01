@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.profile
 from java.util.concurrent import *
 from java.util.concurrent.atomic import AtomicInteger
-from dotty.tools.dotc.core.Phases import Phase
+from .dotty.tools.dotc.core.Phases import Phase
 from java.util.concurrent.ThreadPoolExecutor import CallerRunsPolicy
 
 object ProfiledThreadPool:
@@ -13,16 +13,16 @@ object ProfiledThreadPool:
 
         factory.newBoundedQueueFixedThreadPool(nThreads, maxQueueSize, shortId)
 
-private[profile] class ThreadPoolFactory(phase: Phase):
+private[profile] open class ThreadPoolFactory(phase: Phase):
     private val baseGroup = new ThreadGroup(s"dotc-{phase.phaseName}")
 
-    def newBoundedQueueFixedThreadPool(nThreads: Int, maxQueueSize: Int, shortId: String): ThreadPoolExecutor =
+    open def newBoundedQueueFixedThreadPool(nThreads: Int, maxQueueSize: Int, shortId: String): ThreadPoolExecutor =
         threadFactory = new CommonThreadFactory(shortId)
         #like Executors.newFixedThreadPool
         new ThreadPoolExecutor(
             nThreads,
             nThreads,
-            0,
+            (0: Long),
             TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue[Runnable](maxQueueSize),
             threadFactory,
@@ -31,7 +31,7 @@ private[profile] class ThreadPoolFactory(phase: Phase):
 
     private def childGroup(name: String) = new ThreadGroup(baseGroup, name)
     # Invoked when a new `Worker` is created, see `CommonThreadFactory.newThread`
-    #[protected]# def wrapWorker(worker: Runnable, shortId: String): Runnable = worker
+    #[protected]# open def wrapWorker(worker: Runnable, shortId: String): Runnable = worker
 
     #[protected]# class CommonThreadFactory(shortId: String) extends ThreadFactory:
         private val group: ThreadGroup = childGroup(shortId)
@@ -55,7 +55,7 @@ private[profile] class ProfilingThreadPoolFactory(phase: Phase, private val prof
         new SinglePhaseInstrumentedThreadPoolExecutor(
             nThreads,
             nThreads,
-            0,
+            (0: Long),
             TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue[Runnable](maxQueueSize),
             threadFactory
@@ -77,12 +77,12 @@ private[profile] class ProfilingThreadPoolFactory(phase: Phase, private val prof
 
     private class ThreadProfileData:
         """data for thread run. Not threadsafe, only written from a single thread"""
-        var firstStartNs := 0
+        var firstStartNs := (0: Long)
         var taskCount := 0
-        var idleNs := 0
-        var runningNs := 0
-        var lastStartNs := 0
-        var lastEndNs := 0
+        var idleNs := (0: Long)
+        var runningNs := (0: Long)
+        var lastStartNs := (0: Long)
+        var lastEndNs := (0: Long)
 
     private val localData = new ThreadLocal[ThreadProfileData]
 

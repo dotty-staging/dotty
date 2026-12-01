@@ -1,20 +1,20 @@
 # package dotty.tools
 # package dotc
 # package parsing
-from collection.immutable import BitSet
-from core.Decorators import *
-from core.StdNames import nme
-from dotty.tools.dotc.core.Names import *
+from .collection.immutable import BitSet
+from .core.Decorators import *
+from .core.StdNames import nme
+from .dotty.tools.dotc.core.Names import *
 
 trait TokensCommon:
     def maxToken: Int
     type Token = Int
     type TokenSet = BitSet
-    def tokenRange(lo: Int, hi: Int): TokenSet = BitSet(*(lo `to` hi))
-    val tokenString: Array[String | Null] = new Array[String | Null](maxToken + 1)
-    val debugString: Array[String | Null] = new Array[String | Null](maxToken + 1)
+    open def tokenRange(lo: Int, hi: Int): TokenSet = BitSet(*(lo `to` hi))
+    open val tokenString: Array[String | Null] = new Array[String | Null](maxToken + 1)
+    open val debugString: Array[String | Null] = new Array[String | Null](maxToken + 1)
 
-    def enter(token: Int, str: String, debugStr: String = ""): Unit =
+    open def enter(token: Int, str: String, debugStr: String = ""): Unit =
         assert(tokenString(token) == None)
         tokenString(token) := str
         debugString(token) := if (debugStr.isEmpty): str else: debugStr
@@ -122,7 +122,7 @@ trait TokensCommon:
     #inline val VIEWBOUND = 84;        enter(VIEWBOUND, "<%")
 
     val keywords: TokenSet
-    def isKeyword(token: Token): Boolean = keywords `contains` token
+    open def isKeyword(token: Token): Boolean = keywords `contains` token
 
     inline val LPAREN = 91
     """ parentheses"""
@@ -138,7 +138,7 @@ trait TokensCommon:
     inline val firstParen = LPAREN
     inline val lastParen = OUTDENT
 
-    def buildKeywordMap(keywords: TokenSet): Map[SimpleName, Token] =
+    open def buildKeywordMap(keywords: TokenSet): Map[SimpleName, Token] =
         pairs =
             [(termName(ts.nn), kw) for kw in keywords.iterator for ts = tokenString(kw) if ts != None and not ts.contains(" ")]
 
@@ -256,7 +256,7 @@ object Tokens extends TokensCommon:
     val accessModifierTokens: TokenSet = BitSet(PRIVATE, PROTECTED)
     val modifierTokens: TokenSet = localModifierTokens | accessModifierTokens | BitSet(OVERRIDE)
     val modifierTokensOrCase: TokenSet = modifierTokens | BitSet(CASE)
-    val modifierFollowers = modifierTokens | defIntroTokens
+    inline val modifierFollowers = modifierTokens | defIntroTokens
 
     val mustStartStatTokens: TokenSet =
         defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, PACKAGE)

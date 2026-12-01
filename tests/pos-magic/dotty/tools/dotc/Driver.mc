@@ -1,30 +1,30 @@
 # package dotty.tools.dotc
-from dotty.tools import FatalError
-from config import CompilerCommand
-from core.Comments import ContextDoc, ContextDocstrings
-from core.Contexts import *
-from core import MacroClassLoader, RecursionOverflow, TypeError
-from dotty.tools.dotc.ast import Positioned
-from dotty.tools.io import AbstractFile, FileExtension
-from reporting import *
-from core.Decorators import *
-from util.chaining import *
-from fromtasty import TASTYCompiler, TastyFileUtil
+from .dotty.tools import FatalError
+from .config import CompilerCommand
+from .core.Comments import ContextDoc, ContextDocstrings
+from .core.Contexts import *
+from .core import MacroClassLoader, RecursionOverflow, TypeError
+from .dotty.tools.dotc.ast import Positioned
+from .dotty.tools.io import AbstractFile, FileExtension
+from .reporting import *
+from .core.Decorators import *
+from .util.chaining import *
+from .fromtasty import TASTYCompiler, TastyFileUtil
 from scala.annotation import nowarn
 
-class Driver:
+open class Driver:
     """ Run the Dotty compiler.
 
         Extending this class lets you customize many aspect of the compilation
         process, but in most cases you only need to call [[process]] on the
         existing object [[Main]].
     """
-    #[protected]# def newCompiler(using Context): Compiler =
+    #[protected]# open def newCompiler(using Context): Compiler =
         if (ctx.settings.fromTasty.value): new TASTYCompiler else: new Compiler
 
-    #[protected]# def emptyReporter: Reporter = new StoreReporter(None)
+    #[protected]# open def emptyReporter: Reporter = new StoreReporter(None)
 
-    @nowarn("msg=Catching StackOverflowError can lead to unexpected behavior") #[protected]# def doCompile(compiler: Compiler, files: List[AbstractFile])(using Context): Reporter =  # yes, but we immediately exit
+    @nowarn("msg=Catching StackOverflowError can lead to unexpected behavior") #[protected]# open def doCompile(compiler: Compiler, files: List[AbstractFile])(using Context): Reporter =  # yes, but we immediately exit
         if files.nonEmpty:
             var runOrNull := ctx.run
             try:
@@ -58,7 +58,7 @@ class Driver:
                 case _: raise
         ctx.reporter
 
-    #[protected]# def finish(compiler: Compiler, run: Run)(using Context): Unit =
+    #[protected]# open def finish(compiler: Compiler, run: Run)(using Context): Unit =
         run.printSummary()
         if not ctx.reporter.errorsReported and run.suspendedUnits.nonEmpty:
             suspendedUnits = run.suspendedUnits.toList
@@ -71,11 +71,11 @@ class Driver:
             run1.compileSuspendedUnits(suspendedUnits, not run.suspendedAtTyperPhase)
             finish(compiler, run1)(using MacroClassLoader.init(ctx.fresh))
 
-    #[protected]# def initCtx: Context = (new ContextBase).initialCtx
-    #[protected]# def sourcesRequired: Boolean = True
-    #[protected]# def command: CompilerCommand = ScalacCommand
+    #[protected]# open def initCtx: Context = (new ContextBase).initialCtx
+    #[protected]# open def sourcesRequired: Boolean = True
+    #[protected]# open def command: CompilerCommand = ScalacCommand
 
-    def setup(args: Array[String], rootCtx: Context): Option[(List[AbstractFile], Context)] =
+    open def setup(args: Array[String], rootCtx: Context): Option[(List[AbstractFile], Context)] =
         """ Setup context with initialized settings from CLI arguments, then check if there are any settings that
             would change the default behaviour of the compiler.
 
@@ -106,7 +106,7 @@ class Driver:
                 files = fileNames.flatMap(ctx.getFile)
                 (files, fromTastySetup(files))
 
-    #[protected]# def fromTastySetup(files: List[AbstractFile])(using Context): Context =
+    #[protected]# open def fromTastySetup(files: List[AbstractFile])(using Context): Context =
         """ Setup extra classpath of tasty and jar files"""
         if ctx.settings.fromTasty.value:
             val newEntries: List[String] =
@@ -175,7 +175,7 @@ class Driver:
         if (callback != None): compileCtx.setCompilerCallback(callback)
         process(args, compileCtx)
 
-    def process(args: Array[String]): Reporter =
+    open def process(args: Array[String]): Reporter =
         """ Entry point to the compiler with no optional arguments.
 
             This overload is provided for compatibility reasons: the
@@ -186,7 +186,7 @@ class Driver:
         """
         process(args, None: Reporter | Null, None: interfaces.CompilerCallback | Null)
 
-    def process(args: Array[String], rootCtx: Context): Reporter =
+    open def process(args: Array[String], rootCtx: Context): Reporter =
         """ Entry point to the compiler using a custom `Context`.
 
             In most cases, you do not need a custom `Context` and should
@@ -206,4 +206,4 @@ class Driver:
         case Some((files, compileCtx)): doCompile(newCompiler(using compileCtx), files)(using compileCtx)
         case `None`: rootCtx.reporter
 
-    def main(args: Array[String]): Unit = sys.exit(if (process(args).hasErrors): 1 else: 0)
+    open def main(args: Array[String]): Unit = sys.exit(if (process(args).hasErrors): 1 else: 0)

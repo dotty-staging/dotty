@@ -1,9 +1,9 @@
 # package dotty.tools.backend.jvm.opt
-from dotty.tools.backend.jvm.analysis import InitialProducer
+from .dotty.tools.backend.jvm.analysis import InitialProducer
 from scala.jdk.CollectionConverters import *
 from java.io import PrintWriter, StringWriter
-from org.objectweb.asm.tree import AbstractInsnNode, ClassNode, InsnList, MethodNode
-from org.objectweb.asm.util import ASMifier, Textifier, TraceClassVisitor, TraceMethodVisitor
+from .org.objectweb.asm.tree import AbstractInsnNode, ClassNode, InsnList, MethodNode
+from .org.objectweb.asm.util import ASMifier, Textifier, TraceClassVisitor, TraceMethodVisitor
 
 object LogUtils:
     def textify(mnode: MethodNode): String =

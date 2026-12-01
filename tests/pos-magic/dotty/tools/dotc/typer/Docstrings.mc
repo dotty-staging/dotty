@@ -1,12 +1,12 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from Comments import *, witness *
-from ast import tpd
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .Comments import *, witness *
+from .ast import tpd
 
 object Docstrings:
     def cookComment(sym: Symbol, owner: Symbol)(using Context): Option[Comment] =

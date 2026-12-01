@@ -1,53 +1,82 @@
 # package dotty.tools
 # package dotc
 # package magic
-from core import *
-from ast import *
-from Trees import *
-from Constants import *
-from StdNames import *
-from Scopes import *
-from Denotations import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from SymDenotations import *
-from Annotations import *
-from Names import *
-from NameOps import *
-from NameKinds import *
-from NamerOps import *
-from ContextOps import *
-from Flags import *
-from typer import *
-from ProtoTypes import *
-from Decorators import *
-from annotation import constructorOnly
-from util.Stats import *
-from config.Printers import typr
-from typer import *
-from reporting import *
-from ErrorReporting import *
+from .core import *
+from .ast import *
+from .Trees import *
+from .Constants import *
+from .StdNames import *
+from .Scopes import *
+from .Denotations import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .SymDenotations import *
+from .Annotations import *
+from .Names import *
+from .NameOps import *
+from .NameKinds import *
+from .NamerOps import *
+from .ContextOps import *
+from .Flags import *
+from .typer import *
+from .ProtoTypes import *
+from .Decorators import *
+from .annotation import constructorOnly
+from .util.Stats import *
+from .config.Printers import typr
+from .typer import *
+from .reporting import *
+from .ErrorReporting import *
 from scala.collection import mutable
-from util import SrcPos
-from annotation import tailrec
-from backend.sjs import JSDefinitions
-from util import Property
+from .util import SrcPos
+from .annotation import tailrec
+from .backend.sjs import JSDefinitions
+from .util import Property
 
 object MagicTyper:
+    from .Typer import BindingPrec
+
     private val CaughtExeption: Property.Key[Symbol] = Property.Key()
     """ The closest enclosing caught exception binder"""
 
     private val disabledPredefConversionNames: Set[Name] =
         Set("tuple2ToZippedOps".toTermName, "tuple3ToZippedOps".toTermName)
 
-class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
-    from MagicTyper import *
-    from Typer import *
-    from tpd import cpy as _, *
-    from untpd import cpy
-    override def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel)
-    override val desugar: MagicDesugar = MagicDesugar
+    case class BindingKind(prec: Typer.BindingPrec, priority: Int, isImport: Boolean = False):
+        def exists = priority != 0
+        def isExplicit = priority == 2
+
+    val NothingBound = BindingKind(BindingPrec.NothingBound, 0)
+    val WildImport = BindingKind(BindingPrec.WildImport, 1, isImport = True)
+    val NamedImport = BindingKind(BindingPrec.NamedImport, 2, isImport = True)
+    val Inheritance = BindingKind(BindingPrec.Inheritance, 1)
+    val Definition = BindingKind(BindingPrec.Definition, 2)
+
+    open class TopLevelNameCache:
+        """ A class to cache toplevel names visible for name resolution once the
+            definitions of the top level objects have been looked up. Used as an
+            optimization to avoid fruitless traversals of top-level imports for
+            ruling out conflicts with definitions from inner scopes.
+        """
+        private[MagicTyper] var topCtx: Context := NoContext
+        private[MagicTyper] val defined: mutable.Set[TermName] = mutable.Set()
+
+open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache = TopLevelNameCache()) extends Typer(nestingLevel):
+    from .MagicTyper import *
+    from .Typer import *
+    from .tpd import cpy as _, *
+    from .untpd import cpy
+    override open def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel, topNames)
+
+    override #[protected]# open def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
+        """ Magic has no `L` suffix for long literals. A whole number literal that
+            does not fit in an `Int` is a `Long` instead, unless the expected type
+            determines its type.
+        """
+        from scala.util.FromDigits import *
+        try: super.defaultWholeNumber(digits, radix)
+        except NumberTooLarge: Constant(longFromDigits(digits, radix))
 
     private var unimported: Set[Symbol] := Set.empty
     """ A temporary data item valid for a single `findRef`:
@@ -57,7 +86,23 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
         We should check that this has no performance degradation, however.
     """
 
-    private def resolve(name: Name, required: FlagSet, excluded: FlagSet, pos: SrcPos, extMethod: Boolean = False, relImport: Boolean = False)(using Context): Type =
+    private def allTopLevelNames(using Context): collection.Set[TermName] =
+        """ The names introduced by-named imports in scopes outside the toplevel module
+            or owned by the toplevel module, plus the name of the toplevel module itself.
+        """
+        assert(ctx.owner.isTopLevelClass)
+        if topNames.topCtx `ne` ctx:
+            topNames.topCtx := ctx
+            topNames.defined.clear()
+            topNames.defined += ctx.owner.name.toTermName
+            var curCtx := ctx
+            while curCtx.scope `ne` EmptyScope:
+                curImport = curCtx.importInfoIfImportContext
+                if curImport != None: for sel in curImport.selectors: topNames.defined += sel.rename.toTermName
+                curCtx := curCtx.outer
+        topNames.defined
+
+    private def resolve(name: Name, required: FlagSet, excluded: FlagSet, pos: SrcPos, extMethod: Boolean = False)(using Context): Type =
         """ Find the type of an identifier with given `name` in given context `ctx`.
              @param name       the name of the identifier
              @param required   flags the result's symbol must have
@@ -66,12 +111,9 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
              @param extMethod  true if `resolve` is called from an expansion of
                                an extension method, i.e. when `e.m` is expanded to `m(e)` and
                                a reference for `m` is searched.
-             @param relImport  true if we resolve a relative import. In that case, we also
-                               consider modules in enclosing packages.
         """
-        from BindingPrec import *
+        from .BindingKind import *
         refctx = ctx
-        def fail(msg: Message) = report.error(msg, pos)
 
         def qualifies(denot: Denotation): Boolean =
             """ A symbol qualifies if it really exists and is not a package class.
@@ -81,143 +123,148 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
             """
             reallyExists(denot) and not denot.symbol.`is`(PackageClass)
 
-        def resolveRecur(previous: Type, prevPrec: BindingPrec, prevCtx: Context)(using Context): Type =
-            """ Find the denotation of enclosing `name` in given context `ctx`.
-                @param previous    A denotation that was found in a more deeply nested scope,
-                                   or else `NoDenotation` if nothing was found yet.
-                @param prevPrec    The binding precedence of the previous denotation,
+        def isNewScope(ctx1: Context, ctx2: Context) =
+            """ Can this scope contain new definitions relative to lastCtx, the context
+                immediately nested in it? This is the first context where either
+                the scope or the owner changes.
+            """
+            (ctx1.scope `eq` EmptyScope) or (ctx1.scope `ne` ctx2.scope) or (ctx1.owner `ne` ctx2.owner)
+
+        def selection(imp: ImportInfo, name: Name): Type =
+            """ Select import with given name"""
+            match imp.importSym.info:
+            case ImportType(expr):
+                pre = expr.tpe
+
+                def findMember(excluded: FlagSet) =
+                    if ctx.isJava: ctx.javaFindMember(name, pre, lookInCompanion = True, required, excluded)
+                    else: pre.memberBasedOnFlags(name, required, excluded)
+
+                denot0 = findMember(excluded)
+                var accessibleDenot := denot0.accessibleFrom(pre)(using refctx)
+                # Pass refctx so that any errors are reported in the context of the
+                # reference instead of the context of the import scope
+                if not accessibleDenot.exists and denot0.hasAltWith(_.symbol.`is`(Private)):
+                    # Tricky case where when selecting a member we find a private definition
+                    # first, which is not accessible, but which shadows another definition.
+                    # In this case, select by not looking at private members at all.
+                    accessibleDenot := findMember(excluded | Private).accessibleFrom(pre)(using refctx)
+                if accessibleDenot.exists:
+                    def isScalaJsPseudoUnion =
+                        accessibleDenot.name == tpnme.raw.BAR and ctx.settings.scalajs.value
+                        and accessibleDenot.symbol == JSDefinitions.jsdefn.PseudoUnionClass
+
+                    # Just like Scala2Unpickler reinterprets Scala.js pseudo-unions
+                    # as real union types, we want references to `A | B` in sources
+                    # to be typed as a real union even if `js.|` has been imported,
+                    # so we ignore that import.
+                    if reallyExists(accessibleDenot) and not isScalaJsPseudoUnion:
+                        if unimported.isEmpty or not unimported.contains(pre.termSymbol):
+                            return pre.select(name, accessibleDenot).makePackageObjPrefixExplicit
+            case _: if imp.importSym.isCompleting: report.warning(i"cyclic {imp.importSym}, ignored", pos)
+            NoType
+
+        def namedImportRef(imp: ImportInfo)(using Context): Type =
+            """ The type representing a named import with enclosing name when imported
+                from given `site` and `selectors`.
+            """
+            termName = name.toTermName
+
+            def recur(selectors: List[untpd.ImportSelector]): Type =
+                match selectors:
+                case selector :: rest:
+                    def checkUnambiguous(found: Type) =
+                        other = recur(selectors.tail)
+                        if other.exists and found.exists and found != other:
+                            report.error(em"reference to `{name}` is ambiguous; it is imported twice", pos)
+                        found
+
+                    if selector.rename == termName and not selector.isUnimport:
+                        memberName =
+                            if selector.name == termName: name
+                            else if name.isTypeName: selector.name.toTypeName
+                            else: selector.name
+
+                        checkUnambiguous(selection(imp, memberName))
+                    else: recur(rest)
+                case nil: NoType
+
+            recur(imp.selectors)
+
+        def wildImportRef(imp: ImportInfo)(using Context): Type =
+            """ The type representing a wildcard import with enclosing name when imported
+                from given import info
+            """
+            if not imp.importSym.isCompleting and imp.isWildcardImport and not imp.excluded.contains(name.toTermName) and name != nme.CONSTRUCTOR:
+                selection(imp, name)
+            else: NoType
+
+        def isSelfDenot(denot: Denotation)(using Context) =
+            """ Is `denot` the denotation of a self symbol?"""
+            match denot:
+            case (denot: SymDenotation): denot.`is`(SelfName)
+            case _: False
+
+        def isInherited(denot: Denotation, curOwner: Symbol) =
+            """ Does reference `tp` refer only to inherited symbols?"""
+            def isCurrent(mbr: SingleDenotation): Boolean =
+                not mbr.symbol.exists or mbr.symbol.owner == curOwner
+
+            curOwner.isClass and denot.matchWith:
+                case (denot: SingleDenotation): not isCurrent(denot)
+                case denot: not denot.hasAltWith(isCurrent)
+
+        def ambiguous(newFound: Type, newPrec: BindingKind, found: Type, foundPrec: BindingKind, foundCtx: Context)(using Context): Unit =
+            if not TypeComparer.isSameRef(newFound, found):
+                report.error(
+                    AmbiguousReference(name, newPrec.prec, foundPrec.prec, foundCtx, isExtension = newFound.termSymbol.`is`(ExtensionMethod) and found.termSymbol.`is`(ExtensionMethod)),
+                    pos
+                )
+
+        def join(ref1: Type, ref2: Type) =
+            if TypeComparer.isSameRef(ref1, ref2): ref1 else: OrType(ref1, ref2, soft = False)
+
+        @tailrec def loop(scopeCtx: Context, prev: Type, prevKind: BindingKind, prevCtx: Context): Type =
+            """ The main name resolution loop. (tail-)recursive instances searches one scope.
+                The scope might have matching definitions or imports.
+
+                @param scopeCtx    The context for the scope to search next.
+                @param prev        A reference type that was found in a more deeply nested scope,
+                                   or else `NoType` if nothing was found yet.
+                @param prevKind    The binding kind of the previously found result,
                                    or else `NothingBound` if nothing was found yet.
-                @param prevCtx     The context of the previous denotation,
+                @param prevCtx     The context in which the previous result was found,
                                    or else `NoContext` if nothing was found yet.
             """
-            #println(i"resolve $name $previous ${ctx.owner}, ${ctx.scope}")
+            var curCtx: Context := scopeCtx
+            witness def given_Context[Dummy_so_its_a_Def]: Context = curCtx
+            var found: Type := prev
+            var foundKind := prevKind
+            var foundCtx := prevCtx
+            inline def foundHere = foundCtx `ne` prevCtx
 
-            # Can this scope contain new definitions relative to lastCtx, the context
-            #/ immediately nested in it? This is usually he first context where either
-            # the scope or the owner changes. But for package contexts, it's
-            # the opposite: the last context before the package changes. This distinction
-            # is made so that top-level imports following a package clause are
-            # logically nested in that package clause.
-            def isNewDefScopeEnclosing(lastCtx: Context)(using Context) =
-                if ctx.owner.`is`(Package) and not ctx.owner.isRoot: ctx.owner `ne` ctx.outer.owner
-                else: (ctx.scope `ne` lastCtx.scope) or (ctx.owner `ne` lastCtx.owner)
+            inline def disambiguate(newFound: Type, newKind: BindingKind): Unit =
+                assert(newKind.exists)
+                if newKind.priority > foundKind.priority:  # outer beats inner
+                    if foundKind.exists and not foundHere: ambiguous(newFound, newKind, found, foundKind, foundCtx)
+                    else:
+                        found := newFound
+                        foundKind := newKind
+                        foundCtx := curCtx
+                else if newKind.priority == foundKind.priority and foundHere:
+                    ambiguous(newFound, newKind, found, foundKind, foundCtx)
+                # conflicting in same scope
 
-            def foundRef(found: Type, foundPrec: BindingPrec)(using Context): Type =
-                """ Disambiguate previously found result from an inner context
-                    with new result found in an outer context and call resolveRecur
-                    with winning result and its precedence.
-                    @param found     The newly found result
-                    @param foundPrec   Its precedence
-                """
-                #println(i"found: $name, $found, $foundPrec")
-                outer = ctx.outer
-                if prevPrec.isExplicit and not foundPrec.isExplicit:
-                    resolveRecur(previous, prevPrec, prevCtx)(using outer)
-                else if prevPrec == NothingBound or not isNewDefScopeEnclosing(prevCtx) and foundPrec.isExplicit and not prevPrec.isExplicit:
-                    resolveRecur(found, foundPrec, ctx)(using outer)
-                else if TypeComparer.isSameRef(previous, found):
-                    resolveRecur(previous, prevPrec, prevCtx)(using outer)
-                else if extMethod and foundPrec.isImportPrec and foundPrec == prevPrec:
-                    resolveRecur(OrType(previous, found, soft = False), foundPrec, ctx)(using outer)
-                else:
-                    fail:
-                        AmbiguousReference(
-                            name,
-                            foundPrec,
-                            prevPrec,
-                            prevCtx,
-                            isExtension = previous.termSymbol.`is`(ExtensionMethod) and found.termSymbol.`is`(ExtensionMethod)
-                        )
-                    resolveRecur(previous, prevPrec, prevCtx)(using outer)
+            # otherwise, we have same or lower priority in outer scope -> stay with found
 
-            def selection(imp: ImportInfo, name: Name): Type =
-                match imp.importSym.info:
-                case ImportType(expr):
-                    pre = expr.tpe
+            if scopeCtx.scope `eq` EmptyScope: return found
+            # Lookup definition
+            defDenot = curCtx.denotNamed(name, required, excluded)
+            if qualifies(defDenot):
+                curOwner = curCtx.owner
 
-                    def findMember(excluded: FlagSet) =
-                        if ctx.isJava: ctx.javaFindMember(name, pre, lookInCompanion = True, required, excluded)
-                        else: pre.memberBasedOnFlags(name, required, excluded)
-
-                    denot0 = findMember(excluded)
-                    var accessibleDenot := denot0.accessibleFrom(pre)(using refctx)
-                    # Pass refctx so that any errors are reported in the context of the
-                    # reference instead of the context of the import scope
-                    if not accessibleDenot.exists and denot0.hasAltWith(_.symbol.`is`(Private)):
-                        # Tricky case where when selecting a member we find a private definition
-                        # first, which is not accessible, but which shadows another definition.
-                        # In this case, select by not looking at private members at all.
-                        accessibleDenot := findMember(excluded | Private).accessibleFrom(pre)(using refctx)
-                    if accessibleDenot.exists:
-                        def isScalaJsPseudoUnion =
-                            accessibleDenot.name == tpnme.raw.BAR and ctx.settings.scalajs.value
-                            and accessibleDenot.symbol == JSDefinitions.jsdefn.PseudoUnionClass
-
-                        # Just like Scala2Unpickler reinterprets Scala.js pseudo-unions
-                        # as real union types, we want references to `A | B` in sources
-                        # to be typed as a real union even if `js.|` has been imported,
-                        # so we ignore that import.
-                        if reallyExists(accessibleDenot) and not isScalaJsPseudoUnion:
-                            if unimported.isEmpty or not unimported.contains(pre.termSymbol):
-                                return pre.select(name, accessibleDenot).makePackageObjPrefixExplicit
-                case _: if imp.importSym.isCompleting: report.warning(i"cyclic {imp.importSym}, ignored", pos)
-                NoType
-
-            def namedImportRef(imp: ImportInfo)(using Context): Type =
-                """ The type representing a named import with enclosing name when imported
-                    from given `site` and `selectors`.
-                """
-                termName = name.toTermName
-
-                def recur(selectors: List[untpd.ImportSelector]): Type =
-                    match selectors:
-                    case selector :: rest:
-                        def checkUnambiguous(found: Type) =
-                            other = recur(selectors.tail)
-                            if other.exists and found.exists and found != other:
-                                fail(em"reference to `{name}` is ambiguous; it is imported twice")
-                            found
-
-                        if selector.rename == termName and not selector.isUnimport:
-                            memberName =
-                                if selector.name == termName: name
-                                else if name.isTypeName: selector.name.toTypeName
-                                else: selector.name
-
-                            checkUnambiguous(selection(imp, memberName))
-                        else: recur(rest)
-                    case nil: NoType
-
-                recur(imp.selectors)
-
-            def wildImportRef(imp: ImportInfo)(using Context): Type =
-                """ The type representing a wildcard import with enclosing name when imported
-                    from given import info
-                """
-                if not imp.importSym.isCompleting and imp.isWildcardImport and not imp.excluded.contains(name.toTermName) and name != nme.CONSTRUCTOR:
-                    selection(imp, name)
-                else: NoType
-
-            def isSelfDenot(denot: Denotation)(using Context) =
-                """ Is `denot` the denotation of a self symbol?"""
-                match denot:
-                case (denot: SymDenotation): denot.`is`(SelfName)
-                case _: False
-
-            # Does reference `tp` refer only to inherited symbols?
-            def isInherited(denot: Denotation, curOwner: Symbol) =
-                def isCurrent(mbr: SingleDenotation): Boolean =
-                    not mbr.symbol.exists or mbr.symbol.owner == curOwner
-
-                curOwner.isClass and denot.matchWith:
-                    case (denot: SingleDenotation): not isCurrent(denot)
-                    case denot: not denot.hasAltWith(isCurrent)
-
-            def foundDenot(defDenot: Denotation, curOwner: Symbol) =
                 found =
-                    if isSelfDenot(defDenot):
-                        if defDenot.symbol.maybeOwner.exists: curOwner.enclosingClass.thisType
-                        else: defDenot.info.asInstanceOf[RecThis]
+                    if isSelfDenot(defDenot): curOwner.enclosingClass.thisType
                     else:
                         effectiveOwner =
                             if curOwner.isTerm and defDenot.symbol.maybeOwner.isType:
@@ -233,41 +280,51 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
                     case (found: NamedType) if isInherited(found.denot, curOwner): Inheritance
                     case _: Definition
 
-                foundRef(found, foundPrec)
-
-            @tailrec def loop(lastCtx: Context)(using Context): Type =
-                curOwner = ctx.owner
-                outer = ctx.outer
-                if ctx.scope `eq` EmptyScope: return previous
-                if isNewDefScopeEnclosing(lastCtx):
-                    if prevPrec == Definition or prevPrec == NamedImport and (not extMethod or curOwner.`is`(Package)):
-                        return previous
-                    else:
-                        defDenot = ctx.denotNamed(name, required, excluded)
-                        if qualifies(defDenot): return foundDenot(defDenot, curOwner)
-                curImport = ctx.importInfo
-                if curImport != None and (curImport `ne` outer.importInfo):
+                disambiguate(found, foundPrec)
+            if found.exists and not foundHere and not extMethod and curCtx.owner.isTopLevelClass and not allTopLevelNames.contains(name.toTermName):
+                # we have found something before coming into the scope
+                # of the toplevel class, which would trump all following
+                # results since we will not see an explicit result anymore.
+                return found
+            # Search named imports and populate unimported
+            while:
+                curImport = curCtx.importInfoIfImportContext
+                if curImport != None:
                     namedImp = namedImportRef(curImport)
-                    if namedImp.exists: foundRef(namedImp, NamedImport)
-                    else:
-                        wildImp = wildImportRef(curImport)
-                        if wildImp.exists: if curImport.isRootImport: wildImp else: foundRef(wildImp, WildImport)  # for root imports, first result always wins
-                        else:
+                    if namedImp.exists:
+                        if extMethod and foundKind == NamedImport: found := join(found, namedImp)
+                        else: disambiguate(namedImp, NamedImport)
+                curCtx := curCtx.outer
+                not isNewScope(curCtx, scopeCtx)
+            : ()
+            if foundKind == Definition or foundKind == NamedImport and not extMethod: found
+            else:
+                if not foundKind.exists or not foundKind.isExplicit and foundHere:  # e.g. inherited in same scope
+                    # Search wildcard imports
+                    curCtx := scopeCtx
+                    while:
+                        curImport = curCtx.importInfoIfImportContext
+                        if curImport != None:
+                            wildImp = wildImportRef(curImport)
+                            if wildImp.exists:
+                                if extMethod and foundKind == WildImport: found := join(found, wildImp)
+                                else:
+                                    disambiguate(wildImp, WildImport)
+                                    if curImport.isRootImport: return found
                             if curImport.unimported.exists: unimported += curImport.unimported
-                            loop(ctx)(using outer)
-                else: loop(ctx)(using outer)
-            end loop
-
-            loop(NoContext)
-        end resolveRecur
+                        curCtx := curCtx.outer
+                        not isNewScope(curCtx, scopeCtx)
+                    : ()
+                loop(curCtx, found, foundKind, foundCtx)
+        end loop
 
         savedUnimported = unimported
         unimported := Set.empty
-        try: resolveRecur(NoType, NothingBound, NoContext)
+        try: loop(ctx, NoType, NothingBound, NoContext)
         finally: unimported := savedUnimported
     end resolve
 
-    override def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
+    override open def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
         """ Attribute an identifier consisting of a simple name or wildcard
 
             @param tree      The tree representing the identifier.
@@ -332,12 +389,29 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
         else: errorTree(tree, MissingIdent(tree, kind, name, pt))
     end typedIdent
 
-    override def typedInfixOp(tree: untpd.InfixOp, pt: Type)(using Context): Tree =
-        match desugar.infixOp(tree):
+    override open def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
+        """ Magic has no `abstract override` modifier. Instead, a member of a trait
+            that calls an abstract member it overrides via `super` is `abstract override`.
+        """
+        tree1 = super.typedSelect(tree, pt)
+        match tree1:
+        case Select(Super(_, mix), _) if mix.name.isEmpty and tree1.symbol.`is`(Deferred):
+            cls = ctx.owner.enclosingClass
+            if cls.`is`(Trait):
+                member = tree1.symbol.overridingSymbol(cls.asClass)
+                if member.exists and member.`is`(Method): member.setFlag(AbsOverride)
+        case _: ()
+        tree1
+
+    override #[protected]# open def infixOperandIsSingle(using Context): Boolean = True
+    """ In Magic, `l op (a, b)` always passes the tuple `(a, b)` as a single argument"""
+
+    override open def typedInfixOp(tree: untpd.InfixOp, pt: Type)(using Context): Tree =
+        match MagicDesugar.infixOp(tree):
         case (tree1: untpd.InfixOp): super.typedInfixOp(tree1, pt)
         case tree1: typedUnadapted(tree1, pt)
 
-    def anchorQualid(tree: untpd.Tree)(using Context): untpd.Tree =
+    open def anchorQualid(tree: untpd.Tree)(using Context): untpd.Tree =
         """ Map relative imports '.p' to 'p'
             Map absolute imports and package clauses `p` to `_root_.p`.
         """
@@ -347,7 +421,7 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
         case Select(qual, name): cpy.Select(tree)(anchorQualid(qual), name)
         case _: tree
 
-    override def typedCase(tree: untpd.CaseDef, sel: Tree, wideSelType: Type, pt: Type)(using Context): CaseDef =
+    override open def typedCase(tree: untpd.CaseDef, sel: Tree, wideSelType: Type, pt: Type)(using Context): CaseDef =
         originalCtx = ctx
         val gadtCtx: Context = ctx.fresh.setFreshGADTBounds
         pat1 = typedPattern(tree.pat, wideSelType)(using gadtCtx)
@@ -357,7 +431,7 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
             rhsCtx := rhsCtx.withProperty(CaughtExeption, Some(pat1.symbol))
         caseRest(tree, pat1, pt, originalCtx)(using rhsCtx)
 
-    override def typedThrow(tree: untpd.Throw)(using Context): Tree =
+    override open def typedThrow(tree: untpd.Throw)(using Context): Tree =
         """ Map  `raise`                 to `throw exc` where `exc` is the closest
                                                         enclosing handled exception
             Map  `raise exc from cause`  to `throw exc.initCause(cause)`
@@ -375,12 +449,12 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
             super.typedThrow(throw1)
         case _: super.typedThrow(tree)
 
-    override def typedImportQualifier(imp: untpd.Import, typd: (untpd.Tree, Type) => Tree)(using Context): Tree =
+    override open def typedImportQualifier(imp: untpd.Import, typd: (untpd.Tree, Type) => Tree)(using Context): Tree =
         match imp.expr:
         case untpd.EmptyTree: super.typedImportQualifier(imp, typd)
         case _: typd(anchorQualid(imp.expr), AnySelectionProto)
 
-    override def typedRefinedTypeTree(tree: untpd.RefinedTypeTree)(using Context): TypTree =
+    override open def typedRefinedTypeTree(tree: untpd.RefinedTypeTree)(using Context): TypTree =
         val RefinedTypeTree(tpt, refinements) = tree.runtimeChecked
         refineCls = newRefinedClassSymbol(tree.span).asClass
 
@@ -401,7 +475,7 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
         assignType(cpy.RefinedTypeTree(tree)(tpt1, refinements1), tpt1, refinements1, refineCls)
     end typedRefinedTypeTree
 
-    override def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
+    override open def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
         typedExpr(anchorQualid(tree), AnySelectionProto)
 
     private def isNumericConversion(conv: Symbol)(using Context): Boolean =
@@ -409,33 +483,78 @@ class MagicTyper(nestingLevel: Int = 0) extends Typer(nestingLevel):
         numericClasses.contains(conv.maybeOwner.companionClass)
         and numericClasses.contains(conv.info.finalResultType.classSymbol)
 
-    private def isPredefConversion(conv: Symbol)(using Context): Boolean =
-        conv.maybeOwner == defn.ScalaPredefModuleClass and not conv.hasAnnotation(defn.DeprecatedAnnot)
+    private def isStdlibConversion(conv: Symbol)(using Context): Boolean =
+        """ Is `conv` a conversion defined in the standard library, in package `scala` or one of
+            its subpackages? Such conversions are extension methods in an older style, which
+            user code can't add to. Deprecated conversions are excluded.
+        """
+        conv.ownersIterator.contains(defn.ScalaPackageClass) and not conv.hasAnnotation(defn.DeprecatedAnnot)
         and not disabledPredefConversionNames.contains(conv.name)
 
-    override def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
-        """ Don't allow implicit conversions, unless `expected` is an into type."""
+    override open def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
+        """ Don't allow implicit conversions, unless `expected` is an into type, or the
+            conversion is a numeric widening or comes from the standard library.
+            For a conversion instance, the test looks at the instance, not at its `apply`
+            method, since the latter can be inherited from `scala.Conversion`.
+        """
         sym = tree.symbol
-        if expected.isConversionTargetType: True
-        else if isNumericConversion(sym) or isPredefConversion(sym): True
-        else:
-            def conv =
-                if sym.`is`(Implicit): sym
-                else:
-                    match methPart(tree):
-                    case Select(qual, _): qual.symbol.orElse(sym.owner)
-                    case _: sym.owner
 
+        def conv =
+            if sym.`is`(Implicit): sym
+            else:
+                match methPart(tree):
+                case Select(qual, _): qual.symbol.orElse(sym.owner)
+                case _: sym.owner
+
+        if expected.isConversionTargetType: True
+        else if isNumericConversion(conv) or isStdlibConversion(conv): True
+        else:
             if not sym.info.isErroneous:
                 report.error(
                     em"Implicit conversion to type {expected} is not to an `into[...]` type.\n              |Therefore, the implicit conversion {conv.showLocated} cannot be used",
                     tree.srcPos
                 )
             False
-#[override
-def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree = tree match
-  case tree: untpd.CollectionLiteral =>
-    typedCollectionLiteral(tree, pt)
-  case _ =>
-    super.typedDesugared(tree, pt, locked)
-]#
+
+    override open def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+        typedUnadapted(MagicDesugar(tree, pt), pt, locked)
+
+    override open def preprocessDef(tree: untpd.DefTree)(using Context): untpd.Tree =
+        match tree:
+        case (tree: untpd.TypeDef) if tree.isClassDef:
+            cpy.TypeDef(tree)(tree.name, MagicDesugar.preprocessTemplate(tree.rhs.asInstanceOf[Template]))
+        case (tree: untpd.ModuleDef):
+            cpy.ModuleDef(tree)(tree.name, MagicDesugar.preprocessTemplate(tree.impl))
+        case (tree: untpd.PatDef):
+            cpy.PatDef(tree)(tree.mods, tree.pats.mapConserve(MagicDesugar.bindAsPatterns), tree.tpt, tree.rhs)
+        case _: tree
+
+    override open def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
+        """ In addition to what Typer does:
+             - Given a `inline val x: T = rhs` if `rhs` is and `T` is a matching non-constant type,
+               narrow `T` to the type of `rhs`.
+        """
+        match super.postProcessInfo(mdef, sym):
+        case (vdef: ValDef) if vdef.symbol.`is`(Inline) and not vdef.tpt.tpe.isInstanceOf[ConstantType] and vdef.rhs.tpe.isInstanceOf[ConstantType] and vdef.rhs.tpe <:< vdef.tpt.tpe:
+            vdef.symbol.info := vdef.rhs.tpe
+            tpd.cpy.ValDef(vdef)(tpt = TypeTree(vdef.rhs.tpe).withSpan(vdef.tpt.span))
+        case mdef: mdef
+
+    private def adaptStringToChar(tree: Tree, pt: Type)(using Context): Tree =
+        match tree:
+        case Literal(Constant(str: String)) if pt.derivesFrom(defn.CharClass) and str.length == 1:
+            tpd.cpy.Literal(tree)(Constant(str(0)))
+        case _: tree
+
+    override open def healAdapt(tree: Tree, pt: Type)(using Context): Tree =
+        """ Convert string character string literals to characters if required by
+            expected type.
+        """
+        adaptStringToChar(tree, pt)
+
+    override #[protected]# open def checkEqualityEvidence(tree: Tree, pt: Type)(using Context): Tree =
+        """ Convert string character string literals to characters if required by
+            expected type. Otherwise check equality evidence as usual.
+        """
+        adapted = adaptStringToChar(tree, pt)
+        if adapted `eq` tree: super.checkEqualityEvidence(tree, pt) else: adapted

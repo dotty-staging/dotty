@@ -1,23 +1,23 @@
 # package dotty.tools
 # package dotc
 # package transform
-from ast.Trees import *
-from ast import tpd
-from core import *
-from Contexts import *
-from Types import *
-from Decorators import *
-from Symbols import *
-from DenotTransformers import *
-from SymDenotations import *
-from Scopes import *
-from StdNames import *
-from NameOps import *
-from Names import *
-from MegaPhase import MiniPhase
-from inlines.Inliner import isElideableExpr
+from .ast.Trees import *
+from .ast import tpd
+from .core import *
+from .Contexts import *
+from .Types import *
+from .Decorators import *
+from .Symbols import *
+from .DenotTransformers import *
+from .SymDenotations import *
+from .Scopes import *
+from .StdNames import *
+from .NameOps import *
+from .Names import *
+from .MegaPhase import MiniPhase
+from .inlines.Inliner import isElideableExpr
 
-class SpecializeTuples extends MiniPhase:
+open class SpecializeTuples extends MiniPhase:
     """ Specializes Tuples by replacing tuple construction and selection trees.
 
        Specifically:
@@ -25,11 +25,11 @@ class SpecializeTuples extends MiniPhase:
           `new Tuple2[Int, Int](1, 1)` with `new Tuple2$mcII$sp(1, 1)`.
        2. Replaces `(_: Tuple2[Int, Int])._1` with `(_: Tuple2[Int, Int])._1$mcI$sp`
     """
-    from tpd import *
-    override def phaseName: String = SpecializeTuples.name
-    override def description: String = SpecializeTuples.description
+    from .tpd import *
+    override open def phaseName: String = SpecializeTuples.name
+    override open def description: String = SpecializeTuples.description
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         match tree:
         case Apply(TypeApply(fun: NameTree, targs), args) if fun.symbol.name == nme.apply and fun.symbol.exists and defn.isSpecializableTuple(fun.symbol.owner.companionClass, targs.map(_.tpe)) and isElideableExpr(tree):
             cpy.Apply(tree)(Select(New(defn.SpecializedTuple(fun.symbol.owner.companionClass, targs.map(_.tpe)).typeRef), nme.CONSTRUCTOR), args).withType:
@@ -40,7 +40,7 @@ class SpecializeTuples extends MiniPhase:
         case _: tree
     end transformApply
 
-    override def transformSelect(tree: Select)(using Context): Tree =
+    override open def transformSelect(tree: Select)(using Context): Tree =
         match tree:
         case Select(qual, (nme._1 | nme._2) as name):
             match qual.tpe.widenDealias:

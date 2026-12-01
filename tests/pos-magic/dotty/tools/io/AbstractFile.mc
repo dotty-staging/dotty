@@ -65,37 +65,37 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
     def path: String
     """ Returns the path of this abstract file."""
 
-    def ext: FileExtension = Path.fileExtension(name)
+    open def ext: FileExtension = Path.fileExtension(name)
     """ Returns the extension of this abstract file."""
 
-    def container: Option[AbstractFile] = `None`
+    open def container: Option[AbstractFile] = `None`
     """ Returns the containing directory of this abstract file, if any"""
 
-    def enclosing: Option[AbstractFile] = `None`
+    open def enclosing: Option[AbstractFile] = `None`
     """ Gets the file that encloses this file, such as an archive, if this file is enclosed."""
 
-    def file: JFile | Null =
+    open def file: JFile | Null =
         """ Returns the underlying File if any and null otherwise."""
         try:
             jpath = self.jpath
             if (jpath == None): None else: jpath.toFile
         except UnsupportedOperationException: None
 
-    def jfile: java.util.Optional[JFile] =
+    open def jfile: java.util.Optional[JFile] =
         """ Adapts `file` to the `dotty.tools.dotc.interfaces.AbstractFile` interface"""
         java.util.Optional.ofNullable(file)
 
     def jpath: JPath | Null
     """ Returns the underlying Path if any and null otherwise."""
 
-    def exists: Boolean =
+    open def exists: Boolean =
         """ Does this abstract file denote an existing file?"""
         (jpath `eq` None) or Files.exists(jpath)
 
     def isDirectory: Boolean
     """ Is this abstract file a directory?"""
 
-    def isVirtual: Boolean = False
+    open def isVirtual: Boolean = False
     """ Does this abstract file correspond to something on-disk?"""
 
     def lastModified: Long
@@ -174,24 +174,24 @@ trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
             new PlainFile(new File(path))
         case lookup: lookup
 
-    def fileNamed(name: String): AbstractFile =
+    open def fileNamed(name: String): AbstractFile =
         """Get the file in this directory with the given name,
            creating an empty file if it does not already exist.
         """
         assert(isDirectory, "Tried to find '%s' in '%s' but it is not a directory".format(name, path))
         fileOrSubdirectoryNamed(name, isDir = False)
 
-    def subdirectoryNamed(name: String): AbstractFile =
+    open def subdirectoryNamed(name: String): AbstractFile =
         """Get the subdirectory with a given name, creating it if it
            does not already exist.
         """
         assert(isDirectory, "Tried to find '%s' in '%s' but it is not a directory".format(name, path))
         fileOrSubdirectoryNamed(name, isDir = True)
 
-    #[protected]# def unsupported(): Nothing = unsupported(None)
+    #[protected]# open def unsupported(): Nothing = unsupported(None)
 
-    #[protected]# def unsupported(msg: String | Null): Nothing =
+    #[protected]# open def unsupported(msg: String | Null): Nothing =
         raise new UnsupportedOperationException(msg)
 
-    override def toString(): String = path
+    override open def toString(): String = path
     """ Returns the path of this abstract file."""

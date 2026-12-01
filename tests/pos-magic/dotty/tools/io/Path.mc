@@ -45,32 +45,32 @@ object Path:
             else: new Path(jpath)
         except SecurityException as ex: new Path(jpath)
 
-from Path import *
+from .Path import *
 
-class Path #[private[io]]# (val jpath: JPath):
+open class Path #[private[io]]# (open val jpath: JPath):
     """ The Path constructor is private so we can enforce some
         semantics regarding how a Path might relate to the world.
 
         ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
     """
     # conversions
-    def toFile: File = new File(jpath)
-    def toDirectory: Directory = new Directory(jpath)
-    def toAbsolute: Path = if (isAbsolute): self else: new Path(jpath.toAbsolutePath)
-    def toCanonical: Path = normalize.toAbsolute
-    def toURI: URI = jpath.toUri()
-    def toURL: URL = toURI.toURL()
+    open def toFile: File = new File(jpath)
+    open def toDirectory: Directory = new Directory(jpath)
+    open def toAbsolute: Path = if (isAbsolute): self else: new Path(jpath.toAbsolutePath)
+    open def toCanonical: Path = normalize.toAbsolute
+    open def toURI: URI = jpath.toUri()
+    open def toURL: URL = toURI.toURL()
 
-    def /(child: String): Path = new Path(jpath.resolve(child))
+    open def /(child: String): Path = new Path(jpath.resolve(child))
     """ Creates a new Path with the specified path appended.  Assumes
         the type of the new component implies the type of the result.
     """
 
-    def /(child: Path): Path = resolve(child)
-    def /(child: Directory): Directory = /(child: Path).toDirectory
-    def /(child: File): File = /(child: Path).toFile
+    open def /(child: Path): Path = resolve(child)
+    open def /(child: Directory): Directory = /(child: Path).toDirectory
+    open def /(child: File): File = /(child: Path).toFile
 
-    def walkFilter(cond: Path => Boolean): Iterator[Path] =
+    open def walkFilter(cond: Path => Boolean): Iterator[Path] =
         """ If this path is a directory, recursively iterate over its contents.
             The supplied condition is a filter which is applied to each element,
             with that branch of the tree being closed off if it is false.
@@ -83,20 +83,20 @@ class Path #[private[io]]# (val jpath: JPath):
         else if isDirectory: toDirectory.walkFilter(cond)
         else: Iterator.empty
 
-    def walk: Iterator[Path] = walkFilter(_ => True)
+    open def walk: Iterator[Path] = walkFilter(_ => True)
     """ Equivalent to walkFilter(_ => true)."""
 
     # identity
-    def name: String =
+    open def name: String =
         match jpath.getFileName():
         case None: ""
         case name: name.toString
 
-    def path: String = jpath.toString
-    def normalize: Path = new Path(jpath.normalize)
-    def resolve(other: Path): Path = new Path(jpath.resolve(other.jpath))
+    open def path: String = jpath.toString
+    open def normalize: Path = new Path(jpath.normalize)
+    open def resolve(other: Path): Path = new Path(jpath.resolve(other.jpath))
 
-    def parent: Directory =
+    open def parent: Directory =
         """@return The path of the parent directory, or root if path is already root"""
         # We don't call JPath#normalize here because it may result in resolving
         # to a different path than intended, such as when the given path contains
@@ -121,55 +121,55 @@ class Path #[private[io]]# (val jpath: JPath):
             case None: if isAbsolute: toDirectory else: Directory(".")  # it should be a root
             case x: Directory(x)
 
-    def parents: List[Directory] =
+    open def parents: List[Directory] =
         p = parent
         if p.toCanonical == self.toCanonical: Nil else: p :: p.parents
 
-    def ext: FileExtension = Path.fileExtension(name)
+    open def ext: FileExtension = Path.fileExtension(name)
     # returns the Path with the extension.
-    def addExtension(ext: String): Path = new Path(jpath.resolveSibling(name + ext))
+    open def addExtension(ext: String): Path = new Path(jpath.resolveSibling(name + ext))
     # changes the existing extension out for a new one, or adds it
     # if the current path has none.
-    def changeExtension(ext: FileExtension): Path = changeExtension(ext.toLowerCase)
+    open def changeExtension(ext: FileExtension): Path = changeExtension(ext.toLowerCase)
 
     # changes the existing extension out for a new one, or adds it
     # if the current path has none.
-    def changeExtension(ext: String): Path =
+    open def changeExtension(ext: String): Path =
         name0 = name
         dropExtension = Path.fileName(name0)
         if dropExtension `eq` name0: addExtension(ext)
         else: new Path(jpath.resolveSibling(dropExtension + "." + ext))
 
     # Boolean tests
-    def exists: Boolean =
+    open def exists: Boolean =
         try: Files.exists(jpath)
         except SecurityException as ex: False
 
-    def isFile: Boolean =
+    open def isFile: Boolean =
         try: Files.isRegularFile(jpath)
         except SecurityException as ex: False
 
-    def isDirectory: Boolean =
+    open def isDirectory: Boolean =
         try: Files.isDirectory(jpath)
         except SecurityException as ex: jpath.toString == "."
 
-    def isAbsolute: Boolean = jpath.isAbsolute()
+    open def isAbsolute: Boolean = jpath.isAbsolute()
     # Information
-    def lastModified: FileTime = Files.getLastModifiedTime(jpath)
-    def length: Long = Files.size(jpath)
+    open def lastModified: FileTime = Files.getLastModifiedTime(jpath)
+    open def length: Long = Files.size(jpath)
 
     # creations
-    def createDirectory(): Directory =
+    open def createDirectory(): Directory =
         try: Files.createDirectories(jpath)
         except FileAlreadyExistsException: ()
         if (isDirectory): toDirectory else: new Directory(jpath)
 
     # deletions
-    def delete(): Unit =
+    open def delete(): Unit =
         try: Files.deleteIfExists(jpath)
         except java.io.IOException: ()
 
-    def deleteRecursively(): Boolean =
+    open def deleteRecursively(): Boolean =
         """ Deletes the path recursively. Returns false on failure.
             Use with caution!
         """
@@ -186,11 +186,11 @@ class Path #[private[io]]# (val jpath: JPath):
             )
             True
 
-    override def toString(): String = path
+    override open def toString(): String = path
 
-    override def equals(other: Any): Boolean =
+    override open def equals(other: Any): Boolean =
         match other:
         case (x: Path): path == x.path
         case _: False
 
-    override def hashCode(): Int = path.hashCode()
+    override open def hashCode(): Int = path.hashCode()

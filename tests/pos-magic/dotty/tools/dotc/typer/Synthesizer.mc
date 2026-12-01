@@ -1,39 +1,39 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from util.Spans import Span
-from Contexts import *
-from Types import *
-from Flags import *
-from Symbols import *
-from Names import *
-from StdNames import *
-from Constants import *
-from TypeErasure import erasure, escapeJavaArray, hasStableErasure
-from Decorators import *
-from ProtoTypes import *
-from Inferencing import fullyDefinedType, isFullyDefined
-from ast import untpd
-from transform.SyntheticMembers import *
-from util import Property
-from ast.Trees import genericEmptyTree
-from annotation import tailrec, constructorOnly
-from ast import tpd
-from ast.tpd import *
-from Synthesizer import *
-from sbt.ExtractDependencies import *
-from xsbti.api.DependencyContext import *
-from TypeComparer import fullLowerBound, fullUpperBound
+from .core import *
+from .util.Spans import Span
+from .Contexts import *
+from .Types import *
+from .Flags import *
+from .Symbols import *
+from .Names import *
+from .StdNames import *
+from .Constants import *
+from .TypeErasure import erasure, escapeJavaArray, hasStableErasure
+from .Decorators import *
+from .ProtoTypes import *
+from .Inferencing import fullyDefinedType, isFullyDefined
+from .ast import untpd
+from .transform.SyntheticMembers import *
+from .util import Property
+from .ast.Trees import genericEmptyTree
+from .annotation import tailrec, constructorOnly
+from .ast import tpd
+from .ast.tpd import *
+from .Synthesizer import *
+from .sbt.ExtractDependencies import *
+from .xsbti.api.DependencyContext import *
+from .TypeComparer import fullLowerBound, fullUpperBound
 
-class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
+open class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
     """ Synthesize terms for special classes"""
     type SpecialHandler = (Type, Span) => Context ?=> TreeWithErrors
     """ Handlers to synthesize implicits for special types"""
 
     private type SpecialHandlers = List[(ClassSymbol, SpecialHandler)]
 
-    val synthesizedClassTag: SpecialHandler =
+    open val synthesizedClassTag: SpecialHandler =
         (formal, span) =>
             def instArg(tp: Type): Type =
                 match tp.dealias:
@@ -102,7 +102,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             (tag, Nil)
     end synthesizedClassTag
 
-    val synthesizedTypeTest: SpecialHandler =
+    open val synthesizedTypeTest: SpecialHandler =
         (formal, span) =>
             match formal.argInfos:
             case arg1 :: arg2 :: Nil if not defn.isBottomClass(arg2.typeSymbol):
@@ -140,7 +140,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             case _: EmptyTreeNoError
     end synthesizedTypeTest
 
-    val synthesizedTupleFunction: SpecialHandler =
+    open val synthesizedTupleFunction: SpecialHandler =
         (formal, span) =>
             match formal:
             case AppliedType(_, fun :: tupled :: Nil as funArgs):
@@ -180,7 +180,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             case _: EmptyTreeNoError
     end synthesizedTupleFunction
 
-    val synthesizedCanEqual: SpecialHandler =
+    open val synthesizedCanEqual: SpecialHandler =
         """ If `formal` is of the form CanEqual[T, U], try to synthesize an
             `CanEqual.canEqualAny[T, U]` as solution.
         """
@@ -229,7 +229,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             case _: EmptyTreeNoError
     end synthesizedCanEqual
 
-    val synthesizedValueOf: SpecialHandler =
+    open val synthesizedValueOf: SpecialHandler =
         """ Creates a tree that will produce a ValueOf instance for the requested type.
            An EmptyTreeNoError is returned if materialization fails.
         """
@@ -246,7 +246,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             case _: EmptyTreeNoError
     end synthesizedValueOf
 
-    val synthesizedSingleton: SpecialHandler =
+    open val synthesizedSingleton: SpecialHandler =
         (formal, span) =>
             match formal:
             case PreciseConstrained(tp, True):
@@ -255,7 +255,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 else: withErrors(i"{tp} is not a singleton")
             case _: EmptyTreeNoError
 
-    val synthesizedPrecise: SpecialHandler =
+    open val synthesizedPrecise: SpecialHandler =
         (formal, span) =>
             match formal:
             case PreciseConstrained(tp, False):
@@ -653,7 +653,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         else: EmptyTreeNoError
     end sumMirror
 
-    def makeMirror(synth: (Type, Type, Span) => Context ?=> TreeWithErrors, formal: Type, span: Span)(using Context): TreeWithErrors =
+    open def makeMirror(synth: (Type, Type, Span) => Context ?=> TreeWithErrors, formal: Type, span: Span)(using Context): TreeWithErrors =
         if checkFormal(formal):
             match formal.member(tpnme.MirroredType).info:
             case TypeBounds(mirroredType, _):
@@ -663,25 +663,25 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             case other: EmptyTreeNoError
         else: EmptyTreeNoError
 
-    val synthesizedProductMirror: SpecialHandler =
+    open val synthesizedProductMirror: SpecialHandler =
         """ An implied instance for a type of the form `Mirror.Product { type MirroredType = T }`
             where `T` is a generic product type or a case object or an enum case.
         """
         (formal, span) => makeMirror(productMirror, formal, span)
 
-    val synthesizedSumMirror: SpecialHandler =
+    open val synthesizedSumMirror: SpecialHandler =
         """ An implied instance for a type of the form `Mirror.Sum { type MirroredType = T }`
             where `T` is a generic sum type.
         """
         (formal, span) => makeMirror(sumMirror, formal, span)
 
-    val synthesizedMirror: SpecialHandler =
+    open val synthesizedMirror: SpecialHandler =
         """ An implied instance for a type of the form `Mirror { type MirroredType = T }`
             where `T` is a generic sum or product or singleton type.
         """
         (formal, span) => orElse(synthesizedProductMirror(formal, span), synthesizedSumMirror(formal, span))
 
-    val synthesizedSpecialized: SpecialHandler =
+    open val synthesizedSpecialized: SpecialHandler =
         (formal, span) =>
             match formal:
             case AppliedType(tycon, arg :: Nil) if tycon =:= defn.SpecializedClass.typeRef:
@@ -712,7 +712,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             e.g. in Scala 2 `manifest[Int @unchecked]` will fail, but `classTag[Int @unchecked]` succeeds.
         """
         (formal, span) =>
-            from ManifestKind import *
+            from .ManifestKind import *
 
             #[ Creates a tree that calls the factory method called constructor in object scala.reflect.Manifest ]#
             def factoryManifest(constructor: TermName, tparg: Type, args: *Tree): Tree =
@@ -801,10 +801,10 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             case _: EmptyTreeNoError
     end manifestFactoryOf
 
-    val synthesizedManifest: SpecialHandler = manifestFactoryOf(ManifestKind.Full)
-    val synthesizedOptManifest: SpecialHandler = manifestFactoryOf(ManifestKind.Opt)
+    open val synthesizedManifest: SpecialHandler = manifestFactoryOf(ManifestKind.Full)
+    open val synthesizedOptManifest: SpecialHandler = manifestFactoryOf(ManifestKind.Opt)
 
-    val specialHandlers =
+    open val specialHandlers =
         List(
             (defn.ClassTagClass, synthesizedClassTag),
             (defn.TypeTestClass, synthesizedTypeTest),
@@ -821,7 +821,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             (defn.SpecializedClass, synthesizedSpecialized)
         )
 
-    def tryAll(formal: Type, span: Span)(using Context): TreeWithErrors =
+    open def tryAll(formal: Type, span: Span)(using Context): TreeWithErrors =
         def recur(handlers: SpecialHandlers): TreeWithErrors =
             match handlers:
             case (cls, handler) :: rest:

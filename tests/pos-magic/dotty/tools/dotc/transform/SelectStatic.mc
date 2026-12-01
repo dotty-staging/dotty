@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package transform
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core import *
-from dotty.tools.dotc.transform.MegaPhase import *
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core import *
+from .dotty.tools.dotc.transform.MegaPhase import *
 
-class SelectStatic extends MiniPhase, IdentityDenotTransformer:
+open class SelectStatic extends MiniPhase, IdentityDenotTransformer:
     """ Removes `Select`s that would be compiled into `GetStatic`.
 
         Otherwise, the backend needs to be aware that some qualifiers need to be
@@ -41,11 +41,11 @@ class SelectStatic extends MiniPhase, IdentityDenotTransformer:
 
         @author Dmytro Petrashko
     """
-    from ast.tpd import *
-    override def phaseName: String = SelectStatic.name
-    override def description: String = SelectStatic.description
+    from .ast.tpd import *
+    override open def phaseName: String = SelectStatic.name
+    override open def description: String = SelectStatic.description
 
-    override def transformSelect(tree: tpd.Select)(using Context): tpd.Tree =
+    override open def transformSelect(tree: tpd.Select)(using Context): tpd.Tree =
         sym = tree.symbol
 
         def isStaticMember =
@@ -75,9 +75,9 @@ class SelectStatic extends MiniPhase, IdentityDenotTransformer:
         case Closure(env, Block(stats, qual), tpt): Block(stats, Closure(env, qual, tpt))
         case _: t
 
-    override def transformApply(tree: tpd.Apply)(using Context): tpd.Tree = normalize(tree)
-    override def transformTypeApply(tree: tpd.TypeApply)(using Context): tpd.Tree = normalize(tree)
-    override def transformClosure(tree: tpd.Closure)(using Context): tpd.Tree = normalize(tree)
+    override open def transformApply(tree: tpd.Apply)(using Context): tpd.Tree = normalize(tree)
+    override open def transformTypeApply(tree: tpd.TypeApply)(using Context): tpd.Tree = normalize(tree)
+    override open def transformClosure(tree: tpd.Closure)(using Context): tpd.Tree = normalize(tree)
 
 object SelectStatic:
     val name: String = "selectStatic"

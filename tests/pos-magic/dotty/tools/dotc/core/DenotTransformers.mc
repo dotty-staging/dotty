@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package core
-from Periods import *
-from SymDenotations import *
-from Contexts import *
-from Types import *
-from Symbols import *
-from Denotations import *
-from Phases import *
+from .Periods import *
+from .SymDenotations import *
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .Denotations import *
+from .Phases import *
 
 object DenotTransformers:
     #[* A transformer group contains a sequence of transformers,
@@ -16,23 +16,23 @@ object DenotTransformers:
 
     trait DenotTransformer extends Phase:
         """ A transformer transforms denotations at a given phase"""
-        def lastPhaseId(using Context): Int = ctx.base.nextDenotTransformerId(id + 1)
+        open def lastPhaseId(using Context): Int = ctx.base.nextDenotTransformerId(id + 1)
         """ The last phase during which the transformed denotations are valid"""
 
-        def validFor(using Context): Period =
+        open def validFor(using Context): Period =
             """ The validity period of the transformed denotations in the given context"""
             Period(ctx.runId, id + 1, lastPhaseId)
 
         def transform(ref: SingleDenotation)(using Context): SingleDenotation
         """ The transformation method"""
 
-        override def isRunnable(using Context) = super.isRunnable and not ctx.usedBestEffortTasty
+        override open def isRunnable(using Context) = super.isRunnable and not ctx.usedBestEffortTasty
 
     trait InfoTransformer extends DenotTransformer:
         """ A transformer that only transforms the info field of denotations"""
         def transformInfo(tp: Type, sym: Symbol)(using Context): Type
 
-        def transform(ref: SingleDenotation)(using Context): SingleDenotation =
+        open def transform(ref: SingleDenotation)(using Context): SingleDenotation =
             sym = ref.symbol
             if (sym.exists and not infoMayChange(sym)): ref
             else:
@@ -43,7 +43,7 @@ object DenotTransformers:
                     case (ref: SymDenotation): ref.copySymDenotation(info = info1).copyCaches(ref, ctx.phase.next)
                     case _: ref.derivedSingleDenotation(ref.symbol, info1)
 
-        #[protected]# def infoMayChange(sym: Symbol)(using Context): Boolean = True
+        #[protected]# open def infoMayChange(sym: Symbol)(using Context): Boolean = True
         """ Denotations with a symbol where `infoMayChange` is false are guaranteed to be
             unaffected by this transform, so `transformInfo` need not be run. This
             can save time, and more importantly, can help avoid forcing symbol completers.
@@ -57,7 +57,7 @@ object DenotTransformers:
         """
         def transformSym(sym: SymDenotation)(using Context): SymDenotation
 
-        def transform(ref: SingleDenotation)(using Context): SingleDenotation =
+        open def transform(ref: SingleDenotation)(using Context): SingleDenotation =
             match ref:
             case (ref: SymDenotation): transformSym(ref)
             case _: ref
@@ -67,4 +67,4 @@ object DenotTransformers:
             You might want to inherit from this trait so that new denotations can be
             installed using `installAfter` and `enteredAfter` at the end of the phase.
         """
-        def transform(ref: SingleDenotation)(using Context): SingleDenotation = ref
+        open def transform(ref: SingleDenotation)(using Context): SingleDenotation = ref

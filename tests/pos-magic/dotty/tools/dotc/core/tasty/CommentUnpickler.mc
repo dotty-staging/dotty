@@ -1,16 +1,16 @@
 # package dotty.tools.dotc
 # package core.tasty
-from core.Comments import Comment
-from util.Spans import Span
+from .core.Comments import Comment
+from .util.Spans import Span
 from scala.collection import mutable
-from dotty.tools.tasty import TastyReader, TastyBuffer
-from TastyBuffer import Addr
+from .dotty.tools.tasty import TastyReader, TastyBuffer
+from .TastyBuffer import Addr
 from java.nio.charset import StandardCharsets
 
-class CommentUnpickler(reader: TastyReader):
-    from reader import *
+open class CommentUnpickler(reader: TastyReader):
+    from .reader import *
 
-    private[tasty] lazy val comments: mutable.Map[Addr, Comment] =
+    private[tasty] open lazy val comments: mutable.Map[Addr, Comment] =
         comments = mutable.Map.empty[Addr, Comment]
         while (not isAtEnd):
             addr = readAddr()
@@ -19,4 +19,4 @@ class CommentUnpickler(reader: TastyReader):
             comments(addr) := Comment(position, rawComment)
         comments
 
-    def commentAt(addr: Addr): Option[Comment] = comments.get(addr)
+    open def commentAt(addr: Addr): Option[Comment] = comments.get(addr)

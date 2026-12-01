@@ -1,19 +1,19 @@
 # package dotty.tools.dotc
 # package transform
 # package sjs
-from core import *
-from Constants import *
-from Contexts import *
-from Flags import *
-from NameOps import *
-from Names import *
-from Phases import *
-from StdNames import *
-from Symbols import *
-from ast.Trees import *
-from Types import *
-from dotty.tools.backend.sjs.JSDefinitions import jsdefn
-import dotty.tools.sjs.ir.Trees as js
+from .core import *
+from .Constants import *
+from .Contexts import *
+from .Flags import *
+from .NameOps import *
+from .Names import *
+from .Phases import *
+from .StdNames import *
+from .Symbols import *
+from .ast.Trees import *
+from .Types import *
+from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
+from .dotty.tools.sjs.ir import Trees as js
 
 object JSSymUtils:
     """ Additional extensions for `Symbol`s that are only relevant for Scala.js."""

@@ -1,17 +1,17 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from MegaPhase import *
-from Symbols import *
-from Contexts import *
-from Types import *
-from Decorators import *
-from NameOps import *
-from Names import *
+from .core import *
+from .MegaPhase import *
+from .Symbols import *
+from .Contexts import *
+from .Types import *
+from .Decorators import *
+from .NameOps import *
+from .Names import *
 from scala.collection.mutable import ListBuffer
 
-class InlinePatterns extends MiniPhase:
+open class InlinePatterns extends MiniPhase:
     """ Rewrite an application
 
           ```
@@ -29,14 +29,14 @@ class InlinePatterns extends MiniPhase:
         This removes placeholders added by inline `unapply`/`unapplySeq` patterns
         and the `unapply`/`unapplySeq` methods synthesized for Java record patterns.
     """
-    from ast.tpd import *
-    override def phaseName: String = InlinePatterns.name
-    override def description: String = InlinePatterns.description
+    from .ast.tpd import *
+    override open def phaseName: String = InlinePatterns.name
+    override open def description: String = InlinePatterns.description
     # This phase needs to run after because it need to transform trees that are generated
     # by the pattern matcher but are still not visible in that group of phases.
-    override def runsAfterGroupsOf: Set[String] = Set(PatternMatcher.name)
+    override open def runsAfterGroupsOf: Set[String] = Set(PatternMatcher.name)
 
-    override def transformApply(app: Apply)(using Context): Tree =
+    override open def transformApply(app: Apply)(using Context): Tree =
         if app.symbol.name.isUnapplyName and not app.tpe.isInstanceOf[MethodicType]:
             match app:
             case App(Select(fn, name), argss):

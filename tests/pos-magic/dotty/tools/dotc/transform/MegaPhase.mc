@@ -2,13 +2,13 @@
 # package dotc
 # package transform
 from scala.compiletime import uninitialized
-from core import *
-from Contexts import *
-from Phases import *
-from Symbols import *
-from Decorators import *
-from Flags import PackageVal
-from staging.StagingLevel import *
+from .core import *
+from .Contexts import *
+from .Phases import *
+from .Symbols import *
+from .Decorators import *
+from .Flags import PackageVal
+from .staging.StagingLevel import *
 
 object MegaPhase:
     """ A MegaPhase combines a number of mini-phases which are all executed in
@@ -17,7 +17,7 @@ object MegaPhase:
         This is an evolution of the previous "TreeTransformers.scala", which was written by @DarkDimius and
         is described in his thesis.
     """
-    from ast.tpd import *
+    from .ast.tpd import *
 
     trait MiniPhase extends Phase:
         """ The base class of tree transforms. For each kind of tree K, there are
@@ -36,114 +36,116 @@ object MegaPhase:
         private[MegaPhase] var superPhase: MegaPhase := uninitialized
         private[MegaPhase] var idxInGroup: Int := uninitialized
 
-        def runsAfterGroupsOf: Set[String] = Set.empty
+        open def runsAfterGroupsOf: Set[String] = Set.empty
         """ List of names of phases that should have finished their processing of all compilation units
             before this phase starts
         """
 
         override def relaxedTyping: Boolean = superPhase.relaxedTyping
 
-        def relaxedTypingInGroup: Boolean = False
+        open def relaxedTypingInGroup: Boolean = False
         """ If set, use relaxed typing for all phases in group"""
 
-        val cpy: TypedTreeCopier = cpyBetweenPhases
-        def prepareForIdent(tree: Ident)(using Context): Context = ctx
-        def prepareForSelect(tree: Select)(using Context): Context = ctx
-        def prepareForThis(tree: This)(using Context): Context = ctx
-        def prepareForSuper(tree: Super)(using Context): Context = ctx
-        def prepareForApply(tree: Apply)(using Context): Context = ctx
-        def prepareForTypeApply(tree: TypeApply)(using Context): Context = ctx
-        def prepareForLiteral(tree: Literal)(using Context): Context = ctx
-        def prepareForNew(tree: New)(using Context): Context = ctx
-        def prepareForTyped(tree: Typed)(using Context): Context = ctx
-        def prepareForAssign(tree: Assign)(using Context): Context = ctx
-        def prepareForBlock(tree: Block)(using Context): Context = ctx
-        def prepareForIf(tree: If)(using Context): Context = ctx
-        def prepareForClosure(tree: Closure)(using Context): Context = ctx
-        def prepareForMatch(tree: Match)(using Context): Context = ctx
-        def prepareForCaseDef(tree: CaseDef)(using Context): Context = ctx
-        def prepareForLabeled(tree: Labeled)(using Context): Context = ctx
-        def prepareForReturn(tree: Return)(using Context): Context = ctx
-        def prepareForWhileDo(tree: WhileDo)(using Context): Context = ctx
-        def prepareForTry(tree: Try)(using Context): Context = ctx
-        def prepareForSeqLiteral(tree: SeqLiteral)(using Context): Context = ctx
-        def prepareForInlined(tree: Inlined)(using Context): Context = ctx
-        def prepareForQuote(tree: Quote)(using Context): Context = ctx
-        def prepareForSplice(tree: Splice)(using Context): Context = ctx
-        def prepareForTypeTree(tree: TypeTree)(using Context): Context = ctx
-        def prepareForBind(tree: Bind)(using Context): Context = ctx
-        def prepareForAlternative(tree: Alternative)(using Context): Context = ctx
-        def prepareForUnApply(tree: UnApply)(using Context): Context = ctx
-        def prepareForValDef(tree: ValDef)(using Context): Context = ctx
-        def prepareForDefDef(tree: DefDef)(using Context): Context = ctx
-        def prepareForTypeDef(tree: TypeDef)(using Context): Context = ctx
-        def prepareForTemplate(tree: Template)(using Context): Context = ctx
-        def prepareForPackageDef(tree: PackageDef)(using Context): Context = ctx
-        def prepareForStats(trees: List[Tree])(using Context): Context = ctx
-        def prepareForUnit(tree: Tree)(using Context): Context = ctx
-        def prepareForOther(tree: Tree)(using Context): Context = ctx
-        def transformIdent(tree: Ident)(using Context): Tree = tree
-        def transformSelect(tree: Select)(using Context): Tree = tree
-        def transformThis(tree: This)(using Context): Tree = tree
-        def transformSuper(tree: Super)(using Context): Tree = tree
-        def transformApply(tree: Apply)(using Context): Tree = tree
-        def transformTypeApply(tree: TypeApply)(using Context): Tree = tree
-        def transformLiteral(tree: Literal)(using Context): Tree = tree
-        def transformNew(tree: New)(using Context): Tree = tree
-        def transformTyped(tree: Typed)(using Context): Tree = tree
-        def transformAssign(tree: Assign)(using Context): Tree = tree
-        def transformBlock(tree: Block)(using Context): Tree = tree
-        def transformIf(tree: If)(using Context): Tree = tree
-        def transformClosure(tree: Closure)(using Context): Tree = tree
-        def transformMatch(tree: Match)(using Context): Tree = tree
-        def transformCaseDef(tree: CaseDef)(using Context): Tree = tree
-        def transformLabeled(tree: Labeled)(using Context): Tree = tree
-        def transformReturn(tree: Return)(using Context): Tree = tree
-        def transformWhileDo(tree: WhileDo)(using Context): Tree = tree
-        def transformTry(tree: Try)(using Context): Tree = tree
-        def transformSeqLiteral(tree: SeqLiteral)(using Context): Tree = tree
-        def transformInlined(tree: Inlined)(using Context): Tree = tree
-        def transformQuote(tree: Quote)(using Context): Tree = tree
-        def transformSplice(tree: Splice)(using Context): Tree = tree
-        def transformTypeTree(tree: TypeTree)(using Context): Tree = tree
-        def transformBind(tree: Bind)(using Context): Tree = tree
-        def transformAlternative(tree: Alternative)(using Context): Tree = tree
-        def transformUnApply(tree: UnApply)(using Context): Tree = tree
-        def transformValDef(tree: ValDef)(using Context): Tree = tree
-        def transformDefDef(tree: DefDef)(using Context): Tree = tree
-        def transformTypeDef(tree: TypeDef)(using Context): Tree = tree
-        def transformTemplate(tree: Template)(using Context): Tree = tree
-        def transformPackageDef(tree: PackageDef)(using Context): Tree = tree
-        def transformStats(trees: List[Tree])(using Context): List[Tree] = trees
-        def transformUnit(tree: Tree)(using Context): Tree = tree
-        def transformOther(tree: Tree)(using Context): Tree = tree
+        open val cpy: TypedTreeCopier = cpyBetweenPhases
+        open def prepareForIdent(tree: Ident)(using Context): Context = ctx
+        open def prepareForSelect(tree: Select)(using Context): Context = ctx
+        open def prepareForThis(tree: This)(using Context): Context = ctx
+        open def prepareForSuper(tree: Super)(using Context): Context = ctx
+        open def prepareForApply(tree: Apply)(using Context): Context = ctx
+        open def prepareForTypeApply(tree: TypeApply)(using Context): Context = ctx
+        open def prepareForLiteral(tree: Literal)(using Context): Context = ctx
+        open def prepareForNew(tree: New)(using Context): Context = ctx
+        open def prepareForTyped(tree: Typed)(using Context): Context = ctx
+        open def prepareForAssign(tree: Assign)(using Context): Context = ctx
+        open def prepareForBlock(tree: Block)(using Context): Context = ctx
+        open def prepareForIf(tree: If)(using Context): Context = ctx
+        open def prepareForClosure(tree: Closure)(using Context): Context = ctx
+        open def prepareForMatch(tree: Match)(using Context): Context = ctx
+        open def prepareForCaseDef(tree: CaseDef)(using Context): Context = ctx
+        open def prepareForLabeled(tree: Labeled)(using Context): Context = ctx
+        open def prepareForReturn(tree: Return)(using Context): Context = ctx
+        open def prepareForWhileDo(tree: WhileDo)(using Context): Context = ctx
+        open def prepareForTry(tree: Try)(using Context): Context = ctx
+        open def prepareForSeqLiteral(tree: SeqLiteral)(using Context): Context = ctx
+        open def prepareForInlined(tree: Inlined)(using Context): Context = ctx
+        open def prepareForQuote(tree: Quote)(using Context): Context = ctx
+        open def prepareForSplice(tree: Splice)(using Context): Context = ctx
+        open def prepareForTypeTree(tree: TypeTree)(using Context): Context = ctx
+        open def prepareForBind(tree: Bind)(using Context): Context = ctx
+        open def prepareForAlternative(tree: Alternative)(using Context): Context = ctx
+        open def prepareForUnApply(tree: UnApply)(using Context): Context = ctx
+        open def prepareForValDef(tree: ValDef)(using Context): Context = ctx
+        open def prepareForDefDef(tree: DefDef)(using Context): Context = ctx
+        open def prepareForTypeDef(tree: TypeDef)(using Context): Context = ctx
+        open def prepareForTemplate(tree: Template)(using Context): Context = ctx
+        open def prepareForPackageDef(tree: PackageDef)(using Context): Context = ctx
+        open def prepareForStats(trees: List[Tree])(using Context): Context = ctx
+        open def prepareForUnit(tree: Tree)(using Context): Context = ctx
+        open def prepareForOther(tree: Tree)(using Context): Context = ctx
+        open def transformIdent(tree: Ident)(using Context): Tree = tree
+        open def transformSelect(tree: Select)(using Context): Tree = tree
+        open def transformThis(tree: This)(using Context): Tree = tree
+        open def transformSuper(tree: Super)(using Context): Tree = tree
+        open def transformApply(tree: Apply)(using Context): Tree = tree
+        open def transformTypeApply(tree: TypeApply)(using Context): Tree = tree
+        open def transformLiteral(tree: Literal)(using Context): Tree = tree
+        open def transformNew(tree: New)(using Context): Tree = tree
+        open def transformTyped(tree: Typed)(using Context): Tree = tree
+        open def transformAssign(tree: Assign)(using Context): Tree = tree
+        open def transformBlock(tree: Block)(using Context): Tree = tree
+        open def transformIf(tree: If)(using Context): Tree = tree
+        open def transformClosure(tree: Closure)(using Context): Tree = tree
+        open def transformMatch(tree: Match)(using Context): Tree = tree
+        open def transformCaseDef(tree: CaseDef)(using Context): Tree = tree
+        open def transformLabeled(tree: Labeled)(using Context): Tree = tree
+        open def transformReturn(tree: Return)(using Context): Tree = tree
+        open def transformWhileDo(tree: WhileDo)(using Context): Tree = tree
+        open def transformTry(tree: Try)(using Context): Tree = tree
+        open def transformSeqLiteral(tree: SeqLiteral)(using Context): Tree = tree
+        open def transformInlined(tree: Inlined)(using Context): Tree = tree
+        open def transformQuote(tree: Quote)(using Context): Tree = tree
+        open def transformSplice(tree: Splice)(using Context): Tree = tree
+        open def transformTypeTree(tree: TypeTree)(using Context): Tree = tree
+        open def transformBind(tree: Bind)(using Context): Tree = tree
+        open def transformAlternative(tree: Alternative)(using Context): Tree = tree
+        open def transformUnApply(tree: UnApply)(using Context): Tree = tree
+        open def transformValDef(tree: ValDef)(using Context): Tree = tree
+        open def transformDefDef(tree: DefDef)(using Context): Tree = tree
+        open def transformTypeDef(tree: TypeDef)(using Context): Tree = tree
+        open def transformTemplate(tree: Template)(using Context): Tree = tree
+        open def transformPackageDef(tree: PackageDef)(using Context): Tree = tree
+        open def transformStats(trees: List[Tree])(using Context): List[Tree] = trees
+        open def transformUnit(tree: Tree)(using Context): Tree = tree
+        open def transformOther(tree: Tree)(using Context): Tree = tree
 
-        def transformAllDeep(tree: Tree)(using Context): Tree =
+        open def transformAllDeep(tree: Tree)(using Context): Tree =
             """ Transform tree using all transforms of current group (including this one)"""
             superPhase.transformTree(tree, 0)
 
-        def transformFollowingDeep(tree: Tree)(using Context): Tree =
+        open def transformFollowingDeep(tree: Tree)(using Context): Tree =
             """ Transform tree using all transforms following the current one in this group"""
             superPhase.transformTree(tree, idxInGroup + 1)
 
-        def transformFollowing(tree: Tree)(using Context): Tree =
+        open def transformFollowing(tree: Tree)(using Context): Tree =
             """ Transform single node using all transforms following the current one in this group"""
             superPhase.transformNode(tree, idxInGroup + 1)
 
-        #[protected]# def singletonGroup: MegaPhase = new MegaPhase(Array(self))
-        #[protected]# def run(using Context): Unit = singletonGroup.run
-        override def isRunnable(using Context): Boolean = super.isRunnable and not ctx.usedBestEffortTasty
+        #[protected]# open def singletonGroup: MegaPhase = new MegaPhase(Array(self))
+        #[protected]# open def run(using Context): Unit = singletonGroup.run
 
-from MegaPhase import *
+        override open def isRunnable(using Context): Boolean =
+            super.isRunnable and not ctx.usedBestEffortTasty
 
-class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
-    from ast.tpd import *
+from .MegaPhase import *
 
-    override val phaseName: String =
+open class MegaPhase(open val miniPhases: Array[MiniPhase]) extends Phase:
+    from .ast.tpd import *
+
+    override open val phaseName: String =
         if (miniPhases.length == 1): miniPhases(0).phaseName
         else: miniPhases.map(_.phaseName).mkString("MegaPhase{", ", ", "}")
 
-    lazy val shortPhaseName: String =
+    open lazy val shortPhaseName: String =
         """ Used in progress reporting to avoid super long phase names, also the precision is not so important here"""
         if (miniPhases.length == 1): miniPhases(0).phaseName
         else: s"MegaPhase{{{miniPhases.head.phaseName},...,{miniPhases.last.phaseName}}}"
@@ -157,10 +159,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             relaxedTypingKnown := True
         relaxedTypingCache
 
-    override def isRunnable(using Context): Boolean = super.isRunnable and not ctx.usedBestEffortTasty
+    override open def isRunnable(using Context): Boolean =
+        super.isRunnable and not ctx.usedBestEffortTasty
+
     private val cpy: TypedTreeCopier = cpyBetweenPhases
 
-    def transformNode(tree: Tree, start: Int)(using Context): Tree =
+    open def transformNode(tree: Tree, start: Int)(using Context): Tree =
         """ Transform node using all phases in this group that have idxInGroup >= start"""
         def goNamed(tree: Tree, start: Int) =
             try:
@@ -211,7 +215,7 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
 
         if (tree.isInstanceOf[NameTree]): goNamed(tree, start) else: goUnnamed(tree, start)
 
-    def transformTree(tree: Tree, start: Int)(using Context): Tree =
+    open def transformTree(tree: Tree, start: Int)(using Context): Tree =
         """ Transform full tree using all phases in this group that have idxInGroup >= start"""
         inline def inLocalContext[T](inline op: Context ?=> T)(using Context): T =
             sym = tree.symbol
@@ -383,15 +387,15 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
         #  println(i"error while transforming $tree")
         #  throw ex
 
-    def transformSpecificTree[T <: Tree](tree: T, start: Int)(using Context): T =
+    open def transformSpecificTree[T <: Tree](tree: T, start: Int)(using Context): T =
         transformTree(tree, start).asInstanceOf[T]
 
-    def transformStats(trees: List[Tree], exprOwner: Symbol, start: Int)(using Context): List[Tree] =
+    open def transformStats(trees: List[Tree], exprOwner: Symbol, start: Int)(using Context): List[Tree] =
         nestedCtx = prepStats(trees, start)
         trees1 = trees.mapStatements(exprOwner, transformTree(_, start), stats1 => stats1)(using nestedCtx)
         goStats(trees1, start)(using nestedCtx)
 
-    def transformBlock(tree: Block, start: Int)(using Context): Tree =
+    open def transformBlock(tree: Block, start: Int)(using Context): Tree =
         nestedCtx = prepStats(tree.stats, start)
 
         block1 =
@@ -404,18 +408,18 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
 
         goBlock(block1, start)
 
-    def transformUnit(tree: Tree)(using Context): Tree =
+    open def transformUnit(tree: Tree)(using Context): Tree =
         nestedCtx = prepUnit(tree, 0)
         tree1 = transformTree(tree, 0)(using nestedCtx)
         goUnit(tree1, 0)(using nestedCtx)
 
-    def transformTrees(trees: List[Tree], start: Int)(using Context): List[Tree] =
+    open def transformTrees(trees: List[Tree], start: Int)(using Context): List[Tree] =
         trees.flattenedMapConserve(transformTree(_, start))
 
-    def transformSpecificTrees[T <: Tree](trees: List[T], start: Int)(using Context): List[T] =
+    open def transformSpecificTrees[T <: Tree](trees: List[T], start: Int)(using Context): List[T] =
         transformTrees(trees, start).asInstanceOf[List[T]]
 
-    #[protected]# def run(using Context): Unit =
+    #[protected]# open def run(using Context): Unit =
         ctx.compilationUnit.tpdTree :=
             atPhase(miniPhases.last.next)(transformUnit(ctx.compilationUnit.tpdTree))
 
@@ -528,12 +532,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
 
     # Boilerplate snippets
 
-    def prepIdent(tree: Ident, start: Int)(using Context): Context =
+    open def prepIdent(tree: Ident, start: Int)(using Context): Context =
         phase = nxIdentPrepPhase(start)
         if (phase == None): ctx
         else: prepIdent(tree, phase.idxInGroup + 1)(using phase.prepareForIdent(tree))
 
-    def goIdent(tree: Ident, start: Int)(using Context): Tree =
+    open def goIdent(tree: Ident, start: Int)(using Context): Tree =
         phase = nxIdentTransPhase(start)
         if (phase == None): tree
         else:
@@ -541,12 +545,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Ident): goIdent(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepSelect(tree: Select, start: Int)(using Context): Context =
+    open def prepSelect(tree: Select, start: Int)(using Context): Context =
         phase = nxSelectPrepPhase(start)
         if (phase == None): ctx
         else: prepSelect(tree, phase.idxInGroup + 1)(using phase.prepareForSelect(tree))
 
-    def goSelect(tree: Select, start: Int)(using Context): Tree =
+    open def goSelect(tree: Select, start: Int)(using Context): Tree =
         phase = nxSelectTransPhase(start)
         if (phase == None): tree
         else:
@@ -554,11 +558,11 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Select): goSelect(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepThis(tree: This, start: Int)(using Context): Context =
+    open def prepThis(tree: This, start: Int)(using Context): Context =
         phase = nxThisPrepPhase(start)
         if (phase == None): ctx else: prepThis(tree, phase.idxInGroup + 1)(using phase.prepareForThis(tree))
 
-    def goThis(tree: This, start: Int)(using Context): Tree =
+    open def goThis(tree: This, start: Int)(using Context): Tree =
         phase = nxThisTransPhase(start)
         if (phase == None): tree
         else:
@@ -566,12 +570,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: This): goThis(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepSuper(tree: Super, start: Int)(using Context): Context =
+    open def prepSuper(tree: Super, start: Int)(using Context): Context =
         phase = nxSuperPrepPhase(start)
         if (phase == None): ctx
         else: prepSuper(tree, phase.idxInGroup + 1)(using phase.prepareForSuper(tree))
 
-    def goSuper(tree: Super, start: Int)(using Context): Tree =
+    open def goSuper(tree: Super, start: Int)(using Context): Tree =
         phase = nxSuperTransPhase(start)
         if (phase == None): tree
         else:
@@ -579,12 +583,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Super): goSuper(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepApply(tree: Apply, start: Int)(using Context): Context =
+    open def prepApply(tree: Apply, start: Int)(using Context): Context =
         phase = nxApplyPrepPhase(start)
         if (phase == None): ctx
         else: prepApply(tree, phase.idxInGroup + 1)(using phase.prepareForApply(tree))
 
-    def goApply(tree: Apply, start: Int)(using Context): Tree =
+    open def goApply(tree: Apply, start: Int)(using Context): Tree =
         phase = nxApplyTransPhase(start)
         if (phase == None): tree
         else:
@@ -592,12 +596,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Apply): goApply(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepTypeApply(tree: TypeApply, start: Int)(using Context): Context =
+    open def prepTypeApply(tree: TypeApply, start: Int)(using Context): Context =
         phase = nxTypeApplyPrepPhase(start)
         if (phase == None): ctx
         else: prepTypeApply(tree, phase.idxInGroup + 1)(using phase.prepareForTypeApply(tree))
 
-    def goTypeApply(tree: TypeApply, start: Int)(using Context): Tree =
+    open def goTypeApply(tree: TypeApply, start: Int)(using Context): Tree =
         phase = nxTypeApplyTransPhase(start)
         if (phase == None): tree
         else:
@@ -605,12 +609,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: TypeApply): goTypeApply(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepLiteral(tree: Literal, start: Int)(using Context): Context =
+    open def prepLiteral(tree: Literal, start: Int)(using Context): Context =
         phase = nxLiteralPrepPhase(start)
         if (phase == None): ctx
         else: prepLiteral(tree, phase.idxInGroup + 1)(using phase.prepareForLiteral(tree))
 
-    def goLiteral(tree: Literal, start: Int)(using Context): Tree =
+    open def goLiteral(tree: Literal, start: Int)(using Context): Tree =
         phase = nxLiteralTransPhase(start)
         if (phase == None): tree
         else:
@@ -618,11 +622,11 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Literal): goLiteral(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepNew(tree: New, start: Int)(using Context): Context =
+    open def prepNew(tree: New, start: Int)(using Context): Context =
         phase = nxNewPrepPhase(start)
         if (phase == None): ctx else: prepNew(tree, phase.idxInGroup + 1)(using phase.prepareForNew(tree))
 
-    def goNew(tree: New, start: Int)(using Context): Tree =
+    open def goNew(tree: New, start: Int)(using Context): Tree =
         phase = nxNewTransPhase(start)
         if (phase == None): tree
         else:
@@ -630,12 +634,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: New): goNew(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepTyped(tree: Typed, start: Int)(using Context): Context =
+    open def prepTyped(tree: Typed, start: Int)(using Context): Context =
         phase = nxTypedPrepPhase(start)
         if (phase == None): ctx
         else: prepTyped(tree, phase.idxInGroup + 1)(using phase.prepareForTyped(tree))
 
-    def goTyped(tree: Typed, start: Int)(using Context): Tree =
+    open def goTyped(tree: Typed, start: Int)(using Context): Tree =
         phase = nxTypedTransPhase(start)
         if (phase == None): tree
         else:
@@ -643,12 +647,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Typed): goTyped(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepAssign(tree: Assign, start: Int)(using Context): Context =
+    open def prepAssign(tree: Assign, start: Int)(using Context): Context =
         phase = nxAssignPrepPhase(start)
         if (phase == None): ctx
         else: prepAssign(tree, phase.idxInGroup + 1)(using phase.prepareForAssign(tree))
 
-    def goAssign(tree: Assign, start: Int)(using Context): Tree =
+    open def goAssign(tree: Assign, start: Int)(using Context): Tree =
         phase = nxAssignTransPhase(start)
         if (phase == None): tree
         else:
@@ -656,12 +660,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Assign): goAssign(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepBlock(tree: Block, start: Int)(using Context): Context =
+    open def prepBlock(tree: Block, start: Int)(using Context): Context =
         phase = nxBlockPrepPhase(start)
         if (phase == None): ctx
         else: prepBlock(tree, phase.idxInGroup + 1)(using phase.prepareForBlock(tree))
 
-    def goBlock(tree: Block, start: Int)(using Context): Tree =
+    open def goBlock(tree: Block, start: Int)(using Context): Tree =
         phase = nxBlockTransPhase(start)
         if (phase == None): tree
         else:
@@ -669,11 +673,11 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Block): goBlock(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepIf(tree: If, start: Int)(using Context): Context =
+    open def prepIf(tree: If, start: Int)(using Context): Context =
         phase = nxIfPrepPhase(start)
         if (phase == None): ctx else: prepIf(tree, phase.idxInGroup + 1)(using phase.prepareForIf(tree))
 
-    def goIf(tree: If, start: Int)(using Context): Tree =
+    open def goIf(tree: If, start: Int)(using Context): Tree =
         phase = nxIfTransPhase(start)
         if (phase == None): tree
         else:
@@ -681,12 +685,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: If): goIf(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepClosure(tree: Closure, start: Int)(using Context): Context =
+    open def prepClosure(tree: Closure, start: Int)(using Context): Context =
         phase = nxClosurePrepPhase(start)
         if (phase == None): ctx
         else: prepClosure(tree, phase.idxInGroup + 1)(using phase.prepareForClosure(tree))
 
-    def goClosure(tree: Closure, start: Int)(using Context): Tree =
+    open def goClosure(tree: Closure, start: Int)(using Context): Tree =
         phase = nxClosureTransPhase(start)
         if (phase == None): tree
         else:
@@ -694,12 +698,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Closure): goClosure(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepMatch(tree: Match, start: Int)(using Context): Context =
+    open def prepMatch(tree: Match, start: Int)(using Context): Context =
         phase = nxMatchPrepPhase(start)
         if (phase == None): ctx
         else: prepMatch(tree, phase.idxInGroup + 1)(using phase.prepareForMatch(tree))
 
-    def goMatch(tree: Match, start: Int)(using Context): Tree =
+    open def goMatch(tree: Match, start: Int)(using Context): Tree =
         phase = nxMatchTransPhase(start)
         if (phase == None): tree
         else:
@@ -707,12 +711,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Match): goMatch(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepCaseDef(tree: CaseDef, start: Int)(using Context): Context =
+    open def prepCaseDef(tree: CaseDef, start: Int)(using Context): Context =
         phase = nxCaseDefPrepPhase(start)
         if (phase == None): ctx
         else: prepCaseDef(tree, phase.idxInGroup + 1)(using phase.prepareForCaseDef(tree))
 
-    def goCaseDef(tree: CaseDef, start: Int)(using Context): Tree =
+    open def goCaseDef(tree: CaseDef, start: Int)(using Context): Tree =
         phase = nxCaseDefTransPhase(start)
         if (phase == None): tree
         else:
@@ -720,12 +724,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: CaseDef): goCaseDef(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepLabeled(tree: Labeled, start: Int)(using Context): Context =
+    open def prepLabeled(tree: Labeled, start: Int)(using Context): Context =
         phase = nxLabeledPrepPhase(start)
         if (phase == None): ctx
         else: prepLabeled(tree, phase.idxInGroup + 1)(using phase.prepareForLabeled(tree))
 
-    def goLabeled(tree: Labeled, start: Int)(using Context): Tree =
+    open def goLabeled(tree: Labeled, start: Int)(using Context): Tree =
         phase = nxLabeledTransPhase(start)
         if (phase == None): tree
         else:
@@ -733,12 +737,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Labeled): goLabeled(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepReturn(tree: Return, start: Int)(using Context): Context =
+    open def prepReturn(tree: Return, start: Int)(using Context): Context =
         phase = nxReturnPrepPhase(start)
         if (phase == None): ctx
         else: prepReturn(tree, phase.idxInGroup + 1)(using phase.prepareForReturn(tree))
 
-    def goReturn(tree: Return, start: Int)(using Context): Tree =
+    open def goReturn(tree: Return, start: Int)(using Context): Tree =
         phase = nxReturnTransPhase(start)
         if (phase == None): tree
         else:
@@ -746,12 +750,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Return): goReturn(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepWhileDo(tree: WhileDo, start: Int)(using Context): Context =
+    open def prepWhileDo(tree: WhileDo, start: Int)(using Context): Context =
         phase = nxWhileDoPrepPhase(start)
         if (phase == None): ctx
         else: prepWhileDo(tree, phase.idxInGroup + 1)(using phase.prepareForWhileDo(tree))
 
-    def goWhileDo(tree: WhileDo, start: Int)(using Context): Tree =
+    open def goWhileDo(tree: WhileDo, start: Int)(using Context): Tree =
         phase = nxWhileDoTransPhase(start)
         if (phase == None): tree
         else:
@@ -759,11 +763,11 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: WhileDo): goWhileDo(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepTry(tree: Try, start: Int)(using Context): Context =
+    open def prepTry(tree: Try, start: Int)(using Context): Context =
         phase = nxTryPrepPhase(start)
         if (phase == None): ctx else: prepTry(tree, phase.idxInGroup + 1)(using phase.prepareForTry(tree))
 
-    def goTry(tree: Try, start: Int)(using Context): Tree =
+    open def goTry(tree: Try, start: Int)(using Context): Tree =
         phase = nxTryTransPhase(start)
         if (phase == None): tree
         else:
@@ -771,12 +775,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Try): goTry(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepSeqLiteral(tree: SeqLiteral, start: Int)(using Context): Context =
+    open def prepSeqLiteral(tree: SeqLiteral, start: Int)(using Context): Context =
         phase = nxSeqLiteralPrepPhase(start)
         if (phase == None): ctx
         else: prepSeqLiteral(tree, phase.idxInGroup + 1)(using phase.prepareForSeqLiteral(tree))
 
-    def goSeqLiteral(tree: SeqLiteral, start: Int)(using Context): Tree =
+    open def goSeqLiteral(tree: SeqLiteral, start: Int)(using Context): Tree =
         phase = nxSeqLiteralTransPhase(start)
         if (phase == None): tree
         else:
@@ -784,12 +788,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: SeqLiteral): goSeqLiteral(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepInlined(tree: Inlined, start: Int)(using Context): Context =
+    open def prepInlined(tree: Inlined, start: Int)(using Context): Context =
         phase = nxInlinedPrepPhase(start)
         if (phase == None): ctx
         else: prepInlined(tree, phase.idxInGroup + 1)(using phase.prepareForInlined(tree))
 
-    def goInlined(tree: Inlined, start: Int)(using Context): Tree =
+    open def goInlined(tree: Inlined, start: Int)(using Context): Tree =
         phase = nxInlinedTransPhase(start)
         if (phase == None): tree
         else:
@@ -797,12 +801,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Inlined): goInlined(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepQuote(tree: Quote, start: Int)(using Context): Context =
+    open def prepQuote(tree: Quote, start: Int)(using Context): Context =
         phase = nxQuotePrepPhase(start)
         if (phase == None): ctx
         else: prepQuote(tree, phase.idxInGroup + 1)(using phase.prepareForQuote(tree))
 
-    def goQuote(tree: Quote, start: Int)(using Context): Tree =
+    open def goQuote(tree: Quote, start: Int)(using Context): Tree =
         phase = nxQuoteTransPhase(start)
         if (phase == None): tree
         else:
@@ -810,12 +814,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Quote): goQuote(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepSplice(tree: Splice, start: Int)(using Context): Context =
+    open def prepSplice(tree: Splice, start: Int)(using Context): Context =
         phase = nxSplicePrepPhase(start)
         if (phase == None): ctx
         else: prepSplice(tree, phase.idxInGroup + 1)(using phase.prepareForSplice(tree))
 
-    def goSplice(tree: Splice, start: Int)(using Context): Tree =
+    open def goSplice(tree: Splice, start: Int)(using Context): Tree =
         phase = nxSpliceTransPhase(start)
         if (phase == None): tree
         else:
@@ -823,12 +827,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Splice): goSplice(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepTypeTree(tree: TypeTree, start: Int)(using Context): Context =
+    open def prepTypeTree(tree: TypeTree, start: Int)(using Context): Context =
         phase = nxTypeTreePrepPhase(start)
         if (phase == None): ctx
         else: prepTypeTree(tree, phase.idxInGroup + 1)(using phase.prepareForTypeTree(tree))
 
-    def goTypeTree(tree: TypeTree, start: Int)(using Context): Tree =
+    open def goTypeTree(tree: TypeTree, start: Int)(using Context): Tree =
         phase = nxTypeTreeTransPhase(start)
         if (phase == None): tree
         else:
@@ -836,11 +840,11 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: TypeTree): goTypeTree(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepBind(tree: Bind, start: Int)(using Context): Context =
+    open def prepBind(tree: Bind, start: Int)(using Context): Context =
         phase = nxBindPrepPhase(start)
         if (phase == None): ctx else: prepBind(tree, phase.idxInGroup + 1)(using phase.prepareForBind(tree))
 
-    def goBind(tree: Bind, start: Int)(using Context): Tree =
+    open def goBind(tree: Bind, start: Int)(using Context): Tree =
         phase = nxBindTransPhase(start)
         if (phase == None): tree
         else:
@@ -848,12 +852,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Bind): goBind(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepAlternative(tree: Alternative, start: Int)(using Context): Context =
+    open def prepAlternative(tree: Alternative, start: Int)(using Context): Context =
         phase = nxAlternativePrepPhase(start)
         if (phase == None): ctx
         else: prepAlternative(tree, phase.idxInGroup + 1)(using phase.prepareForAlternative(tree))
 
-    def goAlternative(tree: Alternative, start: Int)(using Context): Tree =
+    open def goAlternative(tree: Alternative, start: Int)(using Context): Tree =
         phase = nxAlternativeTransPhase(start)
         if (phase == None): tree
         else:
@@ -861,12 +865,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Alternative): goAlternative(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepUnApply(tree: UnApply, start: Int)(using Context): Context =
+    open def prepUnApply(tree: UnApply, start: Int)(using Context): Context =
         phase = nxUnApplyPrepPhase(start)
         if (phase == None): ctx
         else: prepUnApply(tree, phase.idxInGroup + 1)(using phase.prepareForUnApply(tree))
 
-    def goUnApply(tree: UnApply, start: Int)(using Context): Tree =
+    open def goUnApply(tree: UnApply, start: Int)(using Context): Tree =
         phase = nxUnApplyTransPhase(start)
         if (phase == None): tree
         else:
@@ -874,12 +878,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: UnApply): goUnApply(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepValDef(tree: ValDef, start: Int)(using Context): Context =
+    open def prepValDef(tree: ValDef, start: Int)(using Context): Context =
         phase = nxValDefPrepPhase(start)
         if (phase == None): ctx
         else: prepValDef(tree, phase.idxInGroup + 1)(using phase.prepareForValDef(tree))
 
-    def goValDef(tree: ValDef, start: Int)(using Context): Tree =
+    open def goValDef(tree: ValDef, start: Int)(using Context): Tree =
         phase = nxValDefTransPhase(start)
         if (phase == None): tree
         else:
@@ -887,12 +891,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: ValDef): goValDef(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepDefDef(tree: DefDef, start: Int)(using Context): Context =
+    open def prepDefDef(tree: DefDef, start: Int)(using Context): Context =
         phase = nxDefDefPrepPhase(start)
         if (phase == None): ctx
         else: prepDefDef(tree, phase.idxInGroup + 1)(using phase.prepareForDefDef(tree))
 
-    def goDefDef(tree: DefDef, start: Int)(using Context): Tree =
+    open def goDefDef(tree: DefDef, start: Int)(using Context): Tree =
         phase = nxDefDefTransPhase(start)
         if (phase == None): tree
         else:
@@ -900,12 +904,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: DefDef): goDefDef(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepTypeDef(tree: TypeDef, start: Int)(using Context): Context =
+    open def prepTypeDef(tree: TypeDef, start: Int)(using Context): Context =
         phase = nxTypeDefPrepPhase(start)
         if (phase == None): ctx
         else: prepTypeDef(tree, phase.idxInGroup + 1)(using phase.prepareForTypeDef(tree))
 
-    def goTypeDef(tree: TypeDef, start: Int)(using Context): Tree =
+    open def goTypeDef(tree: TypeDef, start: Int)(using Context): Tree =
         phase = nxTypeDefTransPhase(start)
         if (phase == None): tree
         else:
@@ -913,12 +917,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: TypeDef): goTypeDef(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepTemplate(tree: Template, start: Int)(using Context): Context =
+    open def prepTemplate(tree: Template, start: Int)(using Context): Context =
         phase = nxTemplatePrepPhase(start)
         if (phase == None): ctx
         else: prepTemplate(tree, phase.idxInGroup + 1)(using phase.prepareForTemplate(tree))
 
-    def goTemplate(tree: Template, start: Int)(using Context): Tree =
+    open def goTemplate(tree: Template, start: Int)(using Context): Tree =
         phase = nxTemplateTransPhase(start)
         if (phase == None): tree
         else:
@@ -926,12 +930,12 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: Template): goTemplate(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepPackageDef(tree: PackageDef, start: Int)(using Context): Context =
+    open def prepPackageDef(tree: PackageDef, start: Int)(using Context): Context =
         phase = nxPackageDefPrepPhase(start)
         if (phase == None): ctx
         else: prepPackageDef(tree, phase.idxInGroup + 1)(using phase.prepareForPackageDef(tree))
 
-    def goPackageDef(tree: PackageDef, start: Int)(using Context): Tree =
+    open def goPackageDef(tree: PackageDef, start: Int)(using Context): Tree =
         phase = nxPackageDefTransPhase(start)
         if (phase == None): tree
         else:
@@ -939,28 +943,28 @@ class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
             case (tree1: PackageDef): goPackageDef(tree1, phase.idxInGroup + 1)
             case tree1: transformNode(tree1, phase.idxInGroup + 1)
 
-    def prepStats(trees: List[Tree], start: Int)(using Context): Context =
+    open def prepStats(trees: List[Tree], start: Int)(using Context): Context =
         phase = nxStatsPrepPhase(start)
         if (phase == None): ctx
         else: prepStats(trees, phase.idxInGroup + 1)(using phase.prepareForStats(trees))
 
-    def goStats(trees: List[Tree], start: Int)(using Context): List[Tree] =
+    open def goStats(trees: List[Tree], start: Int)(using Context): List[Tree] =
         phase = nxStatsTransPhase(start)
         if (phase == None): trees else: goStats(phase.transformStats(trees), phase.idxInGroup + 1)
 
-    def prepUnit(tree: Tree, start: Int)(using Context): Context =
+    open def prepUnit(tree: Tree, start: Int)(using Context): Context =
         phase = nxUnitPrepPhase(start)
         if (phase == None): ctx else: prepUnit(tree, phase.idxInGroup + 1)(using phase.prepareForUnit(tree))
 
-    def goUnit(tree: Tree, start: Int)(using Context): Tree =
+    open def goUnit(tree: Tree, start: Int)(using Context): Tree =
         phase = nxUnitTransPhase(start)
         if (phase == None): tree else: goUnit(phase.transformUnit(tree), phase.idxInGroup + 1)
 
-    def prepOther(tree: Tree, start: Int)(using Context): Context =
+    open def prepOther(tree: Tree, start: Int)(using Context): Context =
         phase = nxOtherPrepPhase(start)
         if (phase == None): ctx
         else: prepOther(tree, phase.idxInGroup + 1)(using phase.prepareForOther(tree))
 
-    def goOther(tree: Tree, start: Int)(using Context): Tree =
+    open def goOther(tree: Tree, start: Int)(using Context): Tree =
         phase = nxOtherTransPhase(start)
         if (phase == None): tree else: goOther(phase.transformOther(tree), phase.idxInGroup + 1)

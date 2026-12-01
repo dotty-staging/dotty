@@ -2,48 +2,48 @@
 # package dotc
 # package core
 # package tasty
-from Comments import docCtx
-from Contexts import *
-from Symbols import *
-from Types import *
-from Scopes import *
-from SymDenotations import *
-from Denotations import *
-from Names import *
-from NameOps import *
-from StdNames import *
-from Flags import *
-from Constants import *
-from Annotations import *
-from NameKinds import *
-from NamerOps import *
-from ContextOps import *
-from Variances import Invariant
-from TastyUnpickler import NameTable
-from typer import ConstFold
-from typer.Checking import checkNonCyclic
-from typer.Nullables import *
-from util.Spans import *
-from util import SourceFile, Property
-from ast import Trees, tpd, untpd
-from Trees import *
-from Decorators import *
-from config import Feature
-from quoted import QuotePatterns
-from dotty.tools.tasty import TastyBuffer, TastyReader
-from TastyBuffer import *
+from .Comments import docCtx
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Scopes import *
+from .SymDenotations import *
+from .Denotations import *
+from .Names import *
+from .NameOps import *
+from .StdNames import *
+from .Flags import *
+from .Constants import *
+from .Annotations import *
+from .NameKinds import *
+from .NamerOps import *
+from .ContextOps import *
+from .Variances import Invariant
+from .TastyUnpickler import NameTable
+from .typer import ConstFold
+from .typer.Checking import checkNonCyclic
+from .typer.Nullables import *
+from .util.Spans import *
+from .util import SourceFile, Property
+from .ast import Trees, tpd, untpd
+from .Trees import *
+from .Decorators import *
+from .config import Feature
+from .quoted import QuotePatterns
+from .dotty.tools.tasty import TastyBuffer, TastyReader
+from .TastyBuffer import *
 from scala.annotation import switch, tailrec
 from scala.collection.mutable import ListBuffer
 from scala.collection import mutable
 from scala.util.control import NonFatal
-from config.Printers import pickling
-from dotty.tools.tasty.TastyFormat import *
-from dotty.tools.tasty.besteffort.BestEffortTastyFormat import ERRORtype
+from .config.Printers import pickling
+from .dotty.tools.tasty.TastyFormat import *
+from .dotty.tools.tasty.besteffort.BestEffortTastyFormat import ERRORtype
 from scala.annotation import constructorOnly
 from scala.annotation.internal import sharable
 from scala.compiletime import uninitialized
 
-class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitInfo: CompilationUnitInfo, posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], isBestEffortTasty: Boolean = False):
+open class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitInfo: CompilationUnitInfo, posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], isBestEffortTasty: Boolean = False):
     """ Unpickler for typed trees
         @param reader              the reader from which to unpickle
         @param compilationUnitInfo  the compilation unit info of the TASTy
@@ -52,8 +52,8 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
         @param attributeUnpicklerOpt the unpickler for attributes, if it exists
         @param isBestEffortTasty   decides whether to unpickle as a Best Effort TASTy
     """
-    from TreeUnpickler import *
-    from tpd import *
+    from .TreeUnpickler import *
+    from .tpd import *
 
     private val symAtAddr = mutable.Map.empty[Addr, Symbol]
     """ A map from addresses of definition entries to the symbols they define"""
@@ -112,7 +112,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
     private val isMagic = attributes.isMagic
     private def registerSym(addr: Addr, sym: Symbol) = symAtAddr(addr) := sym
 
-    def enter(roots: Set[SymDenotation])(using Context): Unit =
+    open def enter(roots: Set[SymDenotation])(using Context): Unit =
         """ Enter all toplevel classes and objects into their scopes
             @param roots          a set of SymDenotations that should be overwritten by unpickling
         """
@@ -121,7 +121,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
         ownerTree := new OwnerTree(NoAddr, 0, rdr.fork, reader.endAddr)
         if (rdr.isTopLevel): rdr.indexStats(reader.endAddr)
 
-    def unpickle(mode: UnpickleMode)(using Context): List[Tree] =
+    open def unpickle(mode: UnpickleMode)(using Context): List[Tree] =
         """ The unpickled trees"""
         if mode != UnpickleMode.TopLevel: rootOwner := ctx.owner
         assert(roots != None, "unpickle without previous enterTopLevel")
@@ -131,13 +131,13 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
         case UnpickleMode.Term: rdr.readTree() :: Nil
         case UnpickleMode.TypeTree: rdr.readTpt() :: Nil
 
-    class Completer(reader: TastyReader)(using @constructorOnly _ctx: Context) extends LazyType, CompleterWithCleanup:
-        from reader import *
-        val owner = ctx.owner
-        val mode = ctx.mode
-        val source = ctx.source
+    open class Completer(reader: TastyReader)(using @constructorOnly _ctx: Context) extends LazyType, CompleterWithCleanup:
+        from .reader import *
+        open val owner = ctx.owner
+        open val mode = ctx.mode
+        open val source = ctx.source
 
-        def complete(denot: SymDenotation)(using Context): Unit =
+        open def complete(denot: SymDenotation)(using Context): Unit =
             def where =
                 f = denot.symbol.associatedFile
                 if f == None: "" else: s" in {f}"
@@ -154,14 +154,14 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                         case _: raise
                     finally: cleanup()
 
-    class TreeReader(val reader: TastyReader):
-        from reader import *
-        def forkAt(start: Addr): TreeReader = new TreeReader(subReader(start, endAddr))
-        def fork: TreeReader = forkAt(currentAddr)
-        def skipParentTree(tag: Int): Unit = if tag == SPLITCLAUSE: () else: skipTree(tag)
-        def skipParentTree(): Unit = skipParentTree(readByte())
+    open class TreeReader(open val reader: TastyReader):
+        from .reader import *
+        open def forkAt(start: Addr): TreeReader = new TreeReader(subReader(start, endAddr))
+        open def fork: TreeReader = forkAt(currentAddr)
+        open def skipParentTree(tag: Int): Unit = if tag == SPLITCLAUSE: () else: skipTree(tag)
+        open def skipParentTree(): Unit = skipParentTree(readByte())
 
-        def skipTree(tag: Int): Unit =
+        open def skipTree(tag: Int): Unit =
             if (tag >= firstLengthTreeTag): goto(readEnd())
             else if (tag >= firstNatASTTreeTag):
                 readNat()
@@ -169,15 +169,15 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             else if (tag >= firstASTTreeTag): skipTree()
             else if (tag >= firstNatTreeTag): readLongInt()
 
-        def skipTree(): Unit = skipTree(readByte())
+        open def skipTree(): Unit = skipTree(readByte())
 
-        def skipParams(): Unit =
+        open def skipParams(): Unit =
             while:
                 tag = nextByte
                 tag == PARAM or tag == TYPEPARAM or tag == EMPTYCLAUSE or tag == SPLITCLAUSE
             : skipTree()
 
-        def scanTree(buf: ListBuffer[OwnerTree], mode: MemberDefMode = AllDefs): Unit =
+        open def scanTree(buf: ListBuffer[OwnerTree], mode: MemberDefMode = AllDefs): Unit =
             """ Record all directly nested definitions and templates in current tree
                 as `OwnerTree`s in `buf`.
                 A complication concerns member definitions. These are lexically nested in a
@@ -218,14 +218,14 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 else if (tag >= firstASTTreeTag): scanTree(buf)
                 else if (tag >= firstNatTreeTag): readLongInt()
 
-        def scanTrees(buf: ListBuffer[OwnerTree], end: Addr, mode: MemberDefMode = AllDefs): Unit =
+        open def scanTrees(buf: ListBuffer[OwnerTree], end: Addr, mode: MemberDefMode = AllDefs): Unit =
             """ Record all directly nested definitions and templates between current address and `end`
                 as `OwnerTree`s in `buf`
             """
             while (currentAddr.index < end.index): scanTree(buf, mode)
             assert(currentAddr.index == end.index)
 
-        def nextUnsharedTag: Int =
+        open def nextUnsharedTag: Int =
             """ The next tag, following through SHARED tags"""
             tag = nextByte
             if (tag == SHAREDtype or tag == SHAREDterm):
@@ -234,9 +234,9 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 forkAt(lookAhead.reader.readAddr()).nextUnsharedTag
             else: tag
 
-        def readName(): TermName = nameAtRef(readNat())
+        open def readName(): TermName = nameAtRef(readNat())
 
-        def isCompactAnnotTypeTag(tag: Int): Boolean =
+        open def isCompactAnnotTypeTag(tag: Int): Boolean =
             """ Can `tag` start a type argument of a CompactAnnotation?"""
             match tag:
             case APPLIEDtype | SHAREDtype | TYPEREF | TYPEREFdirect | TYPEREFsymbol | TYPEREFin: True
@@ -244,7 +244,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
         # ------ Reading types -----------------------------------------------------
 
-        def readParamNamesAndMods(end: Addr): (List[Name], FlagSet) =
+        open def readParamNamesAndMods(end: Addr): (List[Name], FlagSet) =
             """ Read names in an interleaved sequence of types/bounds and (parameter) names,
                 possibly followed by a sequence of modifiers.
             """
@@ -260,7 +260,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 case GIVEN: mods |= Given
             (names, mods)
 
-        def readParamTypes[T <: Type](n: Int)(using Context): List[T] =
+        open def readParamTypes[T <: Type](n: Int)(using Context): List[T] =
             """ Read `n` parameter types or bounds which are interleaved with names"""
             if n == 0: Nil
             else:
@@ -268,10 +268,10 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 readNat()  # skip name
                 t :: readParamTypes(n - 1)
 
-        def readSymRef()(using Context): Symbol = symbolAt(readAddr())
+        open def readSymRef()(using Context): Symbol = symbolAt(readAddr())
         """ Read reference to definition and return symbol created at that definition"""
 
-        def symbolAt(addr: Addr)(using Context): Symbol =
+        open def symbolAt(addr: Addr)(using Context): Symbol =
             """ The symbol at given address; create a new one if none exists yet"""
             match symAtAddr.get(addr):
             case Some(sym): sym
@@ -280,7 +280,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 report.log(i"forward reference to {sym}")
                 sym
 
-        def symbolAtCurrent()(using Context): Symbol =
+        open def symbolAtCurrent()(using Context): Symbol =
             """ The symbol defined by current definition"""
             match symAtAddr.get(currentAddr):
             case Some(sym):
@@ -291,7 +291,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 sym
             case `None`: createSymbol()
 
-        def readConstant(tag: Int)(using Context): Constant =
+        open def readConstant(tag: Int)(using Context): Constant =
             match (tag: @switch):
             case UNITconst: Constant(())
             case TRUEconst: Constant(True)
@@ -307,7 +307,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             case NULLconst: Constant(None)
             case CLASSconst: Constant(readType())
 
-        def readType()(using Context): Type =
+        open def readType()(using Context): Type =
             """ Read a type"""
             start = currentAddr
             tag = readByte()
@@ -465,8 +465,8 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             else if (name == nme.EMPTY_PACKAGE): defn.EmptyPackageVal
             else: requiredPackage(name)
 
-        def readTypeRef(): Type = typeAtAddr(readAddr())
-        def readTreeRef()(using Context): TermRef = readType().asInstanceOf[TermRef]
+        open def readTypeRef(): Type = typeAtAddr(readAddr())
+        open def readTreeRef()(using Context): TermRef = readType().asInstanceOf[TermRef]
         # ------ Reading definitions -----------------------------------------------------
 
         private def nothingButMods(end: Addr): Boolean = currentAddr == end or isModifierTag(nextByte)
@@ -490,7 +490,9 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             if (givenFlags.`is`(Module)):
                 flags |= (if (tag == VALDEF): ModuleValCreationFlags else: ModuleClassCreationFlags)
             if flags.`is`(Enum, butNot = Method) and name.isTermName: flags |= StableRealizable
-            if name.isTypeName and withCaptureChecks: flags |= CaptureChecked
+            if name.isTypeName:
+                if withCaptureChecks: flags |= CaptureChecked
+                if isMagic: flags |= Magic
             if (ctx.owner.isClass):
                 if (tag == TYPEPARAM): flags |= Param
                 else if (tag == PARAM):
@@ -499,7 +501,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             else if (isParamTag(tag)): flags |= Param
             flags
 
-        def isAbstractType(name: Name)(using Context): Boolean =
+        open def isAbstractType(name: Name)(using Context): Boolean =
             match nextByte:
             case SHAREDtype:
                 lookAhead = fork
@@ -523,7 +525,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             case TYPEBOUNDStpt: True
             case _: False
 
-        def createSymbol()(using Context): Symbol =
+        open def createSymbol()(using Context): Symbol =
             """ Create symbol of definition node and enter in symAtAddr map
                 @return  the created symbol
             """
@@ -552,7 +554,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             registerSym(start, sym)
             sym
 
-        def createMemberSymbol()(using Context): Symbol =
+        open def createMemberSymbol()(using Context): Symbol =
             """ Create symbol of member definition or parameter node and enter in symAtAddr map
                 @return  the created symbol
             """
@@ -635,7 +637,9 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 cls.enter(sym)
             case _: ()
             if (isClass):
-                if sym.owner.`is`(Package) and withCaptureChecks: sym.setFlag(CaptureChecked)
+                if sym.owner.`is`(Package):
+                    if withCaptureChecks: sym.setFlag(CaptureChecked)
+                    if isMagic: sym.setFlag(Magic)
                 sym.completer.withDecls(newScope)
                 forkAt(templateStart).indexTemplateParams()(using localContext(sym))
             else if (sym.isInlineMethod and not sym.`is`(Deferred)):
@@ -749,7 +753,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                             case _: self.symbol == sym
             )
 
-        def indexStats(end: Addr)(using Context): FlagSet =
+        open def indexStats(end: Addr)(using Context): FlagSet =
             """ Create symbols for the definitions in the statement sequence between
                 current address and `end`.
                 @return  the largest subset of {NoInits, PureInterface} that a
@@ -773,7 +777,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             assert(currentAddr.index == end.index)
             initsFlags
 
-        def processPackage[T](op: (RefTree, Addr) => Context ?=> T)(using Context): T =
+        open def processPackage[T](op: (RefTree, Addr) => Context ?=> T)(using Context): T =
             """ Process package with given operation `op`. The operation takes as arguments
                  - a `RefTree` representing the `pid` of the package,
                  - an end address,
@@ -786,7 +790,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             pid = ref(readTreeRef()).asInstanceOf[RefTree]
             op(pid, end)(using localContext(pid.symbol.moduleClass))
 
-        def indexParams(tag: Int)(using Context): Unit =
+        open def indexParams(tag: Int)(using Context): Unit =
             """ Create symbols the longest consecutive sequence of parameters with given
                 `tag` starting at current address.
             """
@@ -794,7 +798,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 symbolAtCurrent()
                 skipTree()
 
-        def indexTemplateParams()(using Context): Unit =
+        open def indexTemplateParams()(using Context): Unit =
             """ Create symbols for all type and value parameters of template starting
                 at current address.
             """
@@ -803,7 +807,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             indexParams(TYPEPARAM)
             indexParams(PARAM)
 
-        def readIndexedDef()(using Context): Tree =
+        open def readIndexedDef()(using Context): Tree =
             """ If definition was already read by a completer, return the previously read tree
                 or else read definition.
             """
@@ -992,7 +996,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 goto(readEnd())
                 new PreviousErrorType
 
-        def readParents(withArgs: Boolean)(using Context): List[Tree] =
+        open def readParents(withArgs: Boolean)(using Context): List[Tree] =
             """ Read template parents
                 @param  withArgs if false, only read enough of parent trees to determine their type
                                  but skip constructor arguments. Return any trees that were partially
@@ -1138,14 +1142,14 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 untpd.Template(constr, mappedParents, _self_, strictOrLazyStats).withType(localDummy.termRef)
             )
 
-        def skipToplevel()(using Context): Unit =
+        open def skipToplevel()(using Context): Unit =
             if (not isAtEnd and isTopLevel):
                 skipTree()
                 skipToplevel()
 
-        def isTopLevel(using Context): Boolean = nextByte == IMPORT or nextByte == PACKAGE
+        open def isTopLevel(using Context): Boolean = nextByte == IMPORT or nextByte == PACKAGE
 
-        def readTopLevel()(using Context): List[Tree] =
+        open def readTopLevel()(using Context): List[Tree] =
             @tailrec def read(acc: ListBuffer[Tree]): List[Tree] =
                 if (isTopLevel):
                     acc += readIndexedStat(NoSymbol)
@@ -1154,7 +1158,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
             read(new ListBuffer[tpd.Tree])
 
-        def readIndexedStat(exprOwner: Symbol)(using Context): Tree =
+        open def readIndexedStat(exprOwner: Symbol)(using Context): Tree =
             match nextByte:
             case TYPEDEF | VALDEF | DEFDEF: readIndexedDef()
             case IMPORT: readImportOrExport(Import(_, _))()
@@ -1171,7 +1175,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             expr = readTree()
             setSpan(start, mkTree(expr, readSelectors()))
 
-        def readSelectors()(using Context): List[untpd.ImportSelector] =
+        open def readSelectors()(using Context): List[untpd.ImportSelector] =
             if nextByte == IMPORTED:
                 start = currentAddr
                 assert(sourcePathAt(start).isEmpty)
@@ -1196,7 +1200,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 selector :: readSelectors()
             else: Nil
 
-        def readIndexedStats[T](exprOwner: Symbol, end: Addr, k: (List[Tree], Context) => T = sameTrees)(using Context): T =
+        open def readIndexedStats[T](exprOwner: Symbol, end: Addr, k: (List[Tree], Context) => T = sameTrees)(using Context): T =
             buf = new mutable.ListBuffer[Tree]
             var curCtx := ctx
             while currentAddr.index < end.index:
@@ -1208,22 +1212,22 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             assert(currentAddr.index == end.index)
             k(buf.toList, curCtx)
 
-        def readStats[T](exprOwner: Symbol, end: Addr, k: (List[Tree], Context) => T = sameTrees)(using Context): T =
+        open def readStats[T](exprOwner: Symbol, end: Addr, k: (List[Tree], Context) => T = sameTrees)(using Context): T =
             fork.indexStats(end)
             readIndexedStats(exprOwner, end, k)
 
         private def sameTrees(xs: List[Tree], ctx: Context) = xs
 
-        def readIndexedParams[T <: MemberDef](tag: Int)(using Context): List[T] =
+        open def readIndexedParams[T <: MemberDef](tag: Int)(using Context): List[T] =
             collectWhile(nextByte == tag)(readIndexedDef().asInstanceOf[T])
 
-        def readParams[T <: MemberDef](tag: Int)(using Context): List[T] =
+        open def readParams[T <: MemberDef](tag: Int)(using Context): List[T] =
             if nextByte == tag:
                 fork.indexParams(tag)
                 readIndexedParams(tag)
             else: Nil
 
-        def readMagicRefinements(owner: Symbol, end: Addr)(using Context): List[Tree] =
+        open def readMagicRefinements(owner: Symbol, end: Addr)(using Context): List[Tree] =
             buf = new mutable.ListBuffer[Tree]
             while currentAddr.index < end.index:
                 createMemberSymbol()
@@ -1234,7 +1238,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
         private def ElidedTree(tpe: Type)(using Context): Tree = untpd.Ident(nme.WILDCARD).withType(tpe)
 
-        def readTree()(using Context): Tree =
+        open def readTree()(using Context): Tree =
             sctx = sourceChangeContext()
             if (sctx `ne` ctx): return readTree()(using sctx)
             start = currentAddr
@@ -1655,7 +1659,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             tree = if (tag < firstLengthTreeTag): readSimpleTree() else: readLengthTree()
             setSpan(start, tree)
 
-        def readTpt()(using Context): Tree =
+        open def readTpt()(using Context): Tree =
             sctx = sourceChangeContext()
             if (sctx `ne` ctx): return readTpt()(using sctx)
             start = currentAddr
@@ -1686,14 +1690,14 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
             setSpan(start, tree)
 
-        def readCases(end: Addr)(using Context): List[CaseDef] =
+        open def readCases(end: Addr)(using Context): List[CaseDef] =
             collectWhile((nextUnsharedTag == CASEDEF) and currentAddr != end):
                 if (nextByte == SHAREDterm):
                     readByte()
                     forkAt(readAddr()).readCase()(using ctx.fresh.setNewScope)
                 else: readCase()(using ctx.fresh.setNewScope)
 
-        def readCase()(using Context): CaseDef =
+        open def readCase()(using Context): CaseDef =
             sctx = sourceChangeContext()
             if (sctx `ne` ctx): return readCase()(using sctx)
             start = currentAddr
@@ -1704,16 +1708,16 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             guard = ifBefore(end)(readTree(), EmptyTree)
             setSpan(start, CaseDef(pat, guard, rhs))
 
-        def readHole(end: Addr, isTerm: Boolean)(using Context): Tree =
+        open def readHole(end: Addr, isTerm: Boolean)(using Context): Tree =
             idx = readNat()
             tpe = readType()
             args = until(end)(readTree())
             Hole(isTerm, idx, args, EmptyTree, tpe)
 
-        def readLater[T <: AnyRef](end: Addr, op: TreeReader => Context ?=> T)(using Context): Trees.Lazy[T] =
+        open def readLater[T <: AnyRef](end: Addr, op: TreeReader => Context ?=> T)(using Context): Trees.Lazy[T] =
             readLaterWithOwner(end, op)(ctx.owner)
 
-        def readLaterWithOwner[T <: AnyRef](end: Addr, op: TreeReader => Context ?=> T)(using Context): Symbol => Trees.Lazy[T] =
+        open def readLaterWithOwner[T <: AnyRef](end: Addr, op: TreeReader => Context ?=> T)(using Context): Symbol => Trees.Lazy[T] =
             localReader = fork
             goto(end)
             mode = ctx.mode
@@ -1722,7 +1726,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
         # ------ Setting positions ------------------------------------------------
 
-        def spanAt(addr: Addr)(using Context): Span =
+        open def spanAt(addr: Addr)(using Context): Span =
             """ Pickled span for `addr`."""
             if (ctx.mode.`is`(Mode.ReadPositions)):
                 match posUnpicklerOpt:
@@ -1730,12 +1734,12 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 case _: NoSpan
             else: NoSpan
 
-        def coordAt(addr: Addr)(using Context): Coord =
+        open def coordAt(addr: Addr)(using Context): Coord =
             """ Coordinate for the symbol at `addr`."""
             span = spanAt(addr)
             if (span.exists): spanCoord(span) else: indexCoord(addr.index)
 
-        def sourcePathAt(addr: Addr)(using Context): String =
+        open def sourcePathAt(addr: Addr)(using Context): String =
             """ Pickled source path at `addr`."""
             if (ctx.mode.`is`(Mode.ReadPositions)):
                 match posUnpicklerOpt:
@@ -1743,7 +1747,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 case _: ""
             else: ""
 
-        def sourceChangeContext(addr: Addr = currentAddr)(using Context): Context =
+        open def sourceChangeContext(addr: Addr = currentAddr)(using Context): Context =
             """ If currentAddr carries a source path, the current context with
                 the source of that path, otherwise the current context itself.
             """
@@ -1758,19 +1762,19 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 ctx.withSource(sourceFile)
             else: ctx
 
-        def setSpan[T <: untpd.Tree](addr: Addr, tree: T)(using Context): {tree} =
+        open def setSpan[T <: untpd.Tree](addr: Addr, tree: T)(using Context): {tree} =
             """ Set position of `tree` at given `addr`."""
             span = spanAt(addr)
             if (span.exists): tree.span := span
             tree
 
-    class LazyReader[T <: AnyRef](reader: TreeReader, owner: Symbol, mode: Mode, source: SourceFile, op: TreeReader => Context ?=> T) extends Trees.Lazy[T]:
-        def complete(using Context): T =
+    open class LazyReader[T <: AnyRef](reader: TreeReader, owner: Symbol, mode: Mode, source: SourceFile, op: TreeReader => Context ?=> T) extends Trees.Lazy[T]:
+        open def complete(using Context): T =
             pickling.println(i"starting to read at {reader.reader.currentAddr} with owner {owner}")
             atPhaseBeforeTransforms:
                 op(reader)(using ctx.withOwner(owner).withModeBits(mode).withSource(source))
 
-    class OwnerTree(val addr: Addr, tag: Int, reader: TreeReader, val end: Addr):
+    open class OwnerTree(open val addr: Addr, tag: Int, reader: TreeReader, open val end: Addr):
         """ A lazy datastructure that records how definitions are nested in TASTY data.
             The structure is lazy because it needs to be computed only for forward references
             to symbols that happen before the referenced symbol is created (see `symbolAt`).
@@ -1785,7 +1789,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
         """
         private var myChildren: List[OwnerTree] | Null := None
 
-        def children: List[OwnerTree] =
+        open def children: List[OwnerTree] =
             """ All definitions that have the definition at `addr` as closest enclosing definition"""
             if (myChildren == None):
                 myChildren :=
@@ -1794,7 +1798,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                     buf.toList
             myChildren.nn
 
-        def findOwner(addr: Addr)(using Context): Symbol =
+        open def findOwner(addr: Addr)(using Context): Symbol =
             """ Find the owner of definition at `addr`"""
             def search(cs: List[OwnerTree], current: Symbol): Symbol =
                 try:
@@ -1816,7 +1820,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 pickling.println(s"ownerTree = {ownerTree}")
                 raise ex
 
-        override def toString: String =
+        override open def toString: String =
             children = myChildren
             s"OwnerTree({addr.index}, {end.index}, {if (children == None): "?" else: children.mkString(" ")})"
 
@@ -1847,7 +1851,7 @@ object TreeUnpickler:
     inline val MemberDefsOnly = 0  # add only member defs; skip other statements
     inline val NoMemberDefs = 1  # add only statements that are not member defs
     inline val AllDefs = 2  # add everything
-    class TreeWithoutOwner extends Exception
+    open class TreeWithoutOwner extends Exception
 
     val SuppressedApplyToNone: Property.Key[Unit] = Property.Key()
     """ An attachment key indicating that an old-style leading () in a constructor

@@ -1,30 +1,30 @@
 # package dotty.tools
 # package dotc
 # package core
-from Contexts import *
-from Types import *
-from Symbols import *
-from Names import *
-from NameKinds import *
-from Flags import *
-from SymDenotations import *
-from util.Spans import *
-from util import Stats
-from Decorators import *
-from StdNames import *
-from collection import mutable
-from ast.tpd import *
-from reporting import trace
-from config.Printers import typr
-from config import Feature
-from typer.ProtoTypes import *
-from typer import ForceDegree
-from typer.Inferencing import *
-from typer import IfBottom
-from Annotations import Annotation
-from cc import CapturingType, derivedCapturingType, CaptureSet, captureSet, isBoxed
-from CaptureSet import IdentityCaptRefMap, VarState
-from util import *
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .Names import *
+from .NameKinds import *
+from .Flags import *
+from .SymDenotations import *
+from .util.Spans import *
+from .util import Stats
+from .Decorators import *
+from .StdNames import *
+from .collection import mutable
+from .ast.tpd import *
+from .reporting import trace
+from .config.Printers import typr
+from .config import Feature
+from .typer.ProtoTypes import *
+from .typer import ForceDegree
+from .typer.Inferencing import *
+from .typer import IfBottom
+from .Annotations import Annotation
+from .cc import CapturingType, derivedCapturingType, CaptureSet, captureSet, isBoxed
+from .CaptureSet import IdentityCaptRefMap, VarState
+from .util import *
 from scala.annotation.internal import sharable
 from scala.annotation import threadUnsafe
 
@@ -54,7 +54,7 @@ object TypeOps:
         case _: ()
         new AsSeenFromMap(pre, cls).apply(tp)
 
-    class AsSeenFromMap(pre: Type, cls: Symbol)(using Context) extends ApproximatingTypeMap:
+    open class AsSeenFromMap(pre: Type, cls: Symbol)(using Context) extends ApproximatingTypeMap:
         """ The TypeMap handling the asSeenFrom"""
         private[TypeOps] var approxCount: Int := 0
         """ The number of range approximations in invariant or contravariant positions
@@ -64,7 +64,7 @@ object TypeOps:
                or singleton type.
         """
 
-        def apply(tp: Type): Type =
+        open def apply(tp: Type): Type =
             ctx.handleRecursive("checking 'as seen from' for", tp):
                 def toPrefix(pre: Type, cls: Symbol, thiscls: ClassSymbol): Type =
                     """ Map a `C.this` type to the right prefix. If the prefix is unstable, and
@@ -101,11 +101,11 @@ object TypeOps:
                     case (_: BoundType): tp
                     case _: mapOver(tp)
 
-        override def reapply(tp: Type): Type =
+        override open def reapply(tp: Type): Type =
             # derived infos have already been subjected to asSeenFrom, hence to need to apply the map again.
             tp
 
-        override #[protected]# def useAlternate(tp: Type): Type =
+        override #[protected]# open def useAlternate(tp: Type): Type =
             assert(approxCount > 0)
             approxCount -= 1
             tp
@@ -178,10 +178,10 @@ object TypeOps:
             tp
         case _: mapOver
 
-    class SimplifyMap(using Context) extends IdentityCaptRefMap:
-        def apply(tp: Type): Type = simplify(tp, self)
+    open class SimplifyMap(using Context) extends IdentityCaptRefMap:
+        open def apply(tp: Type): Type = simplify(tp, self)
 
-    class SimplifyKeepUnchecked(using Context) extends SimplifyMap
+    open class SimplifyKeepUnchecked(using Context) extends SimplifyMap
 
     def orDominator(tp: Type)(using Context): Type =
         """ Approximate union type by intersection of its dominators.
@@ -408,10 +408,10 @@ object TypeOps:
 
     trait AvoidMap(using Context) extends AvoidWildcardsMap:
         """ An approximating map that drops NamedTypes matching `toAvoid` and wildcard types."""
-        @threadUnsafe lazy val localParamRefs = mutable.Set.empty[Type]
+        @threadUnsafe open lazy val localParamRefs = mutable.Set.empty[Type]
         def toAvoid(tp: NamedType): Boolean
 
-        override def isStaticPrefix(pre: Type)(using Context): Boolean =
+        override open def isStaticPrefix(pre: Type)(using Context): Boolean =
             """ True iff all NamedTypes on this prefix are static"""
             match pre:
             case (pre: NamedType):
@@ -419,7 +419,7 @@ object TypeOps:
                 sym.`is`(Package) or sym.isStatic and isStaticPrefix(pre.prefix)
             case _: True
 
-        override def apply(tp: Type): Type =
+        override open def apply(tp: Type): Type =
             match tp:
             case (tp: TermRef) if toAvoid(tp):
                 match tp.info.widenExpr.dealiasKeepRefiningAnnots:
@@ -446,7 +446,7 @@ object TypeOps:
             case _: super.apply(tp)
         end apply
 
-        override def derivedSelect(tp: NamedType, pre: Type) =
+        override open def derivedSelect(tp: NamedType, pre: Type) =
             """ Three deviations from standard derivedSelect:
                  1. We first try a widening conversion to the type's info with
                     the original prefix. Since the original prefix is known to
@@ -900,8 +900,8 @@ object TypeOps:
     def nestedPairs(ts: List[Type])(using Context): Type =
         ts.foldRight(defn.EmptyTupleModule.termRef: Type)(defn.PairClass.typeRef.appliedTo(_, _))
 
-    class StripTypeVarsMap(using Context) extends TypeMap:
-        def apply(tp: Type) = mapOver(tp).stripTypeVar
+    open class StripTypeVarsMap(using Context) extends TypeMap:
+        open def apply(tp: Type) = mapOver(tp).stripTypeVar
 
     def suppressInto(using Context) =
         """ Map no-flip covariant occurrences of `into[T]` to `T @$into`"""
@@ -927,7 +927,7 @@ object TypeOps:
 
     def stripTypeVars(tp: Type)(using Context): Type =
         """ Apply `Type.stripTypeVar` recursively."""
-        new StripTypeVarsMap.apply(tp)
+        (new StripTypeVarsMap).apply(tp)
 
     def childPrefix(pre: Type, parent: Symbol, child: Symbol)(using Context): Type =
         """ computes a prefix for `child`, derived from its common prefix with `pre`

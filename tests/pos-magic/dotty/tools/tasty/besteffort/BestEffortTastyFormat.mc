@@ -1,5 +1,5 @@
 # package dotty.tools.tasty.besteffort
-from dotty.tools.tasty import TastyFormat
+from .dotty.tools.tasty import TastyFormat
 
 object BestEffortTastyFormat:
     """***********************************************************************************
@@ -36,7 +36,7 @@ object BestEffortTastyFormat:
     """
 
     # added AST tag - Best Effort TASTy only
-    val ERRORtype = 50
+    inline val ERRORtype = 50
 
     def astTagToString(tag: Int): String =
         match tag:

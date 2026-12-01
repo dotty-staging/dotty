@@ -1,12 +1,12 @@
 # package dotty.tools.backend.sjs
 from scala.annotation import threadUnsafe
-from dotty.tools.dotc.core import *
-from Names import *
-from Types import *
-from Contexts import *
-from Symbols import *
-from StdNames import *
-from dotty.tools.dotc.config import SJSPlatform
+from .dotty.tools.dotc.core import *
+from .Names import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .StdNames import *
+from .dotty.tools.dotc.config import SJSPlatform
 from scala.compiletime import uninitialized
 
 object JSDefinitions:

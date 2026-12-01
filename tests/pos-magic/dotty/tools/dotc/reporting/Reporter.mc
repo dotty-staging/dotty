@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package reporting
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core import Mode
-from dotty.tools.dotc.core.Symbols import NoSymbol, Symbol
-from dotty.tools.dotc.reporting.Diagnostic import *
-from dotty.tools.dotc.reporting.Message import *
-from dotty.tools.dotc.rewrites import Rewrites
-from dotty.tools.dotc.util import NoSourcePosition
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core import Mode
+from .dotty.tools.dotc.core.Symbols import NoSymbol, Symbol
+from .dotty.tools.dotc.reporting.Diagnostic import *
+from .dotty.tools.dotc.reporting.Message import *
+from .dotty.tools.dotc.rewrites import Rewrites
+from .dotty.tools.dotc.util import NoSourcePosition
 from java.io import BufferedReader, PrintWriter
 from scala.annotation.internal import sharable
 from scala.collection import mutable
 from scala.collection.mutable import ListBuffer
-from core.Decorators import em, toMessage
+from .core.Decorators import em, toMessage
 
 object Reporter:
     def fromSimpleReporter(simple: interfaces.SimpleReporter): Reporter =
@@ -27,9 +27,9 @@ object Reporter:
         def doReport(dia: Diagnostic)(using Context): Unit = ()
         override def report(dia: Diagnostic)(using Context): Unit = ()
 
-    class SilentReporter extends Reporter:
+    open class SilentReporter extends Reporter:
         """ A silent reporter for testing"""
-        def doReport(dia: Diagnostic)(using Context): Unit = ()
+        open def doReport(dia: Diagnostic)(using Context): Unit = ()
 
     type ErrorHandler = (Diagnostic, Context) => Unit
     private val defaultIncompleteHandler: ErrorHandler = (mc, ctx) => ctx.reporter.report(mc)(using ctx)
@@ -43,10 +43,10 @@ object Reporter:
             def loop(): Unit =
                 match reader.read:
                 case "a" | "A":
-                    new Throwable.printStackTrace(writer)
+                    (new Throwable).printStackTrace(writer)
                     System.exit(1)
                 case "s" | "S":
-                    new Throwable.printStackTrace(writer)
+                    (new Throwable).printStackTrace(writer)
                     writer.println()
                     writer.flush()
                 case "r" | "R": ()
@@ -58,7 +58,7 @@ trait Reporter extends interfaces.ReporterResult:
     """This interface provides methods to issue information, warning and
        error messages.
     """
-    from Reporter import *
+    from .Reporter import *
 
     def doReport(dia: Diagnostic)(using Context): Unit
     """ Report a diagnostic"""
@@ -69,9 +69,9 @@ trait Reporter extends interfaces.ReporterResult:
         invisible due to the max message length.
     """
 
-    def truncationOK: Boolean = _truncationOK
+    open def truncationOK: Boolean = _truncationOK
 
-    def withoutTruncating[T](body: => T): T =
+    open def withoutTruncating[T](body: => T): T =
         saved = _truncationOK
         _truncationOK := False
         try: body
@@ -79,7 +79,7 @@ trait Reporter extends interfaces.ReporterResult:
 
     private var incompleteHandler: ErrorHandler := defaultIncompleteHandler
 
-    def withIncompleteHandler[T](handler: ErrorHandler)(op: => T): T =
+    open def withIncompleteHandler[T](handler: ErrorHandler)(op: => T): T =
         saved = incompleteHandler
         incompleteHandler := handler
         try: op
@@ -102,40 +102,40 @@ trait Reporter extends interfaces.ReporterResult:
 
     #[protected]# def clearReportedLoadingFailures(): Unit = reportedLoadingFailures := None
 
-    def errorCount: Int = _errorCount
+    open def errorCount: Int = _errorCount
     """ The number of errors reported by this reporter (ignoring outer reporters)"""
 
-    def warningCount: Int = _warningCount
+    open def warningCount: Int = _warningCount
     """ The number of warnings reported by this reporter (ignoring outer reporters)"""
 
-    def hasErrors: Boolean = errorCount > 0
+    open def hasErrors: Boolean = errorCount > 0
     """ Have errors been reported by this reporter (ignoring outer reporters)?"""
 
-    def hasWarnings: Boolean = warningCount > 0
+    open def hasWarnings: Boolean = warningCount > 0
     """ Have warnings been reported by this reporter (ignoring outer reporters)?"""
 
     private var errors: List[Error] := Nil
     private var warnings: List[Warning] := Nil
     private var infos: List[Info] := Nil
 
-    def allErrors: List[Error] = errors
+    open def allErrors: List[Error] = errors
     """ All errors reported by this reporter (ignoring outer reporters)"""
 
-    def allWarnings: List[Warning] = warnings
+    open def allWarnings: List[Warning] = warnings
     """ All warnings reported by this reporter (ignoring outer reporters)"""
 
-    def allInfos: List[Info] = infos
+    open def allInfos: List[Info] = infos
     """ All infos reported by this reporter (ignoring outer reporters)"""
 
-    def hasStickyErrors: Boolean = False
+    open def hasStickyErrors: Boolean = False
     """ Were sticky errors reported? Overridden in StoreReporter."""
 
-    def errorsReported: Boolean = hasErrors
+    open def errorsReported: Boolean = hasErrors
     """ Have errors been reported by this reporter, or in the
         case where this is a StoreReporter, by an outer reporter?
     """
 
-    def reportsErrorsFor(op: Context ?=> Unit)(using Context): Boolean =
+    open def reportsErrorsFor(op: Context ?=> Unit)(using Context): Boolean =
         """ Run `op` and return `true` if errors were reported by this reporter."""
         initial = errorCount
         op
@@ -143,17 +143,19 @@ trait Reporter extends interfaces.ReporterResult:
 
     private var reportedFeaturesUseSites := Set.empty[Symbol]
 
-    def isReportedFeatureUseSite(featureTrait: Symbol): Boolean =
+    open def isReportedFeatureUseSite(featureTrait: Symbol): Boolean =
         featureTrait.ne(NoSymbol) and reportedFeaturesUseSites.contains(featureTrait)
 
-    def reportNewFeatureUseSite(featureTrait: Symbol): Unit = reportedFeaturesUseSites += featureTrait
+    open def reportNewFeatureUseSite(featureTrait: Symbol): Unit =
+        reportedFeaturesUseSites += featureTrait
+
     private var unreportedWarnings: Map[String, Int] := Map.empty
 
-    def addUnreported(key: String, n: Int): Unit =
+    open def addUnreported(key: String, n: Int): Unit =
         count = unreportedWarnings.getOrElse(key, 0)
         unreportedWarnings := unreportedWarnings.updated(key, count + n)
 
-    def issueUnconfigured(dia: Diagnostic, forced: Boolean = False)(using Context): Unit =
+    open def issueUnconfigured(dia: Diagnostic, forced: Boolean = False)(using Context): Unit =
         """ Issue the diagnostic, ignoring `-Wconf` and `@nowarn` configurations,
             but still honouring `-nowarn`, `-Werror`, and conditional warnings.
 
@@ -184,9 +186,9 @@ trait Reporter extends interfaces.ReporterResult:
                 markReported(dia)
     end issueUnconfigured
 
-    def issueIfNotSuppressed(dia: Diagnostic)(using Context): Unit =
+    open def issueIfNotSuppressed(dia: Diagnostic)(using Context): Unit =
         def go() =
-            from Action import *
+            from .Action import *
             match dia:
             case (w: Warning):
                 match WConf.parsed.action(dia):
@@ -219,22 +221,22 @@ trait Reporter extends interfaces.ReporterResult:
         case _: go()
     end issueIfNotSuppressed
 
-    def report(dia: Diagnostic)(using Context): Unit = issueIfNotSuppressed(dia)
-    def incomplete(dia: Diagnostic)(using Context): Unit = incompleteHandler(dia, ctx)
-    def finalizeReporting()(using Context) = werror()
+    open def report(dia: Diagnostic)(using Context): Unit = issueIfNotSuppressed(dia)
+    open def incomplete(dia: Diagnostic)(using Context): Unit = incompleteHandler(dia, ctx)
+    open def finalizeReporting()(using Context) = werror()
 
     private def werror()(using Context) =
         if hasWarnings and ctx.settings.Werror.value:
             report(Error("No warnings can be incurred under -Werror", NoSourcePosition))
 
-    def summary: String =
+    open def summary: String =
         """ Summary of warnings and errors"""
         b = ListBuffer.empty[String]
         if (warningCount > 0): b += countString(warningCount, "warning") + " found"
         if (errorCount > 0): b += countString(errorCount, "error") + " found"
         b.mkString("\n")
 
-    def summarizeUnreportedWarnings()(using Context): Unit =
+    open def summarizeUnreportedWarnings()(using Context): Unit =
         warned = hasWarnings
         for (settingName, count) in unreportedWarnings:
             were = if count == 1: "was" else: "were"
@@ -243,19 +245,19 @@ trait Reporter extends interfaces.ReporterResult:
             report(Warning(msg, NoSourcePosition))
         if not warned: werror()
 
-    def printSummary()(using Context): Unit =
+    open def printSummary()(using Context): Unit =
         """ Print the summary of warnings and errors"""
         s = summary
         if not s.isEmpty: doReport(Warning(s.toMessage, NoSourcePosition))
 
-    #[protected]# def countString(n: Int, elements: String): String =
+    #[protected]# open def countString(n: Int, elements: String): String =
         """ Returns a string meaning "n elements"."""
         match n:
         case 0: s"no {elements}s"
         case 1: s"1 {elements}"
         case _: s"{n} {elements}s"
 
-    def isHidden(dia: Diagnostic)(using Context): Boolean =
+    open def isHidden(dia: Diagnostic)(using Context): Boolean =
         """ Should this diagnostic not be reported at all?"""
         ctx.mode.`is`(Mode.Printing) or:
             match dia:
@@ -264,35 +266,35 @@ trait Reporter extends interfaces.ReporterResult:
                 reported != None and reported.get(error.failure).contains(ctx.runId)
             case _: False
 
-    def markReported(dia: Diagnostic)(using Context): Unit =
+    open def markReported(dia: Diagnostic)(using Context): Unit =
         match dia:
         case (error: LoadingError): reportedLoadingFailuresMap(error.failure) := ctx.runId
         case _: ()
 
-    def hasUnreportedErrors: Boolean = False
+    open def hasUnreportedErrors: Boolean = False
     """ Does this reporter contain errors that have yet to be reported by its outer reporter ?
         Note: this is always false when there is no outer reporter.
     """
 
-    def hasUnreportedMessages: Boolean =
+    open def hasUnreportedMessages: Boolean =
         """ Does this reporter contain any message that have yet to be reported by its outer reporter ?
             This includes any warning stored in `unreportedWarnings` which need to be propagated to
             get an accurate count of unreported warnings in the outer reporter.
         """
         pendingMessages.nonEmpty or unreportedWarnings.nonEmpty
 
-    def removeBufferedMessages: List[Diagnostic] = Nil
+    open def removeBufferedMessages: List[Diagnostic] = Nil
     """ If this reporter buffers messages, remove and return all buffered messages."""
 
-    def mapBufferedMessages(f: Diagnostic => Diagnostic): Unit = ()
+    open def mapBufferedMessages(f: Diagnostic => Diagnostic): Unit = ()
     """ If this reporter buffers messages, apply `f` to all buffered messages."""
 
-    def flush()(using Context): Unit =
+    open def flush()(using Context): Unit =
         """ Issue all messages in this reporter to next outer one, or make sure they are written."""
         msgs = removeBufferedMessages
         if msgs.nonEmpty: msgs.foreach(ctx.reporter.report)
         for (key, count) in unreportedWarnings: ctx.reporter.addUnreported(key, count)
         unreportedWarnings := Map.empty
 
-    def pendingMessages: List[Diagnostic] = Nil
+    open def pendingMessages: List[Diagnostic] = Nil
     """ If this reporter buffers messages, all buffered messages, otherwise Nil"""

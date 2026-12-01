@@ -1,49 +1,49 @@
 # package dotty.tools.dotc
 # package transform
-from dotty.tools import printOnAssertionError
-from ast import tpd
-from ast.Trees import *
-from ast import TreeMapWithTrackedStats
-from core import *
-from Flags import *
-from Decorators import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from config.Printers import inlining
-from DenotTransformers import IdentityDenotTransformer
-from MacroAnnotations import hasMacroAnnotation
-from inlines import Inlines
-from quoted import *
-from sbt import AbstractExtractDependenciesCollector, DependencyRecorder
-from staging import StagingLevel
-from util import Property
+from .dotty.tools import printOnAssertionError
+from .ast import tpd
+from .ast.Trees import *
+from .ast import TreeMapWithTrackedStats
+from .core import *
+from .Flags import *
+from .Decorators import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .config.Printers import inlining
+from .DenotTransformers import IdentityDenotTransformer
+from .MacroAnnotations import hasMacroAnnotation
+from .inlines import Inlines
+from .quoted import *
+from .sbt import AbstractExtractDependenciesCollector, DependencyRecorder
+from .staging import StagingLevel
+from .util import Property
 from scala.collection import mutable
 
-class Inlining extends MacroTransform, IdentityDenotTransformer:
+open class Inlining extends MacroTransform, IdentityDenotTransformer:
     """Inlines all calls to inline methods that are not in an inline method or a quote.
 
        The following flags affect this phase:
          -Ydump-sbt-inc
     """
     private val _self_ : {self} = self
-    from tpd import *
-    override def phaseName: String = Inlining.name
-    override def description: String = Inlining.description
-    override def allowsImplicitSearch: Boolean = True
-    override def changesMembers: Boolean = True
+    from .tpd import *
+    override open def phaseName: String = Inlining.name
+    override open def description: String = Inlining.description
+    override open def allowsImplicitSearch: Boolean = True
+    override open def changesMembers: Boolean = True
 
-    override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         units1 = super.runOn(units)
         if ctx.runZincPhases: ctx.run.nn.asyncTasty.foreach(_.signalDependenciesSent())
         units1
 
-    override #[protected]# def run(using Context): Unit =
+    override #[protected]# open def run(using Context): Unit =
         unit = ctx.compilationUnit
         if unit.needsInlining or unit.hasMacroAnnotations: super.run
         if ctx.runZincPhases: unit.depRecorder.sendToZinc()
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case PackageDef(pid, _) if tree.symbol.owner == defn.RootClass:
             new TreeTraverser:
@@ -55,7 +55,7 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
             .traverse(tree)
         case _: ()
 
-    def newTransformer(using Context): Transformer =
+    open def newTransformer(using Context): Transformer =
         new Transformer:
             override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
                 collector =

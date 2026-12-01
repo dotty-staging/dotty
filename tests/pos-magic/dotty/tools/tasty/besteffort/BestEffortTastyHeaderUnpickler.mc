@@ -1,7 +1,7 @@
 # package dotty.tools.tasty.besteffort
 from java.util import UUID
-from BestEffortTastyFormat import MajorVersion, MinorVersion, ExperimentalVersion, bestEffortHeader, header
-from dotty.tools.tasty import UnpicklerConfig, TastyHeaderUnpickler, TastyReader, UnpickleException, TastyFormat, TastyVersion
+from .BestEffortTastyFormat import MajorVersion, MinorVersion, ExperimentalVersion, bestEffortHeader, header
+from .dotty.tools.tasty import UnpicklerConfig, TastyHeaderUnpickler, TastyReader, UnpickleException, TastyFormat, TastyVersion
 
 sealed #[abstract]# case class BestEffortTastyHeader(uuid: UUID, majorVersion: Int, minorVersion: Int, patchVersion: Option[Int], experimentalVersion: Int, toolingVersion: String)
 """The Best Effort Tasty Header consists of six fields:
@@ -22,13 +22,11 @@ sealed #[abstract]# case class BestEffortTastyHeader(uuid: UUID, majorVersion: I
      - arbitrary string representing the tooling that produced the Best Effort TASTy
 """
 
-class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReader):
-    from BestEffortTastyHeaderUnpickler import *
-    from reader import *
-    {{<def this(reader: TastyReader) = this(UnpicklerConfig.generic, reader)>}}
-    {{<def this(bytes: Array[Byte]) = this(new TastyReader(bytes))>}}
+open class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReader):
+    from .BestEffortTastyHeaderUnpickler import *
+    from .reader import *
 
-    def readFullHeader(): BestEffortTastyHeader =
+    open def readFullHeader(): BestEffortTastyHeader =
         hasBestEffortHeader =
             readHeader = ([readByte() for i in 0 `until` header.length]).toArray
             if (readHeader.sameElements(header)): False
@@ -49,13 +47,19 @@ class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReade
 
         checkValidVersion(fileMajor, fileMinor, fileExperimental, toolingVersion, config)
         uuid = new UUID(readUncompressedLong(), readUncompressedLong())
-        new BestEffortTastyHeader(uuid, fileMajor, fileMinor, filePatch, fileExperimental, toolingVersion)
+        new BestEffortTastyHeader(uuid, fileMajor, fileMinor, filePatch, fileExperimental, toolingVersion):
+            pass
 
 # Copy pasted from dotty.tools.tasty.TastyHeaderUnpickler
 # Since that library has strong compatibility guarantees, we do not want
 # to add any more methods just to support an experimental feature
 # (like best-effort compilation options).
 object BestEffortTastyHeaderUnpickler:
+    def apply(reader: TastyReader): BestEffortTastyHeaderUnpickler =
+        new BestEffortTastyHeaderUnpickler(UnpicklerConfig.generic, reader)
+
+    def apply(bytes: Array[Byte]): BestEffortTastyHeaderUnpickler = apply(new TastyReader(bytes))
+
     private def check(cond: Boolean, msg: => String): Unit =
         if (not cond): raise new UnpickleException(msg)
 
@@ -121,11 +125,11 @@ object BestEffortTastyHeaderUnpickler:
         "\n  |  Please refer to the documentation for information on TASTy versioning:\n  |  https://docs.scala-lang.org/scala3/reference/language-versions/binary-compatibility.html".stripMargin
 
     private object Compatibility:
-        val BackwardIncompatibleMajor = -3
-        val BackwardIncompatibleExperimental = -2
-        val ExperimentalRecompile = -1
-        val ExperimentalUpgrade = 1
-        val ForwardIncompatible = 2
+        inline val BackwardIncompatibleMajor = -3
+        inline val BackwardIncompatibleExperimental = -2
+        inline val ExperimentalRecompile = -1
+        inline val ExperimentalUpgrade = 1
+        inline val ForwardIncompatible = 2
 
         def failReason(file: TastyVersion, read: TastyVersion): Int =  # recompile library as compiler is too new  # they should upgrade compiler as library is too new  # pre 3.0.0
             """ Given that file can't be read, extract the reason"""

@@ -2,20 +2,20 @@
 # package transform
 # package sjs
 from scala.annotation import tailrec
-from dotty.tools.dotc.core import *
-from Constants import *
-from Contexts import *
-from Flags import *
-from Names import *
-from Scopes import *
-from Symbols import *
-from StdNames import *
-from Types import *
-from Decorators import em
-from dotty.tools.dotc.transform.MegaPhase import *
-from dotty.tools.backend.sjs.JSDefinitions import jsdefn
+from .dotty.tools.dotc.core import *
+from .Constants import *
+from .Contexts import *
+from .Flags import *
+from .Names import *
+from .Scopes import *
+from .Symbols import *
+from .StdNames import *
+from .Types import *
+from .Decorators import em
+from .dotty.tools.dotc.transform.MegaPhase import *
+from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
-class JUnitBootstrappers extends MiniPhase:
+open class JUnitBootstrappers extends MiniPhase:
     """ Generates JUnit bootstrapper objects for Scala.js.
 
         On the JVM, JUnit uses run-time reflection to list and invoke JUnit-related
@@ -102,15 +102,15 @@ class JUnitBootstrappers extends MiniPhase:
         parameters, notably the expected exception class. This should be handled at
         some point in the future.
     """
-    from JUnitBootstrappers import *
-    from ast.tpd import *
-    override def phaseName: String = JUnitBootstrappers.name
-    override def description: String = JUnitBootstrappers.description
-    override def isEnabled(using Context): Boolean = super.isEnabled and ctx.settings.scalajs.value
+    from .JUnitBootstrappers import *
+    from .ast.tpd import *
+    override open def phaseName: String = JUnitBootstrappers.name
+    override open def description: String = JUnitBootstrappers.description
+    override open def isEnabled(using Context): Boolean = super.isEnabled and ctx.settings.scalajs.value
 
     # The actual transform -------------------------------
 
-    override def transformPackageDef(tree: PackageDef)(using Context): Tree =
+    override open def transformPackageDef(tree: PackageDef)(using Context): Tree =
         junitdefn = jsdefn.junit
 
         @tailrec def hasTests(sym: ClassSymbol): Boolean =

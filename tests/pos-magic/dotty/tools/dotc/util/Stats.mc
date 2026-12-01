@@ -2,8 +2,8 @@
 # package dotc
 # package util
 from scala.annotation.internal import sharable
-from core.Contexts import *
-from collection import mutable
+from .core.Contexts import *
+from .collection import mutable
 
 @sharable object Stats:
     # when false, Stats.record and Stats.trackTime are elided.

@@ -16,12 +16,12 @@
 from scala.annotation import switch
 from scala.collection import AbstractIterator
 from scala.collection import mutable
-from org.objectweb.asm import Opcodes
-from org.objectweb.asm.tree import *
-from org.objectweb.asm.tree.analysis import *
-from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions
+from .org.objectweb.asm import Opcodes
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm.tree.analysis import *
+from .dotty.tools.backend.jvm.BCodeUtils import peekStack, stackTop
 
-class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLocals, nStack):
+open class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLocals, nStack):
     """A subclass of Frame that tracks aliasing of values stored in local variables and on the stack.
 
        Note: an analysis tracking aliases is roughly 5x slower than a usual analysis (assuming a simple
@@ -30,18 +30,12 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
 
        See the doc of package object `analysis` for some notes on the performance of alias analysis.
     """
-    from Opcodes import *
+    from .Opcodes import *
 
-    # Auxiliary constructor required for implementing `AliasingAnalyzer.newFrame`
-    {{<def this(src: Frame[? <: V]) = {
-      this(src.getLocals, src.getMaxStackSize)
-      init(src)
-    }>}}
-
-    override def toString: String =
+    override open def toString: String =
         super.toString + " - " + aliases.toList.filter(s => s != None and s.size > 1).map(_.toString).distinct.mkString(",")
 
-    val aliases: Array[AliasSet | Null] = new Array[AliasSet | Null](nLocals + nStack)
+    open val aliases: Array[AliasSet | Null] = new Array[AliasSet | Null](nLocals + nStack)
     """For every value the set of values that are aliases of it.
 
        Invariants:
@@ -52,7 +46,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
           same (mutable) AliasSet.
     """
 
-    def aliasesOf(entry: Int): AliasSet =
+    open def aliasesOf(entry: Int): AliasSet =
         """The set of aliased values for a given entry in the `values` array."""
         match aliases(entry):
         case (set: AliasSet): set
@@ -86,7 +80,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
         if (aliases(assignee) != None): aliases(assignee).nn -= assignee
         aliases(assignee) := set
 
-    override def execute(insn: AbstractInsnNode, interpreter: Interpreter[V]): Unit =
+    override open def execute(insn: AbstractInsnNode, interpreter: Interpreter[V]): Unit =
         # Make the extension methods easier to use (otherwise we have to repeat `this`.stackTop)
         def stackTop: Int = self.stackTop
         def peekStack(n: Int): V = self.peekStack(n)
@@ -211,7 +205,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
             firstConsumed = stackTop - produced + 1  # firstConsumed = 3
             for i in 0 `until` consumed: removeAlias(firstConsumed + i)  # remove aliases for 3 and 4
 
-    override def clearStack(): Unit =
+    override open def clearStack(): Unit =
         """When entering an exception handler, all values are dropped from the stack (and the exception
            value is pushed). The ASM analyzer invokes `firstHandlerInstructionFrame.clearStack()`. To
            ensure consistent aliasing sets, we need to remove the dropped values from aliasing sets.
@@ -223,7 +217,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
             i += 1
         super.clearStack()
 
-    override def merge(other: Frame[? <: V], interpreter: Interpreter[V]): Boolean =
+    override open def merge(other: Frame[? <: V], interpreter: Interpreter[V]): Boolean =
         """Merge the AliasingFrame `other` into this AliasingFrame.
 
            Aliases that are common in both frames are kept. Example:
@@ -287,7 +281,7 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
         if (s.d != -1 and s.d < r): r := s.d
         r
 
-    override def init(src: Frame[? <: V]): Frame[V] =
+    override open def init(src: Frame[? <: V]): Frame[V] =
         super.init(src)  # very quick (just an arraycopy)
         System.arraycopy(src.asInstanceOf[AliasingFrame[?]].aliases, 0, aliases, 0, aliases.length)  # also quick
         newSets = mutable.Map.empty[AliasSet, AliasSet]
@@ -327,37 +321,44 @@ class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V](nLoc
             i += 1
         self
 
-class AliasingAnalyzer[V <: Value](interpreter: Interpreter[V]) extends Analyzer[V](interpreter):
+object AliasingFrame:
+    def apply[V <: Value](src: Frame[? <: V]): AliasingFrame[V] =
+        """ A copy of `src`, required for implementing `AliasingAnalyzer.newFrame`"""
+        frame = new AliasingFrame[V](src.getLocals, src.getMaxStackSize)
+        frame.init(src)
+        frame
+
+open class AliasingAnalyzer[V <: Value](interpreter: Interpreter[V]) extends Analyzer[V](interpreter):
     """An analyzer that uses AliasingFrames instead of bare Frames. This can be used when an analysis
        needs to track aliases, but doesn't require a more specific Frame subclass.
     """
-    override def newFrame(nLocals: Int, nStack: Int): AliasingFrame[V] =
+    override open def newFrame(nLocals: Int, nStack: Int): AliasingFrame[V] =
         new AliasingFrame(nLocals, nStack)
 
-    override def newFrame(src: Frame[? <: V]): AliasingFrame[V] = new AliasingFrame(src)
+    override open def newFrame(src: Frame[? <: V]): AliasingFrame[V] = AliasingFrame(src)
 
-class BasicAliasingAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer[BasicValue](methodNode, classInternalName, new AliasingAnalyzer(new BasicInterpreter))
+open class BasicAliasingAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer[BasicValue](methodNode, classInternalName, new AliasingAnalyzer(new BasicInterpreter))
 
 trait IntIterator extends AbstractIterator[Int]:
     """An iterator over Int (required to prevent boxing the result of next)."""
     def hasNext: Boolean
     def next(): Int
 
-class AliasSet(var set: Object | Null #[SmallBitSet | Array[Long]]#, var size: Int):
+open class AliasSet(var set: Object | Null #[SmallBitSet | Array[Long]]#, var size: Int):
     """An efficient mutable bit set.
 
        @param set  Either a SmallBitSet or an Array[Long]
        @param size The size of the set, useful for performance of certain operations
     """
-    from AliasSet import *
-    override def toString: String = iterator.toSet.mkString("<", ",", ">")
+    from .AliasSet import *
+    override open def toString: String = iterator.toSet.mkString("<", ",", ">")
 
-    def iterator: IntIterator = andNotIterator(self, empty, None)
+    open def iterator: IntIterator = andNotIterator(self, empty, None)
     """An iterator for the elements of this bit set. Note that only one iterator can be used at a
        time. Also make sure not to change the underlying AliasSet during iteration.
     """
 
-    def +=(value: Int): Unit =
+    open def +=(value: Int): Unit =
         match (set: @unchecked):
         case (s: SmallBitSet):
             match (size: @switch):
@@ -387,7 +388,7 @@ class AliasSet(var set: Object | Null #[SmallBitSet | Array[Long]]#, var size: I
                     bsAdd(self, value)
         case (_: Array[Long]): bsAdd(self, value)
 
-    def -=(value: Int): Unit =
+    open def -=(value: Int): Unit =
         match (set: @unchecked):
         case (s: SmallBitSet):
             match (size: @switch):
@@ -440,7 +441,7 @@ class AliasSet(var set: Object | Null #[SmallBitSet | Array[Long]]#, var size: I
             bsRemove(self, value)
             if (self.size == 4): self.set := bsToSmall(self.set.asInstanceOf[Array[Long]])
 
-    override def clone(): AliasSet =
+    override open def clone(): AliasSet =
         val resSet: Object =
             match (set: @unchecked):
             case (s: SmallBitSet): new SmallBitSet(s.a, s.b, s.c, s.d)
@@ -468,7 +469,7 @@ object AliasSet:
         index = bit >> 6
         resSet = bsEnsureCapacity(bits, index)
         before = resSet(index)
-        result = before | (1 << bit)
+        result = before | ((1: Long) << bit)
         if (result != before):
             resSet(index) := result
             set.set := resSet
@@ -479,14 +480,14 @@ object AliasSet:
         index = bit >> 6
         if (index < bits.length):
             before = bits(index)
-            result = before & ~(1 << bit)
+            result = before & ~((1: Long) << bit)
             if (result != before):
                 bits(index) := result
                 set.size -= 1
 
     private def bsContains(set: Array[Long], bit: Int): Boolean =
         index = bit >> 6
-        bit >= 0 and index < set.length and (set(index) & (1 << bit)) != 0
+        bit >= 0 and index < set.length and (set(index) & ((1: Long) << bit)) != (0: Long)
 
     #  var sizesHist: Array[Int] = new Array[Int](1000)
 
@@ -565,17 +566,17 @@ object AliasSet:
                 while:
                     i < end and:
                         index = i >> 6
-                        if (xs.nn(index) == 0):  # boom. for nullness, this saves 35% of the overall analysis time.
+                        if (xs.nn(index) == (0: Long)):  # boom. for nullness, this saves 35% of the overall analysis time.
                             i := ((index + 1) << 6) - 1  # -1 required because i is incremented in the loop body
                             True
                         else:
-                            mask = 1 << i
+                            mask = (1: Long) << i
                             # if (mask > xs(index)) we could also advance i to the next value, but that didn't pay off in benchmarks
-                            thisHasI = (xs.nn(index) & mask) != 0
+                            thisHasI = (xs.nn(index) & mask) != (0: Long)
                             not thisHasI or:
                                 otherHasI =
                                     i == notA or i == notB or i == notC or i == notD
-                                    or (notXs != None and index < notXs.nn.length and (notXs.nn(index) & mask) != 0)
+                                    or (notXs != None and index < notXs.nn.length and (notXs.nn(index) & mask) != (0: Long))
 
                                 if (otherHasI): setThisAndOther(i)
                                 otherHasI
