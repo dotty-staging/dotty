@@ -5,18 +5,19 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Annotation(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class Annotation(tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toBase(tpe)
-        if (__value.serializedSize != 0):
-            __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
+        local:
+            __value = dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toBase(tpe)
+            if (__value.serializedSize != 0):
+                __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -37,7 +38,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.Annotation])
 
 object Annotation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Annotation]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Annotation] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Annotation] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.Annotation =
@@ -62,7 +63,7 @@ object Annotation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
             dotty.tools.dotc.semanticdb.Annotation._typemapper_tpe.toCustom:
                 dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
 
-    val TPE_FIELD_NUMBER = 1
+    inline val TPE_FIELD_NUMBER = 1
 
     @transient @sharable private[semanticdb] val _typemapper_tpe: SemanticdbTypeMapper[dotty.tools.dotc.semanticdb.TypeMessage, dotty.tools.dotc.semanticdb.Type] =
         implicitly[SemanticdbTypeMapper[dotty.tools.dotc.semanticdb.TypeMessage, dotty.tools.dotc.semanticdb.Type]]

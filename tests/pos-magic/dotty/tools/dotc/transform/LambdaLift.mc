@@ -1,37 +1,37 @@
 # package dotty.tools.dotc
 # package transform
-from MegaPhase import *
-from core.Annotations import Annotation
-from core.Denotations import NonSymSingleDenotation
-from core.DenotTransformers import *
-from core.Symbols import *
-from core.Contexts import *
-from core.Types import *
-from core.Flags import *
-from core.Decorators import *
-from core.StdNames import nme
-from core.Names import *
-from core.NameOps import *
-from core.NameKinds import ExpandPrefixName
-from ExplicitOuter import outer
-from util import Store
-from collection.mutable import HashMap, LinkedHashMap, ListBuffer
+from .MegaPhase import *
+from .core.Annotations import Annotation
+from .core.Denotations import NonSymSingleDenotation
+from .core.DenotTransformers import *
+from .core.Symbols import *
+from .core.Contexts import *
+from .core.Types import *
+from .core.Flags import *
+from .core.Decorators import *
+from .core.StdNames import nme
+from .core.Names import *
+from .core.NameOps import *
+from .core.NameKinds import ExpandPrefixName
+from .ExplicitOuter import outer
+from .util import Store
+from .collection.mutable import HashMap, LinkedHashMap, ListBuffer
 from scala.compiletime import uninitialized
 
 object LambdaLift:
-    from ast.tpd import *
+    from .ast.tpd import *
     val name: String = "lambdaLift"
     val description: String = "lifts out nested functions to class scope"
 
-    class Lifter(thisPhase: MiniPhase & DenotTransformer)(using Context):
+    open class Lifter(thisPhase: MiniPhase & DenotTransformer)(using Context):
         """ The core lambda lift functionality."""
         private val outerParam = new HashMap[Symbol, Symbol]
         """ The outer parameter of a constructor"""
 
-        val liftedDefs: HashMap[Symbol, ListBuffer[Tree]] = new HashMap
+        open val liftedDefs: HashMap[Symbol, ListBuffer[Tree]] = new HashMap
         """ Buffers for lifted out classes and methods, indexed by owner"""
 
-        val deps: Dependencies =
+        open val deps: Dependencies =
             new Dependencies(ctx.compilationUnit.tpdTree, ctx.withPhase(thisPhase)):
                 def isExpr(sym: Symbol)(using Context): Boolean =
                     sym.`is`(Method) or sym.hasAnnotation(defn.ScalaStaticAnnot)
@@ -55,8 +55,8 @@ object LambdaLift:
             of that function or class to the proxy symbols accessing them.
         """
 
-        def proxyOf(sym: Symbol, fv: Symbol): Symbol = proxyMap.getOrElse(sym, Map.empty)(fv)
-        def proxies(sym: Symbol): List[Symbol] = deps.freeVars(sym).toList.map(proxyOf(sym, _))
+        open def proxyOf(sym: Symbol, fv: Symbol): Symbol = proxyMap.getOrElse(sym, Map.empty)(fv)
+        open def proxies(sym: Symbol): List[Symbol] = deps.freeVars(sym).toList.map(proxyOf(sym, _))
 
         private def newName(sym: Symbol)(using Context): Name =
             if (sym.isAnonymousFunction and sym.owner.`is`(Method)):
@@ -119,7 +119,7 @@ object LambdaLift:
                 if (not deps.logicalOwner.contains(local)):
                     local.copySymDenotation(info = liftedInfo(local)).installAfter(thisPhase)
 
-        def currentEnclosure(using Context): Symbol = ctx.owner.enclosingMethodOrClass
+        open def currentEnclosure(using Context): Symbol = ctx.owner.enclosingMethodOrClass
         private def inCurrentOwner(sym: Symbol)(using Context) = sym.enclosure == currentEnclosure
 
         private def proxy(sym: Symbol)(using Context): Symbol =
@@ -143,7 +143,7 @@ object LambdaLift:
 
             if (inCurrentOwner(sym)): sym else: searchIn(currentEnclosure)
 
-        def memberRef(sym: Symbol)(using Context): Tree =
+        open def memberRef(sym: Symbol)(using Context): Tree =
             clazz = sym.enclosingClass
 
             qual =
@@ -158,15 +158,15 @@ object LambdaLift:
 
             thisPhase.transformFollowingDeep(qual.select(sym))
 
-        def proxyRef(sym: Symbol)(using Context): Tree =
+        open def proxyRef(sym: Symbol)(using Context): Tree =
             psym = atPhase(thisPhase)(proxy(sym))
             thisPhase.transformFollowingDeep(if (psym.owner.isTerm): ref(psym) else: memberRef(psym))
 
-        def addFreeArgs(sym: Symbol, args: List[Tree])(using Context): List[Tree] =
+        open def addFreeArgs(sym: Symbol, args: List[Tree])(using Context): List[Tree] =
             fvs = deps.freeVars(sym)
             if fvs.nonEmpty: fvs.toList.map(proxyRef(_)) ++ args else: args
 
-        def addFreeParams(tree: Tree, proxies: List[Symbol])(using Context): Tree =
+        open def addFreeParams(tree: Tree, proxies: List[Symbol])(using Context): Tree =
             match proxies:
             case Nil: tree
             case proxies:
@@ -196,12 +196,12 @@ object LambdaLift:
                     )
                 case (tree: Template): cpy.Template(tree)(body = freeParamDefs ++ tree.body)
 
-        def liftDef(tree: MemberDef)(using Context): Tree =
+        open def liftDef(tree: MemberDef)(using Context): Tree =
             buf = liftedDefs(tree.symbol.owner)
             thisPhase.transformFollowing(rename(tree, tree.symbol.name)).foreachInThicket(buf += _)
             EmptyTree
 
-        def needsLifting(sym: Symbol): Boolean = deps.logicalOwner.contains(sym)
+        open def needsLifting(sym: Symbol): Boolean = deps.logicalOwner.contains(sym)
         # initialization
         atPhase(thisPhase.next):
             generateProxies()
@@ -209,7 +209,7 @@ object LambdaLift:
     end Lifter
 end LambdaLift
 
-class LambdaLift extends MiniPhase, IdentityDenotTransformer:
+open class LambdaLift extends MiniPhase, IdentityDenotTransformer:
     """ This phase performs the necessary rewritings to eliminate classes and methods
         nested in other methods. In detail:
          1. It adds all free variables of local functions as additional parameters (proxies).
@@ -244,14 +244,14 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
         ```
     """
     private val thisPhase: {self} = self
-    from LambdaLift import *
-    from ast.tpd import *
-    override def phaseName: String = LambdaLift.name
-    override def description: String = LambdaLift.description
-    override def relaxedTypingInGroup: Boolean = True
+    from .LambdaLift import *
+    from .ast.tpd import *
+    override open def phaseName: String = LambdaLift.name
+    override open def description: String = LambdaLift.description
+    override open def relaxedTypingInGroup: Boolean = True
     # Because it adds free vars as additional proxy parameters
 
-    override def runsAfterGroupsOf: Set[String] = Set(Constructors.name, HoistSuperArgs.name)
+    override open def runsAfterGroupsOf: Set[String] = Set(Constructors.name, HoistSuperArgs.name)
     # Constructors has to happen before LambdaLift because the lambda lift logic
     # becomes simpler if it can assume that parameter accessors have already been
     # converted to parameters in super calls. Without this it is very hard to get
@@ -260,12 +260,12 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
 
     private var Lifter: Store.Location[Lifter] := uninitialized
     private def lifter(using Context) = ctx.store(Lifter)
-    override def initContext(ctx: FreshContext): Unit = Lifter := ctx.addLocation[Lifter]()
+    override open def initContext(ctx: FreshContext): Unit = Lifter := ctx.addLocation[Lifter]()
 
-    override def prepareForUnit(tree: Tree)(using Context): Context =
+    override open def prepareForUnit(tree: Tree)(using Context): Context =
         ctx.fresh.updateStore(Lifter, new Lifter(thisPhase))
 
-    override def transformIdent(tree: Ident)(using Context): Tree =
+    override open def transformIdent(tree: Ident)(using Context): Tree =
         match tree.tpe:
         case TermRef(prefix, _) as tpe:
             lft = lifter
@@ -279,7 +279,7 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
             else: tree
         case _: tree
 
-    override def transformSelect(tree: Select)(using Context): Tree =
+    override open def transformSelect(tree: Select)(using Context): Tree =
         denot = tree.denot
         sym = denot.symbol
         # The Lifter updates the type of symbols using `installAfter` to give them a
@@ -291,13 +291,13 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
             tree.qualifier.select(sym).withSpan(tree.span)
         else: tree
 
-    override def transformApply(tree: Apply)(using Context): Apply =
+    override open def transformApply(tree: Apply)(using Context): Apply =
         cpy.Apply(tree)(tree.fun, lifter.addFreeArgs(tree.symbol, tree.args)).withSpan(tree.span)
 
-    override def transformClosure(tree: Closure)(using Context): Closure =
+    override open def transformClosure(tree: Closure)(using Context): Closure =
         cpy.Closure(tree)(env = lifter.addFreeArgs(tree.meth.symbol, tree.env))
 
-    override def transformDefDef(tree: DefDef)(using Context): Tree =
+    override open def transformDefDef(tree: DefDef)(using Context): Tree =
         sym = tree.symbol
         lft = lifter
 
@@ -307,16 +307,16 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
 
         if (lft.needsLifting(sym)): lft.liftDef(paramsAdded) else: paramsAdded
 
-    override def transformReturn(tree: Return)(using Context): Tree =
+    override open def transformReturn(tree: Return)(using Context): Tree =
         match tree.expr:
         case Block(stats, value): Block(stats, Return(value, tree.`from`)).withSpan(tree.span)
         case _: tree
 
-    override def transformTemplate(tree: Template)(using Context): Template =
+    override open def transformTemplate(tree: Template)(using Context): Template =
         cls = ctx.owner
         lft = lifter
         impl = lft.addFreeParams(tree, lft.proxies(cls)).asInstanceOf[Template]
         cpy.Template(impl)(body = impl.body ++ lft.liftedDefs.remove(cls).get)
 
-    override def transformTypeDef(tree: TypeDef)(using Context): Tree =
+    override open def transformTypeDef(tree: TypeDef)(using Context): Tree =
         if (lifter.needsLifting(tree.symbol)): lifter.liftDef(tree) else: tree

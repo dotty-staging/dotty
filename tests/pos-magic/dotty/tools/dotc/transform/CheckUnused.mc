@@ -1,65 +1,65 @@
 # package dotty.tools.dotc
 # package transform
-from ast import *
-from desugar import ForArtifact, PatternVar, UntupledParam
-from tpd import *
-from untpd import ImportSelector
-from core import *
-from Contexts import *
-from Decorators import *
-from Flags import *
-from Names import Name, SimpleName, DerivedName, TermName, termName
-from NameKinds import BodyRetainerName, ContextFunctionParamName, DefaultGetterName, WildcardParamName
-from NameOps import isReplWrapperName, setterName
-from Scopes import newScope
-from StdNames import nme
-from Symbols import NoSymbol, Symbol, defn, isDeprecated
-from Types import *
-from reporting import CodeAction, Diagnostic, UnusedSymbol
-from rewrites.Rewrites import ActionPatch
-from MegaPhase import MiniPhase
-from typer import ImportInfo, Typer, TyperPhase
-from typer.Deriving import OriginalTypeClass
-from typer.Implicits import RenamedImplicitRef
-from util import Property, Spans, SrcPos
-from Spans import Span
-from util.Chars import isLineBreakChar, isWhitespace
-from util.chaining import *
+from .ast import *
+from .desugar import ForArtifact, PatternVar, UntupledParam
+from .tpd import *
+from .untpd import ImportSelector
+from .core import *
+from .Contexts import *
+from .Decorators import *
+from .Flags import *
+from .Names import Name, SimpleName, DerivedName, TermName, termName
+from .NameKinds import BodyRetainerName, ContextFunctionParamName, DefaultGetterName, WildcardParamName
+from .NameOps import isReplWrapperName, setterName
+from .Scopes import newScope
+from .StdNames import nme
+from .Symbols import NoSymbol, Symbol, defn, isDeprecated
+from .Types import *
+from .reporting import CodeAction, Diagnostic, UnusedSymbol
+from .rewrites.Rewrites import ActionPatch
+from .MegaPhase import MiniPhase
+from .typer import ImportInfo, Typer, TyperPhase
+from .typer.Deriving import OriginalTypeClass
+from .typer.Implicits import RenamedImplicitRef
+from .util import Property, Spans, SrcPos
+from .Spans import Span
+from .util.Chars import isLineBreakChar, isWhitespace
+from .util.chaining import *
 from java.util import IdentityHashMap
 from scala.collection import mutable
-from mutable import ArrayBuilder
-from CheckUnused import *
+from .mutable import ArrayBuilder
+from .CheckUnused import *
 
-class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends MiniPhase:
+open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends MiniPhase:
     """ A compiler phase that checks for unused imports or definitions."""
-    override def phaseName: String = s"checkUnused{suffix}"
-    override def description: String = "check for unused elements"
+    override open def phaseName: String = s"checkUnused{suffix}"
+    override open def description: String = "check for unused elements"
 
-    override def runsAfter =
+    override open def runsAfter =
         Set:
             match phaseMode:
             case PhaseMode.Aggregate: TyperPhase.name
             case PhaseMode.Resolve: Inlining.name
             case PhaseMode.Report: PatternMatcher.name
 
-    override def isEnabled(using Context): Boolean = ctx.settings.WunusedHas.any
+    override open def isEnabled(using Context): Boolean = ctx.settings.WunusedHas.any
 
-    override def isRunnable(using Context): Boolean =
+    override open def isRunnable(using Context): Boolean =
         super.isRunnable and ctx.settings.WunusedHas.any and not ctx.isJava
 
-    override def prepareForUnit(tree: Tree)(using Context): Context =
+    override open def prepareForUnit(tree: Tree)(using Context): Context =
         infos =
             tree.getAttachment(refInfosKey).getOrElse(RefInfos().tap(tree.withAttachment(refInfosKey, _)))
 
         ctx.fresh.setProperty(refInfosKey, infos)
 
-    override def transformUnit(tree: Tree)(using Context): {tree} =
+    override open def transformUnit(tree: Tree)(using Context): {tree} =
         if phaseMode == PhaseMode.Report:
             reportUnused()
             tree.removeAttachment(refInfosKey)
         tree
 
-    override def transformIdent(tree: Ident)(using Context): {tree} =
+    override open def transformIdent(tree: Ident)(using Context): {tree} =
         name = tree.removeAttachment(OriginalName).getOrElse(tree.name)
         if tree.symbol.exists:
             # if in an inline expansion, resolve at summonInline (synthetic pos) or in an enclosing call site
@@ -87,7 +87,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
         tree
 
     # import x.y; y may be rewritten x.y, also import x.z as y
-    override def transformSelect(tree: Select)(using Context): {tree} =
+    override open def transformSelect(tree: Select)(using Context): {tree} =
         name = tree.removeAttachment(OriginalName).getOrElse(nme.NO_NAME)
 
         inline def isImportable =
@@ -112,15 +112,15 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
         else if not ignoreTree(tree): refUsage(sym, tree.srcPos)
         tree
 
-    override def transformLiteral(tree: Literal)(using Context): {tree} =
+    override open def transformLiteral(tree: Literal)(using Context): {tree} =
         tree.getAttachment(Typer.AdaptedTree).foreach(transformAllDeep)
         tree
 
-    override def prepareForCaseDef(tree: CaseDef)(using Context): Context =
+    override open def prepareForCaseDef(tree: CaseDef)(using Context): Context =
         nowarner.traverse(tree.pat)
         ctx
 
-    override def prepareForApply(tree: Apply)(using Context): Context =
+    override open def prepareForApply(tree: Apply)(using Context): Context =
         # ignore tupling of for assignments, as they are not usages of vars
         if tree.hasAttachment(ForArtifact):
             match tree:
@@ -137,7 +137,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
                 case _: ()
         ctx
 
-    override def transformApply(tree: Apply)(using Context): {tree} =
+    override open def transformApply(tree: Apply)(using Context): {tree} =
         # check for multiversal equals
         match tree:
         case Apply(Select(left, nme.Equals | nme.NotEquals), right :: Nil):
@@ -146,30 +146,30 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
         case tree: refUsage(tree.tpe.typeSymbol, tree.srcPos)
         tree
 
-    override def transformTypeApply(tree: TypeApply)(using Context): {tree} =
+    override open def transformTypeApply(tree: TypeApply)(using Context): {tree} =
         if tree.symbol.exists and tree.symbol.isConstructor: refUsage(tree.symbol.owner, tree.srcPos)  # redundant with use of resultType in transformSelect of fun
         tree
 
-    override def prepareForAssign(tree: Assign)(using Context): Context =
+    override open def prepareForAssign(tree: Assign)(using Context): Context =
         if tree.lhs.symbol.exists:
             refInfos.addAssignmentTarget(tree.lhs.symbol)
             ctx.fresh.setProperty(EnclosingAssigns, tree :: enclosingAssigns)
         else: ctx
 
-    override def prepareForMatch(tree: Match)(using Context): Context =
+    override open def prepareForMatch(tree: Match)(using Context): Context =
         # allow case.pat against tree.selector (simple var pat only for now)
         match tree.selector:
         case Ident(nm): tree.cases.foreach(k => allowVariableBindings(List(nm), List(k.pat)))
         case _: ()
         ctx
 
-    override def transformMatch(tree: Match)(using Context): {tree} =
+    override open def transformMatch(tree: Match)(using Context): {tree} =
         if tree.isInstanceOf[InlineMatch] and tree.selector.isEmpty:
             sf = defn.Compiletime_summonFrom
             resolveUsage(sf, sf.name, NoPrefix, tree.srcPos)
         tree
 
-    override def transformTypeTree(tree: TypeTree)(using Context): {tree} =
+    override open def transformTypeTree(tree: TypeTree)(using Context): {tree} =
         match tree.tpe:
         case AnnotatedType(_, annot): transformAllDeep(annot.tree)
         case tpt if not tree.isInferred and tpt.typeSymbol.exists:
@@ -177,18 +177,18 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
         case _: ()
         tree
 
-    override def prepareForInlined(tree: Inlined)(using Context): Context =
+    override open def prepareForInlined(tree: Inlined)(using Context): Context =
         if tree.inlinedFromOuterScope: tree.expansion.putAttachment(InlinedParameter, ())
         ctx
 
-    override def transformInlined(tree: Inlined)(using Context): {tree} =
+    override open def transformInlined(tree: Inlined)(using Context): {tree} =
         if not tree.call.isEmpty:
             if not refInfos.calls.containsKey(tree.call):
                 refInfos.calls.put(tree.call, ())
                 transformAllDeep(tree.call)
         tree
 
-    override def prepareForBind(tree: Bind)(using Context): Context =
+    override open def prepareForBind(tree: Bind)(using Context): Context =
         register(tree)
         ctx
 
@@ -206,12 +206,12 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
       tree
     ]#
 
-    override def prepareForValDef(tree: ValDef)(using Context): Context =
+    override open def prepareForValDef(tree: ValDef)(using Context): Context =
         if not tree.symbol.`is`(Deferred) and tree.rhs.symbol != defn.Predef_undefined: register(tree)
         relax(tree.rhs, tree.tpt.tpe)
         if tree.symbol.isAllOf(EnumCase): ctx.outer else: ctx
 
-    override def transformValDef(tree: ValDef)(using Context): {tree} =
+    override open def transformValDef(tree: ValDef)(using Context): {tree} =
         traverseAnnotations(tree.symbol)
         if tree.name.startsWith("derived$") and tree.hasType:
             def loop(t: Tree): Unit =
@@ -226,7 +226,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
             resolveUsage(defn.Compiletime_deferred, nme.NO_NAME, NoPrefix, tree.srcPos)
         tree
 
-    override def prepareForDefDef(tree: DefDef)(using Context): Context =
+    override open def prepareForDefDef(tree: DefDef)(using Context): Context =
         def trivial = tree.symbol.`is`(Deferred) or isUnconsuming(tree.rhs)
         def nontrivial = tree.symbol.isConstructor or tree.symbol.isAnonymousFunction
         def isDefault = tree.symbol.name.`is`(DefaultGetterName)
@@ -236,22 +236,22 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
         relax(tree.rhs, tree.tpt.tpe)
         ctx
 
-    override def transformDefDef(tree: DefDef)(using Context): {tree} =
+    override open def transformDefDef(tree: DefDef)(using Context): {tree} =
         traverseAnnotations(tree.symbol)
         if tree.symbol.`is`(Inline): refInfos.inliners -= 1
         if tree.symbol.isAllOf(DeferredGivenFlags):
             resolveUsage(defn.Compiletime_deferred, nme.NO_NAME, NoPrefix, tree.srcPos)
         tree
 
-    override def prepareForTypeDef(tree: TypeDef)(using Context): Context =
+    override open def prepareForTypeDef(tree: TypeDef)(using Context): Context =
         if tree.symbol.isAllOf(EnumCase): ctx.outer else: ctx
 
-    override def transformTypeDef(tree: TypeDef)(using Context): {tree} =
+    override open def transformTypeDef(tree: TypeDef)(using Context): {tree} =
         traverseAnnotations(tree.symbol)
         if not tree.symbol.`is`(Param): #[ type parameter to do? ]# register(tree)
         tree
 
-    override def prepareForStats(trees: List[Tree])(using Context): Context =
+    override open def prepareForStats(trees: List[Tree])(using Context): Context =
         # gather local implicits while ye may
         if not ctx.owner.isClass:
             if trees.exists(t => t.isDef and t.symbol.`is`(Given) and t.symbol.isLocalToBlock):
@@ -261,7 +261,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
                 return ctx.fresh.setScope(scope)
         ctx
 
-    override def transformOther(tree: Tree)(using Context): {tree} =
+    override open def transformOther(tree: Tree)(using Context): {tree} =
         match tree:
         case (imp: Import):
             register(imp)
@@ -328,7 +328,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
     private def traverseAnnotations(sym: Symbol)(using Context): Unit =
         for annot in sym.denot.annotations: transformAllDeep(annot.tree)
 
-    def refUsage(sym: Symbol, pos: SrcPos)(using Context): Unit =
+    open def refUsage(sym: Symbol, pos: SrcPos)(using Context): Unit =
         """ If sym is not an enclosing element with respect to the given context, record the reference
 
             Also check that every enclosing element is not a synthetic member
@@ -363,7 +363,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
             assign.lhs.symbol.eq(sym) and assign.srcPos.sourcePos.contains(pos.sourcePos)
             and not mightObserve(assign.rhs)
 
-    def resolveUsage(sym0: Symbol, name: Name, prefix: Type, pos: SrcPos, imports: Boolean = True)(using Context): Unit =
+    open def resolveUsage(sym0: Symbol, name: Name, prefix: Type, pos: SrcPos, imports: Boolean = True)(using Context): Unit =
         """ Look up a reference in enclosing contexts to determine whether it was introduced by a definition or import.
             The binding of highest precedence must then be correct.
 
@@ -375,7 +375,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
             The `imports` flag is whether an identifier can mark an import as used: the flag is false
             for inlined code, except for `summonInline` (and related constructs) which are resolved at inlining.
         """
-        from PrecedenceLevels import *
+        from .PrecedenceLevels import *
         sym = sym0.userSymbol
 
         def matchingSelector(info: ImportInfo): ImportSelector | Null =
@@ -477,7 +477,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
             refInfos.sels.put(importer, ())
     end resolveUsage
 
-    def resolveScoped(tp: Type, pos: SrcPos)(using Context): Unit =
+    open def resolveScoped(tp: Type, pos: SrcPos)(using Context): Unit =
         """ Simulate implicit search for contextual implicits in lexical scope and mark any definitions or imports as used.
             Avoid cached ctx.implicits because it needs the precise import context that introduces the given.
         """
@@ -509,7 +509,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
             case _: ()
     end resolveScoped
 
-    def register(tree: Tree)(using Context): Unit =
+    open def register(tree: Tree)(using Context): Unit =
         """ Register new element for warnings only at typer"""
         if phaseMode `eq` PhaseMode.Aggregate: refInfos.register(tree)
 end CheckUnused
@@ -555,19 +555,19 @@ object CheckUnused:
     def PostInlining() = CheckUnused(PhaseMode.Resolve, "PostInlining")
     def PostPatMat() = CheckUnused(PhaseMode.Report, "PostPatMat")
 
-    class RefInfos:
-        val defs = mutable.Set.empty[(Symbol, SrcPos)]  # definitions with tree pos
-        val pats = mutable.Set.empty[(Symbol, SrcPos)]  # pattern variables with tree pos
-        val refs = mutable.Set.empty[Symbol]  # references
-        val asss = mutable.Set.empty[Symbol]  # targets of assignment
-        val skip = mutable.Set.empty[Symbol]  # methods to skip (don't warn about their params)
-        val nowarn = mutable.Set.empty[Symbol]  # marked @nowarn
-        val untupled = mutable.Set.empty[Symbol]  # locals that were untupled params
-        val calls = new IdentityHashMap[Tree, Unit]  # inlined call already seen
-        val imps = new IdentityHashMap[Import, Unit]  # imports
-        val sels = new IdentityHashMap[ImportSelector, Unit]  # matched selectors
+    open class RefInfos:
+        open val defs = mutable.Set.empty[(Symbol, SrcPos)]  # definitions with tree pos
+        open val pats = mutable.Set.empty[(Symbol, SrcPos)]  # pattern variables with tree pos
+        open val refs = mutable.Set.empty[Symbol]  # references
+        open val asss = mutable.Set.empty[Symbol]  # targets of assignment
+        open val skip = mutable.Set.empty[Symbol]  # methods to skip (don't warn about their params)
+        open val nowarn = mutable.Set.empty[Symbol]  # marked @nowarn
+        open val untupled = mutable.Set.empty[Symbol]  # locals that were untupled params
+        open val calls = new IdentityHashMap[Tree, Unit]  # inlined call already seen
+        open val imps = new IdentityHashMap[Import, Unit]  # imports
+        open val sels = new IdentityHashMap[ImportSelector, Unit]  # matched selectors
 
-        def register(tree: Tree)(using Context): Unit =
+        open def register(tree: Tree)(using Context): Unit =
             match tree:
             case tree if not tree.srcPos.isUserCode: ()
             case (imp: Import):
@@ -588,9 +588,9 @@ object CheckUnused:
             case _: if tree.symbol `ne` NoSymbol: defs.addOne((tree.symbol, tree.srcPos))  # TODO is this a code path
 
         var inliners := 0  # depth of inline def (not inlined yet)
-        def addAssignmentTarget(sym: Symbol): Unit = asss.addOne(sym)
-        def addRef(sym: Symbol): Unit = refs.addOne(sym)
-        def hasRef(sym: Symbol): Boolean = refs(sym)
+        open def addAssignmentTarget(sym: Symbol): Unit = asss.addOne(sym)
+        open def addRef(sym: Symbol): Unit = refs.addOne(sym)
+        open def hasRef(sym: Symbol): Boolean = refs(sym)
         # currently compiletime.testing is completely erased, so ignore the unit
         var isNullified := False
     end RefInfos
@@ -821,7 +821,7 @@ object CheckUnused:
                             var newStart := prev + 1
                             if srcPos.line > 1:
                                 source = srcPos.sourcePos.source
-                                from source import lineToOffset, lineToOffsetOpt, offsetToLine
+                                from .source import lineToOffset, lineToOffsetOpt, offsetToLine
                                 startLine = offsetToLine(start)
                                 endLine = offsetToLine(end)
                                 preceding = lineToOffset(startLine - 1)

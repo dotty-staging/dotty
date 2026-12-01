@@ -1,25 +1,25 @@
 # package dotty.tools
 # package dotc
 # package cc
-from ast import tpd
-from collection import mutable
-from core import *
-from Symbols import *
-from Types import *
-from Flags import *
-from Contexts import *
-from Names import *
-from Decorators import *
-from CaptureSet import Refs, emptyRefs, HiddenSet
-from NameKinds import WildcardParamName
-from config.Printers import capt
-from StdNames import nme
-from transform import LiftCoverage
-from util import SimpleIdentitySet, EqHashMap, SrcPos
-from tpd import *
-from reflect import ClassTag
-from reporting import trace
-from Capabilities import *
+from .ast import tpd
+from .collection import mutable
+from .core import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .Contexts import *
+from .Names import *
+from .Decorators import *
+from .CaptureSet import Refs, emptyRefs, HiddenSet
+from .NameKinds import WildcardParamName
+from .config.Printers import capt
+from .StdNames import nme
+from .transform import LiftCoverage
+from .util import SimpleIdentitySet, EqHashMap, SrcPos
+from .tpd import *
+from .reflect import ClassTag
+from .reporting import trace
+from .Capabilities import *
 
 object SepCheck:
     """ The separation checker is  a tree traverser that is run after capture checking.
@@ -97,17 +97,17 @@ object SepCheck:
         def size: Int
         """ The number of references in the set"""
 
-        def toMap: Map[Capability, (SrcPos, TypeRole)] = refs.take(size).zip(locs).toMap
-        def show(using Context) = s"[{toMap.map((ref, loc) => i"{ref} -> {loc}").toList}]"
+        open def toMap: Map[Capability, (SrcPos, TypeRole)] = refs.take(size).zip(locs).toMap
+        open def show(using Context) = s"[{toMap.map((ref, loc) => i"{ref} -> {loc}").toList}]"
     end ConsumedSet
 
-    class ConstConsumedSet(val refs: Array[Capability], val locs: Array[(SrcPos, TypeRole)]) extends ConsumedSet:
+    open class ConstConsumedSet(open val refs: Array[Capability], open val locs: Array[(SrcPos, TypeRole)]) extends ConsumedSet:
         """ A fixed consumed set consisting of the given references `refs` and
             associated source positions `locs`
         """
-        def size = refs.size
+        open def size = refs.size
 
-    class MutConsumedSet extends ConsumedSet:
+    open class MutConsumedSet extends ConsumedSet:
         """ A mutable consumed set, which is initially empty"""
         var refs: Array[Capability] := new Array(4)
         var locs: Array[(SrcPos, TypeRole)] := new Array(4)
@@ -120,13 +120,13 @@ object SepCheck:
                 refs := double(refs)
                 locs := double(locs)
 
-        def get(ref: Capability): (SrcPos, TypeRole) | Null =
+        open def get(ref: Capability): (SrcPos, TypeRole) | Null =
             """ If `ref` is in the set, its associated source position, otherwise `null`"""
             var i := 0
             while i < size and (refs(i) `ne` ref): i += 1
             if i < size: locs(i) else: None
 
-        def clashing(ref: Capability)(using Context): (SrcPos, TypeRole) | Null =
+        open def clashing(ref: Capability)(using Context): (SrcPos, TypeRole) | Null =
             refPeaks = ref.directPeaks
             if not directPeaks.sharedPeaks(refPeaks).isEmpty:
                 var i := 0
@@ -135,7 +135,7 @@ object SepCheck:
                 locs(i)
             else: None
 
-        def put(ref: Capability, loc: (SrcPos, TypeRole))(using Context): Unit =
+        open def put(ref: Capability, loc: (SrcPos, TypeRole))(using Context): Unit =
             """ If `ref` is not yet in the set, add it with given source position"""
             if get(ref) == None:
                 ensureCapacity(1)
@@ -144,13 +144,13 @@ object SepCheck:
                 size += 1
                 directPeaks := directPeaks ++ ref.directPeaks
 
-        def ++=(that: ConsumedSet)(using Context): Unit =
+        open def ++=(that: ConsumedSet)(using Context): Unit =
             """ Add all references with their associated positions from `that` which
                 are not yet in the set.
             """
             for i in 0 `until` that.size: put(that.refs(i), that.locs(i))
 
-        def segment(op: => Unit): ConsumedSet =
+        open def segment(op: => Unit): ConsumedSet =
             """ Run `op` and return any new references it created in a separate `ConsumedSet`.
                 The current mutable set is reset to its state before `op` was run.
             """
@@ -313,9 +313,9 @@ object SepCheck:
 
     extension (ref: Capability) def directPeaks(using Context): Refs = SimpleIdentitySet(ref).directFootprint.peaks
 
-class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
-    from checker import *
-    from SepCheck import *
+open class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
+    from .checker import *
+    from .SepCheck import *
 
     private var defsShadow: Refs := emptyRefs
     """ The set of capabilities that are hidden by a polymorphic result type
@@ -354,7 +354,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
 
     # ---- Error reporting TODO Once these are stabilized, move to messages -----" +
 
-    def synthNote(tree: Tree)(using Context): String =
+    open def synthNote(tree: Tree)(using Context): String =
         if tree.span.isZeroExtent:
             def synthText =
                 if tree.isInstanceOf[DefTree]: i"definition of {tree.symbol} in:  {tree}" else: i"tree:  {tree}"
@@ -362,7 +362,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             i"\n\nThe error occurred for a synthesized {synthText}"
         else: ""
 
-    def overlapStr(hiddenSet: Refs, clashSet: Refs)(using Context): String =
+    open def overlapStr(hiddenSet: Refs, clashSet: Refs)(using Context): String =
         hiddenFootprint = hiddenSet.directFootprint
         clashFootprint = clashSet.directFootprint
         shared = hiddenFootprint.overlapWith(clashFootprint).reduced
@@ -374,7 +374,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                 else: i"{{`{localCap}` of {localCap.ccOwnerStr}}}"
             case _: i"{CaptureSet(shared)}"
 
-    def sepApplyError(fn: Tree, parts: List[Tree], polyArg: Tree, clashing: Tree)(using Context): Unit =
+    open def sepApplyError(fn: Tree, parts: List[Tree], polyArg: Tree, clashing: Tree)(using Context): Unit =
         """ Report a separation failure in an application `fn(args)`
             @param fn          the function
             @param parts       the function prefix followed by the flattened argument list
@@ -429,7 +429,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             polyArg.srcPos
         )
 
-    def sepUseError(tree: Tree, clashingDef: ValOrDefDef | Null, used: Refs, hidden: Refs)(using Context): Unit =
+    open def sepUseError(tree: Tree, clashingDef: ValOrDefDef | Null, used: Refs, hidden: Refs)(using Context): Unit =
         """ Report a use/definition failure, where a previously hidden capability is
             used again.
             @param tree        the tree where the capability is used
@@ -452,7 +452,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                 tree.srcPos
             )
 
-    def consumeError(ref: Capability, loc: (SrcPos, TypeRole), pos: SrcPos)(using Context): Unit =
+    open def consumeError(ref: Capability, loc: (SrcPos, TypeRole), pos: SrcPos)(using Context): Unit =
         """ Report a failure where a previously consumed capability is used again,
             @param ref     the capability that is used after being consumed
             @param loc     the position where the capability was consumed
@@ -464,7 +464,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             pos
         )
 
-    def consumeInLoopError(ref: Capability, loc: (SrcPos, TypeRole))(using Context): Unit =
+    open def consumeInLoopError(ref: Capability, loc: (SrcPos, TypeRole))(using Context): Unit =
         """ Report a failure where a capability is consumed in a loop.
             @param ref     the capability
             @param pos     the position where the capability was consumed
@@ -559,7 +559,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     sepApplyError(fn, parts, arg, app)
     end checkApply
 
-    def checkAssign(tree: Assign)(using Context): Unit =
+    open def checkAssign(tree: Assign)(using Context): Unit =
         val Assign(lhs, rhs) = tree
         match lhs.nuType:
         case (lhsType: ObjectCapability) if lhsType.pathOwner.exists:
@@ -608,7 +608,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         case (tree: TypeApply): tree.symbol == defn.Any_typeCast
         case _: False
 
-    def checkUse(tree: Tree)(using Context): Unit =
+    open def checkUse(tree: Tree)(using Context): Unit =
         """ 1. Check that the capabilities used at `tree` don't overlap with
                capabilities hidden by a previous definition.
             2. Also check that none of the used capabilities was consumed before.
@@ -647,7 +647,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     consumeError(ref, loc, tree.srcPos)
     end checkUse
 
-    def explicitRefs(tp: Type)(using Context): Refs =
+    open def explicitRefs(tp: Type)(using Context): Refs =
         """ If `tp` denotes some version of a singleton capability `x.type` the set `{x}`
             otherwise the empty set.
         """
@@ -658,7 +658,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         case OrType(tp1, tp2): explicitRefs(tp1) ** explicitRefs(tp2)
         case _: emptyRefs
 
-    def checkConsumedRefs(refsToCheck: Refs, tpe: Type, role: TypeRole, descr: => String, pos: SrcPos)(using Context) =
+    open def checkConsumedRefs(refsToCheck: Refs, tpe: Type, role: TypeRole, descr: => String, pos: SrcPos)(using Context) =
         """ Check validity of consumed references `refsToCheck`. The references are consumed
             because they are hidden in a LocalCap result type or they are referred
             to in an argument to a consume parameter or in a prefix of a consume method --
@@ -724,7 +724,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     consumed.put(ref, (pos, role))
         case _: ()
 
-    def checkType(tpe: Type, pos: SrcPos, role: TypeRole)(using Context): Unit =
+    open def checkType(tpe: Type, pos: SrcPos, role: TypeRole)(using Context): Unit =
         """ Check separation conditions of type `tpe` that appears in `role`.
              1. Check that the parts of type `tpe` are mutually separated, as defined in
                 `checkParts` below.
@@ -889,7 +889,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             checkLegalRefs()
     end checkType
 
-    def checkType(tpt: Tree, sym: Symbol)(using Context): Unit =
+    open def checkType(tpt: Tree, sym: Symbol)(using Context): Unit =
         """ Check the (result-) type of a definition of symbol `sym`"""
         checkType(
             tpt.nuType,
@@ -986,7 +986,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
 
         recur(app, Nil)
 
-    def isAssumedSeparate(tree: Tree)(using Context): Boolean =
+    open def isAssumedSeparate(tree: Tree)(using Context): Boolean =
         """ Is `tree` an application of caps.unsafe.unsafeAssumeSeparate?
             or a synthetic application of throw new MatchError(...)?
         """
@@ -996,11 +996,11 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             or tree.symbol == defn.throwMethod and tree.span.isZeroExtent and tree.args.head.tpe.classSymbol == defn.MatchErrorClass
         case _: False
 
-    def pushDef(tree: ValOrDefDef, hiddenByDef: Refs)(using Context): Unit =
+    open def pushDef(tree: ValOrDefDef, hiddenByDef: Refs)(using Context): Unit =
         defsShadow ++= hiddenByDef
         previousDefs := DefInfo(tree, tree.symbol, hiddenByDef, hiddenByDef.allPeaks) :: previousDefs
 
-    def checkValOrDefDef(tree: ValOrDefDef)(using Context): Unit =
+    open def checkValOrDefDef(tree: ValOrDefDef)(using Context): Unit =
         """ Check (result-) type of `tree` for separation conditions using `checkType`.
             Excluded are parameters and definitions that have an =unsafeAssumeSeparate
             application as right hand sides.
@@ -1015,7 +1015,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             checkType(tree.tpt, sym)
             pushDef(tree, spanCaptures(tree.tpt).transHiddenSet.deductSymRefs(sym))
 
-    def inSection[T](op: => T)(using Context): T =
+    open def inSection[T](op: => T)(using Context): T =
         savedDefsShadow = defsShadow
         savedPreviousDefs = previousDefs
         try: op
@@ -1023,11 +1023,11 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
             previousDefs := savedPreviousDefs
             defsShadow := savedDefsShadow
 
-    def traverseSection[T](tree: Tree)(using Context) = inSection(traverseChildren(tree))
+    open def traverseSection[T](tree: Tree)(using Context) = inSection(traverseChildren(tree))
 
     # We currently skip inline method bodies since these seem to generate
     # spurious recheck completions. Test case is i20237.scala
-    def skippable(sym: Symbol)(using Context): Boolean =
+    open def skippable(sym: Symbol)(using Context): Boolean =
         """ Should separatiion checking be disabled for the body of this method?"""
         sym.isInlineMethod or sym.`is`(Synthetic) and sym.name.startsWith("_")
 
@@ -1040,7 +1040,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
     # a position with source code to show. On the other hand, skipping all synthetic members
     # might cause soundness issues.
 
-    def traverse(tree: Tree)(using Context): Unit =
+    open def traverse(tree: Tree)(using Context): Unit =
         """ Traverse `tree` and perform separation checks everywhere"""
         if not isAssumedSeparate(tree):
             trace(i"checking separate {tree}"):
@@ -1088,7 +1088,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                     traverse(expr)
                     for cs in consumedBuf: consumed ++= cs
                     openLabeled := openLabeled.tail
-                case Return(expr, `from`):
+                case Return(expr, _ as `from`):
                     retConsumed = consumed.segment(traverse(expr))
                     match `from`:
                     case Ident(name): for (lbl, consumedBuf) in openLabeled: if lbl == name: consumedBuf += retConsumed

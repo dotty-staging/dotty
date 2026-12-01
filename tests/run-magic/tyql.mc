@@ -6,7 +6,7 @@ from .NamedTuple import NamedTuple, AnyNamedTuple
  * intended as a basis for further exploration.
 ]#
 
-trait Expr[Result] extends Selectable:
+into trait Expr[Result] extends Selectable:
     """ The type of expressions in the query language"""
     type Fields = NamedTuple.Map[NamedTuple.From[Result], Expr]
     """ This type is used to support selection with any of the field names

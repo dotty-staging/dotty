@@ -1,25 +1,25 @@
 # package dotty.tools
 # package dotc
 # package printing
-from core import *
-from Contexts import *
-from Flags import *
-from Names import *
-from NameOps import *
-from StdNames import *
-from Constants import *
-from NameKinds import WildcardParamName
-from Comments import Comment
-from ast import Trees, untpd
-from untpd import *
-from Texts import *
-from util import Chars
-from config import Feature
-from magic import Tokens
-from Trees import Backquoted
-from Doc import NoEnd
+from .core import *
+from .Contexts import *
+from .Flags import *
+from .Names import *
+from .NameOps import *
+from .StdNames import *
+from .Constants import *
+from .NameKinds import WildcardParamName
+from .Comments import Comment
+from .ast import Trees, untpd
+from .untpd import *
+from .Texts import *
+from .util import Chars
+from .config import Feature
+from .magic import Tokens
+from .Trees import Backquoted
+from .Doc import NoEnd
 
-class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sourceComments: List[Comment] = Nil)(using Context) extends MagicPrinterComments(sourceComments):
+open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sourceComments: List[Comment] = Nil)(using Context) extends MagicPrinterComments(sourceComments):
     """ A printer for untyped trees that come from Magic (`.mc`) sources. Trees are
         printed in Magic syntax, in a form that parses back to the same trees.
 
@@ -40,7 +40,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         next to the trees inside statements, see `MagicPrinterComments`. Doc comments
         that are attached to definitions are printed as docstrings instead.
     """
-    from MagicPrinter import *
+    from .MagicPrinter import *
 
     private var inPattern := False
     """ Are we printing a pattern?"""
@@ -58,11 +58,50 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         blocks inside a line, where `x = e` would be read as a named argument.
     """
 
+    private var inLocalScope := False
+    """ Are we inside a block, possibly in a class nested in it? Classes and members
+        defined there are local, so they cannot be extended or overridden in other
+        compilation units.
+    """
+
+    private var inExtensibleClass := False
+    """ Are we printing the constructor or the body of a Scala class or trait that other
+        compilation units can extend? Its overridable members are printed as `open`.
+    """
+
     private def inStats[T](block: Boolean)(op: => T): T =
         saved = inBlock
+        savedLocal = inLocalScope
         inBlock := block
+        if block: inLocalScope := True
         try: op
-        finally: inBlock := saved
+        finally:
+            inBlock := saved
+            inLocalScope := savedLocal
+
+    private def inExtensible[T](extensible: Boolean)(op: => T): T =
+        saved = inExtensibleClass
+        inExtensibleClass := extensible
+        try: op
+        finally: inExtensibleClass := saved
+
+    private var enclosingClass: Option[TypeName] := `None`
+    """ The name of the innermost enclosing class or object, or `None` inside an
+        anonymous class or outside of classes.
+    """
+
+    private var enclosingClasses: List[TypeName] := Nil
+    """ The names of all enclosing classes and objects, innermost first"""
+
+    private def inClass[T](owner: MemberDef | Null)(op: => T): T =
+        saved = enclosingClass
+        savedAll = enclosingClasses
+        enclosingClass := if owner == None: `None` else: Some(owner.name.toTypeName)
+        if owner != None: enclosingClasses := owner.name.toTypeName :: enclosingClasses
+        try: op
+        finally:
+            enclosingClass := saved
+            enclosingClasses := savedAll
 
     private var breaksAllowed := True
     """ Can lines be broken to keep them short? This is the case in tail positions
@@ -91,7 +130,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             inPattern := savedPattern
             inType := savedType
 
-    def toText(tree: Tree): Text =
+    open def toText(tree: Tree): Text =
         tree1 = if fromScala: ScalaNormalizer.transform(tree) else: tree
         initComments(tree1)
 
@@ -203,8 +242,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case NullTag: "None"
         case UnitTag: "()"
         case FloatTag if fromScala: s"({const.floatValue}: Float)"  # no literal suffixes in Magic
+        case LongTag if fromScala and not inPattern and const.longValue.isValidInt:
+            s"({const.longValue}: Long)"
+        # only variables are typed in patterns
         case CharTag if fromScala: quoted(const.charValue.toString)  # no chars in Magic, also not in types
-        case _: const.value.toString  # a Scala `123L` becomes `123`
+        case _: const.value.toString  # a Scala `123L` pattern becomes `123`, as does `4294967296L`
 
     private def numberStr(digits: String, kind: NumberKind): String =
         match kind:
@@ -228,9 +270,14 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             restDocs = rest.map(line => if line.isBlank: Doc("") else: Doc("   " + line))
             restDocs.foldLeft(Doc("\"\"\"" + first))(_.over(_)).over(Doc("\"\"\""))
 
-    private def modsStr(mods: Modifiers, isUsingParam: Boolean = False, inComments: Boolean = True): String =
-        """ The modifiers `mods`. Scala modifiers that Magic lacks are kept in comments if
-            `inComments` is true. It is false if the caller puts all modifiers in a comment.
+    #[* The modifiers `mods`. Scala modifiers that Magic lacks are kept in comments if
+     *  `inComments` is true. It is false if the caller puts all modifiers in a comment.
+    ]#
+
+    private def modsStr(mods: Modifiers, isUsingParam: Boolean = False, inComments: Boolean = True, isWitness: Boolean = False, addOpen: Boolean = False): String =
+        """ The modifiers `mods`, followed by a space if there are any. A Scala `implicit`
+            modifier is dropped from a parameter whose clause is printed as `(using ...)`, and
+            becomes `witness` if `isWitness`. Otherwise it goes into a comment.
         """
         def commented(str: String) = if inComments: inComment(str) else: str
         annots = mods.annotations.map(annotStr)
@@ -255,13 +302,24 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 case (_: Mod.Erased): Some("erased")
                 case (_: Mod.Update): Some("update")
                 case (_: Mod.MagicConsume): Some("consume")
-                case (_: Mod.Implicit): Some(commented("implicit"))
+                case (_: Mod.Implicit):  # the parameter clause is printed as `(using ...)`
+                    if isUsingParam and fromScala: `None`
+                    else if isWitness and fromScala: Some("witness")
+                    else: Some(commented("implicit"))
                 case (_: Mod.Abstract) if isAbstractCaseClassOrOverride(mods): Some(commented("abstract"))
                 case (_: Mod.Infix): Some(commented("infix"))
                 case (_: Mod.Tracked): Some(commented("tracked"))
                 case _: `None`  # `var` and `case` are printed with the definition keyword
 
-        (annots ++ keywords).map(_ + " ").mkString
+        keywords1 =
+            if not addOpen: keywords
+            else:
+                # `open` follows access modifiers, commented modifiers and `override`, and precedes `lazy` and the like
+                val (before, after) =
+                    keywords.span(kw => kw.startsWith("private") or kw.startsWith("#[") or kw == "override")
+                before ++ ("open" :: after)
+
+        (annots ++ keywords1).map(_ + " ").mkString
 
     private def annotStr(annot: Tree): String =
         def recur(t: Tree): String =
@@ -312,16 +370,32 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
     #[* Statements on separate lines. Multi-line definitions are separated by blank lines.
      *  `end` is the end of the enclosing tree, see `commentedAll`.
     ]#
+    #[* The statements `stats` on separate lines. Statements that are on the same
+     *  line in the source are printed on the same line, separated by `;`, if possible.
+     *  Consecutive imports or exports are always on separate lines. Several statements are never printed on a single line, since a sequence of
+     *  statements in an expression must be laid out like a block. Each reference of a
+     *  `uses` clause is a statement of its own. Consecutive references are printed as
+     *  one `uses` clause if they fit on a line.
+    ]#
+
+    private def isCaptureCheckingSelector(imp: Import, sel: ImportSelector): Boolean =
+        """ Is `sel` the selector `captureChecking` or `separationChecking` of a Scala import
+            from `language.experimental`? Such selectors are dropped, since capture checking
+            and separation checking are always on in Magic.
+        """
+        fromScala and (sel.imported.name == nme.captureChecking or sel.imported.name == nme.separationChecking)
+        and languageImport(imp.expr).contains(nme.experimental)
+
+    private def isCaptureCheckingImport(tree: Tree): Boolean =
+        """ Is `tree` a Scala import of only `captureChecking` and `separationChecking`
+            from `language.experimental`?
+        """
+        match tree:
+        case (imp: Import): imp.selectors.forall(isCaptureCheckingSelector(imp, _))
+        case _: False
 
     private def statsDoc(stats: List[Tree], end: Int = NoEnd): Doc =
-        """ The statements `stats` on separate lines. Statements that are on the same
-            line in the source are printed on the same line, separated by `;`, if possible.
-            Consecutive imports or exports are always on separate lines. Several statements are never printed on a single line, since a sequence of
-            statements in an expression must be laid out like a block. Each reference of a
-            `uses` clause is a statement of its own. Consecutive references are printed as
-            one `uses` clause if they fit on a line.
-        """
-        stats1 = stats.filterNot(_.isEmpty)
+        stats1 = stats.filterNot(stat => stat.isEmpty or isCaptureCheckingImport(stat))
         docs = commentedAll(stats1, end)(stat)
 
         def layout(joinLines: Boolean): Doc =
@@ -413,7 +487,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case (tree: ModuleDef): moduleDef(tree)
         case (tree: PatDef): patDef(tree)
         case (tree: ExtMethods): extMethods(tree)
-        case (tree: Import): importDoc("import", tree.expr, magicSelectors(tree))
+        case (tree: Import):
+            importDoc("import", tree.expr, magicSelectors(tree).filterNot(isCaptureCheckingSelector(tree, _)))
         case (tree: Export):
             # Magic exports always have the form `from p export ...`, so there is
             # no translation for Scala's `export a as b`, where `a` is an identifier.
@@ -493,15 +568,64 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             keyword =
                 if mods.`is`(Mutable): "var "
                 else if isSimple or isSimpleLocal(tree): ""
+                else if isConstantFinalVal(tree): "inline val "
                 else: "val "
 
-            head = typedOpt(Doc(modsStr(mods) + keyword + nameStr(tree)), tpt)
-            if tree.rhs.isEmpty: head
-            else:
+            # `final val x = 1L` becomes `inline val x: Long = 1`, since Magic has no literal suffixes
+            val (tpt1, rhs1) =
                 match tree.rhs:
+                case Literal(const) as rhs if keyword == "inline val " and isLongOrFloatLiteral(rhs):
+                    witness val given_SourceFile: util.SourceFile = tree.source
+                    if const.tag == LongTag: (Ident(tpnme.Long), Number(const.longValue.toString, NumberKind.Whole(10)))
+                    else: (Ident(tpnme.Float), Number(const.floatValue.toString, NumberKind.Decimal))
+                case rhs: (tpt, rhs)
+            addOpen = keyword == "val " and needsOpenMember(mods, hasRhs = not tree.rhs.isEmpty)
+
+            head =
+                typedOpt(Doc(modsStr(mods, isWitness = True, addOpen = addOpen) + keyword + nameStr(tree)), tpt1)
+
+            if rhs1.isEmpty: head
+            else:
+                match rhs1:
                 case Ident(nme.WILDCARD) if fromScala and mods.`is`(Mutable): head ~ s" := {inBraces("_")}"  # default initialization
                 case rhs:
                     rhsDoc(head, if mods.`is`(Mutable): ":=" else: "=", rhs, leadingDoc(tree, isMultiLineBody(rhs)))
+
+    private def isConstantFinalVal(tree: ValDef): Boolean =
+        """ Is `tree` a Scala `final val` that likely has a constant type? Magic has no
+            `final`; it is printed as an `inline val`, which also has a constant type.
+            A `final val` qualifies if it is not a parameter or an override, has an inferred
+            or literal type, and its right-hand side looks like a constant expression, or
+            if it has an inferred type and its right-hand side is a Long or Float literal.
+            In Magic, `inline val x: Long = 1` narrows the type of `x` to the constant type.
+        """
+        fromScala and tree.mods.`is`(Final) and not tree.mods.isOneOf(Param | ParamAccessor | Override)
+        and (isInferred(tree.tpt) and isLongOrFloatLiteral(tree.rhs) or (isInferred(tree.tpt) or tree.tpt.isInstanceOf[SingletonTypeTree] or tree.tpt.isInstanceOf[Literal]) and isConstantLike(tree.rhs))
+
+    private def isLongOrFloatLiteral(tree: Tree): Boolean =
+        match tree:
+        case Literal(const): const.tag == LongTag or const.tag == FloatTag
+        case _: False
+
+    private def isConstantLike(tree: Tree): Boolean =
+        """ Could `tree` be a constant expression? This is the case for literals, references,
+            and operations on them, but not for calls, which might have side effects. Float
+            literals and Long literals in the Int range are excluded, since they are printed
+            as ascriptions such as `(1: Long)`, which are not constant. Larger Long literals
+            are printed as plain numbers, which Magic types as Long constants.
+        """
+        match tree:
+        case Literal(const):
+            match const.tag:
+            case LongTag: not const.longValue.isValidInt
+            case FloatTag: False
+            case _: True
+        case (_: Number) | (_: Ident): True
+        case Select(qual, _): isConstantLike(qual)
+        case InfixOp(l, _, r): isConstantLike(l) and isConstantLike(r)
+        case PrefixOp(_, od): isConstantLike(od)
+        case Parens(t): isConstantLike(t)
+        case _: False
 
     private def isSimpleLocal(tree: ValDef): Boolean =
         """ Is `tree` a `val x = e` in a block that can be written `x = e`? This requires
@@ -520,9 +644,70 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
     private def defDef(tree: DefDef): Doc =
         val DefDef(name, paramss, tpt, _) = tree
-        head = typedOpt(Doc(modsStr(tree.mods) + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
-        if tree.rhs.isEmpty: head
-        else: rhsDoc(head, "=", tree.rhs, leadingDoc(tree, isMultiLineBody(tree.rhs)))
+        if fromScala and tree.mods.`is`(Implicit) and not isWitnessDef(tree):
+            if isConversionDef(tree): conversionWitness(tree) else: untranslatable(tree)
+        else:
+            head =
+                typedOpt(
+                    Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree), addOpen = name != nme.CONSTRUCTOR and needsOpenMember(tree.mods, hasRhs = not tree.rhs.isEmpty)) + "def " + nameStr(tree)) ~ paramssDoc(paramss),
+                    tpt
+                )
+
+            if tree.rhs.isEmpty: head
+            else: rhsDoc(head, "=", tree.rhs, leadingDoc(tree, isMultiLineBody(tree.rhs)))
+
+    private def isWitnessDef(tree: DefDef): Boolean =
+        """ Can `tree`, if it is an implicit method, be a `witness def`? This is the case if its
+            term parameters are all implicit. Other implicit methods are implicit conversions.
+        """
+        tree.paramss.forall:
+            case (vparam: ValDef) :: _: vparam.mods.isOneOf(GivenOrImplicit)
+            case Nil: False
+            case _: True  # type parameters
+
+    private def isConversionDef(tree: DefDef): Boolean =
+        """ Is `tree`, an implicit method that is not a witness def, an implicit conversion
+            that can be a witness object? Its first term parameter clause must have a single
+            explicit parameter, and all later term parameter clauses must be implicit.
+            It must not override another definition, since an object cannot override a method.
+        """
+        match tree.paramss.dropWhile(_.headOption.exists(_.isInstanceOf[TypeDef])):
+        case ((vparam: ValDef) :: Nil) :: rest:
+            not vparam.mods.isOneOf(GivenOrImplicit) and not tree.mods.`is`(Override) and rest.forall:
+                case (vparam: ValDef) :: _: vparam.mods.isOneOf(GivenOrImplicit)
+                case _: False
+        case _: False
+
+    private def conversionWitness(tree: DefDef): Doc =
+        """ A Scala implicit conversion
+
+                implicit def c[Ts](x: A)(implicit ...): B = rhs
+
+            becomes a witness object
+
+                witness object c extends ImplicitConversion:
+                    def apply[Ts](x: A)(using ...): B = rhs
+
+            The object keeps the access modifiers, annotations and docstring, and the
+            `apply` method keeps `inline` and `transparent`.
+        """
+        def isMethodMod(mod: Mod) = mod.isInstanceOf[Mod.Inline] or mod.isInstanceOf[Mod.Transparent]
+        objMods = tree.mods.withMods(tree.mods.mods.filterNot(isMethodMod))
+
+        # `Final`, which is not printed, keeps the method from becoming `open` in an open class
+        applyMods =
+            Modifiers(
+                tree.mods.flags & (Inline | Transparent) | Final,
+                mods = tree.mods.mods.filter(isMethodMod)
+            )
+
+        applyDef = cpy.DefDef(tree)(name = nme.apply).withMods(applyMods)
+        applyDef.removeAttachment(Trees.DocComment)
+
+        head =
+            Doc(modsStr(objMods, isWitness = True) + "object " + nameStr(tree) + " extends ImplicitConversion")
+
+        colon(head).block(Doc.lines(leadingDoc(tree, multiLineBody = True) :+ defDef(applyDef)))
 
     private def paramssDoc(paramss: List[ParamClause], isClass: Boolean = False, isCaseClass: Boolean = False): Doc =
         var firstTermClause := True
@@ -539,7 +724,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         , sep = "")
 
     private def termParamsDoc(vparams: List[ValDef], isClass: Boolean, isFirstCaseClause: Boolean): Doc =
-        isUsing = vparams.nonEmpty and vparams.head.mods.`is`(Given)
+        # A Scala `(implicit ...)` clause is translated to a `(using ...)` clause
+        isUsing = vparams.nonEmpty and vparams.head.mods.isOneOf(if fromScala: GivenOrImplicit else: Given)
         isContextTypes = isUsing and vparams.forall(_.mods.`is`(Synthetic))
 
         params =
@@ -559,9 +745,10 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
         default = if param.rhs.isEmpty: Doc("") else: Doc(" = ") ~ prefixExpr(param.rhs)
         name = nameStr(param)
+        addOpen = keyword == "val " and needsOpenMember(mods, hasRhs = True)
         anchored(
             param,
-            ascribed(Doc(modsStr(mods, isUsingParam = True) + keyword + name)) ~ typ(param.tpt) ~ default
+            ascribed(Doc(modsStr(mods, isUsingParam = True, addOpen = addOpen) + keyword + name)) ~ typ(param.tpt) ~ default
         )
 
     private def typeParam(tparam: TypeDef, varianceOK: Boolean = True): Doc =  # F[_] or _
@@ -600,13 +787,47 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                         typ(tycon) ~ asStr
                     case cb: typ(cb)
 
-            boundsDoc(bounds) ~ ": " ~ (if cbs.length == 1: cbs.head else: Doc("(") ~ commaSep(cbs) ~ ")")
+            ascribed(boundsDoc(bounds)) ~ (if cbs.length == 1: cbs.head else: Doc("(") ~ commaSep(cbs) ~ ")")
         case _: Doc("")
+
+    private def isVisibleElsewhere(mods: Modifiers): Boolean =
+        """ Is a definition with modifiers `mods` visible in other compilation units? This is
+            not the case for private and local definitions, and for definitions that are
+            `private[C]` for an enclosing class or object `C`.
+        """
+        not inLocalScope and not (mods.`is`(Private) and mods.privateWithin.isEmpty)
+        and not (not mods.privateWithin.isEmpty and enclosingClasses.contains(mods.privateWithin))
+
+    private def isExtensibleElsewhere(mods: Modifiers): Boolean =
+        """ Can the Scala class or trait with modifiers `mods` be extended in other compilation
+            units? This is the case if it is visible there and is not final or sealed. Enums
+            cannot be extended, and case classes are sealed in Magic.
+        """
+        fromScala and not mods.isOneOf(Enum | Case | Final | Sealed) and isVisibleElsewhere(mods)
+
+    private def needsOpen(tree: TypeDef): Boolean =
+        """ Should the Scala class `tree` be printed as `open`? A Scala class can be extended
+            in other compilation units unless it is final or sealed, whereas Magic requires
+            such a class to be `open` (see `Namer`). Traits and abstract classes, which are
+            printed as traits, need no `open`.
+        """
+        isExtensibleElsewhere(tree.mods) and not tree.mods.isOneOf(Trait | Open | Abstract)
+
+    private def needsOpenMember(mods: Modifiers, hasRhs: Boolean): Boolean =
+        """ Should a Scala member with modifiers `mods` be printed as `open`? Magic requires
+            a concrete val or method to be `open` if it is overridden in another compilation
+            unit (see `RefChecks`). This applies to the members of classes and traits that
+            other units can extend, unless the member is final, private, inline, mutable, or
+            a given or implicit, which are rarely overridden.
+        """
+        inExtensibleClass and not inBlock and hasRhs and not mods.isOneOf(Final | Open | Inline | Given | Implicit | Mutable | Deferred)
+        and isVisibleElsewhere(mods)
 
     private def typeDef(tree: TypeDef): Doc =
         match tree.rhs:
-        case (impl: Template):
+        case (impl: Template):  # an implicit class
             if tree.mods.isAllOf(EnumCase): enumCase(tree, impl, tree.mods)
+            else if fromScala and tree.mods.`is`(Implicit): untranslatable(tree)
             else:
                 keyword =
                     if tree.mods.`is`(Trait): "trait "
@@ -615,7 +836,17 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                     else if fromScala and tree.mods.`is`(Abstract): "trait "
                     else: "class "
 
-                Doc(modsStr(tree.mods) + keyword + nameStr(tree)) ~ constrDoc(impl.constr, tree.mods.`is`(Case)) ~ templateDoc(impl, tree, endOf(tree))
+                openStr = if needsOpen(tree): "open " else: ""
+
+                constr =
+                    inExtensible(isExtensibleElsewhere(tree.mods))(constrDoc(impl.constr, tree.mods.`is`(Case)))
+
+                templateDoc(
+                    Doc(modsStr(tree.mods) + openStr + keyword + nameStr(tree)) ~ constr,
+                    impl,
+                    tree,
+                    endOf(tree)
+                )
         case rhs:
             hat = if tree.hasAttachment(Trees.CaptureVar): "^" else: ""
             head = Doc(modsStr(tree.mods) + "type " + nameStr(tree) + hat)
@@ -650,30 +881,35 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 case _: False
         paramssDoc(tparams) ~ (if mods.isEmpty: "" else: " " + mods.trim + (if vparamss.isEmpty: "" else: " ")) ~ paramssDoc(vparamss, isClass = True, isCaseClass)
 
-    private def templateDoc(impl: Template, owner: MemberDef | Null = None, end: Int = NoEnd): Doc =
-        """ The template `impl` of the definition `owner`, whose docstring is printed at
-            the start of the body if the body spans several lines.
+    private def templateDoc(head: Doc, impl: Template, owner: MemberDef | Null = None, end: Int = NoEnd): Doc =
+        """ The template `impl` of the definition `owner`, which follows `head`, the
+            definition up to its parents. The docstring of `owner` is printed at the start
+            of the body if the body spans several lines.
         """
         parents =
             if impl.parents.isEmpty: Doc("")
             else: Doc(" extends ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
 
-        moduleDoc(parents, impl, owner, end)
+        moduleDoc(head ~ parents, impl, owner, end)
 
-    private def moduleDoc(head: Doc, impl: Template, owner: MemberDef | Null, end: Int): Doc =
-        """ `head`, followed by `:` and the module body of `impl` if it is not empty. If
-            `owner` is given, its docstring is printed at the start of the body if the body
-            spans several lines. In a translation from Scala, the parts of the template
-            that are statements in Magic become statements at the start of the body: a
-            `derives` clause becomes a `derive` statement, a `uses` clause a `uses` statement,
-            and a self alias `x: T =>` becomes `val self: T` followed by
-            `private val x: {self} = self`.
+    #[* `head`, followed by `:` and the module body of `impl` if it is not empty. If
+     *  `owner` is given, its docstring is printed at the start of the body if the body
+     *  spans several lines. In a translation from Scala, the parts of the template
+     *  that are statements in Magic become statements at the start of the body: a
+     *  `derives` clause becomes a `derive` statement, a `uses` clause a `uses` statement,
+     *  and a self alias `x: T =>` becomes `val self: T` followed by
+     *  `private val x: {self} = self`.
+    ]#
+
+    private def moduleDoc(head: Doc, impl: Template, owner: MemberDef | Null, end: Int, isNew: Boolean = False): Doc =
+        """ The template `impl` with the given `head`. If `isNew`, it is the template of
+            an anonymous class.
         """
         scalaStats =
             if not fromScala: Nil
             else:
                 witness val given_SourceFile: util.SourceFile = impl.source
-                val (`uses`, derived) = impl.derived.partition(_.isInstanceOf[UseRef])
+                val (_ as `uses`, derived) = impl.derived.partition(_.isInstanceOf[UseRef])
                 val `derive` = if derived.isEmpty: Nil else: Derive(derived) :: Nil
                 _self_ = impl._self_
 
@@ -689,13 +925,23 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 `derive` ++ `uses` ++ selfDef ++ selfAlias
 
         body = scalaStats ++ impl.body.filterNot(_.isEmpty)
-        bodyDoc = inStats(block = False)(statsDoc(body, end))
+
+        extensible =
+            match owner:
+            case (owner: TypeDef): isExtensibleElsewhere(owner.mods)
+            case _: False  # objects, anonymous classes, and enum cases
+
+        bodyDoc = inClass(owner)(inExtensible(extensible)(inStats(block = False)(statsDoc(body, end))))
 
         leading =
             if owner == None: Nil
             else: leadingDoc(owner, isMultiLineInSource(body).getOrElse(not bodyDoc.isSingleLine))
 
-        if body.isEmpty and leading.isEmpty: head else: (head ~ ":").block(Doc.lines(leading :+ bodyDoc))
+        if body.isEmpty and leading.isEmpty:
+            # Scala's `new C {}` creates an anonymous class, but Magic's `new C` does not.
+            # Scala's `new {}` stays `new AnyRef`, which can also be written inside a line.
+            if isNew and fromScala and impl.parents.nonEmpty: colon(head).block(Doc("pass")) else: head
+        else: colon(head).block(Doc.lines(leading :+ bodyDoc))
 
     private def parentDoc(parent: Tree): Doc =
         match parent:
@@ -709,14 +955,19 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         if tree.mods.isAllOf(EnumCase): enumCase(tree, tree.impl, tree.mods)
         else:
             keyword = if tree.mods.`is`(Case): "case object " else: "object "
-            Doc(modsStr(tree.mods) + keyword + nameStr(tree)) ~ templateDoc(tree.impl, tree, endOf(tree))
+            templateDoc(
+                Doc(modsStr(tree.mods, isWitness = True) + keyword + nameStr(tree)),
+                tree.impl,
+                tree,
+                endOf(tree)
+            )
 
     private def enumCase(cas: NameTree, impl: Template, mods: Modifiers): Doc =
         constr =
             if impl.constr.paramss.isEmpty and impl.constr.mods.flags.isEmpty: Doc("")
             else: constrDoc(impl.constr, isCaseClass = True)
 
-        Doc(modsStr(mods) + "case " + nameStr(cas)) ~ constr ~ templateDoc(impl, end = endOf(cas))
+        templateDoc(Doc(modsStr(mods) + "case " + nameStr(cas)) ~ constr, impl, end = endOf(cas))
 
     private def patDef(tree: PatDef): Doc =
         val PatDef(mods, pats, tpt, rhs) = tree
@@ -738,16 +989,21 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         match tree.methods:
         case meth :: Nil:
             methDoc = stat(meth)
-            if methDoc.isSingleLine: head ~ " " ~ methDoc else: (head ~ ":").block(methDoc)
-        case meths: (head ~ ":").block(inStats(block = False)(statsDoc(meths, endOf(tree))))
+            if methDoc.isSingleLine: head ~ " " ~ methDoc else: colon(head).block(methDoc)
+        case meths: colon(head).block(inStats(block = False)(statsDoc(meths, endOf(tree))))
 
     private def magicSelectors(tree: ImportOrExport): List[ImportSelector] =
-        """ The selectors of an import or export. Scala's given selectors become a
-            wildcard, since Magic imports givens with wildcards.
+        """ The selectors of an import or export. Scala's given selectors `given` and
+            `given T` all become a single `witness *` selector, which comes last, after
+            a wildcard `*` if there is one. Magic has no typed witness selectors, so
+            `given T` imports all witnesses, not just those of type `T`.
         """
         selectors = tree.selectors
         if fromScala and selectors.exists(_.isGiven):
-            selectors.filterNot(_.isWildcard) :+ ImportSelector(Ident(nme.WILDCARD)(using tree.source))(using tree.source)
+            witness val given_SourceFile: util.SourceFile = tree.source
+            val (givens, others) = selectors.partition(_.isGiven)
+            val (wildcards, named) = others.partition(_.isWildcard)
+            named ++ wildcards :+ ImportSelector(Ident(nme.EMPTY).withSpan(givens.head.imported.span))
         else: selectors
 
     private def importDoc(keyword: String, expr: Tree, selectors: List[ImportSelector]): Doc =
@@ -755,17 +1011,34 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             if sel.renamed.isEmpty: "" else: s" as {expr2str(sel.renamed)}"
 
         def selectorStr(sel: ImportSelector) =
-            if sel.imported.name == nme.WILDCARD: "*" else: nameStr(sel.imported) + renamingStr(sel)
+            if sel.isGiven: "witness *"
+            else if sel.imported.name == nme.WILDCARD: "*"
+            else: nameStr(sel.imported) + renamingStr(sel)
 
-        source = qualStr(expr)
         isImport = keyword == "import"
+        source = if isImport and fromScala: importSourceStr(expr) else: qualStr(expr)
         match selectors:
         case sel :: Nil if isImport and expr.isEmpty: #[ `import a [as b]` ]# Doc(s"{keyword} {selectorStr(sel)}")
-        case sel :: Nil if isImport and sel.imported.name != nme.WILDCARD and not sel.renamed.isEmpty and isQualId(expr):
+        case sel :: Nil if isImport and sel.imported.name != nme.WILDCARD and not sel.renamed.isEmpty and isQualId(expr) and not source.startsWith("."):
             # `import p.x as y`. Without a renaming, `import p.x` is printed as
             # `from p import x`, which means the same in Magic and Python.
             Doc(s"{keyword} {source}.{selectorStr(sel)}")
         case _: Doc(s"from {source} {keyword} {selectors.map(selectorStr).mkString(", ")}")
+
+    private def importSourceStr(expr: Tree): String =
+        """ The source of a Scala import. Scala resolves an import qualifier in scope, like a
+            relative Magic source `.p`, whereas Magic resolves `p` from the root. So a Scala
+            import becomes relative, except that `_root_.p` becomes `p`, and that qualifiers
+            starting with the standard root packages `scala`, `java` and `javax` stay absolute,
+            since they are rarely shadowed.
+        """
+        match expr:
+        case Select(Ident(nme.ROOTPKG), _) as expr: nameStr(expr)
+        case Select(qual, _) as expr: importSourceStr(qual) + "." + nameStr(expr)
+        case Ident(name) as expr:
+            if name == nme.scala or name.toString == "java" or name.toString == "javax": nameStr(expr)
+            else: "." + nameStr(expr)
+        case _: qualStr(expr)
 
     private def expr2str(t: Tree): String = expr(t).text
 
@@ -891,8 +1164,43 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
     private def typ(tree: Tree): Doc = inMode(pattern = inPattern, tpe = True)(noBreaks(expr(tree)))
 
-    private def pat(tree: Tree): Doc = inMode(pattern = True, tpe = False)(noBreaks(expr(tree)))
-    """ A pattern, or an expression that is followed by more text on the same line"""
+    private def pat(tree: Tree): Doc =
+        """ A pattern, or an expression that is followed by more text on the same line"""
+        tree1 = if fromScala: bindKeywordVars(tree) else: tree
+        inMode(pattern = True, tpe = False)(noBreaks(expr(tree1)))
+
+    private def bindKeywordVars(tree: Tree): Tree =
+        """ Rewrites pattern variables whose names are keywords in Magic, such as `from`,
+            to binds of `_`. A backquoted name in a pattern is a stable identifier, so
+            `` case Pour(`from`, to) `` would not bind `from`, but `` case Pour(_ as `from`, to) ``
+            does. A typed variable `from: T` becomes `` (_: T) as `from` ``. An operand of an
+            infix pattern is parenthesized, as in `` (_ as `from`) :: rest ``.
+        """
+        witness val given_SourceFile: util.SourceFile = tree.source
+
+        def isKeywordVar(id: Ident) =
+            untpd.isVarPattern(id) and not isWildcard(id.name) and not isScalaSelf(id.name)
+            and needsBackquotes(id.name)
+
+        def wildcard(span: util.Spans.Span) = Ident(nme.WILDCARD).withSpan(span)
+
+        def operand(t: Tree) =
+            match bindKeywordVars(t):
+            case (t1: Bind) if t1 `ne` t: Parens(t1).withSpan(t1.span)
+            case t1: t1
+
+        match tree:
+        case (id: Ident) if isKeywordVar(id): Bind(id.name, wildcard(id.span)).withSpan(id.span)
+        case Typed(id: Ident, tpt) as tree if isKeywordVar(id):
+            Bind(id.name, Parens(cpy.Typed(tree)(wildcard(id.span), tpt)).withSpan(tree.span)).withSpan:
+                tree.span
+        case Apply(fn, args) as tree: cpy.Apply(tree)(fn, args.mapConserve(bindKeywordVars))
+        case Bind(name, body) as tree: cpy.Bind(tree)(name, bindKeywordVars(body))
+        case Alternative(alts) as tree: cpy.Alternative(tree)(alts.mapConserve(bindKeywordVars))
+        case Parens(t) as tree: cpy.Parens(tree)(bindKeywordVars(t))
+        case Tuple(ts) as tree: cpy.Tuple(tree)(ts.mapConserve(bindKeywordVars))
+        case InfixOp(l, op, r) as tree: cpy.InfixOp(tree)(operand(l), op, operand(r))
+        case _: tree
 
     private def prefixExpr(tree: Tree): Doc = singleLine(tree, noBreaks(expr(tree)))
 
@@ -923,9 +1231,18 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             case _ if isAscription(inner): untranslatable(qual1)
             case _: localDoc(inner).over(Doc(sel))
         else if endsInSuite(qualDoc): qualDoc.over(Doc(sel))
-        else if qual1.isInstanceOf[New]: Doc("(") ~ qualDoc ~ ")" ~ sel
+        else if isNewWithoutArgs(qual1): Doc("(") ~ qualDoc ~ ")" ~ sel
         else: qualDoc ~ sel
         # not `new C.f`
+
+    private def isNewWithoutArgs(tree: Tree): Boolean =
+        """ Is `tree` printed as `new C`, which a selection `.f` would continue as the type `C.f`?
+            This is the case for a Scala `new C` or `new C()`, but not for `new C(x)`.
+        """
+        match tree:
+        case (_: New): True
+        case Apply(fn, Nil): isNewSelect(fn)
+        case _: False
 
     private def funDoc(fn: Tree): Doc =
         """ `fn`, followed on the same line by arguments or type arguments"""
@@ -1000,16 +1317,18 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case _ if fromScala and isScalaOnly(tree): scalaExpr(tree)
         case Select(qual, name) as tree if inType and name.isTypeName and not qual.isEmpty and (fromScala or qual.isType):
             typeSelectDoc(tree)
+        case Select(Literal(const), nme.toInt) if fromScala and const.tag == CharTag:
+            Doc(s"ord({literalStr(const)})")
+        # Magic has no chars; `"a".toInt` would parse the string
         case Select(qual, name) as tree:
             if qual.isEmpty: Doc("." + nameStr(tree)) else: selectDoc(qual, "." + nameStr(tree))
         case This(qual): Doc(if qual.name.isEmpty: "self" else: s"self[{nameStr(qual)}]")
-        case Super(This(qual), mix) if fromScala and not qual.name.isEmpty and not mix.name.isEmpty:
+        case Super(This(qual), mix) if fromScala and not qual.name.isEmpty and not enclosingClass.contains(qual.name.toTypeName):
             untranslatable(tree)
-        # `C.super[M]`
-        case Super(This(qual), mix):
-            qualStr = if qual.name.isEmpty: "" else: s"[{nameStr(qual)}]"
+        # `C.super` for an outer class `C`, which Magic cannot express
+        case Super(_, mix):  # `C.super` for the innermost enclosing class `C` is `super`
             mixStr = if mix.name.isEmpty: "" else: s"[{nameStr(mix)}]"
-            Doc(s"super{qualStr}{mixStr}")
+            Doc(s"super{mixStr}")
         case Literal(const): Doc(literalStr(const))
         case Number(digits, kind): Doc(numberStr(digits, kind))
         case InterpolatedString(id, segments) as tree:
@@ -1024,7 +1343,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case (tree: Apply): applyDoc(tree)
         case TypeApply(fn, args): funDoc(fn) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
         case AppliedTypeTree(tycon, args): typ(tycon) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
-        case Typed(e, tpt): prefixExpr(e) ~ ": " ~ typ(tpt)
+        case Typed(e, tpt): ascribed(prefixExpr(e)) ~ typ(tpt)
         case NamedArg(_, arg) as tree: Doc(nameStr(tree) + " = ") ~ elemExpr(arg)
         case Assign(lhs, rhs): rhsDoc(prefixExpr(lhs), ":=", rhs)
         case InfixOp(_, op, _) as tree if op.name.isOpAssignmentName: opAssignDoc(tree)
@@ -1039,7 +1358,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 if inType:
                     elems =
                         ts.map:
-                            case NamedArg(_, tpt) as t: Doc(nameStr(t) + ": ") ~ typ(tpt)
+                            case NamedArg(_, tpt) as t: ascribed(Doc(nameStr(t))) ~ typ(tpt)
                             case t: typ(t)
 
                     Doc("(") ~ commaSep(elems) ~ ")"
@@ -1060,7 +1379,9 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             params = Doc("[") ~ commaSep(tparams.map(tp => typeParam(tp.asInstanceOf[TypeDef]))) ~ "]"
             if tree.isType: params ~ " -> " ~ typ(body) else: lambdaBody(params ~ " =>", body)
         case Block(Nil, e): expr(e)
-        case (tree: Block): blockDoc(tree)
+        case (tree: Block):
+            # A Scala block used as a statement is a scope of its own, as is a `local:` block
+            if fromScala: localDoc(tree) else: blockDoc(tree)
         case (tree: If):
             if tree.thenp.isEmpty: checkDoc(tree) else: ifDoc(tree, if tree.isInline: "inline if" else: "if")
         case (tree: Match):
@@ -1087,16 +1408,19 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case Break(): Doc("break")
         case Continue(): Doc("continue")
         case New(impl: Template):
-            parents =  # Scala's `new {}`
-                if impl.parents.isEmpty: if fromScala: Doc(" AnyRef") else: Doc("")
+            parents =
+                if impl.parents.isEmpty:
+                    # Scala's `new { body }` takes its parent from the expected type, as Magic's
+                    # `new:` does. An empty `new {}` stays `new AnyRef`, which can be written inside a line.
+                    if fromScala and impl.body.isEmpty: Doc(" AnyRef") else: Doc("")
                 else: Doc(" ") ~ noBreaks(commaSep(impl.parents.map(parentDoc)))
 
-            moduleDoc(Doc("new") ~ parents, impl, owner = None, endOf(tree))
+            moduleDoc(Doc("new") ~ parents, impl, owner = None, endOf(tree), isNew = True)
         case Annotated(arg, annot):
             if inType: prefixExpr(arg) ~ " " ~ annotStr(annot)
             else:
                 val (base, annots) = annotatedParts(tree)
-                prefixExpr(base) ~ ": " ~ annotsStr(annots)
+                ascribed(prefixExpr(base)) ~ annotsStr(annots)
         case As(pat, id): expr(pat) ~ s" as {nameStr(id)}"
         case Alternative(alts): commaSep(alts.map(expr), " | ")
         case Bind(_, Typed(Ident(nme.WILDCARD), tpt)) as tree: typedBind(tree, tpt)
@@ -1118,7 +1442,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case RefinedTypeTree(prefix, decls):
             prefixDoc =
                 match prefix:
-                case Typed(id: Ident, tpt): Doc(nameStr(id) + ": ") ~ typ(tpt)
+                case Typed(id: Ident, tpt): ascribed(Doc(nameStr(id))) ~ typ(tpt)
                 case EmptyTree if fromScala: Doc("_: AnyRef")  # Scala's `{ decls }`
                 case tpt: Doc("_: ") ~ typ(tpt)
 
@@ -1167,7 +1491,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
     private def typedBind(tree: Bind, tpt: Tree): Doc =
         """ `x: T`, the pattern `Bind(x, Typed(_, T))`"""
         mods = if tree.mods.`is`(Given): "witness " else: ""
-        Doc(mods + nameStr(tree) + ": ") ~ typ(tpt)
+        ascribed(Doc(mods + nameStr(tree))) ~ typ(tpt)
 
     private def infixDoc(leftDoc: Doc, op: Ident, opPart: Doc): Doc =
         """ `left op right`, where `leftDoc` is the printed left operand, and `opPart`
@@ -1269,7 +1593,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
     private def dictItem(item: Tree): Doc =
         match item:
-        case Thicket(key :: value :: Nil): expr(key) ~ ": " ~ expr(value)
+        case Thicket(key :: value :: Nil): ascribed(expr(key)) ~ expr(value)
         case _: expr(item)
 
     private def genFrom(pattern: Tree, rhs: Tree, checkMode: GenCheckMode, multiLine: Boolean = False): Doc =
@@ -1621,7 +1945,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
     private def typeCaseDef(tree: CaseDef): Doc =
         val CaseDef(pat, _, body) = tree
-        Doc("case ") ~ inMode(pattern = True, tpe = True)(expr(pat)) ~ ": " ~ typ(body)
+        Doc("case ") ~ ascribed(inMode(pattern = True, tpe = True)(expr(pat))) ~ typ(body)
 
     #[ ------------- Translation from Scala ------------------------------------- ]#
 
@@ -1707,24 +2031,34 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case Annotated(parent, annot):
             if inType: typ(parent) ~ capturesDoc(annot).get else: Doc("(") ~ noBreaks(elemExpr(tree)) ~ ")"
         case InfixOp(left, op, right) if not inType and op.name == nme.PUREARROW:
-            Doc("(") ~ noBreaks(elemExpr(left)) ~ ", " ~ noBreaks(elemExpr(right)) ~ ")"
-        # `->` is a Magic keyword
+            # `->` is a Magic keyword, so `a -> b` is the pair `(a, b)`, whose elements are
+            # printed like arguments. For instance, a partial function becomes a `local:` block.
+            expr(Tuple(left :: right :: Nil)(using tree.source).withSpan(tree.span))
         case InfixOp(_, op, _) as tree if op.name.isOpAssignmentName: opAssignDoc(tree)
         case InfixOp(left, op, right) as tree if not op.name.isOperatorName and not inType and not inPattern and partialFunction(right).isDefined:
             # `xs collect { case ... }` is `xs.collect:` followed by the cases
             recv = if operandPrec(left) >= SimplePrec: left else: Parens(left)(using left.source)
             fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
             expr(Apply(fn, partialFunction(right).get :: Nil)(using tree.source).withSpan(tree.span))
+        case InfixOp(left, op, Tuple(args) as right) if isMultiArgTuple(right) and not inType and not inPattern and not op.name.isRightAssocOperatorName:
+            # Scala's `l op (a, b)` passes two arguments, Magic's passes one tuple
+            recv = if operandPrec(left) >= SimplePrec: left else: Parens(left)(using left.source)
+            fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
+            expr(Apply(fn, args)(using tree.source).withSpan(tree.span))
         case InfixOp(left, op, right):
             prec = infixPrec(op.name)
             rightAssoc = op.name.isRightAssocOperatorName
-            right1 = operand(right, prec, isLeft = False, rightAssoc)
-            infixDoc(operandDoc(operand(left, prec, isLeft = True, rightAssoc)), op, scalaOpPart(op, right1))
+            left1 = operand(left, prec, isLeft = True, rightAssoc)
+            right1 = operand(if rightAssoc: right else: tupleArg(right), prec, isLeft = False, rightAssoc)
+            infixDoc(operandDoc(left1), op, scalaOpPart(op, right1))
         case PrefixOp(_, od): notDoc(od)
         case PostfixOp(od, op):  # repeated parameter type  # eta-expansion `f _` is implicit
             if inType and op.name.toTermName == nme.raw.STAR: Doc("*") ~ prefixExpr(od)
             else if op.name == nme.WILDCARD: prefixExpr(od)
-            else: prefixExpr(od) ~ ("." + nameStr(op))
+            else:
+                # `a op b c` is `(a op b).c`
+                od1 = if operandPrec(od) < SimplePrec: Parens(od)(using od.source) else: od
+                prefixExpr(od1) ~ ("." + nameStr(op))
         case ParsedTry(body, handler, finalizer) as tree:
             match handler:
             case EmptyTree if not finalizer.isEmpty: tryDoc(body, Nil, finalizer)
@@ -1839,6 +2173,19 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
         prefix = prefixExpr(left1) ~ s" {opStr(op)} "
         if not fromScala: prefix ~ expr(right)
+        else if isMultiArgTuple(right) or needsBackquotes(op.name):
+            # Scala's `x += (a, b)` passes two arguments, Magic's passes one tuple.
+            # A backquoted operator is not an op-assignment in Magic but an infix
+            # operator with the precedence of its first character, so `` x `op=` y ``
+            # would bind tighter than in Scala.
+            args =
+                match right:
+                case Tuple(args) if isMultiArgTuple(right): args
+                case _: right :: Nil
+
+            recv = if operandPrec(left) >= SimplePrec: left else: Parens(left)(using left.source)
+            fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
+            expr(Apply(fn, args)(using tree.source).withSpan(tree.span))
         else:
             right1 =
                 match right:
@@ -1853,6 +2200,22 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                 case Match(EmptyTree, _): untranslatable(tree)
                 case _ if rightDoc.isSingleLine and not isBlockLike(right1): prefix ~ "(" ~ rightDoc ~ ")"
                 case _: prefix ~ localDoc(right1)
+
+    private def isMultiArgTuple(tree: Tree): Boolean =
+        """ Is `tree` a Scala tuple `(a, b, ...)` that, as the operand of an infix operation,
+            passes several arguments?
+        """
+        match tree:
+        case Tuple(args): args.length > 1
+        case _: False
+
+    private def tupleArg(tree: Tree): Tree =
+        """ The tuple `(a, b)` if `tree` is Scala's `((a, b))`. As the operand of an infix
+            operation, Magic's `(a, b)` is one tuple argument, as Scala's `((a, b))` is.
+        """
+        match tree:
+        case Parens(t: Tuple) if fromScala: t
+        case _: tree
 
     private def partialFunction(tree: Tree): Option[Match] =
         """ The partial function literal `{ case ... }` that is `tree`, possibly in parentheses"""
@@ -1973,11 +2336,13 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         def refs(tpt: Tree): List[Tree] =
             match tpt:
             case InfixOp(left, _, right): refs(left) ++ refs(right)
+            case AppliedTypeTree(_, left :: right :: Nil): refs(left) ++ refs(right)  # `untpd.makeOrType`
             case SingletonTypeTree(ref): ref :: Nil
             case _: Nil  # `Nothing` represents the empty set
 
         match annot:
-        case Apply(Select(New(AppliedTypeTree(_, tpt :: Nil)), _), Nil) if annot.hasAttachment(RetainsAnnot):
+        case Apply(TypeApply(Select(New(_), _), tpt :: Nil), Nil) if annot.hasAttachment(RetainsAnnot):
+            # the annotation the Scala parser makes for a capture set `^{refs}`
             Some(Doc("^{") ~ commaSep(refs(tpt).map(expr)) ~ "}")
         case Apply(Select(New(Select(_, tpnme.retainsCap)), _), Nil): Some(Doc("^"))
         case _: `None`

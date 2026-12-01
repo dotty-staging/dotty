@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Types import *
-from Symbols import *
-from Contexts import *
-from Annotations import *
-from ast.Trees import *
-from ast import tpd, untpd
-from Decorators import *
-from config.Printers import capt
-from printing import Printer
-from printing.Texts import Text
-from cc.Capabilities import Capability, RootCapability
+from .core import *
+from .Types import *
+from .Symbols import *
+from .Contexts import *
+from .Annotations import *
+from .ast.Trees import *
+from .ast import tpd, untpd
+from .Decorators import *
+from .config.Printers import capt
+from .printing import Printer
+from .printing.Texts import Text
+from .cc.Capabilities import Capability, RootCapability
 
 case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) extends Annotation:
     """ An annotation representing a capture set and whether it is boxed.
@@ -24,8 +24,8 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
         @param boxed   whether the type carrying the annotation is boxed
         @param cls     the underlying class (either annotation.retains or annotation.retainsByName)
     """
-    from CaptureAnnotation import *
-    from tpd import *
+    from .CaptureAnnotation import *
+    from .tpd import *
 
     var boxDual: CaptureAnnotation | Null := None
     """ A cache for the version of this annotation which differs in its boxed status."""

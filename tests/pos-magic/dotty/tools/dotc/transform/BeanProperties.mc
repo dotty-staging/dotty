@@ -1,19 +1,19 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from ast.tpd import *
-from Annotations import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from Flags import *
-from Names import *
-from Types import *
-from util.Spans import *
-from DenotTransformers import *
+from .core import *
+from .ast.tpd import *
+from .Annotations import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .Flags import *
+from .Names import *
+from .Types import *
+from .util.Spans import *
+from .DenotTransformers import *
 
-class BeanProperties(thisPhase: DenotTransformer):
-    def addBeanMethods(impl: Template)(using Context): Template =
+open class BeanProperties(thisPhase: DenotTransformer):
+    open def addBeanMethods(impl: Template)(using Context): Template =
         origBody = impl.body
         cpy.Template(impl)(body =
             impl.body.flatMap:
@@ -22,7 +22,7 @@ class BeanProperties(thisPhase: DenotTransformer):
             ::: origBody
         )
 
-    def generateAccessors(valDef: ValDef)(using Context): List[Tree] =
+    open def generateAccessors(valDef: ValDef)(using Context): List[Tree] =
         def generateGetter(valDef: ValDef, annot: Annotation)(using Context): Tree =
             prefix = if annot.matches(defn.BooleanBeanPropertyAnnot): "is" else: "get"
 

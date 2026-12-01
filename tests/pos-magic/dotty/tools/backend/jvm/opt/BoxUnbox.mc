@@ -17,14 +17,14 @@ from scala.annotation import tailrec
 from scala.collection import AbstractIterator
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb.asm.Opcodes import *
-from org.objectweb.asm import Type
-from org.objectweb.asm.tree import *
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm.analysis import AnalysisBudget, AsmAnalyzer, ProdConsAnalyzer
-from dotty.tools.backend.jvm.BCodeUtils import *
-from dotty.tools.dotc.core.StdNames import nme
-from OptimizerUtils import *
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm import Type
+from .org.objectweb.asm.tree import *
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm.analysis import AnalysisBudget, AsmAnalyzer, ProdConsAnalyzer
+from .dotty.tools.backend.jvm.BCodeUtils import *
+from .dotty.tools.dotc.core.StdNames import nme
+from .OptimizerUtils import *
 
 class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
     def boxUnboxElimination(method: MethodNode, owner: InternalName, budget: AnalysisBudget): Boolean =
@@ -443,7 +443,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
             `None`
 
     private case class PrimitiveBox(boxedType: Type, boxClass: InternalName) extends BoxKind:
-        from PrimitiveBox import *
+        from .PrimitiveBox import *
 
         def checkBoxCreation(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxCreation] =
             checkPrimitiveBox(insn, Some(self), prodCons).map(_._1)
@@ -502,7 +502,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
             case _: `None`
 
     private case class Ref(boxedType: Type, refClass: InternalName) extends BoxKind:
-        from Ref import *
+        from .Ref import *
 
         def checkBoxCreation(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxCreation] =
             checkRefCreation(insn, Some(self), prodCons).map(_._1)
@@ -551,7 +551,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
             case _: `None`
 
     private case class Tuple(boxedTypes: List[Type], tupleClass: InternalName) extends BoxKind:
-        from Tuple import *
+        from .Tuple import *
 
         def checkBoxCreation(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxCreation] =
             checkTupleCreation(insn, Some(self), prodCons).map(_._1)

@@ -1,19 +1,19 @@
 # package dotty.tools.dotc
 # package transform
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Constants import Constant
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Names import TermName
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Constants import Constant
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Names import TermName
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
 object InterceptedMethods:
     val name: String = "intercepted"
     val description: String = "rewrite universal `!=`, `##`, `toString()` and `getClass()` methods"
 
-class InterceptedMethods extends MiniPhase:
+open class InterceptedMethods extends MiniPhase:
     """ Replace member references as follows:
 
        - `x != y` for != in class Any becomes `!(x == y)` with == in class Any.
@@ -27,12 +27,12 @@ class InterceptedMethods extends MiniPhase:
        - `x.getClass()` for `x: T` where `T <: AnyRef` is not true becomes `Scala3Runtime.anyGetClass(x)`
          (for primitives, getClass() has already been replaced when we get here)
     """
-    from tpd import *
-    override def phaseName: String = InterceptedMethods.name
-    override def description: String = InterceptedMethods.description
+    from .tpd import *
+    override open def phaseName: String = InterceptedMethods.name
+    override open def description: String = InterceptedMethods.description
     # this should be removed if we have guarantee that ## will get Apply node
-    override def transformSelect(tree: tpd.Select)(using Context): Tree = transformRefTree(tree)
-    override def transformIdent(tree: tpd.Ident)(using Context): Tree = transformRefTree(tree)
+    override open def transformSelect(tree: tpd.Select)(using Context): Tree = transformRefTree(tree)
+    override open def transformIdent(tree: tpd.Ident)(using Context): Tree = transformRefTree(tree)
 
     private def transformRefTree(tree: RefTree)(using Context): Tree =
         if (tree.isTerm and (defn.`Any_##` `eq` tree.symbol)):
@@ -56,7 +56,7 @@ class InterceptedMethods extends MiniPhase:
         else if (s == defn.FloatClass): staticsCall(nme.floatHash)
         else: staticsCall(nme.anyHash)
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         def qualOf(fun: Tree): Tree =
             match fun:
             case Select(qual, _): qual

@@ -1,33 +1,33 @@
 # package dotty.tools
 # package backend
 # package jvm
-from dotty.tools.backend.jvm.SymbolUtils import symExtensions
-from org.objectweb import asm
-from org.objectweb.asm import AnnotationVisitor, ClassWriter, Opcodes
+from .dotty.tools.backend.jvm.SymbolUtils import symExtensions
+from .org.objectweb import asm
+from .org.objectweb.asm import AnnotationVisitor, ClassWriter, Opcodes
 from scala.collection import mutable
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.ast import Trees
-from dotty.tools.dotc.core.Annotations import *
-from dotty.tools.dotc.core.Constants import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Phases import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.Names import Name
-from dotty.tools.dotc.core.NameKinds import ExpandedName
-from dotty.tools.dotc.core import Signature
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core import NameKinds
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core import Types
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core import TypeErasure
-from dotty.tools.dotc.transform import ElimErasedValueType
-from dotty.tools.dotc.transform import Mixin
-from dotty.tools.dotc import report
-from tpd import *
-from dotty.tools.dotc.config import ScalaSettingsProperties
-from dotty.tools.dotc.util import NoSourcePosition
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.ast import Trees
+from .dotty.tools.dotc.core.Annotations import *
+from .dotty.tools.dotc.core.Constants import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Phases import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.Names import Name
+from .dotty.tools.dotc.core.NameKinds import ExpandedName
+from .dotty.tools.dotc.core import Signature
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core import NameKinds
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core import Types
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core import TypeErasure
+from .dotty.tools.dotc.transform import ElimErasedValueType
+from .dotty.tools.dotc.transform import Mixin
+from .dotty.tools.dotc import report
+from .tpd import *
+from .dotty.tools.dotc.config import ScalaSettingsProperties
+from .dotty.tools.dotc.util import NoSourcePosition
 
 #[
  *  Encapsulates functionality to convert Scala AST Trees into ASM ClassNodes.
@@ -36,11 +36,11 @@ from dotty.tools.dotc.util import NoSourcePosition
  *  @version 1.0
  *
 ]#
-trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
+trait BCodeHelpers(open val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     # OK to cache because it won't change across Contexts
     private var cachedClassfileVersion: Int | Null := None
 
-    #[protected]# def classfileVersion(using Context): Int =
+    #[protected]# open def classfileVersion(using Context): Int =
         if cachedClassfileVersion == None:
             releaseValue = Option(ctx.settings.javaOutputVersion.value).filter(_.nonEmpty)
             targetValue = Option(ctx.settings.XuncheckedJavaOutputVersion.value).filter(_.nonEmpty)
@@ -59,7 +59,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             cachedClassfileVersion := target.toInt + (Opcodes.V17 - 17)
         cachedClassfileVersion.nn
 
-    def createScalaJAttribute()(using Context): asm.Attribute =
+    open def createScalaJAttribute()(using Context): asm.Attribute =
         BCodeUtils.createJAttribute(nme.ScalaATTR.toString, new Array[Byte](0), 0, 0)
 
     object BCAnnotGen:
@@ -404,10 +404,10 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     end BCForwardersGen
 
     #[ builder of mirror classes ]#
-    class JMirrorBuilder:
+    open class JMirrorBuilder:
         private val EMPTY_STRING_ARRAY = Array.empty[String]
 
-        def genMirrorClassIfNeeded(moduleClass: Symbol)(using Context): asm.tree.ClassNode | Null =
+        open def genMirrorClassIfNeeded(moduleClass: Symbol)(using Context): asm.tree.ClassNode | Null =
             if not moduleClass.isTopLevelModuleClass: None
             else if moduleClass.companionClass == NoSymbol: genMirrorClass(moduleClass)
             else:
@@ -512,7 +512,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             jsOpt
 
         private def verifySignature(sym: Symbol, sig: String)(using Context): Unit =
-            from org.objectweb.asm.util import CheckClassAdapter
+            from .org.objectweb.asm.util import CheckClassAdapter
 
             def wrap(body: => Unit): Unit =
                 try: body
@@ -547,13 +547,13 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     end BCSignatureGen
 
 object BCodeHelpers:
-    class InvokeStyle(val style: Int) extends AnyVal:
-        from InvokeStyle import *
-        def isVirtual: Boolean = self == Virtual
-        def isStatic: Boolean = self == Static
-        def isSpecial: Boolean = self == Special
-        def isSuper: Boolean = self == Super
-        def hasInstance: Boolean = self != Static
+    open class InvokeStyle(open val style: Int) extends AnyVal:
+        from .InvokeStyle import *
+        open def isVirtual: Boolean = self == Virtual
+        open def isStatic: Boolean = self == Static
+        open def isSpecial: Boolean = self == Special
+        open def isSuper: Boolean = self == Super
+        open def hasInstance: Boolean = self != Static
 
     object InvokeStyle:
         val Virtual = new InvokeStyle(0)  # InvokeVirtual or InvokeInterface

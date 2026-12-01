@@ -1,15 +1,15 @@
 # package dotty.tools.scripting
 from java.nio.file import Files, Paths, Path
 from java.io import File
-from dotty.tools.dotc import Driver
-from dotty.tools.dotc.core import Contexts
-from Contexts import Context, ctx
-from dotty.tools.io import PlainDirectory, Directory
-from dotty.tools.dotc.classpath import ClassPath
-from Util import *
+from .dotty.tools.dotc import Driver
+from .dotty.tools.dotc.core import Contexts
+from .Contexts import Context, ctx
+from .dotty.tools.io import PlainDirectory, Directory
+from .dotty.tools.dotc.classpath import ClassPath
+from .Util import *
 
-class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs: Array[String]) extends Driver:
-    def compileAndRun(pack: (Context ?=> (Path, Seq[Path], String) => Boolean) | Null = None): Option[Throwable] =
+open class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs: Array[String]) extends Driver:
+    open def compileAndRun(pack: (Context ?=> (Path, Seq[Path], String) => Boolean) | Null = None): Option[Throwable] =
         outDir = Files.createTempDirectory("scala3-scripting")
         outDir.toFile.deleteOnExit()
         match setup(compilerArgs :+ scriptFile.getAbsolutePath, initCtx.fresh):

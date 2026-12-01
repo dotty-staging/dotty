@@ -1,13 +1,13 @@
 # package dotty.tools
 # package dotc
 # package fromtasty
-from io import JarArchive, AbstractFile, Path, FileExtension
-from core.Contexts import *
-from core.Decorators import em
+from .io import JarArchive, AbstractFile, Path, FileExtension
+from .core.Contexts import *
+from .core.Decorators import em
 from java.io import File
 
-class TASTYRun(comp: Compiler, ictx: Context) extends Run(comp, ictx):
-    override def compile(files: List[AbstractFile]): Unit =
+open class TASTYRun(comp: Compiler, ictx: Context) extends Run(comp, ictx):
+    override open def compile(files: List[AbstractFile]): Unit =
         units = tastyUnits(files)
         compileUnits(units)
 

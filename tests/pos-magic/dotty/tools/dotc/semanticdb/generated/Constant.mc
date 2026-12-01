@@ -5,7 +5,7 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
 sealed trait Constant extends SemanticdbGeneratedSealedOneof:
@@ -25,7 +25,7 @@ object Constant:
     sealed trait NonEmpty extends dotty.tools.dotc.semanticdb.Constant
     def defaultInstance: dotty.tools.dotc.semanticdb.Constant = Empty
 
-    #[implicit]# val ConstantTypeMapper: SemanticdbTypeMapper[dotty.tools.dotc.semanticdb.ConstantMessage, dotty.tools.dotc.semanticdb.Constant] =
+    witness val ConstantTypeMapper: SemanticdbTypeMapper[dotty.tools.dotc.semanticdb.ConstantMessage, dotty.tools.dotc.semanticdb.Constant] =
         new SemanticdbTypeMapper[dotty.tools.dotc.semanticdb.ConstantMessage, dotty.tools.dotc.semanticdb.Constant]:
             override def toCustom(__base: dotty.tools.dotc.semanticdb.ConstantMessage): dotty.tools.dotc.semanticdb.Constant =
                 match __base.sealedValue:
@@ -69,7 +69,7 @@ object Constant:
                         dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue.NullConstant(__v)
                     case Empty: dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue.Empty
 
-@SerialVersionUID(0) case class ConstantMessage(sealedValue: dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue = dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class ConstantMessage(sealedValue: dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue = dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -251,7 +251,7 @@ object Constant:
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.Constant])
 
 object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ConstantMessage]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ConstantMessage] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ConstantMessage] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.ConstantMessage =
@@ -373,14 +373,14 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
             _root_.scala.`None`
 
     object SealedValue:
-        @SerialVersionUID(0) case object Empty extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case object Empty extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             type ValueType = _root_.scala.Nothing
             override def isEmpty: _root_.scala.Boolean = True
             override def isDefined: _root_.scala.Boolean = False
             override def number: _root_.scala.Int = 0
             override def value: _root_.scala.Nothing = raise new java.util.NoSuchElementException("Empty.value")
 
-        @SerialVersionUID(0) case class UnitConstant(value: dotty.tools.dotc.semanticdb.UnitConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class UnitConstant(value: dotty.tools.dotc.semanticdb.UnitConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.UnitConstant
             override def isUnitConstant: _root_.scala.Boolean = True
@@ -390,7 +390,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 1
 
-        @SerialVersionUID(0) case class BooleanConstant(value: dotty.tools.dotc.semanticdb.BooleanConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class BooleanConstant(value: dotty.tools.dotc.semanticdb.BooleanConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.BooleanConstant
             override def isBooleanConstant: _root_.scala.Boolean = True
@@ -400,7 +400,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 2
 
-        @SerialVersionUID(0) case class ByteConstant(value: dotty.tools.dotc.semanticdb.ByteConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class ByteConstant(value: dotty.tools.dotc.semanticdb.ByteConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ByteConstant
             override def isByteConstant: _root_.scala.Boolean = True
@@ -410,7 +410,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 3
 
-        @SerialVersionUID(0) case class ShortConstant(value: dotty.tools.dotc.semanticdb.ShortConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class ShortConstant(value: dotty.tools.dotc.semanticdb.ShortConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.ShortConstant
             override def isShortConstant: _root_.scala.Boolean = True
@@ -420,7 +420,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 4
 
-        @SerialVersionUID(0) case class CharConstant(value: dotty.tools.dotc.semanticdb.CharConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class CharConstant(value: dotty.tools.dotc.semanticdb.CharConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.CharConstant
             override def isCharConstant: _root_.scala.Boolean = True
@@ -430,14 +430,14 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 5
 
-        @SerialVersionUID(0) case class IntConstant(value: dotty.tools.dotc.semanticdb.IntConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class IntConstant(value: dotty.tools.dotc.semanticdb.IntConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.IntConstant
             override def isIntConstant: _root_.scala.Boolean = True
             override def intConstant: _root_.scala.Option[dotty.tools.dotc.semanticdb.IntConstant] = Some(value)
             override def number: _root_.scala.Int = 6
 
-        @SerialVersionUID(0) case class LongConstant(value: dotty.tools.dotc.semanticdb.LongConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class LongConstant(value: dotty.tools.dotc.semanticdb.LongConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.LongConstant
             override def isLongConstant: _root_.scala.Boolean = True
@@ -447,7 +447,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 7
 
-        @SerialVersionUID(0) case class FloatConstant(value: dotty.tools.dotc.semanticdb.FloatConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class FloatConstant(value: dotty.tools.dotc.semanticdb.FloatConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.FloatConstant
             override def isFloatConstant: _root_.scala.Boolean = True
@@ -457,7 +457,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 8
 
-        @SerialVersionUID(0) case class DoubleConstant(value: dotty.tools.dotc.semanticdb.DoubleConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class DoubleConstant(value: dotty.tools.dotc.semanticdb.DoubleConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.DoubleConstant
             override def isDoubleConstant: _root_.scala.Boolean = True
@@ -467,7 +467,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 9
 
-        @SerialVersionUID(0) case class StringConstant(value: dotty.tools.dotc.semanticdb.StringConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class StringConstant(value: dotty.tools.dotc.semanticdb.StringConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.StringConstant
             override def isStringConstant: _root_.scala.Boolean = True
@@ -477,7 +477,7 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 10
 
-        @SerialVersionUID(0) case class NullConstant(value: dotty.tools.dotc.semanticdb.NullConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
+        @SerialVersionUID((0: Long)) case class NullConstant(value: dotty.tools.dotc.semanticdb.NullConstant) extends dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.NullConstant
             override def isNullConstant: _root_.scala.Boolean = True
@@ -487,30 +487,30 @@ object ConstantMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
 
             override def number: _root_.scala.Int = 11
 
-    val UNIT_CONSTANT_FIELD_NUMBER = 1
-    val BOOLEAN_CONSTANT_FIELD_NUMBER = 2
-    val BYTE_CONSTANT_FIELD_NUMBER = 3
-    val SHORT_CONSTANT_FIELD_NUMBER = 4
-    val CHAR_CONSTANT_FIELD_NUMBER = 5
-    val INT_CONSTANT_FIELD_NUMBER = 6
-    val LONG_CONSTANT_FIELD_NUMBER = 7
-    val FLOAT_CONSTANT_FIELD_NUMBER = 8
-    val DOUBLE_CONSTANT_FIELD_NUMBER = 9
-    val STRING_CONSTANT_FIELD_NUMBER = 10
-    val NULL_CONSTANT_FIELD_NUMBER = 11
+    inline val UNIT_CONSTANT_FIELD_NUMBER = 1
+    inline val BOOLEAN_CONSTANT_FIELD_NUMBER = 2
+    inline val BYTE_CONSTANT_FIELD_NUMBER = 3
+    inline val SHORT_CONSTANT_FIELD_NUMBER = 4
+    inline val CHAR_CONSTANT_FIELD_NUMBER = 5
+    inline val INT_CONSTANT_FIELD_NUMBER = 6
+    inline val LONG_CONSTANT_FIELD_NUMBER = 7
+    inline val FLOAT_CONSTANT_FIELD_NUMBER = 8
+    inline val DOUBLE_CONSTANT_FIELD_NUMBER = 9
+    inline val STRING_CONSTANT_FIELD_NUMBER = 10
+    inline val NULL_CONSTANT_FIELD_NUMBER = 11
 
     def of(sealedValue: dotty.tools.dotc.semanticdb.ConstantMessage.SealedValue): _root_.dotty.tools.dotc.semanticdb.ConstantMessage =
         _root_.dotty.tools.dotc.semanticdb.ConstantMessage(sealedValue)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Constant])
 
-@SerialVersionUID(0) case class UnitConstant() extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class UnitConstant() extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     override def serializedSize: _root_.scala.Int = 0
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit = ()
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.UnitConstant])
 
 object UnitConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.UnitConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.UnitConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.UnitConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.UnitConstant =
@@ -528,14 +528,15 @@ object UnitConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         _root_.dotty.tools.dotc.semanticdb.UnitConstant()
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.UnitConstant])
 
-@SerialVersionUID(0) case class BooleanConstant(value: _root_.scala.Boolean = False) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class BooleanConstant(value: _root_.scala.Boolean = False) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (__value != False): __size += SemanticdbOutputStream.computeBoolSize(1, __value)
+        local:
+            __value = value
+            if (__value != False): __size += SemanticdbOutputStream.computeBoolSize(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -553,7 +554,7 @@ object UnitConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.BooleanConstant])
 
 object BooleanConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.BooleanConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.BooleanConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.BooleanConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.BooleanConstant =
@@ -568,20 +569,21 @@ object BooleanConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
         dotty.tools.dotc.semanticdb.BooleanConstant(value = __value)
 
     lazy val defaultInstance = dotty.tools.dotc.semanticdb.BooleanConstant(value = False)
-    val VALUE_FIELD_NUMBER = 1
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Boolean): _root_.dotty.tools.dotc.semanticdb.BooleanConstant =
         _root_.dotty.tools.dotc.semanticdb.BooleanConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.BooleanConstant])
 
-@SerialVersionUID(0) case class ByteConstant(value: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class ByteConstant(value: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
+        local:
+            __value = value
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -599,7 +601,7 @@ object BooleanConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.ByteConstant])
 
 object ByteConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ByteConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ByteConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ByteConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.ByteConstant =
@@ -614,20 +616,21 @@ object ByteConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         dotty.tools.dotc.semanticdb.ByteConstant(value = __value)
 
     lazy val defaultInstance = dotty.tools.dotc.semanticdb.ByteConstant(value = 0)
-    val VALUE_FIELD_NUMBER = 1
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Int): _root_.dotty.tools.dotc.semanticdb.ByteConstant =
         _root_.dotty.tools.dotc.semanticdb.ByteConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ByteConstant])
 
-@SerialVersionUID(0) case class ShortConstant(value: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class ShortConstant(value: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
+        local:
+            __value = value
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -645,7 +648,7 @@ object ByteConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.ShortConstant])
 
 object ShortConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ShortConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ShortConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ShortConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.ShortConstant =
@@ -660,20 +663,21 @@ object ShortConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         dotty.tools.dotc.semanticdb.ShortConstant(value = __value)
 
     lazy val defaultInstance = dotty.tools.dotc.semanticdb.ShortConstant(value = 0)
-    val VALUE_FIELD_NUMBER = 1
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Int): _root_.dotty.tools.dotc.semanticdb.ShortConstant =
         _root_.dotty.tools.dotc.semanticdb.ShortConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ShortConstant])
 
-@SerialVersionUID(0) case class CharConstant(value: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class CharConstant(value: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
+        local:
+            __value = value
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -691,7 +695,7 @@ object ShortConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.CharConstant])
 
 object CharConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.CharConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.CharConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.CharConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.CharConstant =
@@ -706,20 +710,21 @@ object CharConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
         dotty.tools.dotc.semanticdb.CharConstant(value = __value)
 
     lazy val defaultInstance = dotty.tools.dotc.semanticdb.CharConstant(value = 0)
-    val VALUE_FIELD_NUMBER = 1
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Int): _root_.dotty.tools.dotc.semanticdb.CharConstant =
         _root_.dotty.tools.dotc.semanticdb.CharConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.CharConstant])
 
-@SerialVersionUID(0) case class IntConstant(value: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class IntConstant(value: _root_.scala.Int = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
+        local:
+            __value = value
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -737,7 +742,7 @@ object CharConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.IntConstant])
 
 object IntConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.IntConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.IntConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.IntConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.IntConstant =
@@ -752,20 +757,21 @@ object IntConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
         dotty.tools.dotc.semanticdb.IntConstant(value = __value)
 
     lazy val defaultInstance = dotty.tools.dotc.semanticdb.IntConstant(value = 0)
-    val VALUE_FIELD_NUMBER = 1
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Int): _root_.dotty.tools.dotc.semanticdb.IntConstant =
         _root_.dotty.tools.dotc.semanticdb.IntConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.IntConstant])
 
-@SerialVersionUID(0) case class LongConstant(value: _root_.scala.Long = 0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class LongConstant(value: _root_.scala.Long = (0: Long)) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt64Size(1, __value)
+        local:
+            __value = value
+            if (__value != (0: Long)): __size += SemanticdbOutputStream.computeInt64Size(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -777,17 +783,17 @@ object IntConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
         __v = value
-        if (__v != 0): _output__.writeInt64(1, __v)
+        if (__v != (0: Long)): _output__.writeInt64(1, __v)
 
     def withValue(__v: _root_.scala.Long): LongConstant = copy(value = __v)
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.LongConstant])
 
 object LongConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.LongConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.LongConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.LongConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.LongConstant =
-        var __value: _root_.scala.Long := 0
+        var __value: _root_.scala.Long := (0: Long)
         var _done__ := False
         while (not _done__):
             _tag__ = _input__.readTag()
@@ -797,21 +803,22 @@ object LongConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
             case tag: _input__.skipField(tag)
         dotty.tools.dotc.semanticdb.LongConstant(value = __value)
 
-    lazy val defaultInstance = dotty.tools.dotc.semanticdb.LongConstant(value = 0)
-    val VALUE_FIELD_NUMBER = 1
+    lazy val defaultInstance = dotty.tools.dotc.semanticdb.LongConstant(value = (0: Long))
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Long): _root_.dotty.tools.dotc.semanticdb.LongConstant =
         _root_.dotty.tools.dotc.semanticdb.LongConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.LongConstant])
 
-@SerialVersionUID(0) case class FloatConstant(value: _root_.scala.Float = (0.0: Float)) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class FloatConstant(value: _root_.scala.Float = (0.0: Float)) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (__value != (0.0: Float)): __size += SemanticdbOutputStream.computeFloatSize(1, __value)
+        local:
+            __value = value
+            if (__value != (0.0: Float)): __size += SemanticdbOutputStream.computeFloatSize(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -829,7 +836,7 @@ object LongConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.FloatConstant])
 
 object FloatConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.FloatConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.FloatConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.FloatConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.FloatConstant =
@@ -844,20 +851,21 @@ object FloatConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
         dotty.tools.dotc.semanticdb.FloatConstant(value = __value)
 
     lazy val defaultInstance = dotty.tools.dotc.semanticdb.FloatConstant(value = (0.0: Float))
-    val VALUE_FIELD_NUMBER = 1
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Float): _root_.dotty.tools.dotc.semanticdb.FloatConstant =
         _root_.dotty.tools.dotc.semanticdb.FloatConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.FloatConstant])
 
-@SerialVersionUID(0) case class DoubleConstant(value: _root_.scala.Double = 0.0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class DoubleConstant(value: _root_.scala.Double = 0.0) extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (__value != 0.0): __size += SemanticdbOutputStream.computeDoubleSize(1, __value)
+        local:
+            __value = value
+            if (__value != 0.0): __size += SemanticdbOutputStream.computeDoubleSize(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -875,7 +883,7 @@ object FloatConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.DoubleConstant])
 
 object DoubleConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.DoubleConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.DoubleConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.DoubleConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.DoubleConstant =
@@ -890,20 +898,21 @@ object DoubleConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
         dotty.tools.dotc.semanticdb.DoubleConstant(value = __value)
 
     lazy val defaultInstance = dotty.tools.dotc.semanticdb.DoubleConstant(value = 0.0)
-    val VALUE_FIELD_NUMBER = 1
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Double): _root_.dotty.tools.dotc.semanticdb.DoubleConstant =
         _root_.dotty.tools.dotc.semanticdb.DoubleConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.DoubleConstant])
 
-@SerialVersionUID(0) case class StringConstant(value: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class StringConstant(value: _root_.scala.Predef.String = "") extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = value
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
+        local:
+            __value = value
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -921,7 +930,7 @@ object DoubleConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.StringConstant])
 
 object StringConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.StringConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.StringConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.StringConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.StringConstant =
@@ -936,20 +945,20 @@ object StringConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
         dotty.tools.dotc.semanticdb.StringConstant(value = __value)
 
     lazy val defaultInstance = dotty.tools.dotc.semanticdb.StringConstant(value = "")
-    val VALUE_FIELD_NUMBER = 1
+    inline val VALUE_FIELD_NUMBER = 1
 
     def of(value: _root_.scala.Predef.String): _root_.dotty.tools.dotc.semanticdb.StringConstant =
         _root_.dotty.tools.dotc.semanticdb.StringConstant(value)
     # @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.StringConstant])
 
-@SerialVersionUID(0) case class NullConstant() extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class NullConstant() extends dotty.tools.dotc.semanticdb.Constant.NonEmpty, SemanticdbGeneratedMessage:
     derive CanEqual
     override def serializedSize: _root_.scala.Int = 0
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit = ()
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.NullConstant])
 
 object NullConstant extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.NullConstant]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.NullConstant] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.NullConstant] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.NullConstant =

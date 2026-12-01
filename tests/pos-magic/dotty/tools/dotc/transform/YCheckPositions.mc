@@ -1,21 +1,21 @@
 # package dotty.tools.dotc
 # package transform
-from dotty.tools.dotc.ast import tpd, untpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.Phases import Phase, postTyperPhase
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.util import SourceFile
+from .dotty.tools.dotc.ast import tpd, untpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.Phases import Phase, postTyperPhase
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.util import SourceFile
 
-class YCheckPositions extends Phase:
+open class YCheckPositions extends Phase:
     """ Ycheck inlined positions"""
-    from tpd import *
-    override def phaseName: String = YCheckPositions.name
-    override def description: String = YCheckPositions.description
-    #[protected]# def run(using Context): Unit = ()  # YCheck only
+    from .tpd import *
+    override open def phaseName: String = YCheckPositions.name
+    override open def description: String = YCheckPositions.description
+    #[protected]# open def run(using Context): Unit = ()  # YCheck only
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case PackageDef(pid, _) if tree.symbol.owner == defn.RootClass:
             checker =

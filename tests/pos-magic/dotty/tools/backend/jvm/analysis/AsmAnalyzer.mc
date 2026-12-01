@@ -13,9 +13,9 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
-from org.objectweb.asm.tree.analysis import *
-from org.objectweb.asm.tree import AbstractInsnNode, MethodNode
-from dotty.tools.backend.jvm.BCodeUtils import AnalyzerExtensions
+from .org.objectweb.asm.tree.analysis import *
+from .org.objectweb.asm.tree import AbstractInsnNode, MethodNode
+from .dotty.tools.backend.jvm.BCodeUtils import frameAt
 
 trait AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName: String, analyzer: Analyzer[V]):
     """A wrapper to make ASM's Analyzer a bit easier to use."""
@@ -23,10 +23,10 @@ trait AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName: String,
     # (This is much easier to than remembering to always pass analyzers by name)
     private var loaded: Boolean := False
 
-    #[protected]# def analysisStarting(): Unit = ()
+    #[protected]# open def analysisStarting(): Unit = ()
     """ Called once, before the analysis runs."""
 
-    def frameAt(instruction: AbstractInsnNode): Frame[V] =
+    open def frameAt(instruction: AbstractInsnNode): Frame[V] =
         if not loaded:
             analysisStarting()
             try: analyzer.analyze(classInternalName, methodNode)
@@ -36,4 +36,4 @@ trait AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName: String,
             loaded := True
         analyzer.frameAt(instruction, methodNode)
 
-class BasicAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer[BasicValue](methodNode, classInternalName, new Analyzer(new BasicInterpreter))
+open class BasicAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer[BasicValue](methodNode, classInternalName, new Analyzer(new BasicInterpreter))

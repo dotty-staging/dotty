@@ -1,10 +1,10 @@
 # package dotty.tools.dotc
 # package core
-from Types import *
-from Symbols import *
-from Contexts import *
-from Decorators import i
-from cc.Capabilities import Capability, ResultCap
+from .Types import *
+from .Symbols import *
+from .Contexts import *
+from .Decorators import i
+from .cc.Capabilities import Capability, ResultCap
 
 object Substituters:
     """ Substitution operations on types. See the corresponding `subst` and

@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.core.tasty
-from dotty.tools.dotc.ast import tpd, untpd
-from dotty.tools.tasty import TastyBuffer
-from dotty.tools.tasty.TastyFormat import *
+from .dotty.tools.dotc.ast import tpd, untpd
+from .dotty.tools.tasty import TastyBuffer
+from .dotty.tools.tasty.TastyFormat import *
 
 object AttributePickler:
     def pickleAttributes(attributes: Attributes, pickler: TastyPickler, buf: TastyBuffer): Unit =

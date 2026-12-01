@@ -2,11 +2,11 @@
  * Copyright (c) 2014 Contributor. All rights reserved.
 ]#
 # package dotty.tools.dotc.classpath
-from dotty.tools.io import AbstractFile, Directory, File, Path, PlainFile, VirtualDirectory
-from dotty.tools.dotc.classpath.FileUtils import isClassContainer
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.interactive import LogicalSourcePath
-from dotty.tools.dotc.interactive import LogicalPackage
+from .dotty.tools.io import AbstractFile, Directory, File, Path, PlainFile, VirtualDirectory
+from .dotty.tools.dotc.classpath.FileUtils import isClassContainer
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.interactive import LogicalSourcePath
+from .dotty.tools.dotc.interactive import LogicalPackage
 from java.net import URI, URISyntaxException
 from java.util import Locale
 from java.util.jar import Attributes, JarInputStream

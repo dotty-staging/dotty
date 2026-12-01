@@ -1,20 +1,20 @@
 # package dotty.tools.dotc.semanticdb
 import java.lang.System.lineSeparator as EOL
-import dotty.tools.dotc.semanticdb.Descriptor as d
+from .dotty.tools.dotc.semanticdb import Descriptor as d
 
-private[semanticdb] class DescriptorParser(s: String):
+private[semanticdb] open class DescriptorParser(s: String):
     var i := s.length
 
-    def fail() =
+    open def fail() =
         message = "invalid symbol format"
         caret = " " * i + "^"
         sys.error(s"{message}{EOL}{s}{EOL}{caret}")
 
-    val BOF = "\u0000"
-    val EOF = "\u001a"
+    open val BOF = "\u0000"
+    open val EOF = "\u001a"
     var currChar := EOF
 
-    def readChar(): Char =
+    open def readChar(): Char =
         if (i <= 0):
             if (i == 0):
                 i -= 1
@@ -26,7 +26,7 @@ private[semanticdb] class DescriptorParser(s: String):
             currChar := s(i)
             currChar
 
-    def parseValue(): String =
+    open def parseValue(): String =
         if (currChar == "`"):
             end = i
             while (readChar() != "`"): ()
@@ -38,14 +38,14 @@ private[semanticdb] class DescriptorParser(s: String):
             while (Character.isJavaIdentifierPart(readChar()) and currChar != BOF): ()
             s.substring(i + 1, end)
 
-    def parseDisambiguator(): String =
+    open def parseDisambiguator(): String =
         end = i + 1
         if (currChar != ")"): fail()
         while (readChar() != "("): ()
         readChar()
         s.substring(i + 1, end)
 
-    def parseDescriptor(): Descriptor =
+    open def parseDescriptor(): Descriptor =
         if (currChar == "."):
             readChar()
             if (currChar == ")"):
@@ -71,7 +71,7 @@ private[semanticdb] class DescriptorParser(s: String):
             d.TypeParameter(value)
         else: fail()
 
-    def entryPoint(): (Descriptor, String) =
+    open def entryPoint(): (Descriptor, String) =
         readChar()
         desc = parseDescriptor()
         (desc, s.substring(0, i + 1))

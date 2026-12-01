@@ -1,20 +1,20 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Symbols import *
-from Types import *
-from Flags import *
-from Contexts import *
-from Names import *
-from Decorators import *
-from Capabilities import *
-from util import SrcPos
-from config.Printers import capt
-from config import Feature
-from ast.tpd import Tree
-from typer.ProtoTypes import LhsProto
-from StdNames import nme
+from .core import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .Contexts import *
+from .Names import *
+from .Decorators import *
+from .Capabilities import *
+from .util import SrcPos
+from .config.Printers import capt
+from .config import Feature
+from .ast.tpd import Tree
+from .typer.ProtoTypes import LhsProto
+from .StdNames import nme
 
 object Mutability:
     """ Handling mutability and read-only access"""
@@ -60,7 +60,7 @@ object Mutability:
             sym.isOneOf(MethodOrLazy) and not sym.isUpdateMethod
 
         private def inExclusivePartOf(cls: Symbol)(using Context): Exclusivity =
-            from Exclusivity import *
+            from .Exclusivity import *
             if sym == cls: OK  # we are directly in `cls` or in one of its constructors
             else if sym.isUpdateMethod: OK
             else if sym.owner == cls:

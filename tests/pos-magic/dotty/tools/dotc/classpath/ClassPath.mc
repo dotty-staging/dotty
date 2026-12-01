@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.classpath
-from dotty.tools import dotc
-from dotty.tools.io.File import pathSeparator
-from dotty.tools.io import AbstractFile, Directory, File, FileExtension
+from .dotty.tools import dotc
+from .dotty.tools.io.File import pathSeparator
+from .dotty.tools.io import AbstractFile, Directory, File, FileExtension
 from java.util.regex import PatternSyntaxException
 from java.nio.file import *
 from java.net import URI
@@ -10,15 +10,15 @@ from scala.util import Properties
 
 trait ClassPath:
     """A representation of the compiler's class- or sourcepath."""
-    def hasPackage(pkg: String): Boolean = False
-    def packages(inPackage: String): Iterable[String] = Seq.empty
-    def classes(inPackage: String): Iterable[BinaryFileEntry] = Seq.empty
-    def sources(inPackage: String): Iterable[SourceFileEntry] = Seq.empty
+    open def hasPackage(pkg: String): Boolean = False
+    open def packages(inPackage: String): Iterable[String] = Seq.empty
+    open def classes(inPackage: String): Iterable[BinaryFileEntry] = Seq.empty
+    open def sources(inPackage: String): Iterable[SourceFileEntry] = Seq.empty
 
     def searchLocations: Iterable[AbstractFile]
     """ Which locations are searched by this classpath. Used to create a class loader from it."""
 
-    def findClassFile(className: String): Option[AbstractFile] = `None`
+    open def findClassFile(className: String): Option[AbstractFile] = `None`
     """Returns *only* the classfile for an external name, e.g., "java.lang.String". This method does not
        return source files or tasty files.
 

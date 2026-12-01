@@ -1,19 +1,19 @@
 # package dotty.tools.dotc
 # package transform
-from core.Contexts import *
-from core import Flags
-from core.NameKinds import ExceptionBinderName
-from core.Symbols import *
-from core.StdNames import *
-from core.Types import *
-from reporting import UnreasonableCatch
-from util.chaining import *
-from util.Spans import Span
-from util import SrcPos
-from MegaPhase import MiniPhase
+from .core.Contexts import *
+from .core import Flags
+from .core.NameKinds import ExceptionBinderName
+from .core.Symbols import *
+from .core.StdNames import *
+from .core.Types import *
+from .reporting import UnreasonableCatch
+from .util.chaining import *
+from .util.Spans import Span
+from .util import SrcPos
+from .MegaPhase import MiniPhase
 from scala.annotation import tailrec
 
-class TryCatchPatterns extends MiniPhase:
+open class TryCatchPatterns extends MiniPhase:
     """ Compiles the cases that can not be handled by primitive catch cases as a common pattern match.
         Also emits warnings for cases that are bad ideas, such as catching Throwable or Error.
 
@@ -42,13 +42,13 @@ class TryCatchPatterns extends MiniPhase:
          - Alternatives
          - `case _: T =>` where `T` is not `Throwable`
     """
-    from ast.tpd import *
-    from TryCatchPatterns import SimpleMultiCatch
-    override def phaseName: String = TryCatchPatterns.name
-    override def description: String = TryCatchPatterns.description
-    override def runsAfter: Set[String] = Set(ElimRepeated.name)
+    from .ast.tpd import *
+    from .TryCatchPatterns import SimpleMultiCatch
+    override open def phaseName: String = TryCatchPatterns.name
+    override open def description: String = TryCatchPatterns.description
+    override open def runsAfter: Set[String] = Set(ElimRepeated.name)
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case Try(_, cases, _):
             cases.foreach:
@@ -57,7 +57,7 @@ class TryCatchPatterns extends MiniPhase:
                 case c: assert(isDefaultCase(c), "Pattern in Try should be Bind, Typed or default case.")
         case _: ()
 
-    override def transformTry(tree: Try)(using Context): Tree =
+    override open def transformTry(tree: Try)(using Context): Tree =
         val (tryCases, patternMatchCases) = tree.cases.span(isCatchCase)
         fallbackCase = mkFallbackPatterMatchCase(patternMatchCases, tree.span)
         cpy.Try(tree)(cases = transformTryCases(tryCases) ++ fallbackCase)
@@ -94,7 +94,7 @@ class TryCatchPatterns extends MiniPhase:
         case (tp: AppliedType): isSimpleThrowable(tp.tycon)
         case _: False
 
-    private def mkFallbackPatterMatchCase(patternMatchCases: List[CaseDef], span: Span)(#[implicit]# ctx: Context): Option[CaseDef] =
+    private def mkFallbackPatterMatchCase(patternMatchCases: List[CaseDef], span: Span)(using ctx: Context): Option[CaseDef] =
         if (patternMatchCases.isEmpty): `None`
         else:
             exName = ExceptionBinderName.fresh()
@@ -121,5 +121,5 @@ class TryCatchPatterns extends MiniPhase:
 object TryCatchPatterns:
     val name: String = "tryCatchPatterns"
     val description: String = "compile cases in try/catch"
-    from util import Property
+    from .util import Property
     val SimpleMultiCatch: Property.StickyKey[List[Type]] = Property.StickyKey()

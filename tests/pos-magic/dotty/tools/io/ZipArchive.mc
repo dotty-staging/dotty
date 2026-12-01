@@ -35,13 +35,13 @@ private[io] object ZipArchive:
         else if (front): path.substring(0, idx + 1)
         else: path.substring(idx + 1)
 
-from ZipArchive import *
+from .ZipArchive import *
 
-private[io] trait ZipArchive(override val jpath: JPath) extends AbstractFile, Equals:
+private[io] trait ZipArchive(override open val jpath: JPath) extends AbstractFile, Equals:
     """ ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
     private val _self_ : {self} = self
-    override def isDirectory: Boolean = True
-    override def output: OutputStream = unsupported()
+    override open def isDirectory: Boolean = True
+    override open def output: OutputStream = unsupported()
 
     sealed trait Entry(path: String, parent: Entry | Null) extends VirtualFile(path, Array.emptyByteArray):
         """ ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
@@ -51,12 +51,14 @@ private[io] trait ZipArchive(override val jpath: JPath) extends AbstractFile, Eq
         override def container: Option[AbstractFile] = Option(parent)
         override def toString: String = _self_.path + "(" + path + ")"
 
-    class DirEntry(path: String, parent: Entry | Null) extends Entry(path, parent):
+    open class DirEntry(path: String, parent: Entry | Null) extends Entry(path, parent):
         """ ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
-        private[io] val entries: mutable.Map[String, Entry] = mutable.Map.empty
-        override def isDirectory: Boolean = True
-        override def iterator: Iterator[Entry] = entries.valuesIterator
-        override def lookupName(name: String, directory: Boolean): Entry | Null = entries.get(name).orNull
+        private[io] open val entries: mutable.Map[String, Entry] = mutable.Map.empty
+        override open def isDirectory: Boolean = True
+        override open def iterator: Iterator[Entry] = entries.valuesIterator
+
+        override open def lookupName(name: String, directory: Boolean): Entry | Null =
+            entries.get(name).orNull
 
     private def ensureDir(dirs: mutable.Map[String, DirEntry], path: String): DirEntry =
         #OPT inlined from getOrElseUpdate; saves ~50K closures on test run.
@@ -76,7 +78,7 @@ private[io] trait ZipArchive(override val jpath: JPath) extends AbstractFile, Eq
             dirs(path) := dir
             dir
 
-    #[protected]# def getDir(dirs: mutable.Map[String, DirEntry], entry: ZipEntry): DirEntry =
+    #[protected]# open def getDir(dirs: mutable.Map[String, DirEntry], entry: ZipEntry): DirEntry =
         if (entry.isDirectory): ensureDir(dirs, entry.getName) else: ensureDir(dirs, dirName(entry.getName))
 
     def close(): Unit

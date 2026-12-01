@@ -1,29 +1,29 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Contexts import *
-from Symbols import *
-from Flags import *
-from Names import *
-from NameOps import *
-from Decorators import *
-from Types import *
-from util.Spans import Span
-from config.Printers import transforms
-from Annotations import ExperimentalAnnotation
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .Names import *
+from .NameOps import *
+from .Decorators import *
+from .Types import *
+from .util.Spans import Span
+from .config.Printers import transforms
+from .Annotations import ExperimentalAnnotation
 
 trait AccessProxies:
     """ A utility class for generating access proxies. Currently used for
         inline accessors and protected accessors.
     """
-    from ast.tpd import *
-    from AccessProxies import *
+    from .ast.tpd import *
+    from .AccessProxies import *
 
     private val accessedBy = MutableSymbolMap[Symbol]()
     """ accessor -> accessed"""
 
-    #[protected]# def passReceiverAsArg(accessorName: Name)(using Context): Boolean = False
+    #[protected]# open def passReceiverAsArg(accessorName: Name)(using Context): Boolean = False
     """ Given the name of an accessor, is the receiver of the call to accessed obtained
         as a parameterer?
     """
@@ -32,7 +32,7 @@ trait AccessProxies:
         """ The accessor definitions that need to be added to class `cls`"""
         [accessorDef(accessor, accessed) for accessor in cls.info.decls.iterator for accessed in accessedBy.get(accessor)]
 
-    #[protected]# def accessorDef(accessor: Symbol, accessed: Symbol)(using Context): DefDef =
+    #[protected]# open def accessorDef(accessor: Symbol, accessed: Symbol)(using Context): DefDef =
         DefDef(accessor.asTerm, prefss =>
             def numTypeParams =
                 match accessed.info:
@@ -57,21 +57,21 @@ trait AccessProxies:
             rhs.withSpan(accessed.span)
         )
 
-    def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
+    open def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
         """ Add all needed accessors to the `body` of class `cls`"""
         accDefs = accessorDefs(cls).toList
         transforms.println(i"add accessors for {cls}: {accDefs}%, %")
         if (accDefs.isEmpty): body else: body ++ accDefs
 
     trait Insert:
-        from ast.tpd import *
+        from .ast.tpd import *
 
         def accessorNameOf(name: TermName, site: Symbol)(using Context): TermName
         """ The name of the accessor for definition with given `name` in given `site`"""
 
         def needsAccessor(refTree: RefTree | Apply | TypeApply)(using Context): Boolean
 
-        def ifNoHost(reference: RefTree)(using Context): Tree =
+        open def ifNoHost(reference: RefTree)(using Context): Tree =
             assert(False, i"no host found for {reference} with {reference.symbol.showLocated} from {ctx.owner}")
             reference
 
@@ -84,7 +84,7 @@ trait AccessProxies:
             ExperimentalAnnotation.copy(accessed).foreach(sym.addAnnotation)
             sym
 
-        #[protected]# def accessorSymbol(owner: Symbol, accessorName: TermName, accessorInfo: Type, accessed: Symbol)(using Context): Symbol =
+        #[protected]# open def accessorSymbol(owner: Symbol, accessorName: TermName, accessorInfo: Type, accessed: Symbol)(using Context): Symbol =
             """ An accessor symbol, create a fresh one unless one exists already"""
             def refersToAccessed(sym: Symbol) = accessedBy.get(sym).contains(accessed)
             owner.info.decl(accessorName).suchThat(refersToAccessed).symbol.orElse:
@@ -99,7 +99,7 @@ trait AccessProxies:
                 case _: ref(accessor)
             .withSpan(reference.span)
 
-        def useSetter(getterRef: Tree)(using Context): Tree =
+        open def useSetter(getterRef: Tree)(using Context): Tree =
             """ Given a reference to a getter accessor, the corresponding setter reference"""
             match getterRef:
             case (getterRef: RefTree):
@@ -119,7 +119,7 @@ trait AccessProxies:
             case Apply(fn, args): cpy.Apply(getterRef)(useSetter(fn), args)
             case TypeApply(fn, args): cpy.TypeApply(getterRef)(useSetter(fn), args)
 
-        def useAccessor(reference: RefTree)(using Context): Tree =
+        open def useAccessor(reference: RefTree)(using Context): Tree =
             """ Create an accessor unless one exists already, and replace the original
                 access with a reference to the accessor.
 
@@ -135,7 +135,7 @@ trait AccessProxies:
                 rewire(reference, accessor)
             else: ifNoHost(reference)
 
-        def accessorIfNeeded(tree: Tree)(using Context): Tree =
+        open def accessorIfNeeded(tree: Tree)(using Context): Tree =
             """ Replace tree with a reference to an accessor if needed"""
             match tree:
             case (tree: RefTree) if needsAccessor(tree):

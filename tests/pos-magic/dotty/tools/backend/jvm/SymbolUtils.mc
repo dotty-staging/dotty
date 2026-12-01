@@ -1,13 +1,13 @@
 # package dotty.tools.backend.jvm
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core import *
-from Contexts import *
-from Symbols import *
-from Phases import *
-from NameKinds import LazyBitMapName, LazyLocalName
-from dotty.tools.dotc.core.Names import TermName
-from dotty.tools.dotc.core.StdNames import nme
-from dotty.tools.dotc.core.Types import MethodType
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core import *
+from .Contexts import *
+from .Symbols import *
+from .Phases import *
+from .NameKinds import LazyBitMapName, LazyLocalName
+from .dotty.tools.dotc.core.Names import TermName
+from .dotty.tools.dotc.core.StdNames import nme
+from .dotty.tools.dotc.core.Types import MethodType
 
 object SymbolUtils:
     def traitSuperAccessorName(sym: Symbol)(using Context): String =

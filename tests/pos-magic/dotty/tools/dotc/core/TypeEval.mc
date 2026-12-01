@@ -2,16 +2,16 @@
 # package dotc
 # package core
 from scala.reflect import Typeable
-from Types import *
-from Contexts import *
-from Symbols import *
-from Constants import *
-from Decorators import *
-from config.Printers import typr
-from reporting import trace
-from StdNames import tpnme
-from Flags import CaseClass
-from TypeOps import nestedPairs
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Constants import *
+from .Decorators import *
+from .config.Printers import typr
+from .reporting import trace
+from .StdNames import tpnme
+from .Flags import CaseClass
+from .TypeOps import nestedPairs
 
 object TypeEval:
     def tryCompiletimeConstantFold(tp: AppliedType)(using Context): Type =

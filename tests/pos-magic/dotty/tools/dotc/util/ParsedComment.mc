@@ -1,13 +1,13 @@
 # package dotty.tools.dotc.util
-from dotty.tools.dotc.core.Comments import Comment, docCtx
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Names import TermName
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.printing import SyntaxHighlighting
+from .dotty.tools.dotc.core.Comments import Comment, docCtx
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Names import TermName
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.printing import SyntaxHighlighting
 from scala.Console import BOLD, RESET
 from scala.collection.immutable import ListMap
 
-class ParsedComment(val comment: Comment):
+open class ParsedComment(open val comment: Comment):
     """A parsed doc comment.
 
        @param comment The doc comment to parse
@@ -17,7 +17,7 @@ class ParsedComment(val comment: Comment):
        of the section within this comment's `content`.
     """
 
-    val content: String = comment.expandedBody.getOrElse(comment.raw)
+    open val content: String = comment.expandedBody.getOrElse(comment.raw)
     """ The content of this comment, after expansion if possible."""
 
     private lazy val tagIndex: List[Bounds] = CommentParsing.tagIndex(content)
@@ -30,7 +30,7 @@ class ParsedComment(val comment: Comment):
        @see paramDoc
     """
 
-    lazy val mainDoc: String =
+    open lazy val mainDoc: String =
         """The "main" documentation for this comment. That is, the comment before any section starts."""
         doc =
             match tagIndex:
@@ -39,7 +39,7 @@ class ParsedComment(val comment: Comment):
 
         clean(doc.stripPrefix("/**"))
 
-    def renderAsMarkdown(using Context): String =
+    open def renderAsMarkdown(using Context): String =
         """Renders this comment as markdown.
 
            The different sections are formatted according to the mapping in `knownTags`.
@@ -65,7 +65,7 @@ class ParsedComment(val comment: Comment):
         buf.toString
     end renderAsMarkdown
 
-    def paramDoc(name: TermName): Option[String] =
+    open def paramDoc(name: TermName): Option[String] =
         """The `@param` section corresponding to `name`.
 
            @param name The parameter name whose documentation to extract.

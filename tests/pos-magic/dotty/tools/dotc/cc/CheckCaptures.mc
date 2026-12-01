@@ -1,51 +1,51 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Phases import *
-from DenotTransformers import *
-from SymDenotations import *
-from Contexts import *
-from Names import *
-from Flags import *
-from Symbols import *
-from Decorators import *
-from Types import *
-from StdNames import *
-from Denotations import *
-from config.Printers import capt, recheckr, noPrinter
-from config import Config, Feature
-from ast import tpd, untpd, Trees
-from Trees import *
-from typer import ForceDegree
-from typer.Inferencing import isFullyDefined
-from typer.RefChecks import checkAllOverrides, checkSelfAgainstParents, OverridingPairsChecker
-from typer.Checking import checkBounds, checkAppliedTypesIn
-from typer.ErrorReporting import err
-from typer.ProtoTypes import LhsProto, WildcardSelectionProto, SelectionProto
-from util import SimpleIdentitySet, EqHashMap, EqHashSet, SrcPos, Property
-from util.chaining import tap
-from transform import Recheck, PreRecheck, CapturedVars
-from Recheck import *
+from .core import *
+from .Phases import *
+from .DenotTransformers import *
+from .SymDenotations import *
+from .Contexts import *
+from .Names import *
+from .Flags import *
+from .Symbols import *
+from .Decorators import *
+from .Types import *
+from .StdNames import *
+from .Denotations import *
+from .config.Printers import capt, recheckr, noPrinter
+from .config import Config, Feature
+from .ast import tpd, untpd, Trees
+from .Trees import *
+from .typer import ForceDegree
+from .typer.Inferencing import isFullyDefined
+from .typer.RefChecks import checkAllOverrides, checkSelfAgainstParents, OverridingPairsChecker
+from .typer.Checking import checkBounds, checkAppliedTypesIn
+from .typer.ErrorReporting import err
+from .typer.ProtoTypes import LhsProto, WildcardSelectionProto, SelectionProto
+from .util import SimpleIdentitySet, EqHashMap, EqHashSet, SrcPos, Property
+from .util.chaining import tap
+from .transform import Recheck, PreRecheck, CapturedVars
+from .Recheck import *
 from scala.collection import mutable
-from CaptureSet import withCaptureSetsExplained, IncludeFailure, MutAdaptFailure, VarState
-from CCState import *
-from StdNames import nme
-from NameKinds import DefaultGetterName, WildcardParamName, UniqueNameKind
-from NameOps import isReplWrapperName, isSelectorName, selectorIndex
-from reporting import *
-from reporting.Message import Note
-from Annotations import Annotation
-from Constants import Constant
-from Capabilities import *
-from Mutability import *
-from util.common import alwaysTrue
+from .CaptureSet import withCaptureSetsExplained, IncludeFailure, MutAdaptFailure, VarState
+from .CCState import *
+from .StdNames import nme
+from .NameKinds import DefaultGetterName, WildcardParamName, UniqueNameKind
+from .NameOps import isReplWrapperName, isSelectorName, selectorIndex
+from .reporting import *
+from .reporting.Message import Note
+from .Annotations import Annotation
+from .Constants import Constant
+from .Capabilities import *
+from .Mutability import *
+from .util.common import alwaysTrue
 from scala.annotation import constructorOnly
-from dotty.tools.dotc.cc.CaptureSet import VarInTypeTree
+from .dotty.tools.dotc.cc.CaptureSet import VarInTypeTree
 
 object CheckCaptures:
     """ The capture checker"""
-    from ast.tpd import *
+    from .ast.tpd import *
     val name: String = "cc"
     val description: String = "capture checking"
 
@@ -60,7 +60,7 @@ object CheckCaptures:
         # (this happens when doing box adaptation).
         case Boxed  # environment is inside a box (in which case references are not counted)
 
-    class Env(val owner: Symbol, val kind: EnvKind, val captured: CaptureSet, val outer0: Env | Null)(using @constructorOnly ictx: Context):
+    open class Env(open val owner: Symbol, open val kind: EnvKind, open val captured: CaptureSet, open val outer0: Env | Null)(using @constructorOnly ictx: Context):
         """ A class describing environments.
             @param owner         the current owner
             @param kind          the environment's kind
@@ -75,11 +75,11 @@ object CheckCaptures:
                 i"owner discrepancy env owner = {owner} but its captureset {captured} has owner {captured.owner}"
             )
         case _: ()
-        def outer = outer0.nn
-        def isRoot(using Context) = owner.`is`(Package)
+        open def outer = outer0.nn
+        open def isRoot(using Context) = owner.`is`(Package)
 
-        def outersIterator(using Context): Iterator[Env] =
-            new AnyRef:
+        open def outersIterator(using Context): Iterator[Env] =
+            new:
                 private var cur := self[Env]
                 def hasNext = not cur.isRoot
 
@@ -239,15 +239,15 @@ object CheckCaptures:
             """ The "use set", i.e. the capture set marked as free at this node."""
     end CheckerAPI
 
-class CheckCaptures extends Recheck, SymTransformer:
+open class CheckCaptures extends Recheck, SymTransformer:
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    from CheckCaptures import *
-    override def phaseName: String = CheckCaptures.name
-    override def description: String = CheckCaptures.description
-    override def isRunnable(using Context) = super.isRunnable and Feature.ccEnabledSomewhere
+    from .ast.tpd import *
+    from .CheckCaptures import *
+    override open def phaseName: String = CheckCaptures.name
+    override open def description: String = CheckCaptures.description
+    override open def isRunnable(using Context) = super.isRunnable and Feature.ccEnabledSomewhere
 
-    override def needsRecompute(tp: NamedType, lastDenotation: SingleDenotation)(using Context): Boolean =
+    override open def needsRecompute(tp: NamedType, lastDenotation: SingleDenotation)(using Context): Boolean =
         """ We normally need a recompute if the prefix is a SingletonType and the
             last denotation is not a SymDenotation. The SingletonType requirement is
             so that we don't widen TermRefs with non-path prefixes to their underlying
@@ -266,11 +266,11 @@ class CheckCaptures extends Recheck, SymTransformer:
         case (prefix: SingletonType): not lastDenotation.isInstanceOf[SymDenotation]
         case _: False
 
-    def newRechecker()(using Context) = CaptureChecker(ctx)
-    override #[protected]# def run(using Context): Unit = if Feature.ccEnabled: super.run
-    val ccState1 = new CCState  # Dotty problem: Rename to ccState ==> Crash in ExplicitOuter
+    open def newRechecker()(using Context) = CaptureChecker(ctx)
+    override #[protected]# open def run(using Context): Unit = if Feature.ccEnabled: super.run
+    open val ccState1 = new CCState  # Dotty problem: Rename to ccState ==> Crash in ExplicitOuter
 
-    class CaptureChecker(ictx: Context) extends Rechecker(ictx), CheckerAPI:
+    open class CaptureChecker(ictx: Context) extends Rechecker(ictx), CheckerAPI:
         # println(i"checking ${ictx.source}"(using ictx))
 
         private val rootEnv: Env =
@@ -305,16 +305,16 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         private var needAnotherRun := False
 
-        def resetIteration()(using Context): Unit =
+        open def resetIteration()(using Context): Unit =
             needAnotherRun := False
             resetNuTypes()
             todoAtPostCheck.clear()
             completed.clear()
 
         extension [T <: Tree](tree: T):
-            def needsSepCheck: Boolean = sepCheckFormals.contains(tree)
-            def formalType: Type = sepCheckFormals.getOrElse(tree, NoType)
-            def markedFree: CaptureSet = usedSet.getOrElse(tree, CaptureSet.empty)
+            open def needsSepCheck: Boolean = sepCheckFormals.contains(tree)
+            open def formalType: Type = sepCheckFormals.getOrElse(tree, NoType)
+            open def markedFree: CaptureSet = usedSet.getOrElse(tree, CaptureSet.empty)
 
         private def interpolate(tp: Type, sym: Symbol, startingVariance: Int = 1)(using Context): Unit =
             """ Instantiate capture set variables appearing contra-variantly to their
@@ -431,11 +431,11 @@ class CheckCaptures extends Recheck, SymTransformer:
                     case CapturingType(parent, refs) as t: derivedCapturingType(t, apply(parent), refs)
                     case _: mapOver(t)
 
-        def assertSub(cs1: CaptureSet, cs2: CaptureSet)(using Context) =
+        open def assertSub(cs1: CaptureSet, cs2: CaptureSet)(using Context) =
             """ Assert subcapturing `cs1 <: cs2` (available for debugging, otherwise unused)"""
             assert(cs1.subCaptures(cs2), i"{cs1} is not a subset of {cs2}")
 
-        class WhyCapability(elem: Capability) extends Note:
+        open class WhyCapability(elem: Capability) extends Note:
             """ A note that explains why a reference to a static owner is a capability"""
             private def descr(elem: CoreCapability, cls: Symbol)(using Context): String =
                 def wrap(why: String) = i"\n\nNote that `{elem.showAsCapability}` is a capability {why}."
@@ -451,13 +451,13 @@ class CheckCaptures extends Recheck, SymTransformer:
                         else: ""
                 else: ""
 
-            def render(using Context) =
+            open def render(using Context) =
                 match elem.core:
                 case (ref: TermRef): descr(ref, ref.symbol.moduleClass)
                 case (ref: ThisType): descr(ref, ref.cls)
                 case _: ""
 
-        def checkOK(res: TypeComparer.CompareResult, added: Capability | CaptureSet, target: CaptureSet, targetOwner: Symbol, provenance: => String, pos: SrcPos)(using Context): Unit =
+        open def checkOK(res: TypeComparer.CompareResult, added: Capability | CaptureSet, target: CaptureSet, targetOwner: Symbol, provenance: => String, pos: SrcPos)(using Context): Unit =
             """ If `res` is not CompareResult.OK, report an error"""
             match res:
             case TypeComparer.CompareResult.Fail(notes):
@@ -486,7 +486,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 case _: report.error(msg, pos)
             case _: ()
 
-        def checkElem(elem: Capability, cs: CaptureSet, pos: SrcPos, owner: Symbol = NoSymbol, provenance: => String = "")(using Context) =
+        open def checkElem(elem: Capability, cs: CaptureSet, pos: SrcPos, owner: Symbol = NoSymbol, provenance: => String = "")(using Context) =
             """ Check subcapturing `{elem} <: cs`, report error on failure"""
             checkOK(
                 TypeComparer.compareResult(elem.singletonCaptureSet.subCaptures(cs)),
@@ -497,14 +497,14 @@ class CheckCaptures extends Recheck, SymTransformer:
                 pos
             )
 
-        def checkSubset(cs1: CaptureSet, cs2: CaptureSet, pos: SrcPos, owner: Symbol = NoSymbol, provenance: => String = "")(using Context) =
+        open def checkSubset(cs1: CaptureSet, cs2: CaptureSet, pos: SrcPos, owner: Symbol = NoSymbol, provenance: => String = "")(using Context) =
             """ Check subcapturing `cs1 <: cs2`, report error on failure"""
             cs1description = cs1.description
             checkOK(TypeComparer.compareResult(cs1.subCaptures(cs2)), cs1, cs2, owner, provenance, pos)
 
         # ---- Record Uses with MarkFree ----------------------------------------------------
 
-        def nextEnvToCharge(env: Env)(using Context): Env | Null =
+        open def nextEnvToCharge(env: Env)(using Context): Env | Null =
             """ The next environment enclosing `env` that needs to be charged
                 with free references.
             """
@@ -520,19 +520,19 @@ class CheckCaptures extends Recheck, SymTransformer:
             else if owner.isPackageObject: i"\nof the enclosing top-level definitions in {owner.owner}"
             else: i"\nof the enclosing {owner.showLocated}"
 
-        def markFree(sym: Symbol, tree: Tree)(using Context): Unit =
+        open def markFree(sym: Symbol, tree: Tree)(using Context): Unit =
             """ Include `sym` in the capture sets of all enclosing environments nested in the
                 the environment in which `sym` is defined.
             """
             markFree(sym, sym.termRef, tree)
 
-        def markFree(sym: Symbol, ref: Capability, tree: Tree)(using Context): Unit =
+        open def markFree(sym: Symbol, ref: Capability, tree: Tree)(using Context): Unit =
             if sym.exists: markFree(ref, tree)
 
-        def markFree(ref: Capability, tree: Tree)(using Context): Unit =
+        open def markFree(ref: Capability, tree: Tree)(using Context): Unit =
             if ref.isTracked: markFree(ref.singletonCaptureSet, tree)
 
-        def markFree(cs: CaptureSet, tree: Tree, addUseInfo: Boolean = True)(using Context): Unit =
+        open def markFree(cs: CaptureSet, tree: Tree, addUseInfo: Boolean = True)(using Context): Unit =
             """ Make sure the (projected) `cs` is a subset of the capture sets of all enclosing
                 environments. At each stage, only include references from `cs` that are outside
                 the environment's owner
@@ -572,7 +572,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 if addUseInfo: useInfos += (tree, cs, curEnv)
         end markFree
 
-        def includeCallCaptures(sym: Symbol, resType: Type, tree: Tree)(using Context): Unit =
+        open def includeCallCaptures(sym: Symbol, resType: Type, tree: Tree)(using Context): Unit =
             """ Include references captured by the called method in the current environment stack"""
             match resType:
             case (_: MethodOrPoly): ()  # wait until method is fully applied
@@ -587,7 +587,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     if sym.isConstructor: locals := sym.owner.asClass.mapClassCaptures(resType, locals)
                     markFree(locals.filter(isRetained), tree)
 
-        def markFreeTypeArgs(fn: Tree, sym: Symbol, args: List[Tree])(using Context): Unit =
+        open def markFreeTypeArgs(fn: Tree, sym: Symbol, args: List[Tree])(using Context): Unit =
             """ Type arguments come either from a TypeApply node or from an AppliedType
                 which represents a trait parent in a template.
                  - Disallow GlobalCaps and ResultCaps in such arguments.
@@ -628,7 +628,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         # ---- Rechecking operations for different kinds of trees----------------------
 
-        def mapResultRoots(tp: Type, tree: Tree)(using Context): Type =
+        open def mapResultRoots(tp: Type, tree: Tree)(using Context): Type =
             """ If `tp` (possibly after widening singletons) is an ExprType
                 of a parameterless method, map ResultCap instances in it to LocalCap instances
             """
@@ -636,7 +636,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             case (tp: ExprType) if tree.symbol.`is`(Method): resultToAny(tp, Origin.ResultInstance(_, tp, tree))
             case _: tp
 
-        override def recheckIdent(tree: Ident, pt: Type)(using Context): Type =
+        override open def recheckIdent(tree: Ident, pt: Type)(using Context): Type =
             """ Rechecking idents involves:
                  - adding call captures for idents referring to methods
                  - marking as free the identifier with any selections or .rd
@@ -667,7 +667,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 markFree(sym.info.captureSet, tree)
             mapResultRoots(super.recheckIdent(tree, pt), tree)
 
-        override def recheckThis(tree: This, pt: Type)(using Context): Type =
+        override open def recheckThis(tree: This, pt: Type)(using Context): Type =
             markPathFree(tree.tpe.asInstanceOf[ThisType], pt, tree)
             super.recheckThis(tree, pt)
 
@@ -687,7 +687,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 markPathFree(sel, pt.pt, pt.tree)
             case _: markFree(ref.mapLocalMutable.adjustReadOnly(pt), tree)
 
-        override def selectionProto(tree: Select, pt: Type)(using Context): Type =
+        override open def selectionProto(tree: Select, pt: Type)(using Context): Type =
             """ The expected type for the qualifier of a selection. If the selection
                 could be part of a capability path or is a a read-only method, we return
                 a PathSelectionProto.
@@ -695,7 +695,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             if tree.symbol.`is`(Package): super.selectionProto(tree, pt)
             else: PathSelectionProto(tree.symbol, pt, tree)
 
-        override def recheckSelect(tree: Select, pt: Type)(using Context): Type =
+        override open def recheckSelect(tree: Select, pt: Type)(using Context): Type =
             """ Before rechecking a select, map case class selectors `c._i` to the
                 corresponding parameter accessors.
             """
@@ -708,7 +708,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 case _: ()
             super.recheckSelect(normTree, pt)
 
-        override def recheckSelection(tree: Select, qualType: Type, name: Name, pt: Type)(using Context) =
+        override open def recheckSelection(tree: Select, qualType: Type, name: Name, pt: Type)(using Context) =
             """ A specialized implementation of the selection rule.
 
                 E |- f: T{ m: R^Cr }^{f}
@@ -765,7 +765,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 else: selType
         #.showing(i"recheck sel $tree, $qualType = $result")
 
-        def applyAssumePure(tree: Apply, pt: Type)(using Context): Type =
+        open def applyAssumePure(tree: Apply, pt: Type)(using Context): Type =
             """ Recheck `caps.unsafe.unsafeAssumePure(...)`"""
             val arg :: Nil = (tree.args: @unchecked)
             argType0 = recheck(arg, pt.stripCapturing.capturing(LocalCap(Origin.UnsafeAssumePure)))
@@ -773,7 +773,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             capt.println(i"rechecking unsafeAssumePure of {arg} with {pt}: {argType}")
             super.recheckFinish(argType, tree, pt)
 
-        override def recheckApply(tree: Apply, pt: Type)(using Context): Type =
+        override open def recheckApply(tree: Apply, pt: Type)(using Context): Type =
             """ Recheck applications, with special handling of unsafeAssumePure,
                 unsafeDiscardUses, and freeze.
                 More work is done in `recheckApplication`, `recheckArg` and `instantiate` below.
@@ -789,7 +789,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 includeCallCaptures(meth, res, tree)
                 res
 
-        #[protected]# override def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
+        #[protected]# override open def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
             """ Recheck argument against an instantiated version of `formal` where toplevel `any`
                 occurrences are replaced by LocalCap instances.
             """
@@ -814,7 +814,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             if formal.containsGlobalAny: sepCheckFormals(arg) := instantiatedFormal
             argType
 
-        #[protected]# override def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
+        #[protected]# override open def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
             " Map existential captures in result to a new local `any` and implement the\n following rule:\n\n E |- q: Tq^Cq\n E |- q.f: Ta^Ca ->Cf Tr^Cr\n E |- a: Ta\n ---------------------\n E |- f(a): Tr^C\n\n Any unboxing of function `f` would be charged to the environment of the function\n so they have to appear in Cq. Since any capabilities of the result of the\n application must already be present in the application, an upper\n approximation of the result capture set is Cq \\union Ca, where `Ca`\n is the capture set of the argument.\n If the approximation might subcapture the declared result Cr, we pick it for C\n otherwise we pick Cr."
             instArgs =
                 # Improve the argument types with which the method type is instantiated.
@@ -855,7 +855,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             case x :: xs1: xs1.isEmpty or not xs1.contains(x) and isDistinct(xs1)
             case Nil: True
 
-        override def instantiate(mt: MethodType, argTypes: List[Type], sym: Symbol)(using Context): Type =
+        override open def instantiate(mt: MethodType, argTypes: List[Type], sym: Symbol)(using Context): Type =
             """ Handle an application of method `sym` with type `mt` to arguments of types `argTypes`.
                 This means
                  - Instantiate result type with actual arguments
@@ -952,7 +952,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             )
         end refineConstructorInstance
 
-        override def recheckTypeApply(tree: TypeApply, pt: Type)(using Context): Type =
+        override open def recheckTypeApply(tree: TypeApply, pt: Type)(using Context): Type =
             """ Recheck type applications:
                  - Map existential captures in result to new local `any`s
                  - include captures of called methods in environment
@@ -972,7 +972,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             checkContains(tree)
             res
 
-        override def recheckTypeArg(arg: Tree, formal: Type, binder: PolyType)(using Context): Type =
+        override open def recheckTypeArg(arg: Tree, formal: Type, binder: PolyType)(using Context): Type =
             """ Check that capture set of type argument subcaptures capture set of bounds.
                 We don't check if
                  - the bound is exactly any since that is capture polymorphic top, or
@@ -1008,7 +1008,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 )
             argType
 
-        def checkContains(tree: TypeApply)(using Context): Unit =
+        open def checkContains(tree: TypeApply)(using Context): Unit =
             """ Faced with a tree of form `caps.contansImpl[CS, r.type]`, check that `R` is a tracked
                 capability and assert that `{r} <: CS`.
             """
@@ -1022,7 +1022,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 case _: report.error(em"{refArg} is not a tracked capability", refArg.srcPos)
             case _: ()
 
-        override def recheckAssign(tree: Assign)(using Context): Type =
+        override open def recheckAssign(tree: Assign)(using Context): Type =
             lhsType = recheck(tree.lhs, LhsProto)
             recheck(tree.rhs, lhsType.widen)
             match lhsType:
@@ -1031,7 +1031,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             case _: ()
             defn.UnitType
 
-        override def recheckClosure(tree: Closure, pt: Type, forceDependent: Boolean)(using Context): Type =
+        override open def recheckClosure(tree: Closure, pt: Type, forceDependent: Boolean)(using Context): Type =
             """ Recheck Closure node: add the captured vars of the anonymoys function
                 to the result type. See also `recheckClosureBlock` which rechecks the
                 block containing the anonymous function and the Closure node.
@@ -1043,7 +1043,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 capt
             )
 
-        override def recheckClosureBlock(mdef: DefDef, expr: Closure, pt: Type)(using Context): Type =
+        override open def recheckClosureBlock(mdef: DefDef, expr: Closure, pt: Type)(using Context): Type =
             """ Recheck a lambda of the form
                 ```
                     { def $anonfun(...) = ...; closure($anonfun, ...)}
@@ -1175,7 +1175,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 case _: ()
             case _: ()
 
-        override def avoidLocals(tp: Type, symsToAvoid: => List[Symbol])(using Context): Type =
+        override open def avoidLocals(tp: Type, symsToAvoid: => List[Symbol])(using Context): Type =
             """ Add var mirrors to the list of block-local symbols to avoid"""
             locals = symsToAvoid
 
@@ -1185,13 +1185,13 @@ class CheckCaptures extends Recheck, SymTransformer:
 
             super.avoidLocals(tp, varMirrors ++ locals)
 
-        override def seqLiteralElemProto(tree: SeqLiteral, pt: Type, declared: Type)(using Context) =
+        override open def seqLiteralElemProto(tree: SeqLiteral, pt: Type, declared: Type)(using Context) =
             """ Elements of a SeqLiteral instantiate a Seq or Array parameter, so they
                 should be boxed.
             """
             super.seqLiteralElemProto(tree, pt, declared).boxed
 
-        override def recheckValDef(tree: ValDef, sym: Symbol)(using Context): Type =
+        override open def recheckValDef(tree: ValDef, sym: Symbol)(using Context): Type =
             """ Recheck val and var definitions:
                  - disallow `any` in the type of mutable vars.
                  - for externally visible definitions: check that their inferred type
@@ -1250,7 +1250,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 if sym.owner.derivesFrom(defn.Caps_Classifier):
                     todoAtPostCheck += (() => checkFieldOfClassifiedClass(sym, declaredCaptures, sym.owner.asClass, tree.namePos))
 
-        override def recheckDefDef(tree: DefDef, sym: Symbol)(using Context): Type =
+        override open def recheckDefDef(tree: DefDef, sym: Symbol)(using Context): Type =
             """ Recheck method definitions:
                  - check body in a nested environment that tracks uses, in  a nested level,
                    and in a nested context that knows abaout Contains parameters so that we
@@ -1293,7 +1293,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         tree.tpt.updNuType(tree.rhs.nuType)
                     curEnv := saved
 
-        def checkInferredResult(tp: Type, tree: ValOrDefDef)(using Context): Type =
+        open def checkInferredResult(tp: Type, tree: ValOrDefDef)(using Context): Type =
             """ Two tests for member definitions with inferred types:
 
                  1. If val or def definition with inferred (result) type is visible
@@ -1358,7 +1358,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             case _: ()
             tp
 
-        def checkFieldOfClassifiedClass(fld: Symbol, cs: CaptureSet, cls: ClassSymbol, pos: SrcPos)(using Context): Unit =
+        open def checkFieldOfClassifiedClass(fld: Symbol, cs: CaptureSet, cls: ClassSymbol, pos: SrcPos)(using Context): Unit =
             """ Check that field `fld` with type `cs` only captures capabilities that conform to
                 the classifier of `cls`.
             """
@@ -1378,7 +1378,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         for c in cs: if not c.derivesFrom(cls.classifier): fail(i"classified as {c.typeRef}")
                     case _: ()
 
-        def checkFieldCaptures(cls: ClassSymbol)(using Context): Unit =
+        open def checkFieldCaptures(cls: ClassSymbol)(using Context): Unit =
             """ Check: If `cls` is externally visible and has fields with `any` types, it must
                 extend Capability.
             """
@@ -1395,11 +1395,11 @@ class CheckCaptures extends Recheck, SymTransformer:
                     )
                 else: report.error(em"{cls} needs to extend Capability since it has {fields}.", cls.srcPos)
 
-        override def skipRecheck(sym: Symbol)(using Context): Boolean =
+        override open def skipRecheck(sym: Symbol)(using Context): Boolean =
             """ The normal rechecking if `sym` was already completed before"""
             completed.contains(sym)
 
-        def completeDef(tree: ValOrDefDef, sym: Symbol, completer: LazyType)(using Context): Unit =
+        open def completeDef(tree: ValOrDefDef, sym: Symbol, completer: LazyType)(using Context): Unit =
             """ Check a ValDef or DefDef as an action performed in a completer. Since
                 these checks can appear out of order, we need to first create the correct
                 environment for checking the definition.
@@ -1425,11 +1425,11 @@ class CheckCaptures extends Recheck, SymTransformer:
                 finally: completed += sym
             finally: curEnv := saved
 
-        override def recheckTypeDef(tree: TypeDef, sym: Symbol)(using Context): Type =
+        override open def recheckTypeDef(tree: TypeDef, sym: Symbol)(using Context): Type =
             try: super.recheckTypeDef(tree, sym)
             finally: completed += sym
 
-        override def recheckClassDef(tree: TypeDef, impl: Template, cls: ClassSymbol)(using Context): Type =
+        override open def recheckClassDef(tree: TypeDef, impl: Template, cls: ClassSymbol)(using Context): Type =
             """ Recheck classDef by enforcing the following class-specific capture set relations:
                  1. The capture set of a class includes the capture sets of its parents.
                  2. The capture set of the self type of a class includes the capture set of the class.
@@ -1492,7 +1492,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 curEnv := saved
         end recheckClassDef
 
-        override def recheckTyped(tree: Typed)(using Context): Type =
+        override open def recheckTyped(tree: Typed)(using Context): Type =
             """ If type is of the form `T @requiresCapability(x)`,
                 mark `x` as free in the current environment. This is used to require the
                 correct `CanThrow` capability when encountering a `throw`.
@@ -1505,7 +1505,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             case _: ()
             super.recheckTyped(tree)
 
-        override def recheckTry(tree: Try, pt: Type)(using Context): Type =
+        override open def recheckTry(tree: Try, pt: Type)(using Context): Type =
             """ Under the sealed policy and with saferExceptions, disallow `any` in the
                 result type of a try
             """
@@ -1543,7 +1543,7 @@ class CheckCaptures extends Recheck, SymTransformer:
           recheckFinish(result, arg, pt)
         ]#
 
-        def pushConstructorEnv()(using Context): Unit =
+        open def pushConstructorEnv()(using Context): Unit =
             """ If environment is owned by a class, run in a new environment owned by
                 its primary constructor instead.
             """
@@ -1551,13 +1551,13 @@ class CheckCaptures extends Recheck, SymTransformer:
                 constr = curEnv.owner.primaryConstructor
                 if constr.exists: curEnv := Env(constr, EnvKind.Regular, constr.useSet, curEnv)
 
-        override def recheckStat(stat: Tree)(using Context): Unit =
+        override open def recheckStat(stat: Tree)(using Context): Unit =
             saved = curEnv
             if not stat.isInstanceOf[MemberDef]: pushConstructorEnv()
             try: recheck(stat)
             finally: curEnv := saved
 
-        override def recheck(tree: Tree, pt: Type = WildcardType)(using Context): Type =
+        override open def recheck(tree: Tree, pt: Type = WildcardType)(using Context): Type =
             """ The main recheck method does some box adapation for all nodes:
                  - If expected type `pt` is boxed and the tree is a lambda or a reference,
                    don't propagate free variables.
@@ -1613,7 +1613,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         Note(i"\n                   |\n                   |Note that a capability {ref} in a capture set appearing in contravariant position\n                   |was mapped to {mapped} which is not a capability. Therefore, it was under-approximated to the empty set.") :: notes
                     case _: foldOver(notes, t)
 
-        override def checkConformsExpr(actual: Type, expected: Type, tree: Tree, notes: List[Note])(using Context): Type =
+        override open def checkConformsExpr(actual: Type, expected: Type, tree: Tree, notes: List[Note])(using Context): Type =
             """ Massage `actual` and `expected` types before checking conformance.
                 Massaging is done by the methods following this one:
                  - align dependent function types and add outer references in the expected type
@@ -1839,7 +1839,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             sb ++= "===== End          ======\n"
             println(sb.result())
 
-        def adaptBoxed(actual: Type, expected: Type, tree: Tree, covariant: Boolean, alwaysConst: Boolean)(using Context): Type =
+        open def adaptBoxed(actual: Type, expected: Type, tree: Tree, covariant: Boolean, alwaysConst: Boolean)(using Context): Type =
             """ Adapt `actual` type to `expected` type by inserting boxing and unboxing conversions
 
                 @param alwaysConst  always make capture set variables constant after adaptation
@@ -1993,7 +1993,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 case (expected: PathSelectionProto): not expected.selector.isOneOf(UnstableValueFlags)
                 case _: expected.stripCapturing.isSingleton or expected == LhsProto
 
-        def adapt(actual: Type, expected: Type, tree: Tree)(using Context): Type =
+        open def adapt(actual: Type, expected: Type, tree: Tree)(using Context): Type =
             """ Adapt `actual` type to `expected` type. This involves:
                  - narrow toplevel captures of `x`'s underlying type to `{x}` according to CC's VAR rule
                  - narrow nested captures of `x`'s underlying type to `{x*}`
@@ -2019,19 +2019,19 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         # ---- Unit-level rechecking -------------------------------------------
 
-        def checkOverrides =
+        open def checkOverrides =
             """ Check overrides again, taking capture sets into account.
                 TODO: Can we avoid doing overrides checks twice?
                 We need to do them here since only at this phase CaptureTypes are relevant
                 But maybe we can then elide the check during the RefChecks phase under captureChecking?
             """
             new TreeTraverser:
-                class OverridingPairsCheckerCC(clazz: ClassSymbol, _self_ : Type, tree: Tree)(using Context) extends OverridingPairsChecker(clazz, _self_):
-                    override def needsCheck(overriding: Symbol, overridden: Symbol)(using Context): Boolean =
+                open class OverridingPairsCheckerCC(clazz: ClassSymbol, _self_ : Type, tree: Tree)(using Context) extends OverridingPairsChecker(clazz, _self_):
+                    override open def needsCheck(overriding: Symbol, overridden: Symbol)(using Context): Boolean =
                         """ Omit the check if one of {overriding,overridden} was nnot capture checked"""
                         not setup.isPreCC(overriding) and not setup.isPreCC(overridden)
 
-                    override def adaptOverridePair(member: Symbol, memberTp: Type, otherTp: Type)(using Context): Option[(Type, Type)] =
+                    override open def adaptOverridePair(member: Symbol, memberTp: Type, otherTp: Type)(using Context): Option[(Type, Type)] =
                         """ Perform box adaptation for override checking"""
                         if member.isType:
                             match memberTp:
@@ -2081,9 +2081,9 @@ class CheckCaptures extends Recheck, SymTransformer:
                                     if (actual1 `eq` memberTp) and (expected1 `eq` otherTp): `None` else: Some((actual1, expected1))
                     end adaptOverridePair
 
-                    override def checkInheritedTraitParameters: Boolean = False
+                    override open def checkInheritedTraitParameters: Boolean = False
 
-                    override def additionalChecks(member: Symbol, other: Symbol)(using Context): Unit =
+                    override open def additionalChecks(member: Symbol, other: Symbol)(using Context): Unit =
                         """ Check that overrides don't override a normal parameter or method with a
                             consume parameter or method
                         """
@@ -2114,7 +2114,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         private val setup: SetupAPI = thisPhase.prev.asInstanceOf[Setup]
 
-        override def checkUnit(unit: CompilationUnit)(using Context): Unit =
+        override open def checkUnit(unit: CompilationUnit)(using Context): Unit =
             capt.println(i"cc check {unit.source}")
             ccState.start()
             setup.setupUnit(unit.tpdTree, self)
@@ -2142,7 +2142,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         # ----- Checks to do after the rechecking traversal --------------------------
 
-        def checkSelfTypes(unit: tpd.Tree)(using Context): Unit =
+        open def checkSelfTypes(unit: tpd.Tree)(using Context): Unit =
             """ Check that self types of subclasses conform to self types of super classes.
                 (See comment below how this is achieved). The check assumes that classes
                 without an explicit self type have the universal capture set `{caps.any}` on the
@@ -2223,11 +2223,11 @@ class CheckCaptures extends Recheck, SymTransformer:
             if tree.isInstanceOf[InferredTypeTree]: checker.traverse(tree.nuType)
         end checkTypeParam
 
-        def checkEscapingUses()(using Context) =
+        open def checkEscapingUses()(using Context) =
             """ Check that no uses refer to Capset or terminal capabilities of parameters of enclosing
                 methods or classes.
             """
-            for (tree, `uses`, env) in useInfos:
+            for (tree, _ as `uses`, env) in useInfos:
                 seen = util.EqHashSet[Capability]()
 
                 # The owner of the innermost environment of kind Boxed
@@ -2284,7 +2284,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
                 check(`uses`)
 
-        def checkStatefulInheritance(cls: ClassSymbol, parents: List[Tree])(using Context): Unit =
+        open def checkStatefulInheritance(cls: ClassSymbol, parents: List[Tree])(using Context): Unit =
             """ Check all parent class constructors of classes extending Stateful
                 either also extend Stateful or are read-only.
 
@@ -2312,7 +2312,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                                 parent.srcPos
                             )
 
-        def postCheck(unit: tpd.Tree)(using Context): Unit =
+        open def postCheck(unit: tpd.Tree)(using Context): Unit =
             """ Checks to run after the rechecking pass:
                  - Check that no uses refer to Capset or terminal capabilities of parameters of enclosing
                    methods or classes.
@@ -2376,7 +2376,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 checkAppliedTypes.traverse(unit)
         end postCheck
 
-        def postCheckWF(unit: tpd.Tree)(using Context): Unit =
+        open def postCheckWF(unit: tpd.Tree)(using Context): Unit =
             """ Perform the following kinds of checks:
                  - Check all explicitly written capturing types for well-formedness using `checkWellFormedPost`.
                  - Check that publicly visible inferred types correspond to the type

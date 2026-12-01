@@ -1,12 +1,12 @@
 # package dotty.tools.dotc.quoted
 # package reflect
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.ast import untpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.ast import untpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
 
 object FromSymbol:
     def definitionFromSym(sym: Symbol)(using Context): tpd.Tree =

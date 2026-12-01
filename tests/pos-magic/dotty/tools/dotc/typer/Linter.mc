@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from Types import *
-from Contexts import *
-from Symbols import *
-from Flags import *
-from Constants import *
-from reporting import *
-from Decorators import i
+from .core import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .Constants import *
+from .reporting import *
+from .Decorators import i
 
 object Linter:
     """ A module for linter checks done at typer"""
-    from ast.tpd import *
+    from .ast.tpd import *
 
     def warnOnInterestingResultInStatement(t: Tree)(using Context): Boolean =
         """ If -Wnonunit-statement is set, warn about statements in blocks that are non-unit expressions.

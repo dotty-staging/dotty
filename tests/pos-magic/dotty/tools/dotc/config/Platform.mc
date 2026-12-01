@@ -1,17 +1,17 @@
 # package dotty.tools
 # package dotc
 # package config
-from classpath import ClassPath
-from io import AbstractFile
-from core.Contexts import *
-from core.Symbols import *
-from core import SymbolLoader
-from core.StdNames import nme
-from core.Flags import Module, Trait
+from .classpath import ClassPath
+from .io import AbstractFile
+from .core.Contexts import *
+from .core.Symbols import *
+from .core import SymbolLoader
+from .core.StdNames import nme
+from .core.Flags import Module, Trait
 
 trait Platform:
     """ The platform dependent pieces of Global."""
-    def init()(using Context): Unit = ()
+    open def init()(using Context): Unit = ()
     """ Initialize platform-specific definitions for the current run.
         Called at the start of each compilation run.
     """
@@ -54,7 +54,7 @@ trait Platform:
         sym.info.member(nme.main).hasAltWith: d =>
             isMainMethod(d.symbol) and (sym.`is`(Module) or d.symbol.isStatic)
 
-    def isMainClass(sym: ClassSymbol)(using Context): Boolean =
+    open def isMainClass(sym: ClassSymbol)(using Context): Boolean =
         """ Is the given class symbol eligible to be reported as a main class?"""
         sym.isStatic and not sym.`is`(Trait) and hasMainMethod(sym)
 

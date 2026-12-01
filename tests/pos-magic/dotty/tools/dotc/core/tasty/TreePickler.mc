@@ -2,35 +2,35 @@
 # package dotc
 # package core
 # package tasty
-from dotty.tools.tasty.TastyFormat import *
-from dotty.tools.tasty.besteffort.BestEffortTastyFormat import ERRORtype
-from dotty.tools.tasty.TastyBuffer import *
-from ast.Trees import *
-from ast import untpd, tpd
-from Contexts import *
-from Symbols import *
-from Types import *
-from Names import *
-from Constants import *
-from Decorators import *
-from Annotations import *
-from Flags import *
-from Comments import Comment, docCtx
-from NameKinds import *
-from StdNames import nme
-from config import Config
-from config.Feature import sourceVersion
-from collection import mutable
-from reporting import Profile, NoProfile
-from dotty.tools.tasty.TastyFormat import ASTsSection
+from .dotty.tools.tasty.TastyFormat import *
+from .dotty.tools.tasty.besteffort.BestEffortTastyFormat import ERRORtype
+from .dotty.tools.tasty.TastyBuffer import *
+from .ast.Trees import *
+from .ast import untpd, tpd
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Names import *
+from .Constants import *
+from .Decorators import *
+from .Annotations import *
+from .Flags import *
+from .Comments import Comment, docCtx
+from .NameKinds import *
+from .StdNames import nme
+from .config import Config
+from .config.Feature import sourceVersion
+from .collection import mutable
+from .reporting import Profile, NoProfile
+from .dotty.tools.tasty.TastyFormat import ASTsSection
 from scala.util.control import NonFatal
 
-class TreePickler(pickler: TastyPickler, attributes: Attributes):
-    val buf: TreeBuffer = new TreeBuffer
+open class TreePickler(pickler: TastyPickler, attributes: Attributes):
+    open val buf: TreeBuffer = new TreeBuffer
     pickler.newSection(ASTsSection, buf)
-    from buf import *
-    from pickler.nameBuffer import nameIndex
-    from tpd import *
+    from .buf import *
+    from .pickler.nameBuffer import nameIndex
+    from .tpd import *
     private val symRefs = Symbols.MutableSymbolMap[Addr](256)
     private val forwardSymRefs = Symbols.MutableSymbolMap[List[Addr]]()
     private val pickledTypes = util.EqHashMap[Type, Addr]()
@@ -54,12 +54,12 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
     private val isOutlinePickle: Boolean = attributes.isOutline
     private val isJavaPickle: Boolean = attributes.isJava
 
-    def treeAnnots(tree: untpd.MemberDef): List[Tree] =
+    open def treeAnnots(tree: untpd.MemberDef): List[Tree] =
         ts = annotTrees.lookup(tree)
         if ts == None: Nil else: ts.toList
 
-    def typeAnnots: List[Tree] = annotatedTypeTrees.toList
-    def docString(tree: untpd.MemberDef): Option[Comment] = Option(docStrings.lookup(tree))
+    open def typeAnnots: List[Tree] = annotatedTypeTrees.toList
+    open def docString(tree: untpd.MemberDef): Option[Comment] = Option(docStrings.lookup(tree))
 
     private inline def withLength(inline op: Unit) =
         lengthAddr = reserveRef(relative = True)
@@ -77,21 +77,21 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
         """
         not ((ctx.isBestEffort and ctx.reporter.errorsReported) or ctx.usedBestEffortTasty) or condition
 
-    def addrOfSym(sym: Symbol): Option[Addr] = symRefs.get(sym)
+    open def addrOfSym(sym: Symbol): Option[Addr] = symRefs.get(sym)
 
-    def preRegister(tree: Tree)(using Context): Unit =
+    open def preRegister(tree: Tree)(using Context): Unit =
         match tree:
         case (tree: MemberDef): symRefs.getOrElseUpdate(tree.symbol, NoAddr)
         case _: ()
 
-    def registerDef(sym: Symbol): Unit =
+    open def registerDef(sym: Symbol): Unit =
         symRefs(sym) := currentAddr
         refs = forwardSymRefs.lookup(sym)
         if refs != None:
             refs.foreach(fillRef(_, currentAddr, relative = False))
             forwardSymRefs -= sym
 
-    def pickleName(name: Name): Unit = writeNat(nameIndex(name).index)
+    open def pickleName(name: Name): Unit = writeNat(nameIndex(name).index)
 
     private def pickleNameAndSig(name: Name, sig: Signature, target: Name): Unit =
         pickleName:
@@ -117,7 +117,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
     private def isLocallyDefined(sym: Symbol)(using Context) =
         sym.topLevelClass.isLinkedWith(pickler.rootCls)
 
-    def pickleConstant(c: Constant)(using Context): Unit =
+    open def pickleConstant(c: Constant)(using Context): Unit =
         match c.tag:
         case UnitTag: writeByte(UNITconst)
         case BooleanTag: writeByte(if (c.booleanValue): TRUEconst else: FALSEconst)
@@ -150,7 +150,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
             writeByte(CLASSconst)
             pickleType(c.typeValue)
 
-    def pickleVariances(tp: Type)(using Context): Unit =
+    open def pickleVariances(tp: Type)(using Context): Unit =
         match tp:
         case (tp: HKTypeLambda) if tp.isDeclaredVarianceLambda:
             for v in tp.declaredVariances:
@@ -160,7 +160,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                     else: STABLE
         case _: ()
 
-    def pickleType(tpe0: Type, richTypes: Boolean = False)(using Context): Unit =
+    open def pickleType(tpe0: Type, richTypes: Boolean = False)(using Context): Unit =
         tpe = tpe0.stripTypeVar
         printOnAssertionError(i"error when pickling type {tpe}"):
             val prev: Addr | Null = pickledTypes.lookup(tpe)
@@ -303,7 +303,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
         case (tpe: LazyRef): pickleType(tpe.ref)
         case _ if ctx.isBestEffort: pickleErrorType()
 
-    def pickleMethodic(tag: Int, tpe: LambdaType, mods: FlagSet)(using Context): Unit =
+    open def pickleMethodic(tag: Int, tpe: LambdaType, mods: FlagSet)(using Context): Unit =
         writeByte(tag)
         withLength:
             pickleType(tpe.resultType, richTypes = True)
@@ -312,7 +312,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                 pickleName(name)
             if (mods != EmptyFlags): pickleFlags(mods, tpe.isTermLambda)
 
-    def pickleParamRef(tpe: ParamRef)(using Context): Boolean =
+    open def pickleParamRef(tpe: ParamRef)(using Context): Boolean =
         val binder: Addr | Null = pickledTypes.lookup(tpe.binder)
         if (binder != None):
             writeByte(PARAMtype)
@@ -322,19 +322,20 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
             True
         else: False
 
-    def pickleErrorType(): Unit = writeByte(ERRORtype)
+    open def pickleErrorType(): Unit = writeByte(ERRORtype)
 
-    def pickleTpt(tpt: Tree)(using Context): Unit =
+    open def pickleTpt(tpt: Tree)(using Context): Unit =
         if passesConditionForErroringBestEffortCode(tpt.isType): pickleTree(tpt) else: pickleErrorType()
 
-    def pickleTreeUnlessEmpty(tree: Tree)(using Context): Unit = if (not tree.isEmpty): pickleTree(tree)
+    open def pickleTreeUnlessEmpty(tree: Tree)(using Context): Unit =
+        if (not tree.isEmpty): pickleTree(tree)
 
-    def pickleElidedUnlessEmpty(tree: Tree, tp: Type)(using Context): Unit =
+    open def pickleElidedUnlessEmpty(tree: Tree, tp: Type)(using Context): Unit =
         if not tree.isEmpty:
             writeByte(ELIDED)
             pickleType(tp)
 
-    def pickleDef(tag: Int, mdef: MemberDef, tpt: Tree, rhs: Tree = EmptyTree, pickleParams: => Unit = ())(using Context): Unit =
+    open def pickleDef(tag: Int, mdef: MemberDef, tpt: Tree, rhs: Tree = EmptyTree, pickleParams: => Unit = ())(using Context): Unit =
         sym = mdef.symbol
 
         def isDefSymPreRegisteredAndTreeHasCorrectStructure() =
@@ -367,21 +368,21 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                 comment = docCtx.docstrings.lookup(sym)
                 if comment != None: docStrings(mdef) := comment
 
-    def pickleParam(tree: Tree)(using Context): Unit =
+    open def pickleParam(tree: Tree)(using Context): Unit =
         registerTreeAddr(tree)
         match tree:
         case (tree: ValDef): pickleDef(PARAM, tree, tree.tpt)
         case (tree: TypeDef): pickleDef(TYPEPARAM, tree, tree.rhs)
 
-    def pickleParams(trees: List[Tree])(using Context): Unit =
+    open def pickleParams(trees: List[Tree])(using Context): Unit =
         trees.foreach(preRegister)
         trees.foreach(pickleParam)
 
-    def pickleStats(stats: List[Tree])(using Context): Unit =
+    open def pickleStats(stats: List[Tree])(using Context): Unit =
         stats.foreach(preRegister)
         stats.foreach(stat => if (not stat.isEmpty): pickleTree(stat))
 
-    def pickleTree(tree: Tree)(using Context): Unit =
+    open def pickleTree(tree: Tree)(using Context): Unit =
         addr = registerTreeAddr(tree)
         if (addr != currentAddr):
             writeByte(SHAREDterm)
@@ -552,7 +553,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                         pickleTree(pat)
                         pickleTree(rhs)
                         pickleTreeUnlessEmpty(guard)
-                case Return(expr, `from`):
+                case Return(expr, _ as `from`):
                     writeByte(RETURN)
                     withLength:
                         pickleSymRef(`from`.symbol)
@@ -771,7 +772,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                     raise t
                 case _: raise
 
-    def pickleSelectors(selectors: List[untpd.ImportSelector])(using Context): Unit =
+    open def pickleSelectors(selectors: List[untpd.ImportSelector])(using Context): Unit =
         for sel in selectors:
             pickleSelector(IMPORTED, sel.imported)
             match sel.renamed:
@@ -784,13 +785,13 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                 pickleTree(tpt)
             case _: ()
 
-    def pickleSelector(tag: Int, id: untpd.Ident)(using Context): Unit =
+    open def pickleSelector(tag: Int, id: untpd.Ident)(using Context): Unit =
         registerTreeAddr(id)
         writeByte(tag)
         pickleName(id.name)
 
-    def pickleModifiers(sym: Symbol, mdef: MemberDef)(using Context): Unit =
-        from Flags import *
+    open def pickleModifiers(sym: Symbol, mdef: MemberDef)(using Context): Unit =
+        from .Flags import *
         var flags := sym.flags
         privateWithin = sym.privateWithin
         if (privateWithin.exists):
@@ -801,8 +802,8 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
         pickleFlags(flags, sym.isTerm)
         annots = sym.annotations.foreach(pickleAnnotation(sym, mdef, _))
 
-    def pickleFlags(flags: FlagSet, isTerm: Boolean)(using Context): Unit =
-        from Flags import *
+    open def pickleFlags(flags: FlagSet, isTerm: Boolean)(using Context): Unit =
+        from .Flags import *
 
         def writeModTag(tag: Int) =
             assert(isModifierTag(tag))
@@ -831,6 +832,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
         if flags.`is`(Given): writeModTag(GIVEN)
         if flags.`is`(Implicit): writeModTag(IMPLICIT)
         if flags.`is`(Tracked): writeModTag(TRACKED)
+        if flags.`is`(Open): writeModTag(OPEN)
         if isTerm:
             if flags.`is`(Lazy, butNot = Module): writeModTag(LAZY)
             if flags.`is`(AbsOverride):
@@ -852,7 +854,6 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
             if flags.`is`(Covariant): writeModTag(COVARIANT)
             if flags.`is`(Contravariant): writeModTag(CONTRAVARIANT)
             if flags.`is`(Opaque): writeModTag(OPAQUE)
-            if flags.`is`(Open): writeModTag(OPEN)
             if flags.`is`(Into): writeModTag(INTO)
     end pickleFlags
 
@@ -866,7 +867,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
         case _ if ctx.isBestEffort and not ann.symbol.denot.isError: True
         case _: defn.unpicklableAnnotations.contains(ann.symbol)
 
-    def pickleAnnotation(owner: Symbol, mdef: MemberDef, ann: Annotation)(using Context): Unit =
+    open def pickleAnnotation(owner: Symbol, mdef: MemberDef, ann: Annotation)(using Context): Unit =
         if not isUnpicklable(owner, ann):
             writeByte(ANNOTATION)
 
@@ -886,7 +887,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
 
     # ---- main entry points ---------------------------------------
 
-    def pickle(trees: List[Tree])(using Context): Unit =
+    open def pickle(trees: List[Tree])(using Context): Unit =
         profile := Profile.current
         for tree in trees: if not tree.isEmpty: pickleTree(tree)
 
@@ -895,7 +896,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
 
         assert(forwardSymRefs.isEmpty, i"unresolved symbols: {missing}%, % when pickling {ctx.source}")
 
-    def compactify(scratch: ScratchData = new ScratchData): Unit =
+    open def compactify(scratch: ScratchData = new ScratchData): Unit =
         buf.compactify(scratch)
 
         def updateMapWithDeltas(mp: MutableSymbolMap[Addr]) =

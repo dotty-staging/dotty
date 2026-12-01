@@ -1,26 +1,26 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from ast import *
-from Contexts import *
-from Types import *
-from Flags import *
-from Symbols import *
-from ProtoTypes import *
-from NameKinds import UniqueName
-from util.Spans import *
-from util import Stats, SimpleIdentityMap, SimpleIdentitySet, SrcPos
-from Decorators import *
-from config.Printers import gadts, typr
-from annotation import tailrec
-from reporting import *
-from TypeAssigner import SkolemizedArgs
-from collection import mutable
+from .core import *
+from .ast import *
+from .Contexts import *
+from .Types import *
+from .Flags import *
+from .Symbols import *
+from .ProtoTypes import *
+from .NameKinds import UniqueName
+from .util.Spans import *
+from .util import Stats, SimpleIdentityMap, SimpleIdentitySet, SrcPos
+from .Decorators import *
+from .config.Printers import gadts, typr
+from .annotation import tailrec
+from .reporting import *
+from .TypeAssigner import SkolemizedArgs
+from .collection import mutable
 from scala.annotation.internal import sharable
 
 object Inferencing:
-    from tpd import *
+    from .tpd import *
 
     def isFullyDefined(tp: Type, force: ForceDegree.Value)(using Context): Boolean =
         """ Is type fully defined, meaning the type does not contain wildcard types
@@ -401,7 +401,7 @@ object Inferencing:
         case Min, Max, ToMax, Skip, Fail
 
     private def instDecision(tvar: TypeVar, v: Int, minimizeSelected: Boolean, ifBottom: IfBottom)(using Context): Decision =
-        from Decision import *
+        from .Decision import *
         direction = instDirection(tvar.origin)
 
         dec =
@@ -581,10 +581,10 @@ object Inferencing:
 
 trait Inferencing:
     val self: Typer
-    from Inferencing import *
-    from tpd import *
+    from .Inferencing import *
+    from .tpd import *
 
-    def interpolateTypeVars(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} =
+    open def interpolateTypeVars(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} =
         """ Interpolate undetermined type variables in the widened type of this tree.
             @param tree    the tree whose type is interpolated
             @param pt      the expected result type
@@ -648,7 +648,7 @@ trait Inferencing:
         tree
     end interpolateTypeVars
 
-    def instantiateTypeVars(tp: Type, pt: Type, qualifying: List[TypeVar], tree: Tree = EmptyTree)(using Context): Unit =
+    open def instantiateTypeVars(tp: Type, pt: Type, qualifying: List[TypeVar], tree: Tree = EmptyTree)(using Context): Unit =
         trace(i"instantiateTypeVars({tp}, {pt}, {qualifying}, {tree})", typr):
             state = ctx.typerState
             def constraint = state.constraint
@@ -809,16 +809,16 @@ trait Inferencing:
 
 @sharable object ForceDegree:
     """ An enumeration controlling the degree of forcing in "is-fully-defined" checks."""
-    class Value(val ifBottom: IfBottom):
-        def appliesTo(tv: TypeVar): Boolean = True
+    open class Value(open val ifBottom: IfBottom):
+        open def appliesTo(tv: TypeVar): Boolean = True
         """ Does `tv` need to be instantiated?"""
 
-        def canImprove(tv: TypeVar): Boolean = False
+        open def canImprove(tv: TypeVar): Boolean = False
         """ Should we try to improve the computed instance type by replacing bottom types
             with fresh type variables?
         """
 
-        override def toString = s"ForceDegree.Value({ifBottom})"
+        override open def toString = s"ForceDegree.Value({ifBottom})"
     end Value
 
     val none: Value =

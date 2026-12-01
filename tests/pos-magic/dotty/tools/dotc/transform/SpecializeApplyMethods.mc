@@ -1,23 +1,23 @@
 # package dotty.tools.dotc
 # package transform
-from ast.Trees import *
-from ast import tpd
-from core import *
-from Contexts import *
-from Types import *
-from Decorators import *
-from Symbols import *
-from DenotTransformers import *
-from SymDenotations import *
-from Scopes import *
-from StdNames import *
-from NameOps import *
-from Names import *
-from MegaPhase import MiniPhase
-from config import Feature
+from .ast.Trees import *
+from .ast import tpd
+from .core import *
+from .Contexts import *
+from .Types import *
+from .Decorators import *
+from .Symbols import *
+from .DenotTransformers import *
+from .SymDenotations import *
+from .Scopes import *
+from .StdNames import *
+from .NameOps import *
+from .Names import *
+from .MegaPhase import MiniPhase
+from .config import Feature
 from scala.collection import mutable
 
-class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
+open class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
     """ This phase synthesizes specialized methods for FunctionN, this is done
         since there are no scala signatures in the bytecode for the specialized
         methods.
@@ -26,9 +26,9 @@ class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
         can hardcode them. This should, however be removed once we're using a
         different standard library.
     """
-    from ast.tpd import *
-    override def phaseName: String = SpecializeApplyMethods.name
-    override def description: String = SpecializeApplyMethods.description
+    from .ast.tpd import *
+    override open def phaseName: String = SpecializeApplyMethods.name
+    override open def description: String = SpecializeApplyMethods.description
 
     private def specApplySymbol(sym: Symbol, args: List[Type], ret: Type)(using Context): Symbol =
         name = nme.apply.specializedFunction(ret, args)
@@ -50,10 +50,10 @@ class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
             for t1 in defn.Function2SpecializedParamTypes:
                 for t2 in defn.Function2SpecializedParamTypes: op(t1, t2, r)
 
-    override def infoMayChange(sym: Symbol)(using Context) =
+    override open def infoMayChange(sym: Symbol)(using Context) =
         sym == defn.Function0 or sym == defn.Function1 or sym == defn.Function2
 
-    override def transformInfo(tp: Type, sym: Symbol)(using Context) =
+    override open def transformInfo(tp: Type, sym: Symbol)(using Context) =
         """ Add symbols for specialized methods to FunctionN"""
         match tp:
         case (tp: ClassInfo):
@@ -72,7 +72,7 @@ class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
             else: tp
         case _: tp
 
-    override def transformTemplate(tree: Template)(using Context) =
+    override open def transformTemplate(tree: Template)(using Context) =
         """ Create bridge methods for FunctionN with specialized applys"""
         cls = tree.symbol.owner.asClass
 

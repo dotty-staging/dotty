@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Flags import *
-from Symbols import *
-from Contexts import *
-from Scopes import *
-from Decorators import *
-from Types import Type
-from NameKinds import DefaultGetterName
-from NullOpsDecorator import *
-from collection.immutable import BitSet
+from .core import *
+from .Flags import *
+from .Symbols import *
+from .Contexts import *
+from .Scopes import *
+from .Decorators import *
+from .Types import Type
+from .NameKinds import DefaultGetterName
+from .NullOpsDecorator import *
+from .collection.immutable import BitSet
 from scala.annotation import tailrec
-from cc import isCaptureChecking, CCState
+from .cc import isCaptureChecking, CCState
 from scala.compiletime import uninitialized
 from scala.collection import mutable
 
@@ -25,13 +25,13 @@ object OverridingPairs:
         Adapted from the 2.9 version of OverridingPairs. The 2.10 version is IMO
         way too unwieldy to be maintained.
     """
-    class Cursor(base: Symbol)(using Context):
+    open class Cursor(base: Symbol)(using Context):
         """ The cursor class
             @param base   the base class that contains the overriding pairs
         """
         private val _self_ = base.thisType
 
-        #[protected]# def exclude(sym: Symbol): Boolean =
+        #[protected]# open def exclude(sym: Symbol): Boolean =
             """ Symbols to exclude: Here these are constructors and private locals.
                 But it may be refined in subclasses.
             """
@@ -41,13 +41,13 @@ object OverridingPairs:
         # for capture checking we drop the private flag of certain parameter accessors
         # but these still need no overriding checks
 
-        #[protected]# def parents: Array[Symbol] = base.info.parents.toArray.map(_.classSymbol)
+        #[protected]# open def parents: Array[Symbol] = base.info.parents.toArray.map(_.classSymbol)
         """ The parents of base that are checked when deciding whether an overriding
             pair has already been treated in a parent class.
             This may be refined in subclasses. @see Bridges for a use case.
         """
 
-        #[protected]# def matches(sym1: Symbol, sym2: Symbol): Boolean =
+        #[protected]# open def matches(sym1: Symbol, sym2: Symbol): Boolean =
             """ Does `sym1` match `sym2` so that it qualifies as overriding when both symbols are
                 seen as members of `self`? Types always match. Term symbols match if their membertypes
                 relative to `self` do.
@@ -75,7 +75,7 @@ object OverridingPairs:
             fillDecls(base.info.baseClasses, deferred = False)
             decls
 
-        #[protected]# def isSubParent(parent: Symbol, bc: Symbol)(using Context) =
+        #[protected]# open def isSubParent(parent: Symbol, bc: Symbol)(using Context) =
             """ Is `parent` a qualified sub-parent of `bc`?
                 @pre `parent` is a parent class of `base` and it derives from `bc`.
                 @return true if the `bc`-basetype of the parent's type is the same as
@@ -100,7 +100,7 @@ object OverridingPairs:
             commonParents = subParents(sym1.owner).intersect(subParents(sym2.owner))
             commonParents.nonEmpty and commonParents.exists(i => canBeHandledByParent(sym1, sym2, parents(i)))
 
-        #[protected]# def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
+        #[protected]# open def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
             """ Can pair `sym1`/`sym2` be handled by parent `parentType` which is a common subtype
                 of both symbol's owners? Assumed to be true by default, but overridden in RefChecks.
             """

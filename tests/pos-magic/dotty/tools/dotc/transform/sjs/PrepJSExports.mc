@@ -1,27 +1,27 @@
 # package dotty.tools.dotc
 # package transform
 # package sjs
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core import *
-from Contexts import *
-from Decorators import *
-from Denotations import *
-from Flags import *
-from NameKinds import DefaultGetterName
-from StdNames import *
-from Symbols import *
-from Types import *
-from util.Spans import Span
-from util import SrcPos
-from dotty.tools.backend.sjs.JSDefinitions import jsdefn
-from JSExportUtils import *
-from JSSymUtils import *
-from dotty.tools.sjs.ir.WellKnownNames import DefaultModuleID
-from dotty.tools.sjs.ir.Trees.TopLevelExportDef import isValidTopLevelExportName
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core import *
+from .Contexts import *
+from .Decorators import *
+from .Denotations import *
+from .Flags import *
+from .NameKinds import DefaultGetterName
+from .StdNames import *
+from .Symbols import *
+from .Types import *
+from .util.Spans import Span
+from .util import SrcPos
+from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
+from .JSExportUtils import *
+from .JSSymUtils import *
+from .dotty.tools.sjs.ir.WellKnownNames import DefaultModuleID
+from .dotty.tools.sjs.ir.Trees.TopLevelExportDef import isValidTopLevelExportName
 
 object PrepJSExports:
-    from tpd import *
-    from PrepJSInterop import checkSetterSignature, isJSAny, isPrivateMaybeWithin
+    from .tpd import *
+    from .PrepJSInterop import checkSetterSignature, isJSAny, isPrivateMaybeWithin
     private sealed trait ExportDestination
 
     private object ExportDestination:

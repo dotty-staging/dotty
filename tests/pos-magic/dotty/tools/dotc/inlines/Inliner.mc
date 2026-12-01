@@ -1,38 +1,38 @@
 # package dotty.tools
 # package dotc
 # package inlines
-from ast import *
-from core import *
-from Flags import *
-from Symbols import *
-from Types import *
-from Decorators import *
-from Constants import *
-from Contexts import *
-from StdNames import nme
-from typer import *
-from Names import Name
-from NameKinds import InlineBinderName
-from ProtoTypes import shallowSelectionProto
-from SymDenotations import SymDenotation
-from Inferencing import isFullyDefined
-from config import Feature
-from config.Printers import inlining
-from ErrorReporting import errorTree
-from util import SimpleIdentitySet, SrcPos
-from Nullables import computeNullableDeeply
-from collection import mutable
-from reporting import trace
-from util.Spans import Span
-from dotty.tools.dotc.transform import Splicer
-from dotty.tools.dotc.transform import BetaReduce
-from quoted import QuoteUtils
-from staging.StagingLevel import level, spliceContext
+from .ast import *
+from .core import *
+from .Flags import *
+from .Symbols import *
+from .Types import *
+from .Decorators import *
+from .Constants import *
+from .Contexts import *
+from .StdNames import nme
+from .typer import *
+from .Names import Name
+from .NameKinds import InlineBinderName
+from .ProtoTypes import shallowSelectionProto
+from .SymDenotations import SymDenotation
+from .Inferencing import isFullyDefined
+from .config import Feature
+from .config.Printers import inlining
+from .ErrorReporting import errorTree
+from .util import SimpleIdentitySet, SrcPos
+from .Nullables import computeNullableDeeply
+from .collection import mutable
+from .reporting import trace
+from .util.Spans import Span
+from .dotty.tools.dotc.transform import Splicer
+from .dotty.tools.dotc.transform import BetaReduce
+from .quoted import QuoteUtils
+from .staging.StagingLevel import level, spliceContext
 from scala.annotation import constructorOnly
 
 object Inliner:
     """ General support for inlining"""
-    from tpd import *
+    from .tpd import *
     private[inlines] type DefBuffer = mutable.ListBuffer[ValOrDefDef]
 
     object isElideableExpr:
@@ -175,18 +175,18 @@ object Inliner:
         newSymbol(ctx.owner, name, flags, info, coord = span)
 end Inliner
 
-class Inliner(val call: tpd.Tree)(using Context):
+open class Inliner(open val call: tpd.Tree)(using Context):
     """ Produces an inlined version of `call` via its `inlined` method.
 
         @param  call         the original call to an inlineable method
         @param  rhsToInline  the body of the inlineable method that replaces the call.
     """
-    from tpd import *
-    from Inliner import *
+    from .tpd import *
+    from .Inliner import *
     private val methPart = funPart(call)
-    #[protected]# val callTypeArgs = typeArgss(call).flatten
-    #[protected]# val callValueArgss = termArgss(call)
-    #[protected]# val inlinedMethod = methPart.symbol
+    #[protected]# open val callTypeArgs = typeArgss(call).flatten
+    #[protected]# open val callValueArgss = termArgss(call)
+    #[protected]# open val inlinedMethod = methPart.symbol
 
     private val inlineCallPrefix =
         qualifier(methPart).orElse(This(inlinedMethod.enclosingClass.asClass))
@@ -236,7 +236,7 @@ class Inliner(val call: tpd.Tree)(using Context):
     private val paramSpan = mutable.Map.empty[Name, Span]
     """ A map from parameter names of the inlineable method to spans of the actual arguments"""
 
-    private[inlines] val paramProxy = mutable.Map.empty[Type, Type]
+    private[inlines] open val paramProxy = mutable.Map.empty[Type, Type]
     """ A map from references to (type and value) parameters of the inlineable method
         to their corresponding argument or proxy references, as given by `paramBinding`.
     """
@@ -264,10 +264,10 @@ class Inliner(val call: tpd.Tree)(using Context):
     private val bindingsBuf = new mutable.ListBuffer[ValOrDefDef]
     """ A buffer for bindings that define proxies for actual arguments"""
 
-    private[inlines] def newSym(name: Name, flags: FlagSet, info: Type)(using Context): Symbol =
+    private[inlines] open def newSym(name: Name, flags: FlagSet, info: Type)(using Context): Symbol =
         Inliner.newSym(name, flags, info, call.span)
 
-    private[inlines] def paramBindingDef(name: Name, formal: Type, arg0: Tree, buf: DefBuffer, skolem: Option[SkolemType] = `None`)(using Context): ValOrDefDef =
+    private[inlines] open def paramBindingDef(name: Name, formal: Type, arg0: Tree, buf: DefBuffer, skolem: Option[SkolemType] = `None`)(using Context): ValOrDefDef =
         """ A binding for the parameter of an inline method. This is a `val` def for
             by-value parameters and a `def` def for by-name parameters. `val` defs inherit
             inline annotations from their parameters. The generated `def` is appended
@@ -377,7 +377,7 @@ class Inliner(val call: tpd.Tree)(using Context):
     """ The number of enclosing classes of this class, plus one"""
 
     # Compute val-definitions for all this-proxies and append them to `bindingsBuf`
-    #[protected]# def computeThisBindings() =
+    #[protected]# open def computeThisBindings() =
         # All needed this-proxies, paired-with and sorted-by nesting depth of
         # the classes they represent (innermost first)
         sortedProxies =
@@ -431,16 +431,16 @@ class Inliner(val call: tpd.Tree)(using Context):
         are exposed.
     """
 
-    #[protected]# def hasOpaqueProxies = opaqueProxies.nonEmpty
+    #[protected]# open def hasOpaqueProxies = opaqueProxies.nonEmpty
 
     private def mapRef(ref: TermRef): Option[TermRef] =
         """ Map first halves of opaqueProxies pairs to second halves, using =:= as equality"""
         opaqueProxies.collectFirst:
-            case (`from`, to) if `from`.symbol == ref.symbol and `from` =:= ref: to
+            case (_ as `from`, to) if `from`.symbol == ref.symbol and `from` =:= ref: to
 
     private def mapRefBack(ref: TermRef): Option[TermRef] =
         opaqueProxies.collectFirst:
-            case (`from`, to) if to.symbol == ref.symbol and to =:= ref: `from`
+            case (_ as `from`, to) if to.symbol == ref.symbol and to =:= ref: `from`
 
     private def addOpaqueProxies(tp: Type, span: Span, forThisProxy: Boolean)(using Context): Unit =
         """ If `tp` contains TermRefs that refer to objects with opaque
@@ -485,7 +485,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                     case _: t
         )
 
-    #[protected]# val mapBackToOpaques =
+    #[protected]# open val mapBackToOpaques =
         """ Map back all TermRefs that match the right element in `opaqueProxies` to the
             corresponding left element.
             E.g. for a previously created
@@ -544,14 +544,14 @@ class Inliner(val call: tpd.Tree)(using Context):
             if mappedType `ne` argType: arg.cast(AndType(arg.tpe, mappedType)) else: arg
         else: arg
 
-    #[protected]# def canElideThis(tpe: ThisType): Boolean =
+    #[protected]# open def canElideThis(tpe: ThisType): Boolean =
         inlineCallPrefix.tpe == tpe and ctx.owner.isContainedIn(tpe.cls) or tpe.cls.isContainedIn(inlinedMethod) or tpe.cls.`is`(Package)
         or tpe.cls.isStaticOwner and not (tpe.cls.seesOpaques and inlinedMethod.isContainedIn(tpe.cls))
 
     private def adaptToPrefix(tp: Type) = tp.asSeenFrom(inlineCallPrefix.tpe, inlinedMethod.owner)
-    def thisTypeProxyExists = not thisProxy.isEmpty
+    open def thisTypeProxyExists = not thisProxy.isEmpty
 
-    val thisTypeUnpacker =
+    open val thisTypeUnpacker =
         """ Maps a type that includes a thisProxy (e.g. `TermRef(NoPrefix,val Foo$_this)`)
             by reading the defTree belonging to that thisProxy (`val Foo$_this: Foo.type = AnotherProxy`)
             back into its original reference (`AnotherProxy`, which is directly or indirectly a refinement on `Foo`)
@@ -577,7 +577,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                     case _: t
         )
 
-    def unpackProxiesFromResultType(inlined: Inlined): Type =
+    open def unpackProxiesFromResultType(inlined: Inlined): Type =
         """ Returns the result type of the Inlined code block after removing thisProxy and opaqueProxy TermRefs.
             E.g. for an Inlined tree returning Block of type `Option[Foo$_this.OpaqueInt]`,
             and for proxies:
@@ -644,7 +644,7 @@ class Inliner(val call: tpd.Tree)(using Context):
         case (tree: Quote): registerTypes.traverse(tree.bodyType)
         case _: ()
 
-    #[protected]# def integrate(tree: Tree, originalOwner: Symbol)(using Context): Tree =
+    #[protected]# open def integrate(tree: Tree, originalOwner: Symbol)(using Context): Tree =
         """ Make `tree` part of inlined expansion. This means its owner has to be changed
             from its `originalOwner`, and, if it comes from outside the inlined method
             itself, it has to be marked as an inlined argument.
@@ -652,17 +652,17 @@ class Inliner(val call: tpd.Tree)(using Context):
         # assertAllPositioned(tree)   // debug
         tree.changeOwner(originalOwner, ctx.owner)
 
-    def tryConstValue(tpe: Type): Tree =
+    open def tryConstValue(tpe: Type): Tree =
         match TypeComparer.constValue(tpe):
         case Some(c): Literal(c).withSpan(call.span)
         case _: EmptyTree
 
-    val reducer = new InlineReducer(self)
+    open val reducer = new InlineReducer(self)
 
-    #[protected]# class InlinerTypeMap extends DeepTypeMap:
-        override def stopAt = if opaqueProxies.isEmpty: StopAt.Static else: StopAt.Package
+    #[protected]# open class InlinerTypeMap extends DeepTypeMap:
+        override open def stopAt = if opaqueProxies.isEmpty: StopAt.Static else: StopAt.Package
 
-        def apply(t: Type) =
+        open def apply(t: Type) =
             match t:
             case (t: ThisType): thisProxy.get(t.cls).getOrElse(t)
             case (t: TypeRef): paramProxy.getOrElse(t, mapOver(t))
@@ -671,8 +671,8 @@ class Inliner(val call: tpd.Tree)(using Context):
                 else: paramProxy.getOrElse(t, mapOver(t))
             case t: mapOver(t)
 
-    #[protected]# class InlinerTreeMap extends (Tree => Tree):
-        def apply(tree: Tree) =
+    #[protected]# open class InlinerTreeMap extends (Tree => Tree):
+        open def apply(tree: Tree) =
             match tree:
             case (tree: This):
                 match tree.tpe:
@@ -697,7 +697,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                     inlinedSingleton = singleton(t).withSpan(argSpan)
                     inlinedFromOutside(inlinedSingleton)(tree.span)
                 case Some(t) if tree.isType:
-                    inlinedFromOutside(new InferredTypeTree.withType(t).withSpan(argSpan))(tree.span)
+                    inlinedFromOutside((new InferredTypeTree).withType(t).withSpan(argSpan))(tree.span)
                 case _: tree
             case Select(qual: This, name) as tree if tree.symbol.`is`(Private) and tree.symbol.isInlineMethod:
                 # This inline method refers to another (private) inline method (see tests/pos/i14042.scala).
@@ -717,16 +717,16 @@ class Inliner(val call: tpd.Tree)(using Context):
             Inlined(EmptyTree, Nil, tree)(using ctx.withSource(inlinedMethod.topLevelClass.source)).withSpan:
                 span
 
-    #[protected]# val inlinerTypeMap: InlinerTypeMap = InlinerTypeMap()
-    #[protected]# val inlinerTreeMap: InlinerTreeMap = InlinerTreeMap()
-    #[protected]# def substFrom: List[Symbol] = Nil
-    #[protected]# def substTo: List[Symbol] = Nil
-    #[protected]# def inlineCopier: TreeCopier = InlineCopier()
+    #[protected]# open val inlinerTypeMap: InlinerTypeMap = InlinerTypeMap()
+    #[protected]# open val inlinerTreeMap: InlinerTreeMap = InlinerTreeMap()
+    #[protected]# open def substFrom: List[Symbol] = Nil
+    #[protected]# open def substTo: List[Symbol] = Nil
+    #[protected]# open def inlineCopier: TreeCopier = InlineCopier()
 
-    #[protected]# def inlineCtx(inlineTyper: InlineTyper)(using Context): Context =
+    #[protected]# open def inlineCtx(inlineTyper: InlineTyper)(using Context): Context =
         inlineContext(Inlined(call, Nil, ref(defn.Predef_undefined))).fresh.setTyper(inlineTyper).setNewScope
 
-    def inlined(rhsToInline: tpd.Tree)(using Context): (List[MemberDef], Tree) =
+    open def inlined(rhsToInline: tpd.Tree)(using Context): (List[MemberDef], Tree) =
         """ The Inlined node representing the inlined call"""
         inlining.println(i"-----------------------\nInlining {call}\nWith RHS {rhsToInline}")
 
@@ -855,14 +855,14 @@ class Inliner(val call: tpd.Tree)(using Context):
                 case _: `None`
             else: `None`
 
-    private[inlines] def tryInlineArg(tree: Tree)(using Context): Tree =
+    private[inlines] open def tryInlineArg(tree: Tree)(using Context): Tree =
         match tree:
         case InlineableArg(rhs):
             inlining.println(i"inline arg {tree} -> {rhs}")
             rhs
         case _: EmptyTree
 
-    class InlineTyper(initialErrorCount: Int, @constructorOnly nestingLevel: Int = ctx.nestingLevel + 1) extends ReTyper(nestingLevel):
+    open class InlineTyper(initialErrorCount: Int, @constructorOnly nestingLevel: Int = ctx.nestingLevel + 1) extends ReTyper(nestingLevel):
         """ A typer for inlined bodies. Beyond standard typing, an inline typer performs
             the following functions:
 
@@ -872,9 +872,9 @@ class Inliner(val call: tpd.Tree)(using Context):
             4. Make sure inlined code is type-correct.
             5. Make sure that the tree's typing is idempotent (so that future -Ycheck passes succeed)
         """
-        from reducer import *
+        from .reducer import *
 
-        override def ensureAccessible(tpe: Type, superAccess: Boolean, pos: SrcPos)(using Context): Type =
+        override open def ensureAccessible(tpe: Type, superAccess: Boolean, pos: SrcPos)(using Context): Type =
             match tpe:
             case (tpe: NamedType) if tpe.symbol.exists and not tpe.symbol.isAccessibleFrom(tpe.prefix, superAccess):
                 match tpe.info:
@@ -884,7 +884,7 @@ class Inliner(val call: tpd.Tree)(using Context):
             case _: ()
             super.ensureAccessible(tpe, superAccess, pos)
 
-        override def index(trees: List[untpd.Tree])(using Context): Context =
+        override open def index(trees: List[untpd.Tree])(using Context): Context =
             """ Enter implicits in scope so that they can be found in implicit search.
                 This is important for non-transparent inlines
             """
@@ -892,7 +892,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                 if tree.symbol.isOneOf(Flags.GivenOrImplicit): ctx.scope.openForMutations.enter(tree.symbol)
             ctx
 
-        override def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
+        override open def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
             locked = ctx.typerState.ownedVars
             tree0 = tryInlineArg(tree.asInstanceOf[tpd.Tree]) `orElse` super.typedIdent(tree, pt)
             tree1 = inlineIfNeeded(tree0, pt, locked)
@@ -902,7 +902,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                 ref(id.tpe.asInstanceOf[TermRef]).withSpan(id.span)
             case _: tree1
 
-        override def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
+        override open def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
             locked = ctx.typerState.ownedVars
             qual1 = typed(tree.qualifier, shallowSelectionProto(tree.name, pt, self, tree.nameSpan))
             # Make sure that the named type has the correct denotation.
@@ -951,7 +951,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                     ensureAccessible(res.tpe, tree.qualifier.isInstanceOf[untpd.Super], tree.srcPos)
                     res
 
-        override def typedIf(tree: untpd.If, pt: Type)(using Context): Tree =
+        override open def typedIf(tree: untpd.If, pt: Type)(using Context): Tree =
             condCtx = if tree.isInline: ctx.addMode(Mode.ForceInline) else: ctx
             match typed(tree.cond, defn.BooleanType)(using condCtx):
             case ConstantValue(b: Boolean) as cond1:
@@ -969,7 +969,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                     if1 = untpd.cpy.If(tree)(cond = untpd.TypedSplice(cond1))
                     super.typedIf(if1, pt)
 
-        override def typedValDef(vdef: untpd.ValDef, sym: Symbol)(using Context): Tree =
+        override open def typedValDef(vdef: untpd.ValDef, sym: Symbol)(using Context): Tree =
             vdef1 =
                 if sym.`is`(Inline):
                     rhs = inlinedConstToLiteral(typed(vdef.rhs))
@@ -996,15 +996,15 @@ class Inliner(val call: tpd.Tree)(using Context):
 
             super.typedValDef(vdef1, sym)
 
-        override def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
+        override open def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
             locked = ctx.typerState.ownedVars
             specializeEq:
                 inlineIfNeeded(inlinedConstToLiteral(BetaReduce(super.typedApply(tree, pt))), pt, locked)
 
-        override def isAcceptedSpuriousApply(fun: Tree, args: List[untpd.Tree])(using Context): Boolean =
+        override open def isAcceptedSpuriousApply(fun: Tree, args: List[untpd.Tree])(using Context): Boolean =
             tpd.isSpuriousApply(fun, args)
 
-        override def typedTypeApply(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
+        override open def typedTypeApply(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
             locked = ctx.typerState.ownedVars
 
             tree1 =
@@ -1013,14 +1013,14 @@ class Inliner(val call: tpd.Tree)(using Context):
             if tree1.symbol == defn.QuotedTypeModule_of: ctx.compilationUnit.needsStaging := True
             tree1
 
-        override def typedQuote(tree: untpd.Quote, pt: Type)(using Context): Tree =
+        override open def typedQuote(tree: untpd.Quote, pt: Type)(using Context): Tree =
             match super.typedQuote(tree, pt):
             case Quote(Splice(inner), _): inner
             case tree1:
                 ctx.compilationUnit.needsStaging := True
                 tree1
 
-        override def typedSplice(tree: untpd.Splice, pt: Type)(using Context): Tree =
+        override open def typedSplice(tree: untpd.Splice, pt: Type)(using Context): Tree =
             match super.typedSplice(tree, pt):
             case Splice(expr) as tree1 if level == 0 and not hasInliningErrors and not ctx.usedBestEffortTasty:
                 expanded = expandMacro(expr, tree1.srcPos)
@@ -1051,7 +1051,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                     )
             case tree1: tree1
 
-        override def typedMatch(tree: untpd.Match, pt: Type)(using Context): Tree =
+        override open def typedMatch(tree: untpd.Match, pt: Type)(using Context): Tree =
             tree1 =
                 if tree.isInline:
                     # TODO this might not be useful if we do not support #11291
@@ -1061,7 +1061,7 @@ class Inliner(val call: tpd.Tree)(using Context):
 
             super.typedMatch(tree1, pt)
 
-        override def typedMatchFinish(tree: untpd.Match, sel: Tree, wideSelType: Type, cases: List[untpd.CaseDef], pt: Type)(using Context) =
+        override open def typedMatchFinish(tree: untpd.Match, sel: Tree, wideSelType: Type, cases: List[untpd.CaseDef], pt: Type)(using Context) =
             if (not tree.isInline or ctx.owner.isInlineMethod):
                 #[ don't reduce match of nested inline method yet ]# super.typedMatchFinish(tree, sel, wideSelType, cases, pt)
             else:
@@ -1140,10 +1140,10 @@ class Inliner(val call: tpd.Tree)(using Context):
                 ctx.handleRecursive("reducing inline match expr", retypedSel, retypedSel):
                     reduceInlineMatchExpr(retypedSel)
 
-        override def newLikeThis(nestingLevel: Int): Typer =
+        override open def newLikeThis(nestingLevel: Int): Typer =
             new InlineTyper(initialErrorCount, nestingLevel)
 
-        override def hasInliningErrors(using Context) = ctx.reporter.errorCount > initialErrorCount
+        override open def hasInliningErrors(using Context) = ctx.reporter.errorCount > initialErrorCount
         """ True if this inline typer has already issued errors"""
 
         private def inlineIfNeeded(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
@@ -1155,7 +1155,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                     inlinedConstToLiteral(Inlines.inlineCall(simplify(tree, pt, locked)))
                 else: tree
 
-        override def typedUnadapted(initTree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+        override open def typedUnadapted(initTree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
             match super.typedUnadapted(initTree, pt, locked):
             case (member: MemberDef): member.setDefTree
             case tree: tree
@@ -1170,7 +1170,7 @@ class Inliner(val call: tpd.Tree)(using Context):
                 case `None`: tree
             case _: tree
 
-        override def healAdapt(tree: Tree, pt: Type)(using Context): Tree =
+        override open def healAdapt(tree: Tree, pt: Type)(using Context): Tree =
             match (tree, pt):
             #[ Given `(x: T)` with expected type `x.type`, replace the tree with `x`. ]#
             case (Typed(tree1, _), pt: SingletonType) if tree1.tpe <:< pt: tree1

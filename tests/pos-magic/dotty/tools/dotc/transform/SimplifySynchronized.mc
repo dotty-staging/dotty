@@ -1,19 +1,19 @@
 # package dotty.tools.dotc.transform
 from scala.annotation import tailrec
-from dotty.tools.dotc.ast.tpd import *
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.dotc.core.Flags import Inline, Synchronized
-from dotty.tools.dotc.core.StdNames import nme
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.dotc.core.Flags import Inline, Synchronized
+from .dotty.tools.dotc.core.StdNames import nme
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
-class SimplifySynchronized extends MiniPhase:
-    override def phaseName: String = SimplifySynchronized.name
-    override def description: String = SimplifySynchronized.description
+open class SimplifySynchronized extends MiniPhase:
+    override open def phaseName: String = SimplifySynchronized.name
+    override open def description: String = SimplifySynchronized.description
 
     # Turn non-inline methods whose body is contained within a `this.synchronized` call into synchronized methods
     # Besides being more efficient, this also allows tail recursion in such methods.
-    override def transformDefDef(tree: DefDef)(using Context): Tree =
+    override open def transformDefDef(tree: DefDef)(using Context): Tree =
         @tailrec def extractSynchronized(rhs: Tree): Option[Tree] =
             match rhs:
             case Apply(TypeApply(Ident(nme.synchronized_), _), synchronizedBody :: Nil): Some(synchronizedBody)

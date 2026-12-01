@@ -1,9 +1,9 @@
 # package dotty.tools.dotc.transform
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.Symbols import Symbol
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.Symbols import Symbol
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 from scala.collection import mutable
 from java.util import IdentityHashMap
 
@@ -11,7 +11,7 @@ object CollectNullableFields:
     val name: String = "collectNullableFields"
     val description: String = "collect fields that can be nulled out after use in lazy initialization"
 
-class CollectNullableFields extends MiniPhase:
+open class CollectNullableFields extends MiniPhase:
     """ Collect fields that can be nulled out after use in lazy initialization.
 
         This information is used during lazy val transformation to assign null to private
@@ -35,11 +35,11 @@ class CollectNullableFields extends MiniPhase:
           - is only used in a lazy val initializer
           - defined in the same class as the lazy val
     """
-    from tpd import *
-    override def phaseName: String = CollectNullableFields.name
-    override def description: String = CollectNullableFields.description
+    from .tpd import *
+    override open def phaseName: String = CollectNullableFields.name
+    override open def description: String = CollectNullableFields.description
 
-    override def runsAfter: Set[String] = Set(ElimByName.name)
+    override open def runsAfter: Set[String] = Set(ElimByName.name)
     """ Running after `ElimByName` to see by names as nullable types."""
 
     private sealed trait FieldInfo
@@ -60,7 +60,7 @@ class CollectNullableFields extends MiniPhase:
 
         if (isNullablePrivateField):
             match nullability.get(sym):
-            case Some(Nullable(`from`)) if `from` != ctx.owner: #[ used in multiple lazy val initializers ]# nullability.put(sym, NotNullable)
+            case Some(Nullable(_ as `from`)) if `from` != ctx.owner: #[ used in multiple lazy val initializers ]# nullability.put(sym, NotNullable)
             case `None`:  # not in the map
                 val `from` = ctx.owner
 
@@ -76,14 +76,14 @@ class CollectNullableFields extends MiniPhase:
             #  - Nullable(ctx.owner)
         tree
 
-    override def transformIdent(tree: Ident)(using Context): Tree = recordUse(tree)
-    override def transformSelect(tree: Select)(using Context): Tree = recordUse(tree)
+    override open def transformIdent(tree: Ident)(using Context): Tree = recordUse(tree)
+    override open def transformSelect(tree: Select)(using Context): Tree = recordUse(tree)
 
-    def lazyValNullables(using Context): IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]] =
+    open def lazyValNullables(using Context): IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]] =
         """ Map lazy values to the fields they should null after initialization."""
         result = new IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]]
         nullability.foreach:
-            case (sym, Nullable(`from`)):
+            case (sym, Nullable(_ as `from`)):
                 bldr = result.computeIfAbsent(`from`, _ => new mutable.ListBuffer).nn
                 bldr += sym
             case _: ()

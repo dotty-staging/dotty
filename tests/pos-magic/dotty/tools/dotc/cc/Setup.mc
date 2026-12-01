@@ -1,38 +1,38 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Phases import *
-from DenotTransformers import *
-from SymDenotations import *
-from Contexts import *
-from Names import *
-from Flags import *
-from Symbols import *
-from Decorators import *
-from Types import *
-from StdNames import *
-from Annotations import Annotation
-from config import Feature
-from config.Printers import capt, captDebug
-from ast import tpd
-from tpd import *
-from transform import PreRecheck, Recheck
-from Recheck import *
-from Synthetics import isExcluded
-from util import SimpleIdentitySet
-from util.chaining import *
-from reporting import Message
-from printing import Printer, Texts
-from Texts import Text, Str
-from collection import mutable
-from CCState import *
-from CheckCaptures import CheckerAPI
-from NamerOps import methodType
-from NameOps import isSelectorName
-from NameKinds import CanThrowEvidenceName, TryOwnerName, DefaultGetterName
-from Constants import Constant
-from Capabilities import *
+from .core import *
+from .Phases import *
+from .DenotTransformers import *
+from .SymDenotations import *
+from .Contexts import *
+from .Names import *
+from .Flags import *
+from .Symbols import *
+from .Decorators import *
+from .Types import *
+from .StdNames import *
+from .Annotations import Annotation
+from .config import Feature
+from .config.Printers import capt, captDebug
+from .ast import tpd
+from .tpd import *
+from .transform import PreRecheck, Recheck
+from .Recheck import *
+from .Synthetics import isExcluded
+from .util import SimpleIdentitySet
+from .util.chaining import *
+from .reporting import Message
+from .printing import Printer, Texts
+from .Texts import Text, Str
+from .collection import mutable
+from .CCState import *
+from .CheckCaptures import CheckerAPI
+from .NamerOps import methodType
+from .NameOps import isSelectorName
+from .NameKinds import CanThrowEvidenceName, TryOwnerName, DefaultGetterName
+from .Constants import Constant
+from .Capabilities import *
 
 trait SetupAPI:
     """ Operations accessed from CheckCaptures"""
@@ -112,9 +112,9 @@ object Setup:
                         for name in ann.argumentConstantString(0): addParamAlias(arg.symbol, name)
 end Setup
 
-from Setup import *
+from .Setup import *
 
-class Setup extends PreRecheck, SymTransformer, SetupAPI:
+open class Setup extends PreRecheck, SymTransformer, SetupAPI:
     """ Phase that sets up everything for capture checking.
 
         A tree traverser that prepares a compilation unit to be capture checked.
@@ -130,9 +130,9 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           - Link the external types of val and def symbols with the inferred types based on their parameter symbols.
     """
     private val thisPhase: {self} = self
-    override def phaseName: String = Setup.name
-    override def description: String = Setup.description
-    override def isRunnable(using Context) = super.isRunnable and Feature.ccEnabledSomewhere
+    override open def phaseName: String = Setup.name
+    override open def description: String = Setup.description
+    override open def isRunnable(using Context) = super.isRunnable and Feature.ccEnabledSomewhere
 
     private val toBeUpdated = mutable.Set.empty[Symbol]
     """ A set containing symbols whose denotation is in train of being updated
@@ -167,14 +167,14 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         else: symd.flags
     end newFlagsFor
 
-    def isPreCC(sym: Symbol)(using Context): Boolean =
+    open def isPreCC(sym: Symbol)(using Context): Boolean =
         """ Symbol is a term member of a class that was not capture checked
             The info of these symbols is made fluid.
         """
         sym.isTerm and sym.maybeOwner.isClass and not sym.`is`(Module) and not sym.owner.`is`(CaptureChecked)
         and not defn.isFunctionSymbol(sym.owner)
 
-    def transformSym(symd: SymDenotation)(using Context): SymDenotation =
+    open def transformSym(symd: SymDenotation)(using Context): SymDenotation =
         """ The symbol transformer of this phase.
              - Resets `private` flags of parameter accessors so that we can refine them
                in Setup if they have non-empty capture sets.
@@ -215,7 +215,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         else: symd
     end transformSym
 
-    def toResultInReturnType(sym: Symbol)(tp: Type)(using Context): Type =
+    open def toResultInReturnType(sym: Symbol)(tp: Type)(using Context): Type =
         """ Apply toResult to the return types of def methods, so that local `any` capabilties
             are mapped to `fresh` in the return type of the resulting methodic types.
         """
@@ -545,17 +545,17 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         toBeUpdated -= sym
 
     extension (sym: Symbol):
-        def nextInfo(using Context): Type =
+        open def nextInfo(using Context): Type =
             """ The info of `sym` at the CheckCaptures phase"""
             atPhase(thisPhase.next)(sym.info)
 
-    val capturedBy: mutable.Map[Symbol, Symbol] = mutable.Map.empty
-    val anonFunCallee: mutable.Map[Symbol, Symbol] = mutable.Map.empty
+    open val capturedBy: mutable.Map[Symbol, Symbol] = mutable.Map.empty
+    open val anonFunCallee: mutable.Map[Symbol, Symbol] = mutable.Map.empty
 
-    def setupTraverser(checker: CheckerAPI) =
+    open def setupTraverser(checker: CheckerAPI) =
         """ A traverser that adds knownTypes and updates symbol infos"""
         new TreeTraverserWithPreciseImportContexts:
-            from checker import *
+            from .checker import *
 
             private def transformTT(tree: TypeTree, sym: Symbol, boxed: Boolean, typeArgFormal: Type = NoType)(using Context): Unit =
                 """ Transform type of tree, and remember the transformed type as the type of the tree
@@ -836,7 +836,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case _: False
         .showing(i"instance can be impure {tp} = {result}", capt)
 
-    def needsVariable(tp: Type)(using Context): Boolean =
+    open def needsVariable(tp: Type)(using Context): Boolean =
         """ Should a capture set variable be added on type `tp`?
             Notable exceptions are:
              - If type refers to a class which is Pure, or it is Any, it does not need a variable.
@@ -858,7 +858,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case AnnotatedType(parent, _): needsVariable(parent)
             case _: False
 
-    def decorate(tp: Type, added: CaptureSet.Refs => CaptureSet, handleAlias: Type => Type, typeArgFormal: Type = NoType)(using Context): Type =
+    open def decorate(tp: Type, added: CaptureSet.Refs => CaptureSet, handleAlias: Type => Type, typeArgFormal: Type = NoType)(using Context): Type =
         """ Add a capture set variable or <fluid> set to `tp` if necessary.
             Dealias `tp` (but keep annotations and opaque types) if doing
             so ends up adding a capture set.
@@ -928,7 +928,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
         _anonymous_()
 
-    def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit =
+    open def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit =
         """ Run setup on a compilation unit with given `tree`.
             @param recheckDef   the function to run for completing a val or def
         """
@@ -1014,7 +1014,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         if not tpt.span.isZeroExtent and enclosingInlineds.isEmpty:
             todoAtPostCheck += (ctx1 => checkWellformed(parent, ann, tpt)(using ctx1.withOwner(ctx.owner)))
 
-    def postCheck()(using Context): Unit =
+    open def postCheck()(using Context): Unit =
         """ Run all well formedness tests that were deferred to post check"""
         for chk in todoAtPostCheck: chk(ctx)
         todoAtPostCheck.clear()

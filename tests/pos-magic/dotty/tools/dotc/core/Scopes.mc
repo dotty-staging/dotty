@@ -6,17 +6,17 @@
 # package dotty.tools
 # package dotc
 # package core
-from Symbols import *
-from Types import TermRef, NoPrefix
-from Flags import *
-from Names import *
-from Contexts import *
-from Phases import *
-from Denotations import *
-from printing.Texts import *
-from printing import Printer
-from SymDenotations import NoDenotation
-from collection import mutable
+from .Symbols import *
+from .Types import TermRef, NoPrefix
+from .Flags import *
+from .Names import *
+from .Contexts import *
+from .Phases import *
+from .Denotations import *
+from .printing.Texts import *
+from .printing import Printer
+from .SymDenotations import NoDenotation
+from .collection import mutable
 
 object Scopes:
     private inline val FillFactor = 2.0 / 3.0
@@ -40,7 +40,7 @@ object Scopes:
         no symbol should be synthesized for the given name.
     """
 
-    class ScopeEntry #[private[Scopes]]# (val name: Name, _sym: Symbol, val owner: Scope):
+    open class ScopeEntry #[private[Scopes]]# (open val name: Name, _sym: Symbol, open val owner: Scope):
         var sym: Symbol := _sym
 
         var tail: ScopeEntry | Null := None
@@ -49,7 +49,7 @@ object Scopes:
         var prev: ScopeEntry | Null := None
         """ the preceding entry in this scope"""
 
-        override def toString: String = sym.toString
+        override open def toString: String = sym.toString
 
     trait Scope extends printing.Showable:
         """ A scope contains a set of symbols. It can be an extension
@@ -74,22 +74,22 @@ object Scopes:
             inherited from outer ones first.
         """
 
-        def iterator(using Context): Iterator[Symbol] = toList.iterator
+        open def iterator(using Context): Iterator[Symbol] = toList.iterator
         """ Return all symbols as an iterator in the order they were entered in this scope."""
 
-        def isEmpty: Boolean = lastEntry == None
+        open def isEmpty: Boolean = lastEntry == None
         """ Is the scope empty?"""
 
-        def foreach[U](f: Symbol => U)(using Context): Unit = toList.foreach(f)
+        open def foreach[U](f: Symbol => U)(using Context): Unit = toList.foreach(f)
         """ Applies a function f to all Symbols of this Scope."""
 
-        def filter(p: Symbol => Boolean)(using Context): List[Symbol] = toList.filter(p)
+        open def filter(p: Symbol => Boolean)(using Context): List[Symbol] = toList.filter(p)
         """ Selects all Symbols of this Scope which satisfy a predicate."""
 
-        def exists(p: Symbol => Boolean)(using Context): Boolean = toList.exists(p)
+        open def exists(p: Symbol => Boolean)(using Context): Boolean = toList.exists(p)
         """ Tests whether a predicate holds for at least one Symbol of this Scope."""
 
-        def find(p: Symbol => Boolean)(using Context): Symbol = toList.find(p).getOrElse(NoSymbol)
+        open def find(p: Symbol => Boolean)(using Context): Symbol = toList.find(p).getOrElse(NoSymbol)
         """ Finds the first Symbol of this Scope satisfying a predicate, if any."""
 
         def cloneScope(using Context): MutableScope
@@ -161,28 +161,22 @@ object Scopes:
             case None: self
             case r: r
 
-        def implicitDecls(using Context): List[TermRef] = Nil
-        def openForMutations: MutableScope = unsupported("openForMutations")
+        open def implicitDecls(using Context): List[TermRef] = Nil
+        open def openForMutations: MutableScope = unsupported("openForMutations")
         def toText(printer: Printer): Text = printer.toText(self)
-        def checkConsistent()(using Context): Unit = ()
+        open def checkConsistent()(using Context): Unit = ()
 
-        #[protected]# def ensureComplete()(using Context): Unit = ()
+        #[protected]# open def ensureComplete()(using Context): Unit = ()
         """ Ensure that all elements of this scope have been entered.
             Overridden by SymbolLoaders.PackageLoader#PackageScope, where it
             makes sure that all names with `$`'s have been added.
         """
 
-    class MutableScope #[protected[Scopes]]# (initElems: ScopeEntry | Null, initSize: Int, val nestingLevel: Int) extends Scope:
+    open class MutableScope #[protected[Scopes]]# (initElems: ScopeEntry | Null, initSize: Int, open val nestingLevel: Int) extends Scope:
         """ A subclass of Scope that defines methods for entering and
             unlinking entries.
             Note: constructor is protected to force everyone to use the factory methods instead.
         """
-        {{<protected[Scopes] def this(base: Scope)(using Context) =
-          this(base.lastEntry, base.size, base.nestingLevel + 1)
-          ensureCapacity(MinHashedScopeSize)>}}
-        """ Scope shares elements with `base`"""
-
-        {{<def this(nestingLevel: Int) = this(null, 0, nestingLevel)>}}
         private[dotc] var lastEntry: ScopeEntry | Null := initElems
 
         private var _size := initSize
@@ -199,12 +193,12 @@ object Scopes:
         private var synthesize: SymbolSynthesizer | Null := None
         """ The synthesizer to be used, or `null` if no synthesis is done on this scope"""
 
-        def useSynthesizer(s: SymbolSynthesizer): Unit = synthesize := s
+        open def useSynthesizer(s: SymbolSynthesizer): Unit = synthesize := s
         """ Use specified synthesize for this scope"""
 
-        #[protected]# def newScopeLikeThis(): MutableScope = new MutableScope(nestingLevel)
+        #[protected]# open def newScopeLikeThis(): MutableScope = newScope(nestingLevel)
 
-        def cloneScope(using Context): MutableScope =
+        open def cloneScope(using Context): MutableScope =
             """ Clone scope, taking care not to force the denotations of any symbols in the scope."""
             entries = new mutable.ArrayBuffer[ScopeEntry]
             var e := lastEntry
@@ -218,7 +212,7 @@ object Scopes:
             scope.synthesize := synthesize
             scope
 
-        #[protected]# def newScopeEntry(name: Name, sym: Symbol)(using Context): ScopeEntry =
+        #[protected]# open def newScopeEntry(name: Name, sym: Symbol)(using Context): ScopeEntry =
             """ create and enter a scope entry with given name and symbol"""
             ensureCapacity:
                 match hashTable:
@@ -321,7 +315,7 @@ object Scopes:
                 e := lookupNextEntry(e)
             elemsCache := None
 
-        override def lookupEntry(name: Name)(using Context): ScopeEntry | Null =
+        override open def lookupEntry(name: Name)(using Context): ScopeEntry | Null =
             """ Lookup a symbol entry matching given name."""
             var e: ScopeEntry | Null := None
             ht = hashTable
@@ -363,7 +357,7 @@ object Scopes:
                     e := e.prev
             elemsCache.nn
 
-        override def implicitDecls(using Context): List[TermRef] =
+        override open def implicitDecls(using Context): List[TermRef] =
             ensureComplete()
             irefs = new mutable.ListBuffer[TermRef]
             var e := lastEntry
@@ -377,9 +371,9 @@ object Scopes:
         def sorted(using Context): List[Symbol] = toList
         """ Vanilla scope - symbols are stored in declaration order."""
 
-        override def openForMutations: MutableScope = self
+        override open def openForMutations: MutableScope = self
 
-        override def checkConsistent()(using Context): Unit =
+        override open def checkConsistent()(using Context): Unit =
             """ Check that all symbols in this scope are in their correct hashtable buckets."""
             ensureComplete()
             var e := lastEntry
@@ -391,9 +385,9 @@ object Scopes:
 
     def newScope(using Context): MutableScope =
         """ Create a new scope"""
-        new MutableScope(ctx.nestingLevel + 1)
+        newScope(ctx.nestingLevel + 1)
 
-    def newScope(nestingLevel: Int): MutableScope = new MutableScope(nestingLevel)
+    def newScope(nestingLevel: Int): MutableScope = new MutableScope(None, 0, nestingLevel)
 
     def newScopeWith(elems: *Symbol)(using Context): MutableScope =
         """ Create a new scope with given initial elements"""

@@ -1,29 +1,29 @@
 # package dotty.tools.dotc
 # package transform
-from ast import Trees, tpd
-from core import *
-from core.Decorators import *
-from MegaPhase import *
-from Types import *
-from Contexts import *
-from Flags import *
-from DenotTransformers import *
-from Symbols import *
-from StdNames import *
-from Trees import *
+from .ast import Trees, tpd
+from .core import *
+from .core.Decorators import *
+from .MegaPhase import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .DenotTransformers import *
+from .Symbols import *
+from .StdNames import *
+from .Trees import *
 
 object PureStats:
     val name: String = "pureStats"
     val description: String = "remove pure statements in blocks"
 
-class PureStats extends MiniPhase:
+open class PureStats extends MiniPhase:
     """ Remove pure statements in blocks"""
-    from tpd import *
-    override def phaseName: String = PureStats.name
-    override def description: String = PureStats.description
-    override def runsAfter: Set[String] = Set(Erasure.name)
+    from .tpd import *
+    override open def phaseName: String = PureStats.name
+    override open def description: String = PureStats.description
+    override open def runsAfter: Set[String] = Set(Erasure.name)
 
-    override def transformBlock(tree: Block)(using Context): Tree =
+    override open def transformBlock(tree: Block)(using Context): Tree =
         stats =
             tree.stats.mapConserve:
                 case Typed(Block(stats, expr), _) if isPureExpr(expr): Thicket(stats)

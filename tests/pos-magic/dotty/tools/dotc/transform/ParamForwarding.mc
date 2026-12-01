@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Contexts import *
-from Types import *
-from Symbols import *
-from Flags import *
-from DenotTransformers import *
-from StdNames import *
-from Decorators import *
-from MegaPhase import *
-from NameKinds import ParamAccessorName
+from .core import *
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .Flags import *
+from .DenotTransformers import *
+from .StdNames import *
+from .Decorators import *
+from .MegaPhase import *
+from .NameKinds import ParamAccessorName
 
-class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
+open class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
     """ For all private parameter accessors
 
             private val x: T = ...
@@ -36,13 +36,13 @@ class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
 
         The aim of this transformation is to avoid redundant parameter accessor fields.
     """
-    from ast.tpd import *
-    from ParamForwarding import inheritedAccessor
+    from .ast.tpd import *
+    from .ParamForwarding import inheritedAccessor
     private def thisPhase: ParamForwarding = self
-    override def phaseName: String = ParamForwarding.name
-    override def description: String = ParamForwarding.description
+    override open def phaseName: String = ParamForwarding.name
+    override open def description: String = ParamForwarding.description
 
-    def transformIfParamAlias(mdef: ValOrDefDef)(using Context): Tree =
+    open def transformIfParamAlias(mdef: ValOrDefDef)(using Context): Tree =
         sym = mdef.symbol.asTerm
         if sym.`is`(SuperParamAlias):
             assert(sym.`is`(ParamAccessor, butNot = Mutable))
@@ -61,8 +61,8 @@ class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
         else: mdef
     end transformIfParamAlias
 
-    override def transformValDef(mdef: ValDef)(using Context): Tree = transformIfParamAlias(mdef)
-    override def transformDefDef(mdef: DefDef)(using Context): Tree = transformIfParamAlias(mdef)
+    override open def transformValDef(mdef: ValDef)(using Context): Tree = transformIfParamAlias(mdef)
+    override open def transformDefDef(mdef: DefDef)(using Context): Tree = transformIfParamAlias(mdef)
 
 object ParamForwarding:
     val name: String = "paramForwarding"

@@ -1,27 +1,27 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Names import *
-from dotty.tools.dotc.transform.MegaPhase import *
-from ast import untpd
-from Flags import *
-from Types import *
-from Constants import Constant
-from Contexts import *
-from Symbols import *
-from Decorators import *
+from .core import *
+from .Names import *
+from .dotty.tools.dotc.transform.MegaPhase import *
+from .ast import untpd
+from .Flags import *
+from .Types import *
+from .Constants import Constant
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
 from scala.collection import mutable
-from DenotTransformers import *
-from NameOps import *
-from SymDenotations import SymDenotation
-from NameKinds import OuterSelectName
-from StdNames import *
-from config import Feature
-from inlines.Inlines import inInlineMethod
-from util import Property
-from inlines import Inlines
-from reporting import InlinedAnonClassWarning
-from dotty.tools.dotc.transform.Specialization import anonymousClassIsSpecialized
+from .DenotTransformers import *
+from .NameOps import *
+from .SymDenotations import SymDenotation
+from .NameKinds import OuterSelectName
+from .StdNames import *
+from .config import Feature
+from .inlines.Inlines import inInlineMethod
+from .util import Property
+from .inlines import Inlines
+from .reporting import InlinedAnonClassWarning
+from .dotty.tools.dotc.transform.Specialization import anonymousClassIsSpecialized
 
 object FirstTransform:
     val name: String = "firstTransform"
@@ -30,7 +30,7 @@ object FirstTransform:
     val WasNamedArg: Property.StickyKey[Unit] = Property.StickyKey()
     """ Attachment key for named argument patterns"""
 
-class FirstTransform extends MiniPhase, SymTransformer:
+open class FirstTransform extends MiniPhase, SymTransformer:
     """ The first tree transform
          - eliminates some kinds of trees: Imports other than language imports,
            Exports, NamedArgs, type trees other than TypeTree
@@ -43,12 +43,12 @@ class FirstTransform extends MiniPhase, SymTransformer:
                 if (false) A else B   ==> B
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    from FirstTransform import *
-    override def phaseName: String = FirstTransform.name
-    override def description: String = FirstTransform.description
+    from .ast.tpd import *
+    from .FirstTransform import *
+    override open def phaseName: String = FirstTransform.name
+    override open def description: String = FirstTransform.description
 
-    override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
+    override open def transformSym(sym: SymDenotation)(using Context): SymDenotation =
         """ eliminate self symbol in ClassInfo, reset Deferred for @native methods"""
         if sym.isClass:
             match sym.info:
@@ -60,7 +60,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
             sym.copySymDenotation(initFlags = sym.flags &~ Deferred)
         else: sym
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case Select(qual, name) if not name.`is`(OuterSelectName) and tree.symbol.exists:
             qualTpe = qual.tpe
@@ -107,7 +107,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
 
         reorder(stats, Nil)
 
-    override def transformTemplate(impl: Template)(using Context): Tree =
+    override open def transformTemplate(impl: Template)(using Context): Tree =
         """ Eliminate self in Template
             Under captureChecking, we keep the self type `S` around in a type definition
             ```
@@ -117,12 +117,15 @@ class FirstTransform extends MiniPhase, SymTransformer:
         """
         match impl._self_ :
         case (_self_ : ValDef) if not _self_.tpt.isEmpty and Feature.ccEnabled:
-            tsym = newSymbol(ctx.owner, tpnme.SELF, PrivateLocal, TypeAlias(_self_.tpt.tpe))
+            tsym =
+                newSymbol(ctx.owner, tpnme.SELF, PrivateLocal | Synthetic, TypeAlias(_self_.tpt.tpe)).enteredAfter:
+                    thisPhase
+
             tdef = untpd.cpy.TypeDef(_self_)(tpnme.SELF, _self_.tpt).withType(tsym.typeRef)
             cpy.Template(impl)(_self_ = EmptyValDef, body = tdef :: impl.body)
         case _: cpy.Template(impl)(_self_ = EmptyValDef)
 
-    override def transformDefDef(ddef: DefDef)(using Context): Tree =
+    override open def transformDefDef(ddef: DefDef)(using Context): Tree =
         meth = ddef.symbol.asTerm
         if meth.hasAnnotation(defn.NativeAnnot):
             DefDef(
@@ -131,7 +134,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
             )
         else: ddef
 
-    override def transformStats(trees: List[Tree])(using Context): List[Tree] =
+    override open def transformStats(trees: List[Tree])(using Context): List[Tree] =
         ast.Trees.flatten(atPhase(thisPhase.next)(reorderAndComplete(trees)))
 
     private object collectBinders extends TreeAccumulator[List[Ident]]:
@@ -151,7 +154,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
         val result: Tree = TypeTree(tree.tpe).withSpan(tree.span)
         binders.foldLeft(result)(Annotated(_, _))
 
-    override def transformOther(tree: Tree)(using Context): Tree =
+    override open def transformOther(tree: Tree)(using Context): Tree =
         match tree:
         case (tree: Export): EmptyTree
         case (tree: NamedArg):
@@ -163,7 +166,7 @@ class FirstTransform extends MiniPhase, SymTransformer:
             res
         case tree: if (tree.isType): toTypeTree(tree) else: tree
 
-    override def transformIdent(tree: Ident)(using Context): Tree =
+    override open def transformIdent(tree: Ident)(using Context): Tree =
         if (tree.isType): toTypeTree(tree)
         else if (tree.name != nme.WILDCARD):
             # We constant-fold all idents except wildcards.
@@ -174,26 +177,28 @@ class FirstTransform extends MiniPhase, SymTransformer:
             constToLiteral(tree)
         else: tree
 
-    override def transformSelect(tree: Select)(using Context): Tree =
+    override open def transformSelect(tree: Select)(using Context): Tree =
         if (tree.isType): toTypeTree(tree) else: constToLiteral(tree)
 
-    override def transformTypeApply(tree: TypeApply)(using Context): Tree = constToLiteral(tree)
-    override def transformApply(tree: Apply)(using Context): Tree = constToLiteral(foldCondition(tree))
+    override open def transformTypeApply(tree: TypeApply)(using Context): Tree = constToLiteral(tree)
 
-    override def transformTyped(tree: Typed)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
+        constToLiteral(foldCondition(tree))
+
+    override open def transformTyped(tree: Typed)(using Context): Tree =
         # Singleton type cases (such as `case _: "a"`) are constant-foldable.
         # We avoid constant-folding those as doing so would change the meaning of the pattern (see transformIdent).
         if (not ctx.mode.`is`(Mode.Pattern)): constToLiteral(tree) else: tree
 
-    override def transformBlock(tree: Block)(using Context): Tree = constToLiteral(tree)
+    override open def transformBlock(tree: Block)(using Context): Tree = constToLiteral(tree)
 
-    override def transformIf(tree: If)(using Context): Tree =
+    override open def transformIf(tree: If)(using Context): Tree =
         match tree.cond.tpe:
         case ConstantType(Constant(c: Boolean)) if isPureExpr(tree.cond):
             if (c): tree.thenp else: tree.elsep
         case _: tree
 
-    override def transformTypeDef(tree: TypeDef)(using Context): Tree =
+    override open def transformTypeDef(tree: TypeDef)(using Context): Tree =
         if tree.symbol.isAnonymousClass and Inlines.inInlineMethod and not anonymousClassIsSpecialized(tree):
             report.warning(InlinedAnonClassWarning(), tree.symbol.sourcePos)
         tree

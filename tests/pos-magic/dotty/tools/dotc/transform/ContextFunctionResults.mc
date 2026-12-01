@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from Annotations import *
-from Constants import *
-from Phases import *
-from Decorators import *
-from StdNames import nme
-from ast import untpd
-from ast.tpd import *
-from config import Config
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Annotations import *
+from .Constants import *
+from .Phases import *
+from .Decorators import *
+from .StdNames import nme
+from .ast import untpd
+from .ast.tpd import *
+from .config import Config
 
 object ContextFunctionResults:
     def annotateContextResults(mdef: DefDef)(using Context): Unit =

@@ -16,21 +16,21 @@
 from scala.annotation import switch, tailrec
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb.asm.Opcodes import *
-from org.objectweb.asm import Opcodes, Type
-from org.objectweb.asm.tree import *
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm.analysis import *
-from BCodeUtils import *
-from OptimizerUtils import *
-from org.objectweb import asm
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm import Opcodes, Type
+from .org.objectweb.asm.tree import *
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm.analysis import *
+from .BCodeUtils import *
+from .OptimizerUtils import *
+from .org.objectweb import asm
 
-class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
+open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
     private val modulesAllowSkipInitialization: InternalName => Boolean =
         if settings.optAllowSkipCoreModuleInit: OptimizerUtils.modulesAllowSkipInitialization
         else: Set.empty
 
-    def copyPropagation(method: MethodNode, owner: InternalName): Boolean =
+    open def copyPropagation(method: MethodNode, owner: InternalName): Boolean =
         """For every `xLOAD n`, find all local variable slots that are aliases of `n` using an
            AliasingAnalyzer and change the instruction to `xLOAD m` where `m` is the smallest alias.
            This leaves behind potentially stale `xSTORE n` instructions, which are then eliminated
@@ -107,7 +107,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                 case _: ()
         None
 
-    def eliminateStaleStoresAndRewriteSomeIntrinsics(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
+    open def eliminateStaleStoresAndRewriteSomeIntrinsics(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
         """Eliminate `xSTORE` instructions that have no consumer. If the instruction can be completely
            eliminated, it is replaced by a POP. The [[eliminatePushPop]] cleans up unnecessary POPs.
 
@@ -189,7 +189,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                 case insn: if (isReturn(insn)): returns += insn
 
             def isTrailing(insn: AbstractInsnNode) =
-                from AbstractInsnNode import *
+                from .AbstractInsnNode import *
                 match insn.getType:
                 case METHOD_INSN | INVOKE_DYNAMIC_INSN | JUMP_INSN | TABLESWITCH_INSN | LOOKUPSWITCH_INSN: False
                 case _: True
@@ -233,7 +233,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
             inliner.inlineCallsites(method, toInline)
             (staleStoreRemoved, intrinsicRewritten, callInlined)
 
-    def eliminatePushPop(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
+    open def eliminatePushPop(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
         """When a POP instruction has a single producer, remove the POP and eliminate the producer by
            bubbling up the POPs. For example, given
              ILOAD 1; ILOAD 2; IADD; POP
@@ -511,7 +511,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
     private case class ProducedValue(producer: AbstractInsnNode, size: Int):
         override def toString = s"<{LogUtils.textify(producer)}>"
 
-    def eliminateStoreLoad(method: MethodNode): Boolean =
+    open def eliminateStoreLoad(method: MethodNode): Boolean =
         """Remove `xSTORE n; xLOAD n` pairs if
              - the local variable n is not used anywhere else in the method (1), and
              - there are no executable instructions and no live labels (jump targets) between the two (2)

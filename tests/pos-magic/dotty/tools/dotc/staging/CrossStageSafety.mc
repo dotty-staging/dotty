@@ -1,22 +1,22 @@
 # package dotty.tools.dotc
 # package staging
-from dotty.tools.dotc.ast import tpd, untpd
-from dotty.tools.dotc.core.Annotations import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.NameKinds import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.quoted import QuotePatterns
-from dotty.tools.dotc.staging.QuoteTypeTags import *
-from dotty.tools.dotc.staging.StagingLevel import *
-from dotty.tools.dotc.util import Property
-from dotty.tools.dotc.util.Spans import *
-from dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.ast import tpd, untpd
+from .dotty.tools.dotc.core.Annotations import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.NameKinds import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.quoted import QuotePatterns
+from .dotty.tools.dotc.staging.QuoteTypeTags import *
+from .dotty.tools.dotc.staging.StagingLevel import *
+from .dotty.tools.dotc.util import Property
+from .dotty.tools.dotc.util.Spans import *
+from .dotty.tools.dotc.util import SrcPos
 
-class CrossStageSafety extends TreeMapWithStages:
+open class CrossStageSafety extends TreeMapWithStages:
     """ Checks that staging level consistency holds and heals staged types.
 
         Local term references are level consistent if and only if they are used at the same level as their definition.
@@ -50,10 +50,10 @@ class CrossStageSafety extends TreeMapWithStages:
             ()
            }
     """
-    from tpd import *
+    from .tpd import *
     private val InAnnotation = Property.Key[Unit]()
 
-    override def transform(tree: Tree)(using Context): Tree =
+    override open def transform(tree: Tree)(using Context): Tree =
         if (tree.source != ctx.source and tree.source.exists):
             transform(tree)(using ctx.withSource(tree.source))
         else:
@@ -145,7 +145,7 @@ class CrossStageSafety extends TreeMapWithStages:
             case _: super.transform(tree)
     end transform
 
-    def transformTypeAnnotationSplices(tp: Type)(using Context) =
+    open def transformTypeAnnotationSplices(tp: Type)(using Context) =
         new TypeMap:
             def apply(tp: Type): Type =
                 match tp:
@@ -170,7 +170,7 @@ class CrossStageSafety extends TreeMapWithStages:
         """ Heal types in the info of the given tree"""
         tree.symbol.info := healType(pos)(tree.symbol.info)
 
-    #[protected]# def healType(pos: SrcPos)(tpe: Type)(using Context) =
+    #[protected]# open def healType(pos: SrcPos)(tpe: Type)(using Context) =
         """ If the type refers to a locally defined symbol (either directly, or in a pickled type),
             check that its staging level matches the current level.
             - Static types and term are allowed at any level.

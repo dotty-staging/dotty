@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from Flags import *
-from config import Config
-from config.Printers import typr
-from typer.ProtoTypes import newTypeVar, representedParamRef
-from UnificationDirection import *
-from NameKinds import AvoidNameKind
-from util import SimpleIdentitySet
-from NullOpsDecorator import stripNull
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .Flags import *
+from .config import Config
+from .config.Printers import typr
+from .typer.ProtoTypes import newTypeVar, representedParamRef
+from .UnificationDirection import *
+from .NameKinds import AvoidNameKind
+from .util import SimpleIdentitySet
+from .NullOpsDecorator import stripNull
 
 trait ConstraintHandling:
     """ Methods for adding constraints and solving them.
@@ -26,7 +26,7 @@ trait ConstraintHandling:
        By comparison: Constraint handlers are parts of type comparers and can use their functionality.
        Constraint handlers update the current constraint as a side effect.
     """
-    def constr: config.Printers.Printer = config.Printers.constr
+    open def constr: config.Printers.Printer = config.Printers.constr
     #[protected]# def isSub(tp1: Type, tp2: Type)(using Context): Boolean
     #[protected]# def isSame(tp1: Type, tp2: Type)(using Context): Boolean
     #[protected]# def constraint: Constraint
@@ -68,7 +68,7 @@ trait ConstraintHandling:
 
     #[protected]# var myNecessaryConstraintsOnly := False
 
-    #[protected]# def necessaryConstraintsOnly(using Context): Boolean =
+    #[protected]# open def necessaryConstraintsOnly(using Context): Boolean =
         """ When collecting the constraints needed for a particular subtyping
             judgment to be true, we sometimes need to approximate the constraint
             set (see `TypeComparer#either` for example).
@@ -121,16 +121,16 @@ trait ConstraintHandling:
         try: op
         finally: myTrustBounds := saved
 
-    def trustBounds: Boolean = not Config.checkLevelsOnInstantiation or myTrustBounds
+    open def trustBounds: Boolean = not Config.checkLevelsOnInstantiation or myTrustBounds
 
-    def checkReset() =
+    open def checkReset() =
         assert(addConstraintInvocations == 0)
         assert(frozenConstraint == False)
         assert(caseLambda == NoType)
         assert(homogenizeArgs == False)
         assert(comparedTypeLambdas == Set.empty)
 
-    def nestingLevel(param: TypeParamRef)(using Context) =
+    open def nestingLevel(param: TypeParamRef)(using Context) =
         match constraint.typeVarOfParam(param):
         case (tv: TypeVar): tv.nestingLevel
         case _:
@@ -140,12 +140,12 @@ trait ConstraintHandling:
             # below.
             Int.MaxValue
 
-    def levelOK(level: Int, maxLevel: Int)(using Context): Boolean =  # Leaks in these cases shouldn't break soundness  # See `nestingLevel` above.
+    open def levelOK(level: Int, maxLevel: Int)(using Context): Boolean =  # Leaks in these cases shouldn't break soundness  # See `nestingLevel` above.
         """ Is `level` <= `maxLevel` or legal in the current context?"""
         level <= maxLevel or ctx.isAfterTyper or not ctx.typerState.isCommittable or level == Int.MaxValue
         or not Config.checkLevelsOnConstraints
 
-    def atLevel(maxLevel: Int, param: TypeParamRef)(using Context): TypeParamRef =
+    open def atLevel(maxLevel: Int, param: TypeParamRef)(using Context): TypeParamRef =
         """ If `param` is nested deeper than `maxLevel`, try to instantiate it to a
             fresh type variable of level `maxLevel` and return the new variable.
             If this isn't possible, throw a TypeError.
@@ -158,10 +158,10 @@ trait ConstraintHandling:
                 TypeError:
                     em"Could not decrease the nesting level of {param} from {nestingLevel(param)} to {maxLevel} in {constraint}"
 
-    def nonParamBounds(param: TypeParamRef)(using Context): TypeBounds =
+    open def nonParamBounds(param: TypeParamRef)(using Context): TypeBounds =
         constraint.nonParamBounds(param)
 
-    def fullLowerBound(param: TypeParamRef)(using Context): Type =
+    open def fullLowerBound(param: TypeParamRef)(using Context): Type =
         """ The full lower bound of `param` includes both the `nonParamBounds` and the
             params in the constraint known to be `<: param`, except that
             params with a `nestingLevel` higher than `param` will be instantiated
@@ -173,14 +173,14 @@ trait ConstraintHandling:
         if maxLevel != Int.MaxValue: loParams := loParams.mapConserve(atLevel(maxLevel, _))
         loParams.foldLeft(nonParamBounds(param).lo)(_ | _)
 
-    def fullUpperBound(param: TypeParamRef)(using Context): Type =
+    open def fullUpperBound(param: TypeParamRef)(using Context): Type =
         """ The full upper bound of `param`, see the documentation of `fullLowerBounds` above."""
         maxLevel = nestingLevel(param)
         var hiParams := constraint.minUpper(param)
         if maxLevel != Int.MaxValue: hiParams := hiParams.mapConserve(atLevel(maxLevel, _))
         hiParams.foldLeft(nonParamBounds(param).hi)(_ & _)
 
-    def fullBounds(param: TypeParamRef)(using Context): TypeBounds =
+    open def fullBounds(param: TypeParamRef)(using Context): TypeBounds =
         """ Full bounds of `param`, including other lower/upper params.
 
            Note that underlying operations perform subtype checks - for this reason, recursing on `fullBounds`
@@ -188,16 +188,16 @@ trait ConstraintHandling:
         """
         nonParamBounds(param).derivedTypeBounds(fullLowerBound(param), fullUpperBound(param))
 
-    class LevelAvoidMap(topLevelVariance: Int, maxLevel: Int)(using Context) extends TypeOps.AvoidMap:
+    open class LevelAvoidMap(topLevelVariance: Int, maxLevel: Int)(using Context) extends TypeOps.AvoidMap:
         """ An approximating map that prevents types nested deeper than maxLevel as
             well as WildcardTypes from leaking into the constraint.
         """
         variance := topLevelVariance
 
-        def toAvoid(tp: NamedType): Boolean =
+        open def toAvoid(tp: NamedType): Boolean =
             tp.prefix == NoPrefix and not tp.symbol.isStatic and not levelOK(tp.symbol.nestingLevel, maxLevel)
 
-        def legalVar(tp: TypeVar): Type =
+        open def legalVar(tp: TypeVar): Type =
             """ Return a (possibly fresh) type variable of a level no greater than `maxLevel` which is:
                 - lower-bounded by `tp` if variance >= 0
                 - upper-bounded by `tp` if variance <= 0
@@ -238,7 +238,7 @@ trait ConstraintHandling:
                 if ok: freshVar else: emptyRange
         end legalVar
 
-        override def apply(tp: Type): Type =
+        override open def apply(tp: Type): Type =
             match tp:
             case (tp: TypeVar) if not tp.isInstantiated and not levelOK(tp.nestingLevel, maxLevel): legalVar(tp)
             # TypeParamRef can occur in tl bounds
@@ -248,14 +248,14 @@ trait ConstraintHandling:
                 case _: super.apply(tp)
             case _: super.apply(tp)
 
-        override def mapWild(t: WildcardType) =
+        override open def mapWild(t: WildcardType) =
             if ctx.mode.`is`(Mode.TypevarsMissContext): super.mapWild(t)
             else:
                 tvar = newTypeVar(apply(t.effectiveBounds).toBounds, nestingLevel = maxLevel)
                 tvar
     end LevelAvoidMap
 
-    #[protected]# def legalBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Type =
+    #[protected]# open def legalBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Type =
         """ Approximate `rawBound` if needed to make it a legal bound of `param` by
             avoiding cycles, wildcards and types with a level strictly greater than its
             `nestingLevel`.
@@ -287,7 +287,7 @@ trait ConstraintHandling:
         constraint.validBoundFor(param, approx(rawBound), isUpper)
     end legalBound
 
-    #[protected]# def addOneBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
+    #[protected]# open def addOneBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
         # Replace top-level occurrences of `param` in `bound` by `Nothing`
         def sanitize(bound: Type): Type =
             if bound.stripped `eq` param: defn.NothingType
@@ -341,7 +341,7 @@ trait ConstraintHandling:
                     isSat
     end addOneBound
 
-    #[protected]# def addBoundTransitively(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
+    #[protected]# open def addBoundTransitively(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
         def adjust(tp: Type): Type =
             """ Adjust the bound `tp` in the following ways:
 
@@ -383,7 +383,7 @@ trait ConstraintHandling:
         and others.forall(addOneBound(_, bound, isUpper)).showing(i"added {description} = {result}{location}", constr)
     end addBoundTransitively
 
-    #[protected]# def addLess(p1: TypeParamRef, p2: TypeParamRef)(using Context): Boolean =
+    #[protected]# open def addLess(p1: TypeParamRef, p2: TypeParamRef)(using Context): Boolean =
         def description = i"ordering {p1} <: {p2} to\n{constraint}"
 
         res =
@@ -401,7 +401,7 @@ trait ConstraintHandling:
         constr.println(i"added {description} = {res}{location}")
         res
 
-    def location(using Context) = ""  # i"in ${ctx.typerState.stateChainStr}" // use for debugging
+    open def location(using Context) = ""  # i"in ${ctx.typerState.stateChainStr}" // use for debugging
 
     private def unify(p1: TypeParamRef, p2: TypeParamRef)(using Context): Boolean =
         """ Unify p1 with p2: one parameter will be kept in the constraint, the
@@ -452,7 +452,7 @@ trait ConstraintHandling:
         isSub(lo, hi) and down.forall(addOneBound(_, hi, isUpper = True))
         and up.forall(addOneBound(_, lo, isUpper = False))
 
-    #[protected]# def isSubType(tp1: Type, tp2: Type, whenFrozen: Boolean)(using Context): Boolean =
+    #[protected]# open def isSubType(tp1: Type, tp2: Type, whenFrozen: Boolean)(using Context): Boolean =
         if (whenFrozen): isSubTypeWhenFrozen(tp1, tp2) else: isSub(tp1, tp2)
 
     inline def inFrozenConstraint[T](op: => T): T =
@@ -561,7 +561,7 @@ trait ConstraintHandling:
             inst
     end approximation
 
-    def dropTransparentTraits(tp: Type, bound: Type)(using Context): Type =
+    open def dropTransparentTraits(tp: Type, bound: Type)(using Context): Type =
         """ If `tp` is an intersection such that some operands are transparent trait instances
             and others are not, replace as many transparent trait instances as possible with Any
             as long as the result is still a subtype of `bound`. But fall back to the
@@ -605,7 +605,7 @@ trait ConstraintHandling:
         else: tpw
     end dropTransparentTraits
 
-    def widenIrreducible(tp: Type)(using Context): Type =
+    open def widenIrreducible(tp: Type)(using Context): Type =
         """ If `tp` is an applied match type alias which is also an unreducible application
             of a higher-kinded type to a wildcard argument, widen to the match type's bound,
             in order to avoid an unreducible application of higher-kinded type ... in inferred type"
@@ -618,7 +618,7 @@ trait ConstraintHandling:
             case _: tp
         case _: tp
 
-    def widenInferred(inst: Type, bound: Type, widen: Widen)(using Context): Type =
+    open def widenInferred(inst: Type, bound: Type, widen: Widen)(using Context): Type =
         """ Widen inferred type `inst` with upper `bound`, according to the following rules:
              1. If `inst` is a singleton type, or a union containing some singleton types,
                 widen (all) the singleton type(s), provided the result is a subtype of `bound`
@@ -689,7 +689,7 @@ trait ConstraintHandling:
                 else: tp.derivedOrType(tp.tp1.hardenUnions, tp.tp2.hardenUnions, soft = False)
             case _: tp
 
-    def instanceType(param: TypeParamRef, fromBelow: Boolean, widen: Widen, maxLevel: Int)(using Context): Type =
+    open def instanceType(param: TypeParamRef, fromBelow: Boolean, widen: Widen, maxLevel: Int)(using Context): Type =
         """ The instance type of `param` in the current constraint (which contains `param`).
             If `fromBelow` is true, the instance type is the lub of the parameter's
             lower bounds; otherwise it is the glb of its upper bounds. However,
@@ -737,10 +737,10 @@ trait ConstraintHandling:
                     and isSubTypeWhenFrozen(c1.nonParamBounds(p), c2.nonParamBounds(p))
             finally: constraint := saved
 
-    def bounds(param: TypeParamRef)(using Context): TypeBounds = constraint.bounds(param)
+    open def bounds(param: TypeParamRef)(using Context): TypeBounds = constraint.bounds(param)
     """ The current bounds of type parameter `param`"""
 
-    def addToConstraint(tl: TypeLambda, tvars: List[TypeVar])(using Context): Boolean =
+    open def addToConstraint(tl: TypeLambda, tvars: List[TypeVar])(using Context): Boolean =
         """ Add type lambda `tl`, possibly with type variables `tvars`, to current constraint
             and propagate all bounds.
             @param tvars   See Constraint#add
@@ -772,7 +772,7 @@ trait ConstraintHandling:
         """
         ctx.mode.`is`(Mode.TypevarsMissContext) and (caseLambda `ne` param.binder)
 
-    #[protected]# def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
+    #[protected]# open def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
         """ Add constraint `param <: bound` if `fromBelow` is false, `param >: bound` otherwise.
             `bound` is assumed to be in normalized form, as specified in `firstTry` and
             `secondTry` of `TypeComparer`. In particular, it should not be an alias type,
@@ -852,7 +852,7 @@ trait ConstraintHandling:
                 addConstraintInvocations -= 1
     end addConstraint
 
-    def checkPropagated(msg: => String)(result: Boolean)(using Context): Boolean =
+    open def checkPropagated(msg: => String)(result: Boolean)(using Context): Boolean =
         """ Check that constraint is fully propagated. See comment in Config.checkConstraintsPropagated"""
         if (Config.checkConstraintsPropagated and result and addConstraintInvocations == 0):
             inFrozenConstraint:

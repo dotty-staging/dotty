@@ -1,26 +1,26 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Decorators import *
-from Flags import *
-from Types import *
-from Contexts import *
-from Symbols import *
-from Constants import *
-from ast.Trees import *
-from ast import untpd
-from ast import TreeTypeMap
-from NameKinds import *
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.ast import untpd
-from dotty.tools.dotc.core.Annotations import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.quoted import *
-from dotty.tools.dotc.inlines import Inlines
+from .core import *
+from .Decorators import *
+from .Flags import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Constants import *
+from .ast.Trees import *
+from .ast import untpd
+from .ast import TreeTypeMap
+from .NameKinds import *
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.ast import untpd
+from .dotty.tools.dotc.core.Annotations import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.quoted import *
+from .dotty.tools.dotc.inlines import Inlines
 from scala.annotation import constructorOnly
 from scala.collection import mutable
 
-class PickleQuotes extends MacroTransform:
+open class PickleQuotes extends MacroTransform:
     """ Translates quoted terms and types to `unpickleExprV2` or `unpickleType` method calls.
 
         Transforms top level quote
@@ -63,22 +63,22 @@ class PickleQuotes extends MacroTransform:
           ```
         and then performs the same transformation on any quote contained in the `content`s.
     """
-    from PickleQuotes import *
-    from tpd import *
-    override def phaseName: String = PickleQuotes.name
-    override def description: String = PickleQuotes.description
-    override def allowsImplicitSearch: Boolean = True
+    from .PickleQuotes import *
+    from .tpd import *
+    override open def phaseName: String = PickleQuotes.name
+    override open def description: String = PickleQuotes.description
+    override open def allowsImplicitSearch: Boolean = True
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case (tree: Quote): assert(Inlines.inInlineMethod)
         case (tree: Splice): assert(Inlines.inInlineMethod)
         case _: ()
 
-    override #[protected]# def run(using Context): Unit =
+    override #[protected]# open def run(using Context): Unit =
         if (ctx.compilationUnit.needsStaging): super.run
 
-    #[protected]# def newTransformer(using Context): Transformer =
+    #[protected]# open def newTransformer(using Context): Transformer =
         new Transformer:
             override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
                 match tree:
@@ -193,7 +193,7 @@ class PickleQuotes extends MacroTransform:
         .apply(tpe)
 
 object PickleQuotes:
-    from tpd import *
+    from .tpd import *
     val name: String = "pickleQuotes"
     val description: String = "turn quoted trees into explicit run-time data structures"
 

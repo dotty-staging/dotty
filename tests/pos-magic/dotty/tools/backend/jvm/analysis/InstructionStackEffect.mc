@@ -14,11 +14,11 @@
 # package backend.jvm
 # package analysis
 from scala.annotation import switch
-from org.objectweb.asm.Opcodes import *
-from org.objectweb.asm import Type
-from org.objectweb.asm.tree import *
-from org.objectweb.asm.tree.analysis import Frame, Value
-from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm import Type
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm.tree.analysis import Frame, Value
+from .dotty.tools.backend.jvm.BCodeUtils import peekStack
 
 object InstructionStackEffect:
     private val consShift = 3

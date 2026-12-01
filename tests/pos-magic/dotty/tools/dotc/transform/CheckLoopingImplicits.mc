@@ -1,21 +1,21 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from MegaPhase import MiniPhase
-from Contexts import *
-from Types import *
-from Symbols import *
-from SymDenotations import *
-from Flags import *
-from ast import *
-from Decorators import *
-from StdNames import *
+from .core import *
+from .MegaPhase import MiniPhase
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .SymDenotations import *
+from .Flags import *
+from .ast import *
+from .Decorators import *
+from .StdNames import *
 
 object CheckLoopingImplicits:
     val name: String = "checkLoopingImplicits"
     val description: String = "check that implicit defs do not call themselves in an infinite loop"
 
-class CheckLoopingImplicits extends MiniPhase:
+open class CheckLoopingImplicits extends MiniPhase:
     """ Checks that some definitions do not call themselves in an infinite loop
         This is an incomplete check, designed to catch some likely bugs instead
         of being exhaustive. The situations where infinite loops are diagnosed are
@@ -33,13 +33,13 @@ class CheckLoopingImplicits extends MiniPhase:
         be diagnosed as loops with more effort. This could be improved in the future.
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    override def phaseName: String = CheckLoopingImplicits.name
-    override def description: String = CheckLoopingImplicits.description
-    override def transformValDef(mdef: ValDef)(using Context): Tree = transform(mdef)
-    override def transformDefDef(mdef: DefDef)(using Context): Tree = transform(mdef)
+    from .tpd import *
+    override open def phaseName: String = CheckLoopingImplicits.name
+    override open def description: String = CheckLoopingImplicits.description
+    override open def transformValDef(mdef: ValDef)(using Context): Tree = transform(mdef)
+    override open def transformDefDef(mdef: DefDef)(using Context): Tree = transform(mdef)
 
-    def transform(mdef: ValOrDefDef)(using Context): Tree =
+    open def transform(mdef: ValOrDefDef)(using Context): Tree =
         sym = mdef.symbol
 
         def checkNotSelfRef(t: RefTree) =

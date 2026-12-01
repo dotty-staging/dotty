@@ -1,22 +1,22 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Symbols import *
-from Contexts import *
-from Types import *
-from Flags import *
-from Decorators import *
-from collection.mutable import LinkedHashMap, LinkedHashSet
-from annotation import constructorOnly
+from .core import *
+from .Symbols import *
+from .Contexts import *
+from .Types import *
+from .Flags import *
+from .Decorators import *
+from .collection.mutable import LinkedHashMap, LinkedHashSet
+from .annotation import constructorOnly
 from scala.compiletime import uninitialized
-from dotty.tools.backend.sjs.JSDefinitions import jsdefn
+from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
 trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
     """ Exposes the dependencies of the `root` tree in three functions or maps:
         `freeVars`, `tracked`, and `logicalOwner`.
     """
-    from ast.tpd import *
+    from .ast.tpd import *
 
     #[protected]# def isExpr(sym: Symbol)(using Context): Boolean
     """ The symbol is a method or a lazy val that will be mapped to a method"""
@@ -24,13 +24,13 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
     #[protected]# def enclosure(using Context): Symbol
     """ The closest enclosing symbol in the current context for which `isExpr` is true"""
 
-    def freeVars(sym: Symbol): collection.Set[Symbol] = free.getOrElse(sym, Set.empty)
+    open def freeVars(sym: Symbol): collection.Set[Symbol] = free.getOrElse(sym, Set.empty)
     """ The set of free variables of a function, including free variables of its callees"""
 
-    def tracked: Iterable[Symbol] = free.keys
+    open def tracked: Iterable[Symbol] = free.keys
     """ The set of functions that have free variables, i.e for which `freeVars` is non-empty"""
 
-    def logicalOwner: collection.Map[Symbol, Symbol] = logicOwner
+    open def logicalOwner: collection.Map[Symbol, Symbol] = logicOwner
     """ The outermost class that captures all free variables of a function
         that are captured by enclosing classes (this means that the function could
         be placed in that class without having to add more environment parameters)
@@ -128,7 +128,7 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
               }
             }
         """
-        from Dependencies import NoPath
+        from .Dependencies import NoPath
         try:
             if not enclosure.exists: raise NoPath()
             if enclosure == sym.enclosure: NoSymbol
@@ -170,7 +170,7 @@ trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
         assert(isLocal(callee))
         symSet(called, caller) += callee
 
-    #[protected]# def process(tree: Tree)(using Context) =
+    #[protected]# open def process(tree: Tree)(using Context) =
         sym = tree.symbol
 
         def narrowTo(thisClass: ClassSymbol) =

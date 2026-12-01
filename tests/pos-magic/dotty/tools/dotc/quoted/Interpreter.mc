@@ -4,36 +4,36 @@ from scala.collection import mutable
 from scala.reflect import ClassTag
 from java.io import PrintWriter, StringWriter
 from java.lang.reflect import InvocationTargetException, Method as JLRMethod
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.ast import TreeMapWithImplicits
-from dotty.tools.dotc.core.Annotations import *
-from dotty.tools.dotc.core.Constants import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Denotations import staticRef
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.NameKinds import FlatName
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core import TypeErasure
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.quoted import *
-from dotty.tools.dotc.typer.ImportInfo import withRootImports
-from dotty.tools.dotc.util import SrcPos
-from dotty.tools.dotc.reporting import Message
-from dotty.tools.io import AbstractFileClassLoader
-from dotty.tools.dotc.core import CyclicReference
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.ast import TreeMapWithImplicits
+from .dotty.tools.dotc.core.Annotations import *
+from .dotty.tools.dotc.core.Constants import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Denotations import staticRef
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.NameKinds import FlatName
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core import TypeErasure
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.quoted import *
+from .dotty.tools.dotc.typer.ImportInfo import withRootImports
+from .dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.reporting import Message
+from .dotty.tools.io import AbstractFileClassLoader
+from .dotty.tools.dotc.core import CyclicReference
 
-class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
+open class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     """ Tree interpreter for metaprogramming constructs"""
-    from Interpreter import *
-    from tpd import *
+    from .Interpreter import *
+    from .tpd import *
 
-    val classLoader =
+    open val classLoader =
         if ctx.owner.topLevelClass.name.startsWith(str.REPL_SESSION_LINE):
             new AbstractFileClassLoader(
-                ctx.settings.outputDir.value,
+                Seq(ctx.settings.outputDir.value),
                 ctx.settings.javaOutputVersion.value,
                 classLoader0
             )
@@ -42,7 +42,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     type Env = Map[Symbol, Object]
     """ Local variable environment"""
 
-    def emptyEnv: Env = Map.empty
+    open def emptyEnv: Env = Map.empty
     inline def env(using e: Env): {e} = e
 
     def interpret[T](tree: Tree)(using ct: ClassTag[T]): Option[T] =
@@ -60,7 +60,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
             )
             `None`
 
-    #[protected]# def interpretTree(tree: Tree)(using Env): Object =
+    #[protected]# open def interpretTree(tree: Tree)(using Env): Object =
         """ Returns the result of interpreting the code in the tree.
             Throws a StopInterpretation if the tree could not be interpreted or a runtime exception occurred.
         """
@@ -201,7 +201,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     private def loadReplLineClass(moduleClass: Symbol): Class[?] =
         lineClassloader =
             new AbstractFileClassLoader(
-                ctx.settings.outputDir.value,
+                Seq(ctx.settings.outputDir.value),
                 ctx.settings.javaOutputVersion.value,
                 classLoader
             )
@@ -321,11 +321,11 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
 end Interpreter
 
 object Interpreter:
-    class StopInterpretation(val msg: Message, val pos: SrcPos) extends Exception
+    open class StopInterpretation(open val msg: Message, open val pos: SrcPos) extends Exception
     """ Exception that stops interpretation if some issue is found"""
 
     object Call:
-        from tpd import *
+        from .tpd import *
 
         def unapply(arg: Tree)(using Context): Option[(RefTree, List[List[Tree]])] =
             """ Matches an expression that is either a field access or an application

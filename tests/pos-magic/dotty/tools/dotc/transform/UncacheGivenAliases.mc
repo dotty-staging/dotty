@@ -1,18 +1,18 @@
 # package dotty.tools.dotc
 # package transform
-from MegaPhase import *
-from core.DenotTransformers import IdentityDenotTransformer
-from core.Symbols import *
-from core.Contexts import *
-from core.Types import *
-from core.Flags import *
-from ast import tpd
+from .MegaPhase import *
+from .core.DenotTransformers import IdentityDenotTransformer
+from .core.Symbols import *
+from .core.Contexts import *
+from .core.Types import *
+from .core.Flags import *
+from .ast import tpd
 
 object UncacheGivenAliases:
     val name: String = "uncacheGivenAliases"
     val description: String = "avoid caching RHS of simple parameterless given aliases"
 
-class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
+open class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
     """ This phase optimizes alias givens represented as lazy vals to be uncached
         if that does not change runtime behavior. A definition does not need to be
         cached if its right hand side has a stable type and is of one of them forms
@@ -22,9 +22,9 @@ class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
           y
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    override def phaseName: String = UncacheGivenAliases.name
-    override def description: String = UncacheGivenAliases.description
+    from .tpd import *
+    override open def phaseName: String = UncacheGivenAliases.name
+    override open def description: String = UncacheGivenAliases.description
 
     private def needsCache(sym: Symbol, rhs: Tree)(using Context): Boolean =
         match rhs.tpe:
@@ -34,7 +34,7 @@ class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
         case (rhsTpe: ThisType): False
         case _: True
 
-    override def transformValDef(tree: ValDef)(using Context): Tree =
+    override open def transformValDef(tree: ValDef)(using Context): Tree =
         """ Transform
 
               lazy given val x = rhs

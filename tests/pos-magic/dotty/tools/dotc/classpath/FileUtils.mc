@@ -4,7 +4,7 @@
 # package dotty.tools
 # package dotc.classpath
 import java.io.File as JFile
-from dotty.tools.io import AbstractFile, FileExtension
+from .dotty.tools.io import AbstractFile, FileExtension
 
 private object FileUtils:
     """Common methods related to Java files and abstract files used in the context of classpath"""

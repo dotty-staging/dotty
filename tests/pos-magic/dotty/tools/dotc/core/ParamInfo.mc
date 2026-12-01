@@ -1,8 +1,8 @@
 # package dotty.tools.dotc.core
-from Names import Name
-from Contexts import *
-from Types import Type
-from Variances import Variance, varianceToInt
+from .Names import Name
+from .Contexts import *
+from .Types import Type
+from .Variances import Variance, varianceToInt
 
 trait ParamInfo:
     """ A common super trait of Symbol and LambdaParam.

@@ -1,10 +1,10 @@
 # package dotty.tools.dotc.quoted
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.util import Property
-from dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.util import Property
+from .dotty.tools.dotc.ast import tpd
 
 object QuotesCache:
-    from tpd import *
+    from .tpd import *
 
     private val QuotesCacheKey = new Property.Key[collection.mutable.Map[String | List[String], Tree]]
     """ A key to be used in a context property that caches the unpickled trees"""

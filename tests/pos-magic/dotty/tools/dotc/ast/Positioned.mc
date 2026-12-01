@@ -1,25 +1,25 @@
 # package dotty.tools
 # package dotc
 # package ast
-from util.Spans import *
-from util import SourceFile, SourcePosition, SrcPos, WrappedSourceFile
-from core.Contexts import *
-from core.Decorators import *
-from core.NameOps import *
-from core.Flags import JavaDefined, ExtensionMethod
-from core.StdNames import nme
-from ast.Trees import mods
-from annotation import constructorOnly
-from annotation.internal import sharable
+from .util.Spans import *
+from .util import SourceFile, SourcePosition, SrcPos, WrappedSourceFile
+from .core.Contexts import *
+from .core.Decorators import *
+from .core.NameOps import *
+from .core.Flags import JavaDefined, ExtensionMethod
+from .core.StdNames import nme
+from .ast.Trees import mods
+from .annotation import constructorOnly
+from .annotation.internal import sharable
 from scala.compiletime import uninitialized
 
-trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, Product, Cloneable:
+trait Positioned(using @constructorOnly src: SourceFile) extends SrcPos, Product, Cloneable:
     """ A base class for things that have positions (currently: modifiers and trees)"""
-    from Positioned import ids, nextId, debugId
+    from .Positioned import ids, nextId, debugId
     private var mySpan: Span := uninitialized
     private var mySource: SourceFile := src
 
-    def uniqueId: Int =
+    open def uniqueId: Int =
         """ A unique identifier in case -Yshow-tree-ids, or -Ydebug-tree-with-id
             is set, -1 otherwise.
         """
@@ -36,20 +36,20 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
 
     allocateId()
 
-    def span: Span = mySpan
+    open def span: Span = mySpan
     """ The span part of the item's position"""
 
-    def span_=(span: Span): Unit = mySpan := span
+    open def span_=(span: Span): Unit = mySpan := span
     span := envelope(src)
-    def source: SourceFile = mySource
-    def sourcePos(using Context): SourcePosition = WrappedSourceFile.sourcePos(source, span)
+    open def source: SourceFile = mySource
+    open def sourcePos(using Context): SourcePosition = WrappedSourceFile.sourcePos(source, span)
 
     def srcPos: SrcPos = self
     """ This positioned item, widened to `SrcPos`. Used to make clear we only need the
         position, typically for error reporting.
     """
 
-    def withSpan(span: Span): {self} =
+    open def withSpan(span: Span): {self} =
         """ A positioned item like this one with given `span`.
             If the positioned item is source-derived, a clone is returned.
             If the positioned item is synthetic, the position is updated
@@ -66,7 +66,7 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
             newpd.span := span
             newpd
 
-    def envelope(src: SourceFile, startSpan: Span = NoSpan): Span =
+    open def envelope(src: SourceFile, startSpan: Span = NoSpan): Span =
         """ The union of startSpan and the spans of all positioned children that
             have the same source as this node, except that Inlined nodes only
             consider their `call` child.
@@ -112,14 +112,14 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
 
             span2.toSynthetic
 
-    def cloneIn(src: SourceFile): {self} =
+    open def cloneIn(src: SourceFile): {self} =
         """ Clone this node but assign it a fresh id which marks it as a node in `file`."""
         val newpd: {self} = clone.asInstanceOf[{self}]
         newpd.allocateId()
         newpd.mySource := src
         newpd
 
-    def contains(that: Positioned): Boolean =
+    open def contains(that: Positioned): Boolean =
         def isParent(x: Any): Boolean =
             match x:
             case (x: Positioned): x.contains(that)
@@ -140,13 +140,13 @@ trait Positioned(@constructorOnly #[implicit]# src: SourceFile) extends SrcPos, 
         var positioned: Positioned | Null := None
         var span := NoSpan
 
-    def checkPos(nonOverlapping: Boolean)(using Context): Unit =
+    open def checkPos(nonOverlapping: Boolean)(using Context): Unit =
         """ Check that all positioned items in this tree satisfy the following conditions:
             - Parent spans contain child spans
             - If item is a non-empty tree, it has a position
         """
         printOnAssertionError(i"error while checking {self}"):
-            from untpd import *
+            from .untpd import *
             last = LastPosRef()
 
             def check(p: Any): Unit =

@@ -3,15 +3,22 @@ from java.io import IOException
 from java.io import InputStream
 from java.util import Arrays
 from java.nio.charset import StandardCharsets
-from SemanticdbInputStream import *
+from .SemanticdbInputStream import *
 from scala.collection import mutable
 
 object SemanticdbInputStream:
-    def newInstance(input: InputStream): SemanticdbInputStream = new SemanticdbInputStream(input)
+    def newInstance(input: InputStream): SemanticdbInputStream =
+        result = new SemanticdbInputStream(new Array[Byte](BUFFER_SIZE), input)
+        result.totalBytesRetired := 0
+        result
+
     def newInstance(buf: Array[Byte]): SemanticdbInputStream = newInstance(buf, 0, buf.length)
 
     def newInstance(buf: Array[Byte], off: Int, len: Int): SemanticdbInputStream =
-        result = new SemanticdbInputStream(buf, off, len)
+        result = new SemanticdbInputStream(buf, None)
+        result.bufferPos := off
+        result.bufferSize := off + len
+        result.totalBytesRetired := -off
         result.pushLimit(len)
         result
 
@@ -43,7 +50,7 @@ object SemanticdbInputStream:
     private val DEFAULT_SIZE_LIMIT = 64 << 20
     private val BUFFER_SIZE = 4096
 
-class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream | Null):
+open class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream | Null):
     private var totalBytesRetired: Int := 0
     """The total number of bytes read before the current buffer.  The total
        bytes read up to the current position can be computed as
@@ -60,18 +67,6 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
     private var sizeLimit := SemanticdbInputStream.DEFAULT_SIZE_LIMIT
     private var bufferSizeAfterLimit := 0
     private var lastTag := 0
-
-    {{<def this(buffer: Array[Byte], offset: Int, len: Int) = {
-      this(buffer, null)
-      bufferPos = offset
-      bufferSize = offset + len
-      totalBytesRetired = -offset
-    }>}}
-
-    {{<def this(is: InputStream) = {
-      this(new Array[Byte](SemanticdbInputStream.BUFFER_SIZE), is)
-      totalBytesRetired = 0
-    }>}}
 
     private def ensureAvailable(n: Int): Unit =
         """Ensures that at least {@code n} bytes are available in the buffer, reading
@@ -124,16 +119,16 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
             bufferSize -= bufferSizeAfterLimit
         else: bufferSizeAfterLimit := 0
 
-    def isAtEnd: Boolean =
+    open def isAtEnd: Boolean =
         """Returns true if the stream has reached the end of the input.  This is the
            case if either the end of the underlying input source has been reached or
            if the stream has reached a limit created using {@link #pushLimit(int)}.
         """
         bufferPos == bufferSize and not tryRefillBuffer(1)
 
-    def getTotalBytesRead() = totalBytesRetired + bufferPos
+    open def getTotalBytesRead() = totalBytesRetired + bufferPos
 
-    def pushLimit(byteLimit0: Int): Int =
+    open def pushLimit(byteLimit0: Int): Int =
         """Sets {@code currentLimit} to (current position) + {@code byteLimit}.  This
            is called when descending into a length-delimited embedded message.
 
@@ -155,7 +150,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         recomputeBufferSizeAfterLimit()
         oldLimit
 
-    def popLimit(oldLimit: Int): Unit =
+    open def popLimit(oldLimit: Int): Unit =
         """Discards the current limit, returning to the previous limit.
 
            @param oldLimit The old limit, as returned by { @code pushLimit}.
@@ -163,7 +158,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         currentLimit := oldLimit
         recomputeBufferSizeAfterLimit()
 
-    @throws(classOf[IOException]) def skipField(tag: Int): Boolean =
+    @throws(classOf[IOException]) open def skipField(tag: Int): Boolean =
         """Reads and discards a single field, given its tag value.
 
            @return { @code false} if the tag is an endgroup tag, in which case
@@ -190,7 +185,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
             True
         case _: raise InvalidProtocolBufferException.invalidWireType()
 
-    def skipMessage(): Unit =
+    open def skipMessage(): Unit =
         """Reads and discards an entire message.  This will read either until EOF
            or until an endgroup tag, whichever comes first.
         """
@@ -198,12 +193,12 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
             val tag: Int = readTag()
             if (tag == 0 or not skipField(tag)): return
 
-    def skipRawBytes(size: Int): Unit =
+    open def skipRawBytes(size: Int): Unit =
         """Reads and discards {@code size} bytes."""
         if (size <= (bufferSize - bufferPos) and size >= 0): bufferPos += size
         else: skipRawBytesSlowPath(size)
 
-    @throws[InvalidProtocolBufferException] def readRawVarint32(): Int =
+    @throws[InvalidProtocolBufferException] open def readRawVarint32(): Int =
         """Read a raw Varint from the stream.  If larger than 32 bits, discard the
            upper bits.
         """
@@ -213,11 +208,13 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         var x: Int := 0
         if:
             local:
-                x :=
-                    buffer:
-                        pos += 1
-                        pos - 1
-                x
+                local:
+                    x :=
+                        buffer:
+                            local:
+                                pos += 1
+                                pos - 1
+                    x
             >= 0
         :
             bufferPos := pos
@@ -225,55 +222,67 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         else if (bufferSize - pos < 9): return readRawVarint64SlowPath().toInt
         else if:
             local:
-                x ^= buffer:
-                    pos += 1
-                    pos - 1
-                << 7
-                x
+                local:
+                    x ^= buffer:
+                        local:
+                            pos += 1
+                            pos - 1
+                    << 7
+                    x
             < 0
         : x ^= ~0 << 7
         else if:
             local:
-                x ^= buffer:
-                    pos += 1
-                    pos - 1
-                << 14
-                x
+                local:
+                    x ^= buffer:
+                        local:
+                            pos += 1
+                            pos - 1
+                    << 14
+                    x
             >= 0
         : x ^= (~0 << 7) ^ (~0 << 14)
         else if:
             local:
-                x ^= buffer:
-                    pos += 1
-                    pos - 1
-                << 21
-                x
+                local:
+                    x ^= buffer:
+                        local:
+                            pos += 1
+                            pos - 1
+                    << 21
+                    x
             < 0
         : x ^= (~0 << 7) ^ (~0 << 14) ^ (~0 << 21)
         else:
             val y: Int =
                 buffer:
-                    pos += 1
-                    pos - 1
+                    local:
+                        pos += 1
+                        pos - 1
 
             x ^= y << 28
             x ^= (~0 << 7) ^ (~0 << 14) ^ (~0 << 21) ^ (~0 << 28)
             if:
                 y < 0 and buffer:
-                    pos += 1
-                    pos - 1
+                    local:
+                        pos += 1
+                        pos - 1
                 < 0 and buffer:
-                    pos += 1
-                    pos - 1
+                    local:
+                        pos += 1
+                        pos - 1
                 < 0 and buffer:
-                    pos += 1
-                    pos - 1
+                    local:
+                        pos += 1
+                        pos - 1
                 < 0 and buffer:
-                    pos += 1
-                    pos - 1
+                    local:
+                        pos += 1
+                        pos - 1
                 < 0 and buffer:
-                    pos += 1
-                    pos - 1
+                    local:
+                        pos += 1
+                        pos - 1
                 < 0
             : return readRawVarint64SlowPath().toInt
         bufferPos := pos
@@ -288,14 +297,16 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
             while (i < 10):
                 if:
                     buffer:
-                        pos += 1
-                        pos - 1
+                        local:
+                            pos += 1
+                            pos - 1
                     >= 0
                 :
                     bufferPos := pos
                     return
-                i += 1
-                i - 1
+                local:
+                    i += 1
+                    i - 1
         skipRawVarintSlowPath
 
     @throws(classOf[IOException]) private def skipRawVarintSlowPath: Unit =
@@ -322,7 +333,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
             refillBuffer(1)
         bufferPos := size - pos
 
-    @throws[InvalidProtocolBufferException] def readTag(): Int =
+    @throws[InvalidProtocolBufferException] open def readTag(): Int =
         """Attempt to read a field tag, returning zero if we have reached EOF.
            Protocol message parsers use this to read tags, since a protocol message
            may legally end wherever a tag occurs, and zero is not a valid tag number.
@@ -334,7 +345,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         if (WireFormat.getTagFieldNumber(lastTag) == 0): raise InvalidProtocolBufferException.invalidTag()
         lastTag
 
-    def readString(): String =
+    open def readString(): String =
         val size: Int = readRawVarint32()
         if (size <= (bufferSize - bufferPos) and size > 0):
             val result: String = new String(buffer, bufferPos, size, StandardCharsets.UTF_8)
@@ -343,7 +354,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         else if (size == 0): return ""
         else: return new String(readRawBytesSlowPath(size), StandardCharsets.UTF_8)
 
-    def readStringRequireUtf8(): String =
+    open def readStringRequireUtf8(): String =
         val size: Int = readRawVarint32()
         var bytes: Array[Byte] := Array()
         var pos := bufferPos
@@ -363,86 +374,88 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         # }
         return new String(bytes, pos, size, "UTF-8")
 
-    def checkLastTagWas(value: Int): Unit =
+    open def checkLastTagWas(value: Int): Unit =
         if (lastTag != value): raise InvalidProtocolBufferException.invalidEndTag()
 
-    def getBytesUntilLimit: Int =
+    open def getBytesUntilLimit: Int =
         if (currentLimit == Integer.MAX_VALUE): return -1
         val currentAbsolutePosition: Int = totalBytesRetired + bufferPos
         return currentLimit - currentAbsolutePosition
 
-    def readDouble(): Double =
+    open def readDouble(): Double =
         """ Read a {@code double} field value from the stream."""
         return java.lang.Double.longBitsToDouble(readRawLittleEndian64())
 
-    def readFloat(): Float =
+    open def readFloat(): Float =
         """ Read a {@code float} field value from the stream."""
         java.lang.Float.intBitsToFloat(readRawLittleEndian32())
 
-    def readUInt64(): Long =
+    open def readUInt64(): Long =
         """ Read a {@code uint64} field value from the stream."""
         readRawVarint64()
 
-    def readInt64(): Long =
+    open def readInt64(): Long =
         """ Read an {@code int64} field value from the stream."""
         readRawVarint64()
 
-    def readInt32(): Int =
+    open def readInt32(): Int =
         """ Read an {@code int32} field value from the stream."""
         readRawVarint32()
 
-    def readFixed64(): Long =
+    open def readFixed64(): Long =
         """ Read a {@code fixed64} field value from the stream."""
         readRawLittleEndian64()
 
-    def readFixed32(): Int =
+    open def readFixed32(): Int =
         """ Read a {@code fixed32} field value from the stream."""
         readRawLittleEndian32()
 
-    def readUInt32(): Int =
+    open def readUInt32(): Int =
         """ Read a {@code uint32} field value from the stream."""
         readRawVarint32()
 
-    def readEnum(): Int =
+    open def readEnum(): Int =
         """Read an enum field value from the stream.  Caller is responsible
            for converting the numeric value to an actual enum.
         """
         readRawVarint32()
 
-    def readSFixed32(): Int =
+    open def readSFixed32(): Int =
         """ Read an {@code sfixed32} field value from the stream."""
         readRawLittleEndian32()
 
-    def readSFixed64(): Long =
+    open def readSFixed64(): Long =
         """ Read an {@code sfixed64} field value from the stream."""
         readRawLittleEndian64()
 
-    def readSInt32(): Int =
+    open def readSInt32(): Int =
         """ Read an {@code sint32} field value from the stream."""
         decodeZigZag32(readRawVarint32())
 
-    def readSInt64(): Long =
+    open def readSInt64(): Long =
         """ Read an {@code sint64} field value from the stream."""
         decodeZigZag64(readRawVarint64())
 
-    def readBool(): Boolean =
+    open def readBool(): Boolean =
         """ Read a {@code bool} field value from the stream."""
         readRawVarint64() != 0
 
-    @throws[InvalidProtocolBufferException] def readRawVarint64(): Long =
+    @throws[InvalidProtocolBufferException] open def readRawVarint64(): Long =
         """ Read a raw Varint from the stream."""
         var pos: Int := bufferPos
         if (bufferSize == pos): return readRawVarint64SlowPath()
         val buffer: Array[Byte] = self.buffer
-        var x: Long := 0
+        var x: Long := (0: Long)
         var y: Int := 0
         if:
             local:
-                y :=
-                    buffer:
-                        pos += 1
-                        pos - 1
-                y
+                local:
+                    y :=
+                        buffer:
+                            local:
+                                pos += 1
+                                pos - 1
+                    y
             >= 0
         :
             bufferPos := pos
@@ -450,86 +463,105 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         else if (bufferSize - pos < 9): return readRawVarint64SlowPath()
         else if:
             local:
-                y ^= buffer:
-                    pos += 1
-                    pos - 1
-                << 7
-                y
+                local:
+                    y ^= buffer:
+                        local:
+                            pos += 1
+                            pos - 1
+                    << 7
+                    y
             < 0
         : x := y ^ (~0 << 7)
         else if:
             local:
-                y ^= buffer:
-                    pos += 1
-                    pos - 1
-                << 14
-                y
+                local:
+                    y ^= buffer:
+                        local:
+                            pos += 1
+                            pos - 1
+                    << 14
+                    y
             >= 0
         : x := y ^ ((~0 << 7) ^ (~0 << 14))
         else if:
             local:
-                y ^= buffer:
-                    pos += 1
-                    pos - 1
-                << 21
-                y
+                local:
+                    y ^= buffer:
+                        local:
+                            pos += 1
+                            pos - 1
+                    << 21
+                    y
             < 0
         : x := y ^ ((~0 << 7) ^ (~0 << 14) ^ (~0 << 21))
         else if:
             local:
-                x :=
-                    (y.toLong) ^ local:
-                        buffer:
+                local:
+                    x :=
+                        (y.toLong) ^ local:
+                            buffer:
+                                local:
+                                    pos += 1
+                                    pos - 1
+                            .toLong << 28
+                    x
+            >= (0: Long)
+        : x ^= (~(0: Long) << 7) ^ (~(0: Long) << 14) ^ (~(0: Long) << 21) ^ (~(0: Long) << 28)
+        else if:
+            local:
+                local:
+                    x ^= buffer:
+                        local:
                             pos += 1
                             pos - 1
-                        .toLong << 28
-                x
-            >= 0
-        : x ^= (~0 << 7) ^ (~0 << 14) ^ (~0 << 21) ^ (~0 << 28)
+                    .toLong << 35
+                    x
+            < (0: Long)
+        :
+            x ^= (~(0: Long) << 7) ^ (~(0: Long) << 14) ^ (~(0: Long) << 21) ^ (~(0: Long) << 28) ^ (~(0: Long) << 35)
         else if:
             local:
-                x ^= buffer:
-                    pos += 1
-                    pos - 1
-                .toLong << 35
-                x
-            < 0
-        : x ^= (~0 << 7) ^ (~0 << 14) ^ (~0 << 21) ^ (~0 << 28) ^ (~0 << 35)
+                local:
+                    x ^= buffer:
+                        local:
+                            pos += 1
+                            pos - 1
+                    .toLong << 42
+                    x
+            >= (0: Long)
+        :
+            x ^= (~(0: Long) << 7) ^ (~(0: Long) << 14) ^ (~(0: Long) << 21) ^ (~(0: Long) << 28) ^ (~(0: Long) << 35) ^ (~(0: Long) << 42)
         else if:
             local:
-                x ^= buffer:
-                    pos += 1
-                    pos - 1
-                .toLong << 42
-                x
-            >= 0
-        : x ^= (~0 << 7) ^ (~0 << 14) ^ (~0 << 21) ^ (~0 << 28) ^ (~0 << 35) ^ (~0 << 42)
-        else if:
-            local:
-                x ^= buffer:
-                    pos += 1
-                    pos - 1
-                .toLong << 49
-                x
-            < 0
-        : x ^= (~0 << 7) ^ (~0 << 14) ^ (~0 << 21) ^ (~0 << 28) ^ (~0 << 35) ^ (~0 << 42) ^ (~0 << 49)
+                local:
+                    x ^= buffer:
+                        local:
+                            pos += 1
+                            pos - 1
+                    .toLong << 49
+                    x
+            < (0: Long)
+        :
+            x ^= (~(0: Long) << 7) ^ (~(0: Long) << 14) ^ (~(0: Long) << 21) ^ (~(0: Long) << 28) ^ (~(0: Long) << 35) ^ (~(0: Long) << 42) ^ (~(0: Long) << 49)
         else:
             x ^= buffer:
-                pos += 1
-                pos - 1
+                local:
+                    pos += 1
+                    pos - 1
             .toLong << 56
-            x ^= (~0 << 7) ^ (~0 << 14) ^ (~0 << 21) ^ (~0 << 28) ^ (~0 << 35) ^ (~0 << 42) ^ (~0 << 49) ^ (~0 << 56)
-            if (x < 0):
+            x ^= (~(0: Long) << 7) ^ (~(0: Long) << 14) ^ (~(0: Long) << 21) ^ (~(0: Long) << 28) ^ (~(0: Long) << 35) ^ (~(0: Long) << 42) ^ (~(0: Long) << 49) ^ (~(0: Long) << 56)
+            if (x < (0: Long)):
                 if:
                     buffer:
-                        pos += 1
-                        pos - 1
-                    < 0
+                        local:
+                            pos += 1
+                            pos - 1
+                    < (0: Long)
                 : return readRawVarint64SlowPath()
         bufferPos := pos
         x
 
-    @throws[InvalidProtocolBufferException] private[semanticdb] def readRawVarint64SlowPath(): Long =
+    @throws[InvalidProtocolBufferException] private[semanticdb] open def readRawVarint64SlowPath(): Long =
         """ Variant of readRawVarint64 for when uncomfortably close to the limit."""
         var result: Long := 0
         var shift: Int := 0
@@ -540,7 +572,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
             shift += 7
         raise InvalidProtocolBufferException.malformedVarint()
 
-    def readRawLittleEndian32(): Int =
+    open def readRawLittleEndian32(): Int =
         """ Read a 32-bit little-endian integer from the stream."""
         var pos: Int := bufferPos
         if (bufferSize - pos < 4):
@@ -550,7 +582,7 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
         bufferPos := pos + 4
         (((buffer(pos) & 0xff)) | ((buffer(pos + 1) & 0xff) << 8) | ((buffer(pos + 2) & 0xff) << 16) | ((buffer(pos + 3) & 0xff) << 24))
 
-    def readRawLittleEndian64(): Long =
+    open def readRawLittleEndian64(): Long =
         """ Read a 64-bit little-endian integer from the stream."""
         var pos: Int := bufferPos
         if (bufferSize - pos < 8):
@@ -558,16 +590,16 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
             pos := bufferPos
         val buffer: Array[Byte] = self.buffer
         bufferPos := pos + 8
-        (((buffer(pos).toLong & 255)) | ((buffer(pos + 1).toLong & 255) << 8) | ((buffer(pos + 2).toLong & 255) << 16) | ((buffer(pos + 3).toLong & 255) << 24) | ((buffer(pos + 4).toLong & 255) << 32) | ((buffer(pos + 5).toLong & 255) << 40) | ((buffer(pos + 6).toLong & 255) << 48) | ((buffer(pos + 7).toLong & 255) << 56))
+        (((buffer(pos).toLong & (255: Long))) | ((buffer(pos + 1).toLong & (255: Long)) << 8) | ((buffer(pos + 2).toLong & (255: Long)) << 16) | ((buffer(pos + 3).toLong & (255: Long)) << 24) | ((buffer(pos + 4).toLong & (255: Long)) << 32) | ((buffer(pos + 5).toLong & (255: Long)) << 40) | ((buffer(pos + 6).toLong & (255: Long)) << 48) | ((buffer(pos + 7).toLong & (255: Long)) << 56))
 
-    @throws[InvalidProtocolBufferException] def readRawByte(): Byte =
+    @throws[InvalidProtocolBufferException] open def readRawByte(): Byte =
         """Read one byte from the input."""
         if (bufferPos == bufferSize): refillBuffer(1)
         buffer:
             bufferPos += 1
             bufferPos - 1
 
-    @throws[InvalidProtocolBufferException] def readRawBytes(size: Int): Array[Byte] =
+    @throws[InvalidProtocolBufferException] open def readRawBytes(size: Int): Array[Byte] =
         """Read a fixed size of bytes from the input."""
         val pos: Int = bufferPos
         if (size <= (bufferSize - pos) and size > 0):
@@ -620,12 +652,12 @@ class SemanticdbInputStream #[private]# (buffer: Array[Byte], input: InputStream
                 pos += chunk.length
             bytes
 
-    def enableAliasing(aliasing: Boolean): Unit = ()
+    open def enableAliasing(aliasing: Boolean): Unit = ()
 
-    def setSizeLimit(limit: Int): Int =
+    open def setSizeLimit(limit: Int): Int =
         if (limit < 0): raise new IllegalArgumentException("Size limit cannot be negative: " + limit)
         val oldLimit: Int = sizeLimit
         sizeLimit := limit
         oldLimit
 
-    def resetSizeCounter(): Unit = totalBytesRetired := -bufferPos
+    open def resetSizeCounter(): Unit = totalBytesRetired := -bufferPos

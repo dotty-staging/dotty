@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package transform
-from ast import Trees, tpd
-from core import *
-from Contexts import *
-from Trees import *
-from Types import *
-from DenotTransformers import *
-from MegaPhase import *
-from ExtensionMethods import *
-from ValueClasses import *
-from Decorators import *
+from .ast import Trees, tpd
+from .core import *
+from .Contexts import *
+from .Trees import *
+from .Types import *
+from .DenotTransformers import *
+from .MegaPhase import *
+from .ExtensionMethods import *
+from .ValueClasses import *
+from .Decorators import *
 
-class VCInlineMethods extends MiniPhase, IdentityDenotTransformer:
+open class VCInlineMethods extends MiniPhase, IdentityDenotTransformer:
     """ This phase inlines calls to methods of value classes.
 
         A value class V after [[ExtensionMethods]] will look like:
@@ -51,10 +51,10 @@ class VCInlineMethods extends MiniPhase, IdentityDenotTransformer:
         methods (like `TypeSpecializer`), this way [[VCInlineMethods]] does not
         need to have any knowledge of the name mangling done by other phases.
     """
-    from tpd import *
-    override def phaseName: String = VCInlineMethods.name
-    override def description: String = VCInlineMethods.description
-    override def runsAfter: Set[String] = Set(ExtensionMethods.name, PatternMatcher.name)
+    from .tpd import *
+    override open def phaseName: String = VCInlineMethods.name
+    override open def description: String = VCInlineMethods.description
+    override open def runsAfter: Set[String] = Set(ExtensionMethods.name, PatternMatcher.name)
 
     private def rewire(tree: Tree, mtArgs: List[Tree] = Nil, mArgss: List[List[Tree]] = Nil)(using Context): Tree =
         """ Replace a value class method call by a call to the corresponding extension method.
@@ -96,9 +96,9 @@ class VCInlineMethods extends MiniPhase, IdentityDenotTransformer:
             if (isMethodWithExtension(tree.symbol)): rewire(tree).ensureConforms(tree.tpe).withSpan(tree.span)
             else: tree
 
-    override def transformSelect(tree: Select)(using Context): Tree = rewireIfNeeded(tree)
-    override def transformTypeApply(tree: TypeApply)(using Context): Tree = rewireIfNeeded(tree)
-    override def transformApply(tree: Apply)(using Context): Tree = rewireIfNeeded(tree)
+    override open def transformSelect(tree: Select)(using Context): Tree = rewireIfNeeded(tree)
+    override open def transformTypeApply(tree: TypeApply)(using Context): Tree = rewireIfNeeded(tree)
+    override open def transformApply(tree: Apply)(using Context): Tree = rewireIfNeeded(tree)
 
 object VCInlineMethods:
     val name: String = "vcInlineMethods"

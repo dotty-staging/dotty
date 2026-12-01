@@ -3,27 +3,27 @@
 # package jvm
 from scala.annotation import tailrec
 from scala.collection import immutable, mutable
-from org.objectweb import asm
-from org.objectweb.asm import Handle, Opcodes
-from org.objectweb.asm.tree import ClassNode, MethodNode
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.ast import TreeTypeMap
-from dotty.tools.dotc.ast.Trees import SyntheticUnit
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.NameKinds import *
-from dotty.tools.dotc.core.Names import TermName
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.util.Spans import *
-from dotty.tools.dotc import report
-from SymbolUtils import witness *
-from dotty.tools.dotc.core.NameOps import isStaticConstructorName
-from dotty.tools.dotc.core.Phases import erasurePhase, mixinPhase
-from dotty.tools.dotc.transform import Mixin
-from tpd import *
+from .org.objectweb import asm
+from .org.objectweb.asm import Handle, Opcodes
+from .org.objectweb.asm.tree import ClassNode, MethodNode
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.ast import TreeTypeMap
+from .dotty.tools.dotc.ast.Trees import SyntheticUnit
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.NameKinds import *
+from .dotty.tools.dotc.core.Names import TermName
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.util.Spans import *
+from .dotty.tools.dotc import report
+from .SymbolUtils import witness *
+from .dotty.tools.dotc.core.NameOps import isStaticConstructorName
+from .dotty.tools.dotc.core.Phases import erasurePhase, mixinPhase
+from .dotty.tools.dotc.transform import Mixin
+from .tpd import *
 from scala.compiletime import uninitialized
 
 #[
@@ -32,7 +32,7 @@ from scala.compiletime import uninitialized
  *  @version 1.0
  *
 ]#
-trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
+trait BCodeSkelBuilder(open val bTypes: KnownBTypes) extends BCodeHelpers:
     class BTypesStack:
         # Anecdotally, growing past 16 to 32 is common; growing past 32 is rare
         private var stack := new Array[BType](32)
@@ -135,11 +135,11 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         #[protected]# var claszSymbol: Symbol := uninitialized
         private var isCZStaticModule := False
         # keep track of interfaces that are used in super calls, as they need to be directly inherited even if they are also indirectly inherited
-        val superCallTargets = mutable.LinkedHashSet.empty[ClassBType]
+        open val superCallTargets = mutable.LinkedHashSet.empty[ClassBType]
 
         #[ ---------------- idiomatic way to ask questions to typer ---------------- ]#
 
-        def paramTKs(app: Apply)(using Context): List[BType] =
+        open def paramTKs(app: Apply)(using Context): List[BType] =
             if app.args.isEmpty: Nil
             else:
                 match app:
@@ -147,12 +147,12 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                     funSym = fun.symbol
                     funSym.info.firstParamTypes.map(bTypeLoader.bTypeFromType)  # this tracks mentioned inner classes (in innerClassBufferASM)
 
-        def symInfoTK(sym: Symbol)(using Context): BType = bTypeLoader.bTypeFromType(sym.info)  # this tracks mentioned inner classes (in innerClassBufferASM)
-        def tpeTK(tree: Tree)(using Context): BType = bTypeLoader.bTypeFromType(tree.tpe)
+        open def symInfoTK(sym: Symbol)(using Context): BType = bTypeLoader.bTypeFromType(sym.info)  # this tracks mentioned inner classes (in innerClassBufferASM)
+        open def tpeTK(tree: Tree)(using Context): BType = bTypeLoader.bTypeFromType(tree.tpe)
 
         #[ ---------------- helper utils for generating classes and fields ---------------- ]#
 
-        def genPlainClass(cd0: TypeDef)(using Context): ClassNode1 =
+        open def genPlainClass(cd0: TypeDef)(using Context): ClassNode1 =
             match (cd0: @unchecked):
             case TypeDef(_, impl: Template):
                 claszSymbol := cd0.symbol
@@ -338,7 +338,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             targetMethodGroupLimit = 255 - 1 - 3  # JVM limit. See MAX_MH_ARITY in CallSite.java
             groups = serializableLambdas.grouped(targetMethodGroupLimit).toArray
             numGroups = groups.length
-            from org.objectweb.asm import Label
+            from .org.objectweb.asm import Label
             initialLabels = Array.fill(numGroups - 1)(new Label)
             terminalLabel = new Label
             def nextLabel(i: Int) = if (i == numGroups - 2): terminalLabel else: initialLabels(i + 1)
@@ -440,8 +440,8 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         # end of method initJClass
 
         private def javaFieldFlags(sym: Symbol)(using Context) =
-            from asm.Opcodes import *
-            from GenBCodeOps import addFlagIf
+            from .asm.Opcodes import *
+            from .GenBCodeOps import addFlagIf
             BCodeUtils.javaFlags(sym).addFlagIf(sym.hasAnnotation(defn.TransientAnnot), ACC_TRANSIENT).addFlagIf(sym.hasAnnotation(defn.VolatileAnnot), ACC_VOLATILE).addFlagIf(
                 not sym.`is`(Mutable),
                 ACC_FINAL
@@ -471,7 +471,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         var earlyReturnVar: Symbol | Null := None
         var shouldEmitCleanup := False
         # stack tracking
-        val stack = new BTypesStack
+        open val stack = new BTypesStack
         # line numbers
         private var lastEmittedLineNr := -1
 
@@ -487,7 +487,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         ]#
         var jumpDest: immutable.Map[#[ Labeled ]# Symbol, (BType, LoadDestination)] := immutable.Map.empty
 
-        def registerJumpDest(labelSym: Symbol, expectedType: BType, dest: LoadDestination)(using Context): Unit =
+        open def registerJumpDest(labelSym: Symbol, expectedType: BType, dest: LoadDestination)(using Context): Unit =
             assert(
                 labelSym.`is`(Label),
                 s"trying to register a jump-dest for a non-label symbol, at: {labelSym.span}"
@@ -502,7 +502,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             )
             jumpDest += (labelSym, (expectedType, dest))
 
-        def findJumpDest(labelSym: Symbol)(using Context): (BType, LoadDestination) =
+        open def findJumpDest(labelSym: Symbol)(using Context): (BType, LoadDestination) =
             assert(
                 labelSym.`is`(Label),
                 s"trying to map a non-label symbol to an asm.Label, at: {labelSym.span}"
@@ -543,10 +543,10 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         ]#
         var cleanups: List[asm.Label] := Nil
 
-        def registerCleanup(finCleanup: asm.Label | Null): Unit =
+        open def registerCleanup(finCleanup: asm.Label | Null): Unit =
             if (finCleanup != None): cleanups := finCleanup :: cleanups
 
-        def unregisterCleanup(finCleanup: asm.Label | Null): Unit =
+        open def unregisterCleanup(finCleanup: asm.Label | Null): Unit =
             if (finCleanup != None):
                 assert(
                     cleanups.head `eq` finCleanup,
@@ -632,9 +632,9 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         # bookkeeping the scopes of non-synthetic local vars, to emit debug info (`emitVars`).
         var varsInScope: List[(Symbol, asm.Label)] | Null := None  # (local-var-sym -> start-of-scope)
         # helpers around program-points.
-        def lastInsn: asm.tree.AbstractInsnNode = mnode.instructions.getLast
+        open def lastInsn: asm.tree.AbstractInsnNode = mnode.instructions.getLast
 
-        def currProgramPoint(): asm.Label =
+        open def currProgramPoint(): asm.Label =
             match lastInsn:
             case (labnode: asm.tree.LabelNode): labnode.getLabel
             case _:
@@ -642,11 +642,11 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 mnode.visitLabel(pp)
                 pp
 
-        def markProgramPoint(lbl: asm.Label): Unit =
+        open def markProgramPoint(lbl: asm.Label): Unit =
             skip = (lbl == None) or isAtProgramPoint(lbl)
             if (not skip): mnode.visitLabel(lbl)
 
-        def isAtProgramPoint(lbl: asm.Label): Boolean =
+        open def isAtProgramPoint(lbl: asm.Label): Boolean =
             def getNonLineNumberNode(a: asm.tree.AbstractInsnNode): asm.tree.AbstractInsnNode =
                 match a:
                 case (a: asm.tree.LineNumberNode): getNonLineNumberNode(a.getPrevious)  # line numbers aren't part of code itself
@@ -656,7 +656,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             case (labnode: asm.tree.LabelNode): (labnode.getLabel == lbl)
             case _: False
 
-        def lineNumber(tree: Tree)(using Context): Unit =
+        open def lineNumber(tree: Tree)(using Context): Unit =
             @tailrec def getNonLabelNode(a: asm.tree.AbstractInsnNode): asm.tree.AbstractInsnNode =
                 match a:
                 case (a: asm.tree.LabelNode): getNonLabelNode(a.getPrevious)
@@ -676,7 +676,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                     case _: mnode.visitLineNumber(nr, currProgramPoint())
 
         # on entering a method
-        def resetMethodBookkeeping()(using Context) =
+        open def resetMethodBookkeeping()(using Context) =
             locals.reset(isStaticMethod = methSymbol.isStaticMember)
             jumpDest := immutable.Map.empty
             # check previous invocation of genDefDef exited as many varsInScope as it entered.
@@ -693,7 +693,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
 
         #[ ---------------- top-down traversal invoking ASM Tree API along the way ---------------- ]#
 
-        def gen(tree: Tree)(using Context): Unit =
+        open def gen(tree: Tree)(using Context): Unit =
             match tree:
             case tpd.EmptyTree: ()
             case ValDef(name, tpt, rhs): ()  # fields are added in `genPlainClass()`, via `addClassFields()`
@@ -865,7 +865,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 or (methSymbol.owner.`is`(Trait) and ((methSymbol.`is`(Deferred)) or methSymbol.isClassConstructor))
 
             flags =
-                from GenBCodeOps import addFlagIf
+                from .GenBCodeOps import addFlagIf
                 BCodeUtils.javaFlags(methSymbol).addFlagIf(isAbstractMethod, asm.Opcodes.ACC_ABSTRACT).addFlagIf(
                     isNative,
                     asm.Opcodes.ACC_NATIVE
@@ -946,7 +946,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             mnode := None.asInstanceOf[MethodNode]  # for GC
         # end of method genDefDef()
 
-        def emitLocalVarScope(sym: Symbol, start: asm.Label, end: asm.Label, force: Boolean = False): Unit =
+        open def emitLocalVarScope(sym: Symbol, start: asm.Label, end: asm.Label, force: Boolean = False): Unit =
             val Local(tk, name, idx, isSynth) = locals(sym)
             if (force or not isSynth): mnode.visitLocalVariable(name, tk.descriptor, None, start, end, idx)
 

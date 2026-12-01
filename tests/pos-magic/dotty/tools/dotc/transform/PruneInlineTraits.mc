@@ -1,23 +1,23 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Contexts import *
-from DenotTransformers import SymTransformer
-from Flags import *
-from SymDenotations import *
-from Symbols import *
-from MegaPhase import MiniPhase
-from ast import tpd
-from dotty.tools.dotc.core.StdNames import str
+from .core import *
+from .Contexts import *
+from .DenotTransformers import SymTransformer
+from .Flags import *
+from .SymDenotations import *
+from .Symbols import *
+from .MegaPhase import MiniPhase
+from .ast import tpd
+from .dotty.tools.dotc.core.StdNames import str
 
-class PruneInlineTraits extends MiniPhase, SymTransformer:
+open class PruneInlineTraits extends MiniPhase, SymTransformer:
     private val thisTransform: {self} = self
-    from tpd import *
-    from PruneInlineTraits import *
-    override def phaseName: String = PruneInlineTraits.name
-    override def description: String = PruneInlineTraits.description
+    from .tpd import *
+    from .PruneInlineTraits import *
+    override open def phaseName: String = PruneInlineTraits.name
+    override open def description: String = PruneInlineTraits.description
 
-    override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
+    override open def transformSym(sym: SymDenotation)(using Context): SymDenotation =
         if isEraseable(sym): sym.copySymDenotation(initFlags = sym.flags | Deferred)
         else if sym.isInlineTrait:
             clsInfo = sym.asClass.classInfo
@@ -25,7 +25,7 @@ class PruneInlineTraits extends MiniPhase, SymTransformer:
             sym.copySymDenotation(initFlags = sym.flags | PureInterface | NoInits, info = clsInfo2)
         else: sym
 
-    override def transformTemplate(tree: Template)(using Context): Tree =
+    override open def transformTemplate(tree: Template)(using Context): Tree =
         if not ctx.compilationUnit.hasSpecializations: tree
         else:
             cpy.Template(tree)(body =
@@ -45,6 +45,6 @@ class PruneInlineTraits extends MiniPhase, SymTransformer:
         and not sym.`is`(ParamAccessor)
 
 object PruneInlineTraits:
-    from tpd import *
+    from .tpd import *
     val name: String = "pruneInlineTraits"
     val description: String = "drop rhs definitions in inline traits"

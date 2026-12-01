@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package parsing
-from collection.immutable import BitSet
+from .collection.immutable import BitSet
 
 object JavaTokens extends TokensCommon:
     inline val minToken = EMPTY

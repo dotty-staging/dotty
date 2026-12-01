@@ -5,36 +5,36 @@ from scala.annotation import tailrec
 import scala.annotation.threadUnsafe as tu
 from scala.collection.mutable import ListBuffer, ArrayBuffer
 from scala.collection.immutable import BitSet
-from util import SourceFile, SourcePosition, NoSourcePosition, SrcPos
-from Tokens import *
-from Scanners import *
-from xml.MarkupParsers import MarkupParser
-from core import *
-from Flags import *
-from Contexts import *
-from Names import *
-from NameKinds import WildcardParamName, QualifiedName
-from NameOps import *
-from ast import Positioned, Trees
-from ast.Trees import *
-from ast import untpd
-from StdNames import *
-from util.Spans import *
-from util.chaining import *
-from Constants import *
-from Symbols import NoSymbol
-from Decorators import *
-from util import Chars
-from rewrites.Rewrites import overlapsPatch, patch, unpatch
-from reporting import *
-from config import Feature
-from config.Feature import sourceVersion, migrateTo3
-from config.SourceVersion import *
-from config import SourceVersion, MigrationVersion
-from Chars import isWhitespace
+from .util import SourceFile, SourcePosition, NoSourcePosition, SrcPos
+from .Tokens import *
+from .Scanners import *
+from .xml.MarkupParsers import MarkupParser
+from .core import *
+from .Flags import *
+from .Contexts import *
+from .Names import *
+from .NameKinds import WildcardParamName, QualifiedName
+from .NameOps import *
+from .ast import Positioned, Trees
+from .ast.Trees import *
+from .ast import untpd
+from .StdNames import *
+from .util.Spans import *
+from .util.chaining import *
+from .Constants import *
+from .Symbols import NoSymbol
+from .Decorators import *
+from .util import Chars
+from .rewrites.Rewrites import overlapsPatch, patch, unpatch
+from .reporting import *
+from .config import Feature
+from .config.Feature import sourceVersion, migrateTo3
+from .config.SourceVersion import *
+from .config import SourceVersion, MigrationVersion
+from .Chars import isWhitespace
 
 object Parsers:
-    from ast.untpd import *
+    from .ast.untpd import *
     case class OpInfo(operand: Tree, operator: Ident, offset: Offset)
 
     enum Location(val inParens: Boolean, val inPattern: Boolean, val inArgs: Boolean):
@@ -93,12 +93,12 @@ object Parsers:
 
     def unimplementedExpr(using Context): Select = Select(scalaDot(nme.Predef), nme.???)
 
-    trait ParserCommon(val source: SourceFile)(using Context):
+    trait ParserCommon(open val source: SourceFile)(using Context):
         val `in`: ScannerCommon
 
         #[ ------------- POSITIONS ------------------------------------------- ]#
 
-        def atSpan[T <: Positioned](span: Span)(t: T): T =
+        open def atSpan[T <: Positioned](span: Span)(t: T): T =
             """ Positions tree.
                 If `t` does not have a span yet, set its span to the given one.
             """
@@ -108,10 +108,10 @@ object Parsers:
                 case (tree: Tree) if tree.isEmpty: t
                 case _: t.withSpan(span.union(t.span))
 
-        def atSpan[T <: Positioned](start: Offset, point: Offset, end: Offset)(t: T): T =
+        open def atSpan[T <: Positioned](start: Offset, point: Offset, end: Offset)(t: T): T =
             atSpan(Span(start, end, point))(t)
 
-        def atSpan[T <: Positioned](start: Offset, point: Offset)(t: T): T =
+        open def atSpan[T <: Positioned](start: Offset, point: Offset)(t: T): T =
             """ If the last read offset is strictly greater than `start`, assign tree
                 the span from `start` to last read offset, with given point.
                 If the last offset is less than or equal to start, the tree `t` did not
@@ -121,19 +121,19 @@ object Parsers:
             """
             if (`in`.lastOffset > start): atSpan(start, point, `in`.lastOffset)(t) else: t
 
-        def atSpan[T <: Positioned](start: Offset)(t: T): T = atSpan(start, start)(t)
+        open def atSpan[T <: Positioned](start: Offset)(t: T): T = atSpan(start, start)(t)
 
         inline def atNameSpan[T <: NameTree](start: Offset)(inline tree: => T): T =
             backquoted = `in`.token == BACKQUOTED_IDENT
             atSpan(start, if backquoted: `in`.offset + 1 else: `in`.offset):
                 tree.tap(t => if backquoted and not t.hasAttachment(Backquoted): t.pushAttachment(Backquoted, ()))
 
-        def startOffset(t: Positioned): Int = if (t.span.exists): t.span.start else: `in`.offset
-        def pointOffset(t: Positioned): Int = if (t.span.exists): t.span.point else: `in`.offset
-        def endOffset(t: Positioned): Int = if (t.span.exists): t.span.end else: `in`.lastOffset
-        def nameStart: Offset = if (`in`.token == BACKQUOTED_IDENT): `in`.offset + 1 else: `in`.offset
+        open def startOffset(t: Positioned): Int = if (t.span.exists): t.span.start else: `in`.offset
+        open def pointOffset(t: Positioned): Int = if (t.span.exists): t.span.point else: `in`.offset
+        open def endOffset(t: Positioned): Int = if (t.span.exists): t.span.end else: `in`.lastOffset
+        open def nameStart: Offset = if (`in`.token == BACKQUOTED_IDENT): `in`.offset + 1 else: `in`.offset
 
-        def expectedOffset: Int =
+        open def expectedOffset: Int =
             """ in.offset, except if this is at a new line, in which case `lastOffset` is preferred."""
             current = `in`.sourcePos()
             last = `in`.sourcePos(`in`.lastOffset)
@@ -146,7 +146,7 @@ object Parsers:
             safepoint occurred afterwards, the offset of the safe point.
         """
 
-        def syntaxError(msg: Message, offset: Int = `in`.offset): Unit =
+        open def syntaxError(msg: Message, offset: Int = `in`.offset): Unit =
             """ Issue an error at given offset if beyond last error offset
                 and update lastErrorOffset.
             """
@@ -155,7 +155,7 @@ object Parsers:
                 syntaxError(msg, Span(offset, offset + length))
                 lastErrorOffset := `in`.offset
 
-        def syntaxError(msg: Message, span: Span): Unit =
+        open def syntaxError(msg: Message, span: Span): Unit =
             """ Unconditionally issue an error at given span, without
                 updating lastErrorOffset.
             """
@@ -165,7 +165,7 @@ object Parsers:
         def accept(token: Int): Int
         def skipBracesHook(): Option[Tree]
 
-        def skipBraces(): Unit =
+        open def skipBraces(): Unit =
             accept(if (`in`.token == INDENT): INDENT else: LBRACE)
             var openBraces := 1
             while (`in`.token != EOF and openBraces > 0):
@@ -174,15 +174,15 @@ object Parsers:
                     else if (`in`.token == RBRACE or `in`.token == OUTDENT): openBraces -= 1
                     `in`.nextToken()
 
-    class Parser(source: SourceFile, startFrom: Offset = 0, limit: Offset = -1)(using Context) extends ParserCommon(source):
+    open class Parser(source: SourceFile, startFrom: Offset = 0, limit: Offset = -1)(using Context) extends ParserCommon(source):
         """ Parse given interval in the sourcefile, or the whole source file if the
             interval is not defined.
         """
-        val `in`: Scanner = new Scanner(source, startFrom, limit, profile = Profile.current)
+        open val `in`: Scanner = new Scanner(source, startFrom, limit, profile = Profile.current)
 
         # in.debugTokenStream = true    // uncomment to see the token stream of the standard scanner, but not syntax highlighting
 
-        def parse(): Tree =
+        open def parse(): Tree =
             """ This is the general parse entry point.
                 Overridden by ScriptParser
             """
@@ -192,29 +192,32 @@ object Parsers:
 
         #[ -------------- TOKEN CLASSES ------------------------------------------- ]#
 
-        def isIdent = `in`.isIdent
-        def isIdent(name: Name) = `in`.isIdent(name)
-        def isPureArrow(name: Name): Boolean = isIdent(name) and Feature.pureFunsEnabled
-        def isPureArrow: Boolean = isPureArrow(nme.PUREARROW) or isPureArrow(nme.PURECTXARROW)
+        open def isIdent = `in`.isIdent
+        open def isIdent(name: Name) = `in`.isIdent(name)
+        open def isPureArrow(name: Name): Boolean = isIdent(name) and Feature.pureFunsEnabled
+        open def isPureArrow: Boolean = isPureArrow(nme.PUREARROW) or isPureArrow(nme.PURECTXARROW)
 
-        def isErased =
+        open def isErased =
             isIdent(nme.erased) and `in`.erasedEnabled and `in`.isSoftModifierInParamModifierPosition
 
-        def isConsume = isIdent(nme.consume) and Feature.ccEnabled
-        def isNegatedNumber = isIdent(nme.raw.MINUS) and numericLitTokens.contains(`in`.lookahead.token)
-        def isSimpleLiteral = simpleLiteralTokens.contains(`in`.token) or isNegatedNumber
-        def isLiteral = literalTokens `contains` `in`.token
-        def isNumericLit = numericLitTokens `contains` `in`.token
-        def isTemplateIntro = templateIntroTokens `contains` `in`.token
-        def isDclIntro = dclIntroTokens `contains` `in`.token
-        def isDclIntroNext = dclIntroTokens `contains` `in`.lookahead.token
-        def isStatSeqEnd = `in`.isNestedEnd or `in`.token == EOF or `in`.token == RPAREN
-        def mustStartStat = mustStartStatTokens `contains` `in`.token
+        open def isConsume = isIdent(nme.consume) and Feature.ccEnabled
 
-        def isModifier: Boolean = modifierTokens.contains(`in`.token) or `in`.isSoftModifier
+        open def isNegatedNumber =
+            isIdent(nme.raw.MINUS) and numericLitTokens.contains(`in`.lookahead.token)
+
+        open def isSimpleLiteral = simpleLiteralTokens.contains(`in`.token) or isNegatedNumber
+        open def isLiteral = literalTokens `contains` `in`.token
+        open def isNumericLit = numericLitTokens `contains` `in`.token
+        open def isTemplateIntro = templateIntroTokens `contains` `in`.token
+        open def isDclIntro = dclIntroTokens `contains` `in`.token
+        open def isDclIntroNext = dclIntroTokens `contains` `in`.lookahead.token
+        open def isStatSeqEnd = `in`.isNestedEnd or `in`.token == EOF or `in`.token == RPAREN
+        open def mustStartStat = mustStartStatTokens `contains` `in`.token
+
+        open def isModifier: Boolean = modifierTokens.contains(`in`.token) or `in`.isSoftModifier
         """ Is current token a hard or soft modifier (in modifier position or not)?"""
 
-        def isBindingIntro: Boolean =
+        open def isBindingIntro: Boolean =
             `in`.token.matchWith:
                 case USCORE: True
                 case IDENTIFIER | BACKQUOTED_IDENT: `in`.lookahead.isArrow
@@ -225,18 +228,18 @@ object Parsers:
                 case _: False
             and not `in`.isSoftModifierInModifierPosition
 
-        def isExprIntro: Boolean =
+        open def isExprIntro: Boolean =
             `in`.canStartExprTokens.contains(`in`.token) and not `in`.isSoftModifierInModifierPosition
             and not (isIdent(nme.`extension`) and followingIsExtension())
 
-        def isDefIntro(allowedMods: BitSet, excludedSoftModifiers: Set[TermName] = Set.empty): Boolean =
+        open def isDefIntro(allowedMods: BitSet, excludedSoftModifiers: Set[TermName] = Set.empty): Boolean =
             `in`.token == AT or defIntroTokens.contains(`in`.token) or allowedMods.contains(`in`.token)
             or `in`.isSoftModifierInModifierPosition and not excludedSoftModifiers.contains(`in`.name.nn)
         # soft modifiers have a name
 
-        def isStatSep: Boolean = `in`.isStatSep
+        open def isStatSep: Boolean = `in`.isStatSep
 
-        def isSplice: Boolean =
+        open def isSplice: Boolean =
             """ A '$' identifier is treated as a splice if followed by a `{`.
                 A longer identifier starting with `$` is treated as a splice/id combination
                 in a quoted block '{...'
@@ -246,7 +249,7 @@ object Parsers:
 
         #[ ------------- ERROR HANDLING ------------------------------------------- ]#
 
-        def isLeqIndented(offset1: Int, offset2: Int): Boolean =
+        open def isLeqIndented(offset1: Int, offset2: Int): Boolean =
             """ Is offset1 less or equally indented than offset2?
                 This is the case if the characters between the preceding end-of-line and offset1
                 are a prefix of the characters between the preceding end-of-line and offset2.
@@ -256,23 +259,23 @@ object Parsers:
 
             recur(source.startOfLine(offset1), source.startOfLine(offset2))
 
-        def skip(): Unit =
+        open def skip(): Unit =
             """ Skip on error to next safe point."""
             `in`.skip()
             lastErrorOffset := `in`.offset
 
-        def warning(msg: Message, offset: Int = `in`.offset): Unit =
+        open def warning(msg: Message, offset: Int = `in`.offset): Unit =
             report.warning(msg, source.atSpan(Span(offset)))
 
-        def deprecationWarning(msg: Message, offset: Int = `in`.offset): Unit =
+        open def deprecationWarning(msg: Message, offset: Int = `in`.offset): Unit =
             report.deprecationWarning(msg, source.atSpan(Span(offset)))
 
-        def incompleteInputError(msg: Message): Unit =
+        open def incompleteInputError(msg: Message): Unit =
             """ Issue an error at current offset that input is incomplete"""
             if `in`.offset != lastErrorOffset:
                 report.incompleteInputError(msg, source.atSpan(Span(`in`.offset)))
 
-        def syntaxErrorOrIncomplete(msg: Message, offset: Int = `in`.offset): Unit =
+        open def syntaxErrorOrIncomplete(msg: Message, offset: Int = `in`.offset): Unit =
             """ If at end of file, issue an incompleteInputError.
                 Otherwise issue a syntax error and skip to next safe point.
             """
@@ -281,13 +284,13 @@ object Parsers:
                 syntaxError(msg, offset)
                 skip()
 
-        def syntaxErrorOrIncomplete(msg: Message, span: Span): Unit =
+        open def syntaxErrorOrIncomplete(msg: Message, span: Span): Unit =
             if `in`.token == EOF: incompleteInputError(msg)
             else:
                 syntaxError(msg, span)
                 skip()
 
-        def accept(token: Int): Int =
+        open def accept(token: Int): Int =
             """ Consume one token of the specified type, or
                signal an error if it is not there.
 
@@ -298,31 +301,31 @@ object Parsers:
             if `in`.token == token: `in`.nextToken()
             offset
 
-        def accept(token: Int, help: String): Int =
+        open def accept(token: Int, help: String): Int =
             offset = `in`.offset
             if `in`.token != token:
                 syntaxErrorOrIncomplete(ExpectedTokenButFound(token, `in`.token, suffix = help))
             if `in`.token == token: `in`.nextToken()
             offset
 
-        def accept(name: Name): Int =
+        open def accept(name: Name): Int =
             offset = `in`.offset
             if not isIdent(name): syntaxErrorOrIncomplete(em"`{name}` expected")
             if isIdent(name): `in`.nextToken()
             offset
 
-        def acceptColon(): Int =
+        open def acceptColon(): Int =
             offset = `in`.offset
             if `in`.isColon:
                 `in`.nextToken()
                 offset
             else: accept(COLONop)
 
-        def acceptStatSep(): Unit =
+        open def acceptStatSep(): Unit =
             " semi = nl {nl} | `;'\n nl  = `\\n' // where allowed"
             if `in`.isNewLine: `in`.nextToken() else: accept(SEMI)
 
-        def statSepOrEnd[T <: Tree](stats: ListBuffer[T], noPrevStat: Boolean = False, what: String = "statement", altEnd: Token = EOF): Boolean =
+        open def statSepOrEnd[T <: Tree](stats: ListBuffer[T], noPrevStat: Boolean = False, what: String = "statement", altEnd: Token = EOF): Boolean =
             """ Parse statement separators and end markers. Ensure that there is at least
                 one statement separator unless the next token terminates a statement sequence.
                 @param   stats      the statements parsed so far
@@ -368,28 +371,28 @@ object Parsers:
             recur(sepSeen = False, endSeen = False)
         end statSepOrEnd
 
-        def rewriteNotice(version: SourceVersion = `3.0-migration`, additionalOption: String = "") =
+        open def rewriteNotice(version: SourceVersion = `3.0-migration`, additionalOption: String = "") =
             Message.rewriteNotice("This construct", version, additionalOption)
 
-        def syntaxVersionError(option: String, span: Span) =
+        open def syntaxVersionError(option: String, span: Span) =
             syntaxError(
                 em"This construct is not allowed under {option}.{rewriteNotice(`3.0-migration`, option)}",
                 span
             )
 
-        def rewriteToNewSyntax(span: Span = Span(`in`.offset)): Boolean =
+        open def rewriteToNewSyntax(span: Span = Span(`in`.offset)): Boolean =
             if `in`.newSyntax:
                 if `in`.rewrite: return True
                 syntaxVersionError("-new-syntax or -language:future", span)
             False
 
-        def rewriteToOldSyntax(span: Span = Span(`in`.offset)): Boolean =
+        open def rewriteToOldSyntax(span: Span = Span(`in`.offset)): Boolean =
             if (`in`.oldSyntax):
                 if (`in`.rewrite): return True
                 syntaxVersionError("-old-syntax", span)
             False
 
-        def errorTermTree(start: Offset): Tree =
+        open def errorTermTree(start: Offset): Tree =
             end = if `in`.token == OUTDENT: start else: `in`.offset
             atSpan(Span(start, end))(unimplementedExpr)
 
@@ -431,7 +434,7 @@ object Parsers:
 
         private var staged := StageKind.`None`
 
-        def withinStaged[T](kind: StageKind)(op: => T): T =
+        open def withinStaged[T](kind: StageKind)(op: => T): T =
             saved = staged
             staged |= kind
             try: op
@@ -439,7 +442,7 @@ object Parsers:
 
         #[ ---------- TREE CONSTRUCTION ------------------------------------------- ]#
 
-        def convertToParams(tree: Tree): List[ValDef] =
+        open def convertToParams(tree: Tree): List[ValDef] =
             """ Convert tree to formal parameter list"""
             mods =
                 if `in`.token == CTXARROW or isPureArrow(nme.PURECTXARROW): Modifiers(Given) else: EmptyModifiers
@@ -459,7 +462,7 @@ object Parsers:
                 convertToParam(t, mods) :: Nil
             case t: convertToParam(t, mods) :: Nil
 
-        def convertToParam(tree: Tree, mods: Modifiers): ValDef =
+        open def convertToParam(tree: Tree, mods: Modifiers): ValDef =
             """ Convert tree to formal parameter"""
             def fail() =
                 syntaxError(em"not a legal formal parameter for a function literal", tree.span)
@@ -476,7 +479,7 @@ object Parsers:
                 makeParameter(name.asTermName, tpt, mods, isBackquoted = isBackquoted(id)).withSpan(tree.span)
             case _: fail()
 
-        def convertToTypeId(tree: Tree): Tree =
+        open def convertToTypeId(tree: Tree): Tree =
             """ Convert (qual)ident to type identifier"""
             match tree:
             case Ident(name) as id: cpy.Ident(id)(name.toTypeName)
@@ -492,7 +495,7 @@ object Parsers:
             Parameters appear in reverse order.
         """
 
-        def checkNoEscapingPlaceholders[T](op: => T): T =
+        open def checkNoEscapingPlaceholders[T](op: => T): T =
             savedPlaceholderParams = placeholderParams
             savedLanguageImportContext = `in`.languageImportContext
             placeholderParams := Nil
@@ -506,7 +509,7 @@ object Parsers:
                 placeholderParams := savedPlaceholderParams
                 `in`.languageImportContext := savedLanguageImportContext
 
-        def isWildcard(t: Tree): Boolean =
+        open def isWildcard(t: Tree): Boolean =
             match t:
             case Ident(name1): placeholderParams.nonEmpty and name1 == placeholderParams.head.name
             case Typed(t1, _): isWildcard(t1)
@@ -514,13 +517,13 @@ object Parsers:
             case Parens(t1): isWildcard(t1)
             case _: False
 
-        def isWildcardType(t: Tree): Boolean =
+        open def isWildcardType(t: Tree): Boolean =
             match t:
             case (t: TypeBoundsTree): True
             case Parens(t1): isWildcardType(t1)
             case _: False
 
-        def rejectWildcardType(t: Tree, fallbackTree: Tree = scalaAny): Tree =
+        open def rejectWildcardType(t: Tree, fallbackTree: Tree = scalaAny): Tree =
             if (isWildcardType(t)):
                 syntaxError(UnboundWildcardType(), t.span)
                 fallbackTree
@@ -528,7 +531,7 @@ object Parsers:
 
         #[ -------------- XML ---------------------------------------------------- ]#
 
-        lazy val xmlp: xml.MarkupParsers.MarkupParser =
+        open lazy val xmlp: xml.MarkupParsers.MarkupParser =
             """ The markup parser.
                 The first time this lazy val is accessed, we assume we were trying to parse an XML literal.
                 The current position is recorded for later error reporting if it turns out
@@ -537,15 +540,15 @@ object Parsers:
             myFirstXmlPos := source.atSpan(Span(`in`.offset))
             new MarkupParser(self, True)
 
-        def firstXmlPos: SourcePosition = myFirstXmlPos
+        open def firstXmlPos: SourcePosition = myFirstXmlPos
         """ The position of the first XML literal encountered while parsing,
             NoSourcePosition if there were no XML literals.
         """
 
         private var myFirstXmlPos: SourcePosition := NoSourcePosition
         object symbXMLBuilder extends xml.SymbolicXMLBuilder(self, True)  # DEBUG choices
-        def xmlLiteral(): Tree = xmlDeprecationWarning(xmlp.xLiteral)
-        def xmlLiteralPattern(): Tree = xmlDeprecationWarning(xmlp.xLiteralPattern)
+        open def xmlLiteral(): Tree = xmlDeprecationWarning(xmlp.xLiteral)
+        open def xmlLiteralPattern(): Tree = xmlDeprecationWarning(xmlp.xLiteralPattern)
 
         private def xmlDeprecationWarning(tree: Tree): Tree =
             report.errorOrMigrationWarning(
@@ -557,12 +560,12 @@ object Parsers:
 
         #[ -------- COMBINATORS -------------------------------------------------------- ]#
 
-        def enclosed[T](tok: Token, body: => T): T =
+        open def enclosed[T](tok: Token, body: => T): T =
             accept(tok)
             try: body
             finally: accept(tok + 1)
 
-        def enclosedWithCommas[T](tok: Token, body: => T): T =
+        open def enclosedWithCommas[T](tok: Token, body: => T): T =
             """ Same as enclosed, but if closing token is missing, add `,` to the expected tokens
                 in the error message provided the next token could have followed a `,`.
             """
@@ -577,27 +580,27 @@ object Parsers:
             if `in`.token == closing: `in`.nextToken()
             ts
 
-        def inParens[T](body: => T): T = enclosed(LPAREN, body)
-        def inBraces[T](body: => T): T = enclosed(LBRACE, body)
-        def inBrackets[T](body: => T): T = enclosed(LBRACKET, body)
-        def inParensWithCommas[T](body: => T): T = enclosedWithCommas(LPAREN, body)
-        def inBracketsWithCommas[T](body: => T): T = enclosedWithCommas(LBRACKET, body)
+        open def inParens[T](body: => T): T = enclosed(LPAREN, body)
+        open def inBraces[T](body: => T): T = enclosed(LBRACE, body)
+        open def inBrackets[T](body: => T): T = enclosed(LBRACKET, body)
+        open def inParensWithCommas[T](body: => T): T = enclosedWithCommas(LPAREN, body)
+        open def inBracketsWithCommas[T](body: => T): T = enclosedWithCommas(LBRACKET, body)
 
-        def inBracesOrIndented[T](body: => T, rewriteWithColon: Boolean = False): T =
+        open def inBracesOrIndented[T](body: => T, rewriteWithColon: Boolean = False): T =
             if `in`.token == INDENT:
                 rewriteToBraces = `in`.rewriteNoIndent and not testChars(`in`.lastOffset - 3, " =>")  # braces are always optional after `=>` so none should be inserted
                 if rewriteToBraces: indentedToBraces(body) else: enclosed(INDENT, body)
             else if `in`.rewriteToIndent: bracesToIndented(body, rewriteWithColon)
             else: inBraces(body)
 
-        def inDefScopeBraces[T](body: => T, rewriteWithColon: Boolean = False): T =
+        open def inDefScopeBraces[T](body: => T, rewriteWithColon: Boolean = False): T =
             inBracesOrIndented(body, rewriteWithColon)
 
-        def commaSeparated[T](part: () => T): List[T] =
+        open def commaSeparated[T](part: () => T): List[T] =
             """ <part> {`,` <part>}"""
             `in`.currentRegion.withCommasExpected(commaSeparatedRest(part(), part))
 
-        def commaSeparatedRest[T](leading: T, part: () => T): List[T] =
+        open def commaSeparatedRest[T](leading: T, part: () => T): List[T] =
             """ {`,` <part>}
 
                 currentRegion.commasExpected has to be set separately.
@@ -610,7 +613,7 @@ object Parsers:
                 ts.toList
             else: leading :: Nil
 
-        def maybeNamed(op: () => Tree): () => Tree =
+        open def maybeNamed(op: () => Tree): () => Tree =
             () =>
                 if isIdent and `in`.lookahead.token == EQUALS and sourceVersion.enablesNamedTuples:
                     atSpan(`in`.offset):
@@ -619,13 +622,13 @@ object Parsers:
                         NamedArg(name, op())
                 else: op()
 
-        def inSepRegion[T](f: Region => Region)(op: => T): T =
+        open def inSepRegion[T](f: Region => Region)(op: => T): T =
             cur = `in`.currentRegion
             `in`.currentRegion := f(cur)
             try: op
             finally: `in`.currentRegion := cur
 
-        def subPart[T](body: () => T): T =
+        open def subPart[T](body: () => T): T =
             """ Parse `body` while checking (under -no-indent) that a `{` is not missing before it.
                 This is done as follows:
                   If the next token S is indented relative to the current region,
@@ -653,7 +656,7 @@ object Parsers:
                 else: body()
             case _: body()
 
-        def checkNextNotIndented(): Unit =
+        open def checkNextNotIndented(): Unit =
             """ Check that this is not the start of a statement that's indented relative to the current region."""
             if `in`.isNewLine:
                 nextIndentWidth = `in`.indentWidth(`in`.next.offset)
@@ -667,22 +670,22 @@ object Parsers:
             block would be converted to an indentation region.
         """
 
-        def testChar(idx: Int, p: Char => Boolean): Boolean =
+        open def testChar(idx: Int, p: Char => Boolean): Boolean =
             txt = source.textContent()
             idx >= 0 and idx < txt.length and p(txt(idx))
 
-        def testChar(idx: Int, c: Char): Boolean =
+        open def testChar(idx: Int, c: Char): Boolean =
             txt = source.textContent()
             idx >= 0 and idx < txt.length and txt(idx) == c
 
-        def testChars(`from`: Int, str: String): Boolean =
+        open def testChars(`from`: Int, str: String): Boolean =
             str.isEmpty or testChar(`from`, str.head) and testChars(`from` + 1, str.tail)
 
-        def skipBlanks(idx: Int, step: Int = 1): Int =
+        open def skipBlanks(idx: Int, step: Int = 1): Int =
             if (testChar(idx, c => c == " " or c == "\t" or c == Chars.CR)): skipBlanks(idx + step, step)
             else: idx
 
-        def indentedToBraces[T](body: => T): T =
+        open def indentedToBraces[T](body: => T): T =
             """ Parse indentation region `body` and rewrite it to be in braces instead"""
             enclRegion = `in`.currentRegion.enclosing  # capture on entry
             def indentWidth = enclRegion.indentWidth
@@ -746,7 +749,7 @@ object Parsers:
             t
         end indentedToBraces
 
-        def startingElimRegion(colonRequired: Boolean): (Offset, Offset) =
+        open def startingElimRegion(colonRequired: Boolean): (Offset, Offset) =
             """ The region to eliminate when replacing an opening `(` or `{` that ends a line.
                 The `(` or `{` is at in.offset.
             """
@@ -757,7 +760,7 @@ object Parsers:
             else if (testChar(`in`.offset - 1, " ")): (`in`.offset - 1, `in`.offset + 1)
             else: (`in`.offset, `in`.offset + 1)
 
-        def closingElimRegion(): (Offset, Offset) =
+        open def closingElimRegion(): (Offset, Offset) =
             """ The region to eliminate when replacing a closing `)` or `}` that starts a new line
                 The `)` or `}` precedes in.lastOffset.
             """
@@ -769,7 +772,7 @@ object Parsers:
         private var inMigratedDoWhile := False
         """ Inside a `do`/`while` that is rewritten to `while ({ ... }) ()`, whose braces must stay"""
 
-        def bracesToIndented[T](body: => T, rewriteWithColon: Boolean): T =
+        open def bracesToIndented[T](body: => T, rewriteWithColon: Boolean): T =
             " Parse brace-enclosed `body` and rewrite it to be an indentation region instead, if possible.\n If possible means:\n  1. not inside (...), [...], case ... =>\n  2. opening brace `{` is at end of line\n  3. closing brace `}` is at start of line\n  4. there is at least one token between the braces\n  5. the closing brace is also at the end of the line, or it is followed by one of\n     `then`, `else`, `do`, `catch`, `finally`, `yield`, or `match`.\n  6. the opening brace does not follow a `=>`. The reason for this condition is that\n     rewriting back to braces does not work after `=>` (since in most cases braces are omitted\n     after a `=>` it would be annoying if braces were inserted).\n  7. not a code block being the input to a direct symbolic function call `inst method {\\n expr \\n}` cannot\n     become `inst method :\\n expr` for a fully symbolic method"
             underColonSyntax = possibleColonOffset == `in`.lastOffset
             colonRequired = rewriteWithColon or underColonSyntax
@@ -821,7 +824,7 @@ object Parsers:
                 patch(source, Span(startClosing, endClosing), "")
             t
 
-        def dropParensOrBraces(start: Offset, endStr: String): Unit =
+        open def dropParensOrBraces(start: Offset, endStr: String): Unit =
             """ Drop (...) or { ... }, replacing the closing element with `endStr`"""
             if (testChar(start + 1, Chars.isLineBreakChar)):
                 patch(source, Span(if (testChar(start - 1, " ")): start - 1 else: start, start + 1), "")
@@ -839,7 +842,7 @@ object Parsers:
                 else: (`in`.lastOffset - 1, `in`.lastOffset)
             patch(source, Span(startClosing, endClosing), s"{preFill}{endStr}{postFill}")
 
-        def widenIfWholeLine(span: Span): Span =
+        open def widenIfWholeLine(span: Span): Span =
             """ If all other characters on the same line as `span` are blanks, widen to
                 the whole line.
             """
@@ -847,7 +850,7 @@ object Parsers:
             end = skipBlanks(span.end, 1)
             if (testChar(start, Chars.LF) and testChar(end, Chars.LF)): Span(start, end) else: span
 
-        def dropTerminator(): Unit =
+        open def dropTerminator(): Unit =
             """ Drop current token, if it is a `then` or `do`."""
             if `in`.token == THEN or `in`.token == DO:
                 var startOffset := `in`.offset
@@ -857,7 +860,7 @@ object Parsers:
                     startOffset -= 1
                 patch(source, widenIfWholeLine(Span(startOffset, endOffset)), "")
 
-        def revertToParens(t: Tree): Unit =
+        open def revertToParens(t: Tree): Unit =
             """ rewrite code with (...) around the source code of `t`"""
             if (t.span.exists):
                 patch(source, t.span.startPos, "(")
@@ -866,7 +869,7 @@ object Parsers:
 
         #[ --------- LOOKAHEAD --------------------------------------- ]#
 
-        def followedByToken(query: Token): Boolean =
+        open def followedByToken(query: Token): Boolean =
             """ In the tokens following the current one, does `query` precede any of the tokens that
                  - must start a statement, or
                  - separate two statements, or
@@ -887,7 +890,7 @@ object Parsers:
                 lookahead.nextToken()
             False
 
-        def followingIsEnclosedGenerators(): Boolean =
+        open def followingIsEnclosedGenerators(): Boolean =
             """ Is the following sequence the generators of a for-expression enclosed in (...)?"""
             lookahead = `in`.LookaheadScanner()
             var parens := 1
@@ -903,7 +906,7 @@ object Parsers:
             else: followedByToken(LARROW)
             # `<-` comes before possible statement starts
 
-        def followingIsGivenDefWithColon() =
+        open def followingIsGivenDefWithColon() =
             """ Are the next tokens a valid continuation of a named given def?
                 i.e. an identifier, possibly followed by type and value parameters, followed by `:`?
                 @pre  The current token is an identifier
@@ -939,16 +942,16 @@ object Parsers:
                     skipParams()
                     lookahead.token == WITH or lookahead.token == EQUALS
 
-        def followingIsArrow() =
+        open def followingIsArrow() =
             lookahead = `in`.LookaheadScanner()
             lookahead.skipParens()
             lookahead.token == ARROW
 
-        def followingIsExtension() =
+        open def followingIsExtension() =
             next = `in`.lookahead.token
             next == LBRACKET or next == LPAREN
 
-        def followingIsSelfType() =
+        open def followingIsSelfType() =
             lookahead = `in`.LookaheadScanner(allowIndent = True)
             lookahead.nextToken()
             lookahead.token == COLONfollow and:
@@ -956,7 +959,7 @@ object Parsers:
                 lookahead.nextToken()
                 canStartInfixTypeTokens.contains(lookahead.token)
 
-        def followingIsVararg(): Boolean =
+        open def followingIsVararg(): Boolean =
             """ Is current ident a `*`, and is it followed by a `)`, `, )`, `,EOF`? The latter two are not
                syntactically valid, but we need to include them here for error recovery.
                Under experimental.multiSpreads we allow `*`` followed by `,` unconditionally.
@@ -969,7 +972,7 @@ object Parsers:
                         lookahead.nextToken()
                         lookahead.token == RPAREN or lookahead.token == EOF
 
-        def followingIsLambdaParams() =
+        open def followingIsLambdaParams() =
             """ When encountering a `:`, is that in the binding of a lambda?
                 @pre location of the enclosing expression is `InParens`, so there is an open `(`.
             """
@@ -981,7 +984,7 @@ object Parsers:
                 lookahead.nextToken()
                 lookahead.isArrow
 
-        def followingIsLambdaAfterColon(): Option[() => Tree] =
+        open def followingIsLambdaAfterColon(): Option[() => Tree] =
             """ Is the token sequence following the current `:` token classified as a lambda?
                 If yes return a defined parsing function to parse the lambda body, if not
                 return None. The case is triggered in two situations:
@@ -1037,7 +1040,7 @@ object Parsers:
             isParamsAndArrow()
         end followingIsLambdaAfterColon
 
-        def nextCanFollowOperator(leadingOperandTokens: BitSet): Boolean =  # important for REPL completions
+        open def nextCanFollowOperator(leadingOperandTokens: BitSet): Boolean =  # important for REPL completions
             """ Can the next lookahead token start an operand as defined by
                 leadingOperandTokens, or is postfix ops enabled?
                 This is used to decide whether the current token can be an infix operator.
@@ -1050,11 +1053,11 @@ object Parsers:
 
         var opStack: List[OpInfo] := Nil
 
-        def checkAssoc(offset: Token, op1: Name, op2: Name | Null, op2LeftAssoc: Boolean): Unit =
+        open def checkAssoc(offset: Token, op1: Name, op2: Name | Null, op2LeftAssoc: Boolean): Unit =
             if (op1.isRightAssocOperatorName == op2LeftAssoc):
                 syntaxError(MixedLeftAndRightAssociativeOps(op1, op2, op2LeftAssoc), offset)
 
-        def reduceStack(base: List[OpInfo], top: Tree, prec: Int, leftAssoc: Boolean, op2: Name | Null, isType: Boolean): Tree =
+        open def reduceStack(base: List[OpInfo], top: Tree, prec: Int, leftAssoc: Boolean, op2: Name | Null, isType: Boolean): Tree =
             if (opStack != base and precedence(opStack.head.operator.name) == prec):
                 checkAssoc(opStack.head.offset, opStack.head.operator.name, op2, leftAssoc)
 
@@ -1080,7 +1083,7 @@ object Parsers:
                 case _: False
 
             def handle(args: List[Tree]): Tree =
-                import MigrationVersion.AmbiguousNamedTupleSyntax as ANTS
+                from .MigrationVersion import AmbiguousNamedTupleSyntax as ANTS
                 report.errorOrMigrationWarning(DeprecatedInfixNamedArgumentSyntax(), infixOp.right.srcPos, ANTS)
                 if ANTS.needsPatch:
                     asApply = cpy.Apply(infixOp)(Select(opInfo.operand, opInfo.operator.name), args)
@@ -1095,7 +1098,7 @@ object Parsers:
                 case Parens(Assign(ident, value) as assign) if not isNamedTupleOperator: handle(assign :: Nil)
                 case _: infixOp
 
-        def detectColonLambda: Option[() => Tree] =
+        open def detectColonLambda: Option[() => Tree] =
             """ Optionally, if we are seeing a lambda argument after a colon of the form
                   : (params) =>
                     body
@@ -1108,7 +1111,7 @@ object Parsers:
             if sourceVersion.enablesFewerBraces and `in`.token == COLONfollow: followingIsLambdaAfterColon()
             else: `None`
 
-        def infixOps(first: Tree, canStartOperand: Token => Boolean, operand: Location => Tree, location: Location, kind: ParseKind, isOperator: => Boolean): Tree =
+        open def infixOps(first: Tree, canStartOperand: Token => Boolean, operand: Location => Tree, location: Location, kind: ParseKind, isOperator: => Boolean): Tree =
             """   operand { infixop operand | MatchClause } [postfixop],
 
                 respecting rules of associativity and precedence.
@@ -1158,7 +1161,7 @@ object Parsers:
 
         #[ -------- IDENTIFIERS AND LITERALS ------------------------------------------- ]#
 
-        def ident(): TermName =
+        open def ident(): TermName =
             """ Accept identifier and return its name as a term name."""
             if (isIdent):
                 name = `in`.name.nn
@@ -1180,11 +1183,11 @@ object Parsers:
                     )
                 nameTree
 
-        def termIdent(): Ident =
+        open def termIdent(): Ident =
             """ Accept identifier and return Ident with its name as a term name."""
             makeIdent(`in`.token, `in`.offset, ident())
 
-        def typeIdent(): Ident =
+        open def typeIdent(): Ident =
             """ Accept identifier and return Ident with its name as a type name."""
             makeIdent(`in`.token, `in`.offset, ident().toTypeName)
 
@@ -1196,15 +1199,15 @@ object Parsers:
             if (tree.name == nme.ERROR and tree.span == NoSpan): tree.withSpan(Span(errorOffset, errorOffset))
             else: atSpan(offset)(tree)
 
-        def wildcardIdent(): Ident = atSpan(accept(USCORE))(Ident(nme.WILDCARD))
+        open def wildcardIdent(): Ident = atSpan(accept(USCORE))(Ident(nme.WILDCARD))
 
-        def selectorOrMatch(t: Tree): Tree =
+        open def selectorOrMatch(t: Tree): Tree =
             """ Accept identifier or match clause acting as a selector on given tree `t`"""
             atSpan(startOffset(t), `in`.offset)(if `in`.token == MATCH: matchClause(t) else: Select(t, ident()))
 
-        def selector(t: Tree): Tree = atSpan(startOffset(t), `in`.offset)(Select(t, ident()))
+        open def selector(t: Tree): Tree = atSpan(startOffset(t), `in`.offset)(Select(t, ident()))
 
-        def dotSelectors(t: Tree): Tree =
+        open def dotSelectors(t: Tree): Tree =
             """ DotSelectors ::= { `.' id }"""
             if (`in`.token == DOT):
                 `in`.nextToken()
@@ -1213,7 +1216,7 @@ object Parsers:
 
         private val id: Tree => Tree = x => x
 
-        def simpleRef(): Tree =
+        open def simpleRef(): Tree =
             """ SimpleRef  ::= id
                             |  [id ‘.’] ‘this’
                             |  [id ‘.’] ‘super’ [ClassQualifier] ‘.’ id
@@ -1249,14 +1252,14 @@ object Parsers:
             else: termIdent()
         end simpleRef
 
-        def mixinQualifierOpt(): Ident =
+        open def mixinQualifierOpt(): Ident =
             """ MixinQualifier ::= `[' id `]'"""
             if (`in`.token == LBRACKET): inBrackets(atSpan(`in`.offset)(typeIdent())) else: EmptyTypeIdent
 
-        def qualId(): Tree = dotSelectors(termIdent())
+        open def qualId(): Tree = dotSelectors(termIdent())
         """ QualId ::= id {`.' id}"""
 
-        def simpleLiteral(): Tree =
+        open def simpleLiteral(): Tree =
             """ SimpleLiteral     ::=  [‘-’] integerLiteral
                                     |  [‘-’] floatingPointLiteral
                                     |  booleanLiteral
@@ -1266,7 +1269,7 @@ object Parsers:
             if isIdent(nme.raw.MINUS): literal(start = `in`.skipToken(), inTypeOrSingleton = True)
             else: literal(inTypeOrSingleton = True)
 
-        def literal(start: Int = `in`.offset, inPattern: Boolean = False, inTypeOrSingleton: Boolean = False, inStringInterpolation: Boolean = False): Tree =
+        open def literal(start: Int = `in`.offset, inPattern: Boolean = False, inTypeOrSingleton: Boolean = False, inStringInterpolation: Boolean = False): Tree =
             """ Literal           ::=  SimpleLiteral
                                     |  interpolatedString
                                     |  symbolLiteral
@@ -1512,34 +1515,34 @@ object Parsers:
 
         #[ ------------- NEW LINES ------------------------------------------------- ]#
 
-        def newLineOpt(): Unit = if (`in`.token == NEWLINE): `in`.nextToken()
-        def newLinesOpt(): Unit = if `in`.isNewLine: `in`.nextToken()
+        open def newLineOpt(): Unit = if (`in`.token == NEWLINE): `in`.nextToken()
+        open def newLinesOpt(): Unit = if `in`.isNewLine: `in`.nextToken()
 
-        def newLineOptWhenFollowedBy(token: Int): Unit =
+        open def newLineOptWhenFollowedBy(token: Int): Unit =
             # note: next is defined here because current == NEWLINE
             if (`in`.token == NEWLINE and `in`.next.token == token): `in`.nextToken()
 
-        def newLinesOptWhenFollowedBy(token: Int): Unit =
+        open def newLinesOptWhenFollowedBy(token: Int): Unit =
             if `in`.isNewLine and `in`.next.token == token: `in`.nextToken()
 
-        def newLinesOptWhenFollowedBy(name: Name): Unit =
+        open def newLinesOptWhenFollowedBy(name: Name): Unit =
             if `in`.isNewLine and `in`.next.token == IDENTIFIER and `in`.next.name.nn == name: `in`.nextToken()
 
-        def newLineOptWhenFollowing(p: Int => Boolean): Unit =
+        open def newLineOptWhenFollowing(p: Int => Boolean): Unit =
             # note: next is defined here because current == NEWLINE
             if (`in`.token == NEWLINE and p(`in`.next.token)): newLineOpt()
 
-        def acceptIndent() =
+        open def acceptIndent() =
             if `in`.token != INDENT: syntaxErrorOrIncomplete(em"indented definitions expected, {`in`} found")
 
-        def colonAtEOLOpt(): Unit =
+        open def colonAtEOLOpt(): Unit =
             possibleColonOffset := `in`.lastOffset
             `in`.observeColonEOL(inTemplate = False)
             if `in`.token == COLONeol:
                 `in`.nextToken()
                 acceptIndent()
 
-        def argumentStart(): Unit =
+        open def argumentStart(): Unit =
             colonAtEOLOpt()
             if migrateTo3 and `in`.token == NEWLINE and `in`.next.token == LBRACE:
                 `in`.nextToken()
@@ -1554,7 +1557,7 @@ object Parsers:
         inline transparent def possibleTemplateStart(inline isNew: Boolean = False) =
             inline if isNew: newTemplateStart() else: (newTemplateStart(): Unit)
 
-        def newTemplateStart(): Boolean =
+        open def newTemplateStart(): Boolean =
             """ Return true on trivial end"""
             `in`.observeColonEOL(inTemplate = True)
             if `in`.token == COLONeol:
@@ -1569,7 +1572,7 @@ object Parsers:
                 newLineOptWhenFollowedBy(LBRACE)
                 False
 
-        def checkEndMarker[T <: Tree](stats: ListBuffer[T]): Unit =
+        open def checkEndMarker[T <: Tree](stats: ListBuffer[T]): Unit =
             def updateSpanOfLast(last: T): Unit =
                 match last:
                 case (last: WithEndMarker[t]): last.withEndMarker()
@@ -1613,7 +1616,7 @@ object Parsers:
 
         #[ ------------- TYPES ------------------------------------------------------ ]#
 
-        def toplevelTyp(inContextBound: Boolean = False): Tree =
+        open def toplevelTyp(inContextBound: Boolean = False): Tree =
             """ Same as [[typ]], but if this results in a wildcard it emits a syntax error and
                 returns a tree for type `Any` instead.
             """
@@ -1626,7 +1629,7 @@ object Parsers:
             case (t: Function): Some(t)
             case _: `None`
 
-        def captureRef(): Tree =
+        open def captureRef(): Tree =
             """ CaptureRef    ::=  { SimpleRef `.` } SimpleRef [`*`] [OnlyFilter] {ExceptFilter} [`.` `rd`] -- under captureChecking
                 OnlyFilter    ::=  `.` `only` `[` QualId `]`
                 ExceptFilter  ::=  `.` `except` `[` QualId `]`
@@ -1674,16 +1677,16 @@ object Parsers:
             recur(simpleRef())
         end captureRef
 
-        def captureSet(): List[Tree] =
+        open def captureSet(): List[Tree] =
             """  CaptureSet ::=  `{` CaptureRef {`,` CaptureRef} `}`    -- under captureChecking"""
             inBraces(if `in`.token == RBRACE: Nil else: commaSeparated(captureRef))
 
-        def capturesAndResult(core: () => Tree): Tree =
+        open def capturesAndResult(core: () => Tree): Tree =
             if Feature.ccEnabled and `in`.token == LBRACE and canStartCaptureSetContentsTokens.contains(`in`.lookahead.token):
                 CapturesAndResult(captureSet(), core())
             else: core()
 
-        def typ(inContextBound: Boolean = False): Tree =
+        open def typ(inContextBound: Boolean = False): Tree =
             """ Type           ::=  FunType
                                  |  TypTypeParamClause ‘=>>’ Type
                                  |  FunParamClause ‘=>>’ Type
@@ -1856,25 +1859,26 @@ object Parsers:
         private def implicitKwPos(start: Int): Span =
             Span(start, start + nme.IMPLICITkw.asSimpleName.length)
 
-        def typedFunParam(start: Offset, name: TermName, mods: Modifiers = EmptyModifiers): ValDef =
+        open def typedFunParam(start: Offset, name: TermName, mods: Modifiers = EmptyModifiers): ValDef =
             """ TypedFunParam   ::= [`erased`] id ':' Type"""
             atSpan(start):
                 acceptColon()
                 makeParameter(name, typ(), mods)
 
-        def funParamClause(): List[ValDef] =
+        open def funParamClause(): List[ValDef] =
             """  FunParamClause ::=  ‘(’ TypedFunParam {‘,’ TypedFunParam } ‘)’"""
             inParensWithCommas(commaSeparated(() => typedFunParam(`in`.offset, ident())))
 
-        def funParamClauses(): List[List[ValDef]] =
+        open def funParamClauses(): List[List[ValDef]] =
             if `in`.token == LPAREN: funParamClause() :: funParamClauses() else: Nil
 
-        def infixType(inContextBound: Boolean = False): Tree = infixTypeRest(inContextBound)(refinedType())
+        open def infixType(inContextBound: Boolean = False): Tree =
+            infixTypeRest(inContextBound)(refinedType())
         """ InfixType ::= RefinedType {id [nl] RefinedType}
                        |  RefinedType `^`   -- under captureChecking
         """
 
-        def infixTypeRest(inContextBound: Boolean = False)(t: Tree, operand: Location => Tree = refinedTypeFn): Tree =
+        open def infixTypeRest(inContextBound: Boolean = False)(t: Tree, operand: Location => Tree = refinedTypeFn): Tree =
             infixOps(
                 t,
                 canStartInfixTypeTokens,
@@ -1884,10 +1888,11 @@ object Parsers:
                 isOperator = not followingIsVararg() and not isPureArrow and not (isIdent(nme.`as`) and sourceVersion.enablesNewGivens and inContextBound) and nextCanFollowOperator(canStartInfixTypeTokens)
             )
 
-        val refinedTypeFn: Location => Tree = _ => refinedType()
+        open val refinedTypeFn: Location => Tree = _ => refinedType()
         """ RefinedType   ::=  WithType {[nl] Refinement} [`^` CaptureSet]"""
 
-        def refinedType(inPatternType: Boolean = False): Tree = refinedTypeRest(withType(inPatternType))
+        open def refinedType(inPatternType: Boolean = False): Tree =
+            refinedTypeRest(withType(inPatternType))
 
         private def isCaptureUpArrow =
             """ Disambiguation: a `^` is treated as a postfix operator meaning `^{any}`
@@ -1906,7 +1911,7 @@ object Parsers:
                 True
             else: False
 
-        def refinedTypeRest(t: Tree): Tree =
+        open def refinedTypeRest(t: Tree): Tree =
             argumentStart()
             if `in`.isNestedStart:
                 refinedTypeRest:
@@ -1918,7 +1923,7 @@ object Parsers:
                     else: makeRetaining(t, Nil, tpnme.retainsCap)
             else: t
 
-        def withType(inPatternType: Boolean = False): Tree =
+        open def withType(inPatternType: Boolean = False): Tree =
             """ WithType ::= AnnotType {`with' AnnotType}    (error since 3.10, deprecated since 3.4)
 
                 `inPatternType` indicates that this type appears in a typed pattern
@@ -1931,7 +1936,7 @@ object Parsers:
             """
             withTypeRest(annotType(), inPatternType)
 
-        def withTypeRest(t: Tree, inPatternType: Boolean = False): Tree =
+        open def withTypeRest(t: Tree, inPatternType: Boolean = False): Tree =
             if `in`.token == WITH:
                 withOffset = `in`.offset
                 `in`.nextToken()
@@ -1951,29 +1956,29 @@ object Parsers:
                     atSpan(startOffset(t))(makeAndType(t, rest))
             else: t
 
-        def annotType(): Tree = annotTypeRest(simpleType())
+        open def annotType(): Tree = annotTypeRest(simpleType())
         """ AnnotType ::= SimpleType {Annotation}"""
 
-        def annotType1(): Tree = annotTypeRest(simpleType1())
+        open def annotType1(): Tree = annotTypeRest(simpleType1())
         """ AnnotType1 ::= SimpleType1 {Annotation}"""
 
-        def annotTypeRest(t: Tree): Tree =
+        open def annotTypeRest(t: Tree): Tree =
             if (`in`.token == AT):
                 annotTypeRest(atSpan(startOffset(t))(Annotated(rejectWildcardType(t), annot())))
             else: t
 
-        def typeBlock(): Tree =
+        open def typeBlock(): Tree =
             """ TypeBlock ::= {TypeBlockStat semi} Type"""
             match typeBlockStats():
             case Nil: typ()
             case tdefs: Block(tdefs, typ())
 
-        def typeBlockStats(): List[Tree] =
+        open def typeBlockStats(): List[Tree] =
             tdefs = new ListBuffer[Tree]
             while `in`.token == TYPE: tdefs += typeBlockStat()
             tdefs.toList
 
-        def typeBlockStat(): Tree =
+        open def typeBlockStat(): Tree =
             """  TypeBlockStat ::= ‘type’ {nl} TypeDef"""
             mods = defAnnotsMods(BitSet())
             tdef = typeDefOrDcl(`in`.offset, `in`.skipToken(mods))
@@ -1982,7 +1987,7 @@ object Parsers:
             if `in`.isNewLine: `in`.nextToken()
             tdef
 
-        def quote(inPattern: Boolean): Tree =
+        open def quote(inPattern: Boolean): Tree =
             """ Quoted ::=  ‘'’ ‘{’ Block ‘}’
                          |  ‘'’ ‘[’ TypeBlock ‘]’
             """
@@ -1991,7 +1996,7 @@ object Parsers:
                     body = if (`in`.token == LBRACKET): inBrackets(typeBlock()) else: inBraces(block(simplify = True))
                     Quote(body, Nil)
 
-        def splice(isType: Boolean): Tree =
+        open def splice(isType: Boolean): Tree =
             """ ExprSplice  ::=  ‘$’ spliceId          --     if inside quoted block
                               |  ‘$’ ‘{’ Block ‘}’     -- unless inside quoted pattern
                               |  ‘$’ ‘{’ Pattern ‘}’   --   when inside quoted pattern
@@ -2027,7 +2032,7 @@ object Parsers:
                 else if inPattern: SplicePattern(expr, Nil, Nil)
                 else: Splice(expr)
 
-        def simpleType(): Tree =
+        open def simpleType(): Tree =
             """  SimpleType      ::=  SimpleLiteral
                                    |  ‘?’ TypeBounds
                                    |  SimpleType1
@@ -2069,7 +2074,7 @@ object Parsers:
                 if `in`.featureEnabled(Feature.modularity) and `in`.token == LPAREN: parArgumentExprss(wrapNew(tpt))
                 else: tpt
 
-        def simpleType1() =
+        open def simpleType1() =
             """ SimpleType1      ::=  id
                                    |  Singleton `.' id
                                    |  Singleton `.' type
@@ -2143,7 +2148,7 @@ object Parsers:
             id = typeIdent()
             atSpan(startOffset(t), startOffset(id))(Select(t, id.name))
 
-        def argTypes(namedOK: Boolean, wildOK: Boolean, tupleOK: Boolean): List[Tree] =
+        open def argTypes(namedOK: Boolean, wildOK: Boolean, tupleOK: Boolean): List[Tree] =
             """   ArgTypes          ::=  TypeArg {‘,’ TypeArg}
                                       |  NamedTypeArg {‘,’ NamedTypeArg}
                   TypeArg           ::=  Type
@@ -2182,7 +2187,7 @@ object Parsers:
             else: commaSeparated(() => typeArg())
         end argTypes
 
-        def paramTypeOf(core: () => Tree): Tree =
+        open def paramTypeOf(core: () => Tree): Tree =
             if `in`.token == ARROW or isPureArrow(nme.PUREARROW):
                 isImpure = `in`.token == ARROW
                 atSpan(`in`.skipToken()):
@@ -2190,19 +2195,19 @@ object Parsers:
                     if isImpure and Feature.pureFunsEnabled: ImpureByNameTypeTree(tp) else: ByNameTypeTree(tp)
             else: core()
 
-        val funArgType: () => Tree = () => paramTypeOf(() => typ())
+        open val funArgType: () => Tree = () => paramTypeOf(() => typ())
         """ FunArgType ::=  Type
                          |  `=>' Type
                          |  `->' [CaptureSet] Type
         """
 
-        def paramType(): Tree = paramTypeOf(paramValueType)
+        open def paramType(): Tree = paramTypeOf(paramValueType)
         """ ParamType  ::=  ParamValueType
                          |  `=>' ParamValueType
                          |  `->' [CaptureSet] ParamValueType
         """
 
-        def paramValueType(): Tree =
+        open def paramValueType(): Tree =
             """ ParamValueType ::= Type [`*']"""
             t = toplevelTyp()
             if isIdent(nme.raw.STAR):
@@ -2210,18 +2215,18 @@ object Parsers:
                 atSpan(startOffset(t))(PostfixOp(t, Ident(tpnme.raw.STAR)))
             else: t
 
-        def typeArgs(namedOK: Boolean, wildOK: Boolean): List[Tree] =
+        open def typeArgs(namedOK: Boolean, wildOK: Boolean): List[Tree] =
             """ TypeArgs      ::= `[' TypeArg {`,' TypeArg} `]'
                 NamedTypeArgs ::= `[' NamedTypeArg {`,' NamedTypeArg} `]'
             """
             inBracketsWithCommas(argTypes(namedOK, wildOK, tupleOK = False))
 
-        def refinement(indentOK: Boolean): List[Tree] =
+        open def refinement(indentOK: Boolean): List[Tree] =
             """ Refinement ::= `{' RefineStatSeq `}'"""
             if indentOK: inBracesOrIndented(refineStatSeq(), rewriteWithColon = True)
             else: inBraces(refineStatSeq())
 
-        def typeBounds(): TypeBoundsTree =
+        open def typeBounds(): TypeBoundsTree =
             """ TypeBounds ::= [`>:' TypeBound ] [`<:' TypeBound ]
                 TypeBound  ::= Type
                              | CaptureSet -- under captureChecking
@@ -2240,13 +2245,13 @@ object Parsers:
             if isLowerBound and refs.isEmpty: #[ lower bounds with empty capture sets become a pure CapSet ]# Select(scalaDot(nme.caps), tpnme.CapSet)
             else: concreteCapsType(refs)
 
-        def typeAndCtxBounds(pname: TypeName): Tree =
+        open def typeAndCtxBounds(pname: TypeName): Tree =
             """ TypeAndCtxBounds  ::=  TypeBounds [`:` ContextBounds]"""
             t = typeBounds()
             cbs = contextBounds(pname)
             if (cbs.isEmpty): t else: atSpan((t.span `union` cbs.head.span).start)(ContextBounds(t, cbs))
 
-        def contextBound(pname: TypeName): Tree =
+        open def contextBound(pname: TypeName): Tree =
             """ ContextBound      ::=  Type [`as` id]"""
             start = `in`.offset
             t = toplevelTyp(inContextBound = True)
@@ -2261,7 +2266,7 @@ object Parsers:
                 if t.span.exists: Span(t.span.start, end = `in`.lastOffset, point = t.span.end)
                 else: Span(start, end = `in`.lastOffset, point = start)
 
-        def contextBounds(pname: TypeName): List[Tree] =
+        open def contextBounds(pname: TypeName): List[Tree] =
             """ ContextBounds     ::= ContextBound [`:` ContextBounds]
                                     | `{` ContextBound {`,` ContextBound} `}`
             """
@@ -2292,20 +2297,20 @@ object Parsers:
                 atSpan(`in`.skipToken())(Function(Ident(pname) :: Nil, toplevelTyp())) :: contextBounds(pname)
             else: Nil
 
-        def typedOpt(): Tree =
+        open def typedOpt(): Tree =
             if `in`.isColon:
                 `in`.nextToken()
                 toplevelTyp()
             else: TypeTree().withSpan(Span(`in`.lastOffset))
 
-        def typeDependingOn(location: Location): Tree =
+        open def typeDependingOn(location: Location): Tree =
             if location.inParens: typ()
             else if location.inPattern: rejectWildcardType(refinedType(inPatternType = True))
             else: rejectWildcardType(infixType())
 
         #[ ----------- EXPRESSIONS ------------------------------------------------ ]#
 
-        def toBeContinued(altToken: Token): Boolean =
+        open def toBeContinued(altToken: Token): Boolean =
             """ Does the current conditional expression continue after
                 the initially parsed (...) region?
             """
@@ -2316,7 +2321,7 @@ object Parsers:
             not `in`.isNewLine and not migrateTo3 and canContinue  # a newline token means the expression is finished  # old syntax
         end toBeContinued
 
-        def condExpr(altToken: Token): Tree =
+        open def condExpr(altToken: Token): Tree =
             val t: Tree =
                 if `in`.token == LPAREN:
                     inSepRegion(InOldCond)(#[ allow inferred NEWLINE for observeIndented below ]# atSpan(`in`.offset)(makeTupleOrParens(inParensWithCommas(commaSeparated(exprInParens))))).pipe: t =>
@@ -2338,7 +2343,7 @@ object Parsers:
             accept(altToken)
             t
 
-        val exprInParens: () => Tree = () => expr(Location.InParens)
+        open val exprInParens: () => Tree = () => expr(Location.InParens)
         """ Expr              ::=  [`implicit'] FunParams (‘=>’ | ‘?=>’) Expr
                                 |  TypTypeParamClause ‘=>’ Expr
                                 |  ExprCaseClause
@@ -2374,10 +2379,10 @@ object Parsers:
             Catches           ::=  ‘catch’ (Expr | ExprCaseClause)
         """
 
-        val expr: () => Tree = () => expr(Location.Elsewhere)
-        def subExpr() = subPart(expr)
+        open val expr: () => Tree = () => expr(Location.Elsewhere)
+        open def subExpr() = subPart(expr)
 
-        def expr(location: Location): Tree =
+        open def expr(location: Location): Tree =
             start = `in`.offset
             match `in`.token:
             case IMPLICIT:
@@ -2426,7 +2431,7 @@ object Parsers:
                     t
                 else: wrapPlaceholders(t)
 
-        def expr1(location: Location = Location.Elsewhere): Tree =
+        open def expr1(location: Location = Location.Elsewhere): Tree =
             match `in`.token:
             case IF: ifExpr(`in`.offset, If)
             case WHILE:
@@ -2505,7 +2510,7 @@ object Parsers:
                 else: expr1Rest(postfixExpr(location), location)
         end expr1
 
-        def expr1Rest(t: Tree, location: Location): Tree =
+        open def expr1Rest(t: Tree, location: Location): Tree =
             if `in`.token == EQUALS:
                 match t:
                 case Ident(_) | Select(_, _) | Apply(_, _) | PrefixOp(_, _) | PostfixOp(_, _):
@@ -2518,7 +2523,7 @@ object Parsers:
                 ascription(t, location)
             else: t
 
-        def ascription(t: Tree, location: Location): Tree =
+        open def ascription(t: Tree, location: Location): Tree =
             atSpan(startOffset(t)):
                 match `in`.token:
                 case USCORE if `in`.lookahead.isIdent(nme.raw.STAR):
@@ -2549,7 +2554,7 @@ object Parsers:
                         placeholderParams := cpy.ValDef(vd)(tpt = tpt).withSpan(vd.span.union(tpt.span)) :: rest
                     Typed(t, tpt)
 
-        def ifExpr(start: Offset, mkIf: (Tree, Tree, Tree) => If): If =
+        open def ifExpr(start: Offset, mkIf: (Tree, Tree, Tree) => If): If =
             """    `if' `(' Expr `)' {nl} Expr [[semi] else Expr]  -- Scala 2 compat
                    `if' Expr `then' Expr [[semi] else Expr]
             """
@@ -2598,7 +2603,7 @@ object Parsers:
             case Scanners.InCase(r): `in`.currentRegion := r
             case _: ()
 
-        def matchClause(t: Tree): Match =
+        open def matchClause(t: Tree): Match =
             """    MatchClause ::= `match' `{' CaseClauses `}'
                                  | `match' ExprCaseClause
             """
@@ -2612,12 +2617,12 @@ object Parsers:
 
                 Match(t, cases)
 
-        def matchType(t: Tree): MatchTypeTree =
+        open def matchType(t: Tree): MatchTypeTree =
             """    `match' <<< TypeCaseClauses >>>"""
             atSpan(startOffset(t), accept(MATCH)):
                 MatchTypeTree(EmptyTree, t, inBracesOrIndented(caseClauses(typeCaseClause)))
 
-        def funParams(mods: Modifiers, location: Location): List[Tree] =
+        open def funParams(mods: Modifiers, location: Location): List[Tree] =
             """ FunParams         ::=  Bindings
                                    |   id
                                    |   `_'
@@ -2650,25 +2655,25 @@ object Parsers:
 
                 (atSpan(start)(makeParameter(name, t, mods))) :: Nil
 
-        def binding(mods: Modifiers): ValDef =
+        open def binding(mods: Modifiers): ValDef =
             """  Binding           ::= [`erased`] (id | `_') [`:' Type]"""
             atSpan(`in`.offset):
                 mods1 = if isErased: addModifier(mods) else: mods
                 makeParameter(bindingName(), typedOpt(), mods1)
 
-        def bindingName(): TermName =
+        open def bindingName(): TermName =
             if (`in`.token == USCORE):
                 `in`.nextToken()
                 WildcardParamName.fresh()
             else: ident()
 
-        def closure(start: Int, location: Location, implicitMods: Modifiers): Tree =
+        open def closure(start: Int, location: Location, implicitMods: Modifiers): Tree =
             """ Expr         ::= [‘implicit’] FunParams `=>' Expr
                 BlockResult  ::= implicit id [`:' InfixType] `=>' Block // Scala2 only
             """
             closureRest(start, location, funParams(implicitMods, location))
 
-        def closureRest(start: Int, location: Location, params: List[Tree]): Tree =
+        open def closureRest(start: Int, location: Location, params: List[Tree]): Tree =
             atSpan(start, `in`.offset):
                 if `in`.token == CTXARROW:
                     if params.isEmpty:
@@ -2686,7 +2691,7 @@ object Parsers:
 
                 Function(params, body)
 
-        def postfixExpr(location: Location = Location.Elsewhere): Tree =
+        open def postfixExpr(location: Location = Location.Elsewhere): Tree =
             """ PostfixExpr   ::= InfixExpr [id [nl]]
                 InfixExpr     ::= PrefixExpr
                                 | InfixExpr id [nl] InfixExpr
@@ -2698,7 +2703,7 @@ object Parsers:
                 Typed(t, atSpan(`in`.skipToken())(Ident(tpnme.WILDCARD_STAR)))
             else: t
 
-        def postfixExprRest(t: Tree, location: Location): Tree =
+        open def postfixExprRest(t: Tree, location: Location): Tree =
             infixOps(
                 t,
                 `in`.canStartExprTokens,
@@ -2708,7 +2713,7 @@ object Parsers:
                 isOperator = not (location.inArgs and followingIsVararg()) and nextCanFollowOperator(canStartInfixExprTokens)
             )
 
-        val prefixExpr: Location => Tree =
+        open val prefixExpr: Location => Tree =
             """ PrefixExpr       ::= [PrefixOperator'] SimpleExpr
                 PrefixOperator   ::=  ‘-’ | ‘+’ | ‘~’ | ‘!’ (if not backquoted)
             """
@@ -2722,7 +2727,7 @@ object Parsers:
                     else: atSpan(`in`.offset)(PrefixOp(termIdent(), simpleExpr(location)))
                 else: simpleExpr(location)
 
-        def simpleExpr(location: Location): Tree =
+        open def simpleExpr(location: Location): Tree =
             """ SimpleExpr    ::= ‘new’ ConstrApp {`with` ConstrApp} [TemplateBody]
                                |  ‘new’ TemplateBody
                                |  BlockExpr
@@ -2786,7 +2791,7 @@ object Parsers:
 
             simpleExprRest(t, location, canApply)
 
-        def simpleExprRest(t: Tree, location: Location, canApply: Boolean = True): Tree =
+        open def simpleExprRest(t: Tree, location: Location, canApply: Boolean = True): Tree =
             if (canApply): argumentStart()
             match `in`.token:
             case DOT:
@@ -2838,7 +2843,7 @@ object Parsers:
                     case `None`: t
         end simpleExprRest
 
-        def newExpr(): Tree =
+        open def newExpr(): Tree =
             """ SimpleExpr    ::=  ‘new’ ConstrApp {`with` ConstrApp} [TemplateBody]
                                 |  ‘new’ TemplateBody
             """
@@ -2870,7 +2875,7 @@ object Parsers:
                 New(body)
         end newExpr
 
-        def exprsInParensOrBindings(): List[Tree] =
+        open def exprsInParensOrBindings(): List[Tree] =
             """   ExprsInParens     ::=  ExprInParens {`,' ExprInParens}
                                      |   NamedExprInParens {‘,’ NamedExprInParens}
                   Bindings          ::=  Binding {`,' Binding}
@@ -2890,7 +2895,7 @@ object Parsers:
 
                     commaSeparatedRest(exprOrBinding(), exprOrBinding)
 
-        def parArgumentExprs(): (List[Tree], Boolean) =
+        open def parArgumentExprs(): (List[Tree], Boolean) =
             """ ParArgumentExprs ::= `(' [‘using’] [ExprsInParens] `)'
                                   |  `(' [ExprsInParens `,'] PostfixExpr `*' ')'
             """
@@ -2901,13 +2906,13 @@ object Parsers:
                     (commaSeparated(argumentExpr), True)
                 else: (commaSeparated(argumentExpr), False)
 
-        def argumentExprs(): (List[Tree], Boolean) =
+        open def argumentExprs(): (List[Tree], Boolean) =
             """ ArgumentExprs ::= ParArgumentExprs
                                |  [nl] BlockExpr
             """
             if (`in`.isNestedStart): (blockExpr() :: Nil, False) else: parArgumentExprs()
 
-        def mkApply(fn: Tree, args: (List[Tree], Boolean)): Tree =
+        open def mkApply(fn: Tree, args: (List[Tree], Boolean)): Tree =
             res = Apply(fn, args._1)
             if args._2: res.setApplyKind(ApplyKind.Using)
             # `Apply.srcName` already reads the name off a `Select`/`Ident` callee, so an
@@ -2921,19 +2926,19 @@ object Parsers:
                 case _: ()
             res
 
-        val argumentExpr: () => Tree =
+        open val argumentExpr: () => Tree =
             () =>
                 match expr(Location.InArgs):
                 case Assign(Ident(id), rhs) as arg: cpy.NamedArg(arg)(id, rhs)
                 case arg: arg
 
-        def argumentExprss(fn: Tree): Tree =
+        open def argumentExprss(fn: Tree): Tree =
             """ ArgumentExprss ::= {ArgumentExprs}"""
             argumentStart()
             if (`in`.token == LPAREN or `in`.isNestedStart): argumentExprss(mkApply(fn, argumentExprs()))
             else: fn
 
-        def parArgumentExprss(fn: Tree): Tree =
+        open def parArgumentExprss(fn: Tree): Tree =
             """ ParArgumentExprss ::= {ParArgumentExprs}
 
                 Special treatment for arguments to primary constructor annotations.
@@ -2955,14 +2960,14 @@ object Parsers:
                 parArgumentExprss(atSpan(startOffset(fn))(mkApply(fn, parArgumentExprs())))
             else: fn
 
-        def blockExpr(): Tree =
+        open def blockExpr(): Tree =
             """ BlockExpr     ::= <<< (CaseClauses | Block) >>>"""
             atSpan(`in`.offset):
                 simplify = `in`.token == INDENT
                 inDefScopeBraces:
                     if (`in`.token == CASE): Match(EmptyTree, caseClauses(() => caseClause())) else: block(simplify)
 
-        def block(simplify: Boolean = False): Tree =
+        open def block(simplify: Boolean = False): Tree =
             """ Block ::= BlockStatSeq
                 @note  Return tree does not have a defined span.
             """
@@ -2974,19 +2979,19 @@ object Parsers:
                 if (inits.isEmpty and (simplify or last.isInstanceOf[Block])): last else: Block(inits, last)
             else: Block(stats, EmptyTree)
 
-        def guard(): Tree =
+        open def guard(): Tree =
             """ Guard ::= if PostfixExpr"""
             if (`in`.token == IF):
                 `in`.nextToken()
                 postfixExpr(Location.InGuard)
             else: EmptyTree
 
-        def enumerators(): List[Tree] =
+        open def enumerators(): List[Tree] =
             """ Enumerators ::= Generator {semi Enumerator | Guard}"""
             if sourceVersion.enablesBetterFors: aliasesUntilGenerator() ++ enumeratorsRest()
             else: generator() :: enumeratorsRest()
 
-        def enumeratorsRest(): List[Tree] =
+        open def enumeratorsRest(): List[Tree] =
             if (isStatSep):
                 `in`.nextToken()
                 if (`in`.token == DO or `in`.token == YIELD or `in`.token == RBRACE): Nil
@@ -2994,7 +2999,7 @@ object Parsers:
             else if (`in`.token == IF): guard() :: enumeratorsRest()
             else: Nil
 
-        def enumerator(): Tree =
+        open def enumerator(): Tree =
             """ Enumerator  ::=  Generator
                               |  Guard {Guard}
                               |  Pattern1 `=' Expr
@@ -3006,7 +3011,7 @@ object Parsers:
                 if (`in`.token == EQUALS): atSpan(startOffset(pat), `in`.skipToken())(GenAlias(pat, subExpr()))
                 else: generatorRest(pat, casePat = False)
 
-        def generator(): Tree =
+        open def generator(): Tree =
             """ Generator   ::=  [‘case’] Pattern `<-' Expr"""
             casePat =
                 if (`in`.token == CASE):
@@ -3016,7 +3021,7 @@ object Parsers:
 
             generatorRest(pattern1(), casePat)
 
-        def generatorRest(pat: Tree, casePat: Boolean): GenFrom =
+        open def generatorRest(pat: Tree, casePat: Boolean): GenFrom =
             atSpan(startOffset(pat), accept(LARROW)):
                 checkMode =
                     if casePat: GenCheckMode.FilterAlways
@@ -3027,7 +3032,7 @@ object Parsers:
 
                 GenFrom(pat, subExpr(), checkMode)
 
-        def aliasesUntilGenerator(): List[Tree] =
+        open def aliasesUntilGenerator(): List[Tree] =
             if `in`.token == CASE: generator() :: Nil
             else:
                 pat = pattern1()
@@ -3037,7 +3042,7 @@ object Parsers:
                         aliasesUntilGenerator()
                 else: generatorRest(pat, casePat = False) :: Nil
 
-        def forExpr(): Tree =
+        open def forExpr(): Tree =
             """ ForExpr  ::=  ‘for’ ‘(’ Enumerators ‘)’ {nl} [‘do‘ | ‘yield’] Expr
                            |  ‘for’ ‘{’ Enumerators ‘}’ {nl} [‘do‘ | ‘yield’] Expr
                            |  ‘for’     Enumerators          (‘do‘ | ‘yield’) Expr
@@ -3107,7 +3112,7 @@ object Parsers:
                     if (not wrappedEnums): syntaxErrorOrIncomplete(YieldOrDoExpectedInForComprehension())
                     ForDo(enums, expr())
 
-        def caseClauses(clause: () => CaseDef): List[CaseDef] =
+        open def caseClauses(clause: () => CaseDef): List[CaseDef] =
             """ CaseClauses         ::= CaseClause {CaseClause}
                 TypeCaseClauses     ::= TypeCaseClause {TypeCaseClause}
             """
@@ -3116,7 +3121,7 @@ object Parsers:
             while (`in`.token == CASE): buf += clause()
             buf.toList
 
-        def caseClause(exprOnly: Boolean = False): CaseDef =
+        open def caseClause(exprOnly: Boolean = False): CaseDef =
             """ CaseClause        ::= ‘case’ Pattern [Guard] (‘if’ InfixExpr MatchClause | `=>' Block)
                 ExprCaseClause    ::= ‘case’ Pattern [Guard] (‘if’ InfixExpr MatchClause | `=>' Expr)
             """
@@ -3168,9 +3173,9 @@ object Parsers:
 
                 CaseDef(pat, grd1, body)
 
-        def singleCaseMatch() = Match(EmptyTree, caseClause(exprOnly = True) :: Nil)
+        open def singleCaseMatch() = Match(EmptyTree, caseClause(exprOnly = True) :: Nil)
 
-        def typeCaseClause(): CaseDef =
+        open def typeCaseClause(): CaseDef =
             """ TypeCaseClause     ::= ‘case’ (InfixType | ‘_’) ‘=>’ Type [semi]"""
             atSpan(`in`.offset):
                 pat =
@@ -3194,13 +3199,13 @@ object Parsers:
 
         #[ -------- PATTERNS ------------------------------------------- ]#
 
-        def pattern(location: Location = Location.InPattern): Tree =
+        open def pattern(location: Location = Location.InPattern): Tree =
             """  Pattern           ::=  Pattern1 { `|' Pattern1 }"""
             pat = pattern1(location)
             if (isIdent(nme.raw.BAR)): atSpan(startOffset(pat))(Alternative(pat :: patternAlts(location)))
             else: pat
 
-        def patternAlts(location: Location): List[Tree] =
+        open def patternAlts(location: Location): List[Tree] =
             if (isIdent(nme.raw.BAR)):
                 `in`.nextToken()
                 pattern1(location) :: patternAlts(location)
@@ -3209,7 +3214,7 @@ object Parsers:
         # After a pattern, accept colon and type or ascription per tree.
         # Warn if old style ascription after pattern that is not a simple name.
         # Warn mildly for case X: String, that is, introducing a "constant" id in a typed pattern.
-        def checkedAscription(pat: Tree, inPattern: Boolean = True)(tree: => Tree): Tree =
+        open def checkedAscription(pat: Tree, inPattern: Boolean = True)(tree: => Tree): Tree =
             atColon = `in`.isColon
             tree.tap: tree =>
                 if atColon:
@@ -3236,7 +3241,7 @@ object Parsers:
                             MigrationVersion.AscriptionAfterPattern
                         )
 
-        def pattern1(location: Location = Location.InPattern): Tree =
+        open def pattern1(location: Location = Location.InPattern): Tree =
             """  Pattern1     ::= PatVar `:` RefinedType
                                 | [‘-’] integerLiteral `:` RefinedType
                                 | [‘-’] floatingPointLiteral `:` RefinedType
@@ -3252,7 +3257,7 @@ object Parsers:
 
             checkedAscription(pat, inPattern = True)(maybeAscription)
 
-        def pattern3(location: Location): Tree =
+        open def pattern3(location: Location): Tree =
             """  Pattern3    ::=  InfixPattern"""
             p = infixPattern()
             if followingIsVararg():
@@ -3268,7 +3273,7 @@ object Parsers:
                     p
             else: p
 
-        val pattern2: Location => Tree =
+        open val pattern2: Location => Tree =
             """  Pattern2    ::=  [id `@'] Pattern3"""
             location =>
                 match pattern3(location):
@@ -3282,7 +3287,7 @@ object Parsers:
                     case pt: atSpan(startOffset(p), 0)(Bind(name, pt))
                 case p: p
 
-        def infixPattern(): Tree =
+        open def infixPattern(): Tree =
             """  InfixPattern ::= SimplePattern {id [nl] SimplePattern}"""
             infixOps(
                 simplePattern(),
@@ -3293,7 +3298,7 @@ object Parsers:
                 isOperator = (`in`.name: TermName | Null) != (nme.raw.BAR: TermName | Null) and not followingIsVararg() and nextCanFollowOperator(canStartPatternTokens)
             )
 
-        def simplePattern(): Tree =
+        open def simplePattern(): Tree =
             """ SimplePattern    ::= PatVar
                                   |  Literal
                                   |  Quoted
@@ -3325,9 +3330,9 @@ object Parsers:
                     syntaxErrorOrIncomplete(IllegalStartOfSimplePattern(), expectedOffset)
                     atSpan(Span(start, `in`.offset))(Ident(nme.WILDCARD))
 
-        val simplePatternFn: Location => Tree = _ => simplePattern()
+        open val simplePatternFn: Location => Tree = _ => simplePattern()
 
-        def simplePatternRest(t: Tree): Tree =
+        open def simplePatternRest(t: Tree): Tree =
             if `in`.token == DOT:
                 `in`.nextToken()
                 simplePatternRest(selector(t))
@@ -3340,7 +3345,7 @@ object Parsers:
                 case (nt: NameTree) if isVarPattern(nt): nt.checkPatternName
                 case p: p
 
-        def patterns(location: Location = Location.InPattern): List[Tree] =
+        open def patterns(location: Location = Location.InPattern): List[Tree] =
             """ Patterns          ::=  Pattern [`,' Pattern]
                                     |  NamedPattern {‘,’ NamedPattern}
                 NamedPattern      ::=  id '=' Pattern
@@ -3349,10 +3354,10 @@ object Parsers:
 
         # check that patterns are all named or all unnamed is done at desugaring
 
-        def patternsOpt(location: Location = Location.InPattern): List[Tree] =
+        open def patternsOpt(location: Location = Location.InPattern): List[Tree] =
             if (`in`.token == RPAREN): Nil else: patterns(location)
 
-        def argumentPatterns(): List[Tree] =
+        open def argumentPatterns(): List[Tree] =
             """ ArgumentPatterns  ::=  ‘(’ [Patterns] ‘)’
                                     |  ‘(’ [Patterns ‘,’] PatVar ‘*’ [‘,’ Patterns] ‘)’
 
@@ -3405,14 +3410,14 @@ object Parsers:
                     syntaxError(RepeatedModifier(mod.flags.flagsString, source, mod.span), mod.span)
                 addMod(mods, mod)
 
-        def addFlag(mods: Modifiers, flag: FlagSet): Modifiers =
+        open def addFlag(mods: Modifiers, flag: FlagSet): Modifiers =
             mods.withAddedFlags(flag, Span(`in`.offset))
 
-        def addMod(mods: Modifiers, mod: Mod): Modifiers =
+        open def addMod(mods: Modifiers, mod: Mod): Modifiers =
             """ Always add the syntactic `mod`, but check and conditionally add semantic `mod.flags`"""
             addFlag(mods, mod.flags).withAddedMod(mod)
 
-        def accessQualifierOpt(mods: Modifiers): Modifiers =
+        open def accessQualifierOpt(mods: Modifiers): Modifiers =
             " AccessQualifier ::= \"[\" (id | this) \"]\""
             if (`in`.token == LBRACKET):
                 if (mods.`is`(Local) or mods.hasPrivateWithin): syntaxError(DuplicatePrivateProtectedQualifier())
@@ -3437,7 +3442,7 @@ object Parsers:
                 mods1
             else: mods
 
-        def modifiers(allowed: BitSet = modifierTokens, start: Modifiers = Modifiers()): Modifiers =
+        open def modifiers(allowed: BitSet = modifierTokens, start: Modifiers = Modifiers()): Modifiers =
             """ {Annotation} {Modifier}
                 Modifiers      ::= {Modifier}
                 LocalModifiers ::= {LocalModifier}
@@ -3462,10 +3467,10 @@ object Parsers:
 
             normalize(loop(start))
 
-        def wrapNew(tpt: Tree): Select = Select(New(tpt), nme.CONSTRUCTOR)
+        open def wrapNew(tpt: Tree): Select = Select(New(tpt), nme.CONSTRUCTOR)
         """ Wrap annotation or constructor in New(...).<init>"""
 
-        def adjustStart(start: Offset)(tree: Tree): Tree =
+        open def adjustStart(start: Offset)(tree: Tree): Tree =
             """ Adjust start of annotation or constructor to offset of preceding @ or new"""
             tree1 =
                 match tree:
@@ -3476,23 +3481,23 @@ object Parsers:
             if (tree1.span.exists and start < tree1.span.start): tree1.withSpan(tree1.span.withStart(start))
             else: tree1
 
-        def annot(): Tree =
+        open def annot(): Tree =
             """ Annotation        ::=  `@' SimpleType1 {ParArgumentExprs}"""
             adjustStart(accept(AT))(ensureApplied(parArgumentExprss(wrapNew(simpleType1()))))
 
-        def annotations(skipNewLines: Boolean = False): List[Tree] =
+        open def annotations(skipNewLines: Boolean = False): List[Tree] =
             if (skipNewLines): newLinesOptWhenFollowedBy(AT)
             if (`in`.token == AT): annot() :: annotations(skipNewLines) else: Nil
 
-        def annotsAsMods(skipNewLines: Boolean = False): Modifiers =
+        open def annotsAsMods(skipNewLines: Boolean = False): Modifiers =
             Modifiers().withAnnotations(annotations(skipNewLines))
 
-        def defAnnotsMods(allowed: BitSet): Modifiers =
+        open def defAnnotsMods(allowed: BitSet): Modifiers =
             modifiers(allowed, annotsAsMods(skipNewLines = True))
 
         #[ -------- PARAMETERS ------------------------------------------- ]#
 
-        def typeOrTermParamClauses(paramOwner: ParamOwner, numLeadParams: Int = 0): List[List[TypeDef] | List[ValDef]] =
+        open def typeOrTermParamClauses(paramOwner: ParamOwner, numLeadParams: Int = 0): List[List[TypeDef] | List[ValDef]] =
             """ DefParamClauses       ::= DefParamClause { DefParamClause }  -- and two DefTypeParamClause cannot be adjacent
                 DefParamClause        ::= DefTypeParamClause
                                         | DefTermParamClause
@@ -3519,7 +3524,7 @@ object Parsers:
             recur(numLeadParams, firstClause = True, prevIsTypeClause = False)
         end typeOrTermParamClauses
 
-        def typeParamClause(paramOwner: ParamOwner): List[TypeDef] =
+        open def typeParamClause(paramOwner: ParamOwner): List[TypeDef] =
             """ ClsTypeParamClause::=  ‘[’ ClsTypeParam {‘,’ ClsTypeParam} ‘]’
                 ClsTypeParam      ::=   {Annotation} [‘+’ | ‘-’]
                                         id [HkTypeParamClause] TypeAndCtxBounds
@@ -3580,10 +3585,10 @@ object Parsers:
 
                 commaSeparated(() => typeParam())
 
-        def typeParamClauseOpt(paramOwner: ParamOwner): List[TypeDef] =
+        open def typeParamClauseOpt(paramOwner: ParamOwner): List[TypeDef] =
             if (`in`.token == LBRACKET): typeParamClause(paramOwner) else: Nil
 
-        def contextTypes(paramOwner: ParamOwner, numLeadParams: Int, impliedMods: Modifiers): List[ValDef] =
+        open def contextTypes(paramOwner: ParamOwner, numLeadParams: Int, impliedMods: Modifiers): List[ValDef] =
             """ ContextTypes   ::=  FunArgType {‘,’ FunArgType}"""
             typesToParams(
                 commaSeparated(() => paramTypeOf(() => toplevelTyp())),
@@ -3592,7 +3597,7 @@ object Parsers:
                 impliedMods
             )
 
-        def typesToParams(tps: List[Tree], paramOwner: ParamOwner, numLeadParams: Int, impliedMods: Modifiers): List[ValDef] =
+        open def typesToParams(tps: List[Tree], paramOwner: ParamOwner, numLeadParams: Int, impliedMods: Modifiers): List[ValDef] =
             var counter := numLeadParams
 
             def nextIdx =
@@ -3602,7 +3607,7 @@ object Parsers:
             paramFlags = if paramOwner.isClass: LocalParamAccessor else: Param
             tps.map(makeSyntheticParameter(nextIdx, _, paramFlags | Synthetic | impliedMods.flags))
 
-        def termParamClause(paramOwner: ParamOwner, numLeadParams: Int, #[ number of parameters preceding this clause ]# firstClause: Boolean = False, #[ clause is the first in regular list of clauses ]# initialMods: Modifiers = EmptyModifiers): List[ValDef] =
+        open def termParamClause(paramOwner: ParamOwner, numLeadParams: Int, #[ number of parameters preceding this clause ]# firstClause: Boolean = False, #[ clause is the first in regular list of clauses ]# initialMods: Modifiers = EmptyModifiers): List[ValDef] =
             """ ClsTermParamClause    ::=  ‘(’ ClsParams ‘)’ | UsingClsTermParamClause
                 UsingClsTermParamClause::= ‘(’ ‘using’ [‘erased’] (ClsParams | ContextTypes) ‘)’
                 ClsParams         ::=  ClsParam {‘,’ ClsParam}
@@ -3761,7 +3766,7 @@ object Parsers:
                     checkVarArgsRules(clause)
                     clause
 
-        def termParamClauses(paramOwner: ParamOwner, numLeadParams: Int = 0): List[List[ValDef]] =
+        open def termParamClauses(paramOwner: ParamOwner, numLeadParams: Int = 0): List[List[ValDef]] =
             """ ClsTermParamClauses   ::=  {ClsTermParamClause} [[nl] ‘(’ [‘implicit’] ClsParams ‘)’]
                 ConstrParamClauses    ::=  ConstrParamClause {ConstrParamClause}
 
@@ -3782,7 +3787,7 @@ object Parsers:
 
         #[ -------- DEFS ------------------------------------------- ]#
 
-        def finalizeDef(md: MemberDef, mods: Modifiers, start: Int): md.ThisTree[Untyped] =
+        open def finalizeDef(md: MemberDef, mods: Modifiers, start: Int): md.ThisTree[Untyped] =
             def checkName(): Unit =
                 def checkName(name: Name): Unit =  # warn a_: not ::
                     if not name.isEmpty and not Chars.isOperatorPart(name.firstCodePoint) and name.endsWith(":"):
@@ -3799,7 +3804,7 @@ object Parsers:
 
         type ImportConstr = (Tree, List[ImportSelector]) => Tree
 
-        def importOrExportClause(leading: Token, mkTree: ImportConstr): List[Tree] =
+        open def importOrExportClause(leading: Token, mkTree: ImportConstr): List[Tree] =
             """ Import  ::= `import' ImportExpr {‘,’ ImportExpr}
                 Export  ::= `export' ImportExpr {‘,’ ImportExpr}
             """
@@ -3811,10 +3816,12 @@ object Parsers:
                 t.withSpan(firstPos) :: rest
             case nil: nil
 
-        def exportClause() = importOrExportClause(EXPORT, Export(_, _))
-        def importClause(outermost: Boolean = False) = importOrExportClause(IMPORT, mkImport(outermost))
+        open def exportClause() = importOrExportClause(EXPORT, Export(_, _))
 
-        def mkImport(outermost: Boolean = False): ImportConstr =
+        open def importClause(outermost: Boolean = False) =
+            importOrExportClause(IMPORT, mkImport(outermost))
+
+        open def mkImport(outermost: Boolean = False): ImportConstr =
             """ Create an import node and handle source version imports"""
             (tree, selectors) =>
                 imp = Import(tree, selectors)
@@ -3845,7 +3852,7 @@ object Parsers:
                 case `None`: ()
                 imp
 
-        def importExpr(leading: Token, mkTree: ImportConstr): () => Tree =
+        open def importExpr(leading: Token, mkTree: ImportConstr): () => Tree =
             """ ImportExpr       ::=  SimpleRef {‘.’ id} ‘.’ ImportSpec
                                    |  SimpleRef ‘as’ id
                 ImportSpec       ::=  NamedSelector
@@ -3943,7 +3950,7 @@ object Parsers:
             () => atSpan(`in`.offset)(importSelection(simpleRef()))
         end importExpr
 
-        def defOrDcl(start: Int, mods: Modifiers): Tree =
+        open def defOrDcl(start: Int, mods: Modifiers): Tree =
             """ Def      ::= val PatDef
                            | var VarDef
                            | def DefDef
@@ -3964,7 +3971,7 @@ object Parsers:
             case CASE if inEnum: enumCase(start, mods)
             case _: tmplDef(start, mods)
 
-        def patDefOrDcl(start: Offset, mods: Modifiers): Tree =
+        open def patDefOrDcl(start: Offset, mods: Modifiers): Tree =
             """ PatDef  ::=  ids [‘:’ Type] [‘=’ Expr]
                           |  Pattern2 [‘:’ Type] [‘=’ Expr]
                 VarDef  ::=  PatDef
@@ -4028,7 +4035,7 @@ object Parsers:
 
                     PatDef(mods, lhs, tpt, rhs2)
 
-        def defDefOrDcl(start: Offset, mods: Modifiers, numLeadParams: Int = 0): DefDef =
+        open def defDefOrDcl(start: Offset, mods: Modifiers, numLeadParams: Int = 0): DefDef =
             """ DefDef  ::=  DefSig [‘:’ Type] [‘=’ Expr]
                           |  this ConstrParamClauses [DefImplicitClause] `=' ConstrExpr
                 DefSig  ::=  id [DefParamClauses] [DefImplicitClause]
@@ -4097,7 +4104,7 @@ object Parsers:
                     if (isBackquoted(ident)): ddef.pushAttachment(Backquoted, ())
                     finalizeDef(ddef, mods1, start)
 
-        val constrExpr: () => Tree =
+        open val constrExpr: () => Tree =
             """ ConstrExpr      ::=  SelfInvocation
                                   |  `{' SelfInvocation {semi BlockStat} `}'
             """
@@ -4115,13 +4122,13 @@ object Parsers:
                             Block(stats, syntheticUnitLiteral)
                 else: Block(selfInvocation() :: Nil, syntheticUnitLiteral)
 
-        def selfInvocation(): Tree =
+        open def selfInvocation(): Tree =
             """ SelfInvocation  ::= this ArgumentExprs {ArgumentExprs}"""
             atSpan(accept(THIS)):
                 argumentStart()
                 argumentExprss(mkApply(Ident(nme.CONSTRUCTOR), argumentExprs()))
 
-        def typeDefOrDcl(start: Offset, mods: Modifiers): Tree =
+        open def typeDefOrDcl(start: Offset, mods: Modifiers): Tree =
             """ TypeDef    ::=  id [HkTypeParamClause] {FunParamClause} TypeAndCtxBounds [‘=’ TypeDefRHS ]
                              |  id `^` TypeAndCtxBounds [‘=’ TypeDefRHS ] -- under captureChecking
                 TypeDefRHS ::= Type
@@ -4179,7 +4186,7 @@ object Parsers:
         private def concreteCapsType(refs: List[Tree]): Tree =
             makeRetaining(Select(scalaDot(nme.caps), tpnme.CapSet), refs, tpnme.retains)
 
-        def tmplDef(start: Int, mods: Modifiers): Tree =
+        open def tmplDef(start: Int, mods: Modifiers): Tree =
             """ TmplDef ::=  ([‘case’] ‘class’ | ‘trait’) ClassDef
                           |  [‘case’] ‘object’ ObjectDef
                           |  ‘enum’ EnumDef
@@ -4201,7 +4208,7 @@ object Parsers:
                 case Nil: EmptyTree
                 case all: Block(all, errorTermTree(start))
 
-        def classDef(start: Offset, mods: Modifiers): TypeDef =
+        open def classDef(start: Offset, mods: Modifiers): TypeDef =
             """ ClassDef ::= id ClassConstr TemplateOpt"""
             td =
                 atNameSpan(start):
@@ -4212,7 +4219,7 @@ object Parsers:
 
             finalizeDef(td, mods, start)
 
-        def classConstr(paramOwner: ParamOwner): DefDef =
+        open def classConstr(paramOwner: ParamOwner): DefDef =
             """ ClassConstr ::= [ClsTypeParamClause] [ConstrMods] ClsTermParamClauses"""
             atSpan(`in`.lastOffset):
                 tparams = typeParamClauseOpt(paramOwner)
@@ -4220,11 +4227,11 @@ object Parsers:
                 vparamss = termParamClauses(paramOwner)
                 makeConstructor(tparams, vparamss).withMods(cmods)
 
-        def constrModsOpt(): Modifiers =
+        open def constrModsOpt(): Modifiers =
             """ ConstrMods        ::=  {Annotation} [AccessModifier]"""
             modifiers(accessModifierTokens, annotsAsMods())
 
-        def objectDef(start: Offset, mods: Modifiers): ModuleDef =
+        open def objectDef(start: Offset, mods: Modifiers): ModuleDef =
             """ ObjectDef       ::= id TemplateOpt"""
             md =
                 atNameSpan(start):
@@ -4247,7 +4254,7 @@ object Parsers:
                     flags1 := flags1 &~ mod.flags
             if flags1 != flags: mods.withFlags(flags1) else: mods
 
-        def enumDef(start: Offset, mods: Modifiers): TypeDef =
+        open def enumDef(start: Offset, mods: Modifiers): TypeDef =
             """  EnumDef ::=  id ClassConstr InheritClauses EnumBody"""
             atNameSpan(start):
                 mods1 = checkEnumModifiers(mods, "")
@@ -4257,7 +4264,7 @@ object Parsers:
                 templ = template(constr, isEnum = True)
                 finalizeDef(TypeDef(clsName, templ), mods1, start)
 
-        def enumCase(start: Offset, mods: Modifiers): DefTree =
+        open def enumCase(start: Offset, mods: Modifiers): DefTree =
             """ EnumCase = `case' (id ClassConstr [`extends' ConstrApps] | ids)"""
             mods1 = checkEnumModifiers(mods, " case") | EnumCase
             accept(CASE)
@@ -4283,7 +4290,7 @@ object Parsers:
 
                     finalizeDef(caseDef, mods1, start)
 
-        def caseTemplate(constr: DefDef): Template =
+        open def caseTemplate(constr: DefDef): Template =
             """ [`extends' ConstrApps]"""
             parents =
                 if (`in`.token == EXTENDS):
@@ -4293,7 +4300,7 @@ object Parsers:
 
             Template(constr, parents, Nil, EmptyValDef, Nil)
 
-        def checkExtensionMethod(tparams: List[Tree], vparamss: List[List[Tree]], stat: Tree): Unit =
+        open def checkExtensionMethod(tparams: List[Tree], vparamss: List[List[Tree]], stat: Tree): Unit =
             match stat:
             case (stat: DefDef):
                 if stat.mods.`is`(ExtensionMethod) and vparamss.nonEmpty:
@@ -4312,7 +4319,7 @@ object Parsers:
             case EmptyTree: ()
             case stat: syntaxError(em"extension clause can only define methods", stat.span)
 
-        def givenDef(start: Offset, mods: Modifiers, givenMod: Mod) =
+        open def givenDef(start: Offset, mods: Modifiers, givenMod: Mod) =
             """ GivenDef           ::=  OldGivenDef | NewGivenDef
                 OldGivenDef        ::=  [OldGivenSig] (GivenType [‘=’ Expr] | StructuralInstance)
                 OldGivenSig        ::=  [id] [DefTypeParamClause] {UsingParamClauses} ‘:’
@@ -4476,7 +4483,7 @@ object Parsers:
 
                 finalizeDef(gdef, mods1, start)
 
-        def `extension`(): ExtMethods =
+        open def `extension`(): ExtMethods =
             """ Extension  ::=  ‘extension’ [DefTypeParamClause] {UsingParamClause} ‘(’ DefTermParam ‘)’
                                 {UsingParamClause} ExtMethods
             """
@@ -4515,7 +4522,7 @@ object Parsers:
             result
         end `extension`
 
-        def extMethod(numLeadParams: Int): DefDef =
+        open def extMethod(numLeadParams: Int): DefDef =
             """  ExtMethod  ::=  {Annotation [nl]} {Modifier} ‘def’ DefDef
                               |  Export
             """
@@ -4524,7 +4531,7 @@ object Parsers:
             accept(DEF)
             defDefOrDcl(start, mods, numLeadParams)
 
-        def extMethods(numLeadParams: Int): List[Tree] =
+        open def extMethods(numLeadParams: Int): List[Tree] =
             """ ExtMethods ::=  ExtMethod | [nl] ‘{’ ExtMethod {semi ExtMethod ‘}’"""
             checkNoEscapingPlaceholders:
                 meths = new ListBuffer[Tree]
@@ -4561,14 +4568,14 @@ object Parsers:
 
         #[ -------- TEMPLATES ------------------------------------------- ]#
 
-        val constrApp: () => Tree =
+        open val constrApp: () => Tree =
             """ ConstrApp  ::=  AnnotType1 {ParArgumentExprs}"""
             () =>
                 t = rejectWildcardType(annotType1(), fallbackTree = Ident(tpnme.ERROR))
                 # Using Ident(tpnme.ERROR) to avoid causing cascade errors on non-user-written code
                 if `in`.token == LPAREN: parArgumentExprss(wrapNew(t)) else: t
 
-        def constrApps(exclude: Token = EMPTY): List[Tree] =
+        open def constrApps(exclude: Token = EMPTY): List[Tree] =
             """ ConstrApps  ::=  ConstrApp ({‘,’ ConstrApp} | {‘with’ ConstrApp})"""
             t = constrApp()
 
@@ -4581,7 +4588,7 @@ object Parsers:
 
             t :: ts
 
-        def withConstrApps(): List[Tree] =
+        open def withConstrApps(): List[Tree] =
             """ `{`with` ConstrApp} but no EOL allowed after `with`."""
             def isTemplateStart =
                 la = `in`.lookahead
@@ -4592,13 +4599,13 @@ object Parsers:
                 constrApp() :: withConstrApps()
             else: Nil
 
-        def useRef(): UseRef =
+        open def useRef(): UseRef =
             """ UseRef            ::=  CaptureRef [‘initially’]"""
             ref = captureRef()
             if isIdent(nme.initially): atSpan(`in`.skipToken())(UseRef(ref, initially = True))
             else: UseRef(ref, initially = False)
 
-        def template(constr: DefDef, isEnum: Boolean = False): Template =
+        open def template(constr: DefDef, isEnum: Boolean = False): Template =
             """ Template          ::=  InheritClauses [TemplateBody]
                 InheritClauses    ::=  [‘extends’ ConstrApps]
                                        [‘derives’ QualId {‘,’ QualId}]
@@ -4639,7 +4646,7 @@ object Parsers:
                 Template(constr, parents, derivedAndUses, _self_, stats)
             else: templateBodyOpt(constr, parents, derivedAndUses)
 
-        def templateOpt(constr: DefDef): Template =
+        open def templateOpt(constr: DefDef): Template =
             """ TemplateOpt = [Template]"""
             newLinesOptWhenFollowedBy(nme.derives)
             if `in`.token == EXTENDS or isIdent(nme.derives) or isIdent(nme.`uses`): template(constr)
@@ -4650,7 +4657,7 @@ object Parsers:
                     checkNextNotIndented()
                     Template(constr, Nil, Nil, EmptyValDef, Nil)
 
-        def templateBodyOpt(constr: DefDef, parents: List[Tree], derived: List[Tree]): Template =
+        open def templateBodyOpt(constr: DefDef, parents: List[Tree], derived: List[Tree]): Template =
             """ TemplateBody ::=  [nl] `{' TemplateStatSeq `}'
                 EnumBody     ::=  [nl] ‘{’ [SelfType] EnumStat {semi EnumStat} ‘}’
             """
@@ -4661,7 +4668,7 @@ object Parsers:
                     (EmptyValDef, Nil)
             Template(constr, parents, derived, _self_, stats)
 
-        def templateBody(parents: List[Tree], rewriteWithColon: Boolean = True): (ValDef, List[Tree]) =
+        open def templateBody(parents: List[Tree], rewriteWithColon: Boolean = True): (ValDef, List[Tree]) =
             r = inDefScopeBraces(templateStatSeq(), rewriteWithColon)
             if `in`.token == WITH and parents.isEmpty:
                 syntaxError(EarlyDefinitionsNotSupported())
@@ -4669,7 +4676,7 @@ object Parsers:
                 template(emptyConstructor)
             r
 
-        def withTemplate(constr: DefDef, parents: List[Tree]): Template =
+        open def withTemplate(constr: DefDef, parents: List[Tree]): Template =
             """ with Template, with EOL <indent> interpreted"""
             report.errorOrMigrationWarning(
                 em"Given member definitions starting with `with` are no longer supported; use `{{...}}` or `:` followed by newline instead",
@@ -4683,12 +4690,12 @@ object Parsers:
 
         #[ -------- STATSEQS ------------------------------------------- ]#
 
-        def makePackaging(start: Int, pkg: Tree, stats: List[Tree]): PackageDef =
+        open def makePackaging(start: Int, pkg: Tree, stats: List[Tree]): PackageDef =
             """ Create a tree representing a packaging"""
             match pkg:
             case (x: RefTree): atSpan(start, pointOffset(pkg))(PackageDef(x, stats))
 
-        def packaging(start: Int): Tree =
+        open def packaging(start: Int): Tree =
             """ Packaging ::= package QualId [nl] `{' TopStatSeq `}'"""
             pkg = qualId()
             possibleTemplateStart()
@@ -4705,7 +4712,7 @@ object Parsers:
             stats = inDefScopeBraces(topStatSeq(), rewriteWithColon = True)
             makePackaging(start, pkg, stats)
 
-        def topStatSeq(outermost: Boolean = False): List[Tree] =
+        open def topStatSeq(outermost: Boolean = False): List[Tree] =
             """ TopStatSeq ::= TopStat {semi TopStat}
                 TopStat ::= Import
                           | Export
@@ -4733,7 +4740,7 @@ object Parsers:
             : ()
             stats.toList
 
-        def selfType(): ValDef =
+        open def selfType(): ValDef =
             """ SelfType ::=  id [‘:’ InfixType] ‘=>’
                           |  ‘this’ ‘:’ InfixType ‘=>’
             """
@@ -4760,7 +4767,7 @@ object Parsers:
                     makeSelfDef(selfName, selfTpt)
             else: EmptyValDef
 
-        def templateStatSeq(): (ValDef, List[Tree]) =
+        open def templateStatSeq(): (ValDef, List[Tree]) =
             """ TemplateStatSeq  ::= [SelfType] TemplateStat {semi TemplateStat}
                 TemplateStat     ::= Import
                                    | Export
@@ -4787,7 +4794,7 @@ object Parsers:
                 : ()
                 (_self_, if stats.isEmpty: List(EmptyTree) else: stats.toList)
 
-        def refineStatSeq(): List[Tree] =
+        open def refineStatSeq(): List[Tree] =
             """ RefineStatSeq    ::=  RefineStat {semi RefineStat}
                 RefineStat       ::=  ‘val’ VarDef
                                    |  ‘var’ VarDef
@@ -4825,7 +4832,7 @@ object Parsers:
             : ()
             stats.toList
 
-        def localDef(start: Int, implicitMods: Modifiers = EmptyModifiers): Tree =
+        open def localDef(start: Int, implicitMods: Modifiers = EmptyModifiers): Tree =
             var mods := defAnnotsMods(localModifierTokens)
             for imod in implicitMods.mods: mods := addMod(mods, imod)
             if (mods.`is`(Final)):
@@ -4838,7 +4845,7 @@ object Parsers:
                 tmplDef(start, mods)
             else: defOrDcl(start, mods)
 
-        def blockStatSeq(outermost: Boolean = False): List[Tree] =
+        open def blockStatSeq(outermost: Boolean = False): List[Tree] =
             """ BlockStatSeq ::= { BlockStat semi } [Expr]
                 BlockStat    ::= Import
                                | Annotations [implicit] [lazy] Def
@@ -4870,7 +4877,7 @@ object Parsers:
                 : ()
                 stats.toList
 
-        def compilationUnit(): Tree =
+        open def compilationUnit(): Tree =
             """ CompilationUnit ::= {package QualId semi} TopStatSeq"""
             checkNoEscapingPlaceholders:
                 def topstats(): List[Tree] =
@@ -4907,16 +4914,17 @@ object Parsers:
                 case Nil: EmptyTree  # without this case we'd get package defs without positions
                 case stats: PackageDef(Ident(nme.EMPTY_PACKAGE), stats)
 
-    class OutlineParser(source: SourceFile)(using Context) extends Parser(source), OutlineParserCommon:
+    open class OutlineParser(source: SourceFile)(using Context) extends Parser(source), OutlineParserCommon:
         """ OutlineParser parses top-level declarations in `source` to find declared classes, ignoring their bodies (which
             must only have balanced braces). This is used to map class names to defining sources.
         """
-        def skipBracesHook(): Option[Tree] = if (`in`.token == XMLSTART): Some(xmlLiteral()) else: `None`
+        open def skipBracesHook(): Option[Tree] =
+            if (`in`.token == XMLSTART): Some(xmlLiteral()) else: `None`
 
-        override def blockExpr(): Tree =
+        override open def blockExpr(): Tree =
             skipBraces()
             EmptyTree
 
-        override def templateBody(parents: List[Tree], rewriteWithColon: Boolean): (ValDef, List[Thicket]) =
+        override open def templateBody(parents: List[Tree], rewriteWithColon: Boolean): (ValDef, List[Thicket]) =
             skipBraces()
             (EmptyValDef, List(EmptyTree))

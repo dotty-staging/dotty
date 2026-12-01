@@ -1,9 +1,9 @@
 # package dotty.tools.backend.jvm.analysis
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm import BCodeUtils, ClassBType
-from org.objectweb import asm
-from org.objectweb.asm import Handle, Opcodes
-from org.objectweb.asm.tree import AbstractInsnNode, FieldInsnNode, InvokeDynamicInsnNode, MethodInsnNode, MethodNode
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm import BCodeUtils, ClassBType
+from .org.objectweb import asm
+from .org.objectweb.asm import Handle, Opcodes
+from .org.objectweb.asm.tree import AbstractInsnNode, FieldInsnNode, InvokeDynamicInsnNode, MethodInsnNode, MethodNode
 
 object AnalysisUtils:
     val primitiveTypes: Map[String, asm.Type] =

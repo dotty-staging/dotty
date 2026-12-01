@@ -1,48 +1,49 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from ast import *
-from Trees import *
-from StdNames import *
-from Scopes import *
-from Denotations import *
-from NamerOps import *
-from ContextOps import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from SymDenotations import *
-from Names import *
-from NameOps import *
-from Flags import *
-from Decorators import *
-from Comments import *, witness *
-from NameKinds import DefaultGetterName, ModuleClassName
-from ProtoTypes import *
-from util.Spans import *
-from util import Property
-from collection import mutable
-from mutable import ListBuffer
-from tpd import tpes
-from Variances import alwaysInvariant
-from config import Config, Feature, MigrationVersion
-from config.Printers import typr
-from inlines import Inlines, PrepareInlineable
-from parsing.JavaParsers import JavaParser
-from parsing.Parsers import Parser
-from Annotations import *
-from Inferencing import *
-from Nullables import *
-from transform.ValueClasses import *
-from TypeErasure import erasure
-from reporting import *
-from config.Feature import sourceVersion, modularity
-from config.SourceVersion import *
-from rewrites.Rewrites import patch
+from .core import *
+from .ast import *
+from .Trees import *
+from .StdNames import *
+from .Scopes import *
+from .Denotations import *
+from .NamerOps import *
+from .ContextOps import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .SymDenotations import *
+from .Names import *
+from .NameOps import *
+from .Flags import *
+from .Decorators import *
+from .Comments import *, witness *
+from .NameKinds import DefaultGetterName, ModuleClassName
+from .ProtoTypes import *
+from .util.Spans import *
+from .util import Property
+from .collection import mutable
+from .mutable import ListBuffer
+from .tpd import tpes
+from .Variances import alwaysInvariant
+from .config import Config, Feature, MigrationVersion
+from .config.Printers import typr
+from .inlines import Inlines, PrepareInlineable
+from .parsing.JavaParsers import JavaParser
+from .parsing.Parsers import Parser
+from .Annotations import *
+from .Inferencing import *
+from .Nullables import *
+from .transform.ValueClasses import *
+from .TypeErasure import erasure
+from .reporting import *
+from .config.Feature import sourceVersion, modularity
+from .config.SourceVersion import *
+from .rewrites.Rewrites import patch
+from .magic.reportingOverlay.messages import UnableToExtendNonOpenClass
 from scala.compiletime import uninitialized
 
-class Namer:
+open class Namer:
     """ This class creates symbols from definitions and imports and gives them
         lazy types.
 
@@ -65,17 +66,13 @@ class Namer:
     """
     val self: Typer
     private val typer: {self} = self
-    from untpd import *
-
-    val desugar: desugar = ast.desugar
-    """ The desugarer, overridden for Magic units"""
-
-    val TypedAhead: Property.Key[tpd.Tree] = new Property.Key
-    val ExpandedTree: Property.Key[untpd.Tree] = new Property.Key
-    val ExportForwarders: Property.Key[List[tpd.MemberDef]] = new Property.Key
-    val ParentRefinements: Property.Key[List[Symbol]] = new Property.Key
-    val SymOfTree: Property.Key[Symbol] = new Property.Key
-    val AttachedDeriver: Property.Key[Deriver] = new Property.Key
+    from .untpd import *
+    open val TypedAhead: Property.Key[tpd.Tree] = new Property.Key
+    open val ExpandedTree: Property.Key[untpd.Tree] = new Property.Key
+    open val ExportForwarders: Property.Key[List[tpd.MemberDef]] = new Property.Key
+    open val ParentRefinements: Property.Key[List[Symbol]] = new Property.Key
+    open val SymOfTree: Property.Key[Symbol] = new Property.Key
+    open val AttachedDeriver: Property.Key[Deriver] = new Property.Key
 
     # was `val Deriver`, but that gave shadowing problems with constructor proxies
 
@@ -99,7 +96,7 @@ class Namer:
     ]#
     # lazy val typedTree = mutable.Map.empty[Tree, tpd.Tree]
 
-    lazy val nestedTyper: mutable.Map[Symbol, Typer] = mutable.Map.empty
+    open lazy val nestedTyper: mutable.Map[Symbol, Typer] = mutable.Map.empty
     """ A map from method symbols to nested typers.
         Populated when methods are completed. Emptied when they are typechecked.
         The nested typer contains new versions of the four maps above including this
@@ -110,7 +107,7 @@ class Namer:
     private var lateCompile := False
     """ We are entering symbols coming from a SourceLoader"""
 
-    def symbolOfTree(tree: Tree)(using Context): Symbol =
+    open def symbolOfTree(tree: Tree)(using Context): Symbol =
         """ The symbol of the given expanded tree."""
         xtree = expanded(tree)
         match xtree.getAttachment(TypedAhead):
@@ -120,11 +117,11 @@ class Namer:
             case Some(sym): sym
             case _: raise IllegalArgumentException(i"{xtree} does not have a symbol")
 
-    def hasDefinedSymbol(tree: Tree)(using Context): Boolean =
+    open def hasDefinedSymbol(tree: Tree)(using Context): Boolean =
         xtree = expanded(tree)
         xtree.hasAttachment(TypedAhead) or xtree.hasAttachment(SymOfTree)
 
-    def enclosingClassNamed(name: TypeName, span: Span)(using Context): Symbol =
+    open def enclosingClassNamed(name: TypeName, span: Span)(using Context): Symbol =
         """ The enclosing class with given name; error if none exists"""
         if (name.isEmpty): NoSymbol
         else:
@@ -132,14 +129,14 @@ class Namer:
             if (not cls.exists): report.error(UnknownNamedEnclosingClassOrObject(name), ctx.source.atSpan(span))
             cls
 
-    def recordSym(sym: Symbol, tree: Tree)(using Context): Symbol =
+    open def recordSym(sym: Symbol, tree: Tree)(using Context): Symbol =
         """ Record `sym` as the symbol defined by `tree`"""
         for refs in tree.removeAttachment(References):
             for ref in refs: ref.watching(sym)
         tree.pushAttachment(SymOfTree, sym)
         sym
 
-    def checkNoConflict(name: Name, span: Span)(using Context): Name =
+    open def checkNoConflict(name: Name, span: Span)(using Context): Name =
         """ Check that a new definition with given name and privacy status
             in current context would not conflict with existing currently
             compiled definitions.
@@ -180,7 +177,7 @@ class Namer:
         if conflictsDetected: name.freshened else: name
     end checkNoConflict
 
-    def checkDefName(name: Name, tree: Tree, flags: FlagSet)(using Context): Unit =
+    open def checkDefName(name: Name, tree: Tree, flags: FlagSet)(using Context): Unit =
         isModule = name.`is`(ModuleClassName)
 
         # nme.raw.DOLLAR or $$, avoiding toString and toSimpleName but incurring toTermName
@@ -223,7 +220,7 @@ class Namer:
                     patch(errPos.sourcePos.source, errPos.span.endPos, "`")
                 report.errorOrMigrationWarning(IllegalIdentifier(name), errPos, MigrationVersion.IdentifierDollars)
 
-    def createSymbol(tree: Tree)(using Context): Symbol =
+    open def createSymbol(tree: Tree)(using Context): Symbol =
         """ If this tree is a member def or an import, create a symbol of it
             and store in symOfTree map.
         """
@@ -263,7 +260,9 @@ class Namer:
             """ Create new symbol or redefine existing symbol under lateCompile."""
             prev = if (lateCompile and ctx.owner.`is`(Package)): ctx.effectiveScope.lookup(name) else: NoSymbol
             var flags1 := flags
-            if name.isTypeName and Feature.ccEnabled: flags1 |= CaptureChecked
+            if name.isTypeName:
+                if Feature.ccEnabled: flags1 |= CaptureChecked
+                if Feature.magicEnabled: flags1 |= Magic
             var privateWithin := privateWithinClass(tree.mods)
             effectiveOwner = owner.skipWeakOwner
             if (flags.`is`(Private) and effectiveOwner.`is`(Package)):
@@ -351,7 +350,7 @@ class Namer:
     private def importSymbol(imp: Import)(using Context): Symbol =
         newImportSymbol(ctx.owner, Completer(imp)(ctx), imp.span)
 
-    def enterSymbol(sym: Symbol)(using Context): Unit =
+    open def enterSymbol(sym: Symbol)(using Context): Unit =
         """ If `sym` exists, enter it in effective scope. Check that
             package members are not entered twice in the same run.
         """
@@ -388,7 +387,7 @@ class Namer:
                 checkDefName(pname, pid, EmptyFlags)
                 newCompletePackageSymbol(pkgOwner, pname).entered
 
-    def expand(tree: Tree)(using Context): Unit =
+    open def expand(tree: Tree)(using Context): Unit =
         """ Expand tree and store in `expandedTree`"""
         def record(expanded: Tree) =
             if (expanded `ne` tree):
@@ -396,18 +395,21 @@ class Namer:
                 tree.pushAttachment(ExpandedTree, expanded)
 
         match tree:
-        case (tree: DefTree): record(desugar.defTree(tree))
+        case (tree: DefTree): record(desugar.defTree(preprocessDef(tree)))
         case (tree: PackageDef): record(desugar.packageDef(tree))
         case (tree: ExtMethods): record(desugar.extMethods(tree))
         case _: ()
 
-    def expanded(tree: Tree)(using Context): Tree =
+    open def preprocessDef(tree: DefTree)(using Context): Tree = tree
+    """ To be overridden in MagicTyper"""
+
+    open def expanded(tree: Tree)(using Context): Tree =
         """ The expanded version of this tree, or tree itself if not expanded"""
         match tree:
         case (_: DefTree) | (_: PackageDef) | (_: ExtMethods): tree.attachmentOrElse(ExpandedTree, tree)
         case _: tree
 
-    def invalidateCompanions(pkg: Symbol, xstats: List[untpd.Tree])(using Context): Unit =
+    open def invalidateCompanions(pkg: Symbol, xstats: List[untpd.Tree])(using Context): Unit =
         """ For all class definitions `stat` in `xstats`: If the companion class is
            not also defined in `xstats`, invalidate it by setting its info to
            NoType.
@@ -425,12 +427,12 @@ class Namer:
             case (stat: TypeDef) if stat.isClassDef: invalidate(stat.name.moduleClassName)
             case _: ()
 
-    def index(stat: Tree)(using Context): Context =
+    open def index(stat: Tree)(using Context): Context =
         """ Expand tree and create top-level symbols for statement and enter them into symbol table"""
         expand(stat)
         indexExpanded(stat)
 
-    def indexExpanded(origStat: Tree)(using Context): Context =
+    open def indexExpanded(origStat: Tree)(using Context): Context =
         """ Create top-level symbols for all statements in the expansion of this statement and
             enter them into symbol table
         """
@@ -461,11 +463,11 @@ class Namer:
 
         recur(expanded(origStat))
 
-    def isEnumConstant(vd: ValDef)(using Context): Boolean =
+    open def isEnumConstant(vd: ValDef)(using Context): Boolean =
         """ Determines whether this field holds an enum constant."""
         vd.mods.isAllOf(JavaEnumValue)
 
-    def ensureFirstIsClass(cls: ClassSymbol, parents: List[Type])(using Context): List[Type] =
+    open def ensureFirstIsClass(cls: ClassSymbol, parents: List[Type])(using Context): List[Type] =
         """ Ensure that the first type in a list of parent types Ps points to a non-trait class.
             If that's not already the case, add one. The added class type CT is determined as follows.
             First, let C be the unique class such that
@@ -547,7 +549,7 @@ class Namer:
 
         cls.annotations := insertInto(cls.annotations)
 
-    def addEnumConstants(mdef: DefTree, sym: Symbol)(using Context): Unit =
+    open def addEnumConstants(mdef: DefTree, sym: Symbol)(using Context): Unit =
         """ Add java enum constants"""
         match mdef:
         case (vdef: ValDef) if (isEnumConstant(vdef)):
@@ -556,14 +558,14 @@ class Namer:
             addChild(enumClass, sym)
         case _: ()
 
-    def setDocstring(sym: Symbol, tree: Tree)(using Context): Unit =
+    open def setDocstring(sym: Symbol, tree: Tree)(using Context): Unit =
         match tree:
         case (t: MemberDef) if t.rawComment.isDefined: ctx.docCtx.foreach(_.addDocstring(sym, t.rawComment))
         case (t: ExtMethods):
             for meth in t.methods.find(_.span.point == sym.span.point): setDocstring(sym, meth)
         case _: ()
 
-    def index(stats: List[Tree])(using Context): Context =
+    open def index(stats: List[Tree])(using Context): Context =
         """ Create top-level symbols for statements and enter them into symbol table
             @return A context that reflects all imports in `stats`.
         """
@@ -758,7 +760,7 @@ class Namer:
             addAbsentCompanions()
         ctxWithStats
 
-    def lateEnterUnit(typeCheck: Boolean)(typeCheckCB: (() => Unit) => Unit)(using Context) =
+    open def lateEnterUnit(typeCheck: Boolean)(typeCheckCB: (() => Unit) => Unit)(using Context) =
         """ Parse the source and index symbols in the compilation unit's untpdTree
             while asserting the `lateCompile` flag. This will cause any old
             top-level symbol with the same fully qualified name as a newly created
@@ -796,7 +798,7 @@ class Namer:
                 if typeCheck: typeCheckCB(() => lateTypeCheck())
     end lateEnterUnit
 
-    def importBound(sels: List[untpd.ImportSelector], isGiven: Boolean)(using Context): Type =
+    open def importBound(sels: List[untpd.ImportSelector], isGiven: Boolean)(using Context): Type =
         """ The type bound on wildcard imports of an import list, with special values
               Nothing  if no wildcard imports of this kind exist
               Any      if there are unbounded wildcard imports of this kind
@@ -806,13 +808,13 @@ class Namer:
                 if sel.bound.isEmpty: defn.AnyType else: bound | typedAheadType(sel.bound).tpe
             else: bound
 
-    def missingType(sym: Symbol, modifier: String)(using Context): Unit =
+    open def missingType(sym: Symbol, modifier: String)(using Context): Unit =
         report.error(em"{modifier}type of implicit definition needs to be given explicitly", sym.srcPos)
         sym.resetFlag(GivenOrImplicit)
 
-    class Completer(val original: Tree)(ictx: Context) extends LazyType, SymbolLoaders.SecondCompleter:
+    open class Completer(open val original: Tree)(ictx: Context) extends LazyType, SymbolLoaders.SecondCompleter:
         """ The completer of a symbol defined by a member def or import (except ClassSymbols)"""
-        #[protected]# def localContext(owner: Symbol): FreshContext =
+        #[protected]# open def localContext(owner: Symbol): FreshContext =
             ctx.fresh.setOwner(owner).setTree(original)
 
         private var myNotNullInfos: List[NotNullInfo] | Null := None
@@ -824,14 +826,14 @@ class Namer:
 
         # make sure testing contexts are not captured by completers
         assert(not ictx.reporter.isInstanceOf[ExploringReporter])
-        def setNotNullInfos(infos: List[NotNullInfo]): Unit = myNotNullInfos := infos
+        open def setNotNullInfos(infos: List[NotNullInfo]): Unit = myNotNullInfos := infos
 
         private var knownTypeSig: Type := NoType
         """ Cache for type signature if computed without forcing annotations
             by `typeSigOnly`
         """
 
-        #[protected]# def typeSig(sym: Symbol): Type =
+        #[protected]# open def typeSig(sym: Symbol): Type =
             match original:
             case (original: ValDef):
                 if (sym.`is`(Module)): moduleValSig(sym)
@@ -853,7 +855,7 @@ class Namer:
                     typr.println(s"error while completing {imp.expr}")
                     raise ex
 
-        def indexConstructor(constr: DefDef, sym: Symbol): Unit =
+        open def indexConstructor(constr: DefDef, sym: Symbol): Unit =
             """ Context setup for indexing the constructor."""
             typer1 = ctx.typer.newLikeThis(ctx.nestingLevel + 1)
             nestedTyper(sym) := typer1
@@ -884,14 +886,14 @@ class Namer:
                     completer.complete(denot)
 
         private var completedTypeParamSyms: List[TypeSymbol] | Null := None
-        def setCompletedTypeParams(tparams: List[TypeSymbol]) = completedTypeParamSyms := tparams
+        open def setCompletedTypeParams(tparams: List[TypeSymbol]) = completedTypeParamSyms := tparams
 
-        override def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] =
+        override open def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] =
             match completedTypeParamSyms:
             case None: Nil
             case cpts: cpts
 
-        #[protected]# def addAnnotations(sym: Symbol): Unit =
+        #[protected]# open def addAnnotations(sym: Symbol): Unit =
             match original:
             case (original: untpd.MemberDef):
                 lazy val annotCtx = annotContext(original, sym)
@@ -948,7 +950,7 @@ class Namer:
                 denot.markAbsent()
         end invalidateIfClashingSynthetic
 
-        def registerIfChildInCreationContext(denot: SymDenotation): Unit =
+        open def registerIfChildInCreationContext(denot: SymDenotation): Unit =
             """ Intentionally left without `using Context` parameter.
                 This action should be performed in the context of where the completer was created.
                 If completed symbol is an enum value or a named class, register it as a child
@@ -981,7 +983,7 @@ class Namer:
             if denot.`is`(Method) and denot.hasAnnotation(defn.ConsumeAnnot) and denot.owner.derivesFrom(defn.Caps_Stateful):
                 denot.setFlag(Mutable)
 
-        def completeInCreationContext(denot: SymDenotation): Unit =
+        open def completeInCreationContext(denot: SymDenotation): Unit =
             """ Intentionally left without `using Context` parameter. We need
                 to pick up the context at the point where the completer was created.
             """
@@ -994,19 +996,19 @@ class Namer:
             Checking.checkWellFormed(sym)
             denot.info := avoidPrivateLeaks(sym)
 
-        def typeSigOnly(sym: Symbol): Type =
+        open def typeSigOnly(sym: Symbol): Type =
             """ Just the type signature without forcing any of the other parts of
                 this denotation. The denotation will still be completed later.
             """
             if not knownTypeSig.exists: knownTypeSig := typeSig(sym)
             knownTypeSig
 
-    class TypeDefCompleter(original: TypeDef)(ictx: Context) extends Completer(original)(ictx), TypeParamsCompleter:
+    open class TypeDefCompleter(original: TypeDef)(ictx: Context) extends Completer(original)(ictx), TypeParamsCompleter:
         private var myTypeParams: List[TypeSymbol] | Null := None
         private var nestedCtx: Context | Null := None
         assert(not original.isClassDef)
 
-        override def needsCompletion(symd: SymDenotation)(using Context): Boolean =
+        override open def needsCompletion(symd: SymDenotation)(using Context): Boolean =
             """ If completion of the owner of the to be completed symbol has not yet started,
                 complete the owner first and check again. This prevents cyclic references
                 where we need to complete a type parameter that has an owner that is not
@@ -1020,7 +1022,7 @@ class Namer:
                 if owner.isType: owner.ensureCompleted()
                 not symd.isCompleted
 
-        override def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] =
+        override open def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] =
             initialize(myTypeParams, myTypeParams := _, local:
                 #println(i"completing type params of $sym in ${sym.owner}")
                 newScope = localContext(sym).setNewScope
@@ -1126,7 +1128,7 @@ class Namer:
             sym.info
         end typeSig
 
-    class ClassCompleter(cls: ClassSymbol, original: TypeDef)(ictx: Context) extends Completer(original)(ictx), CompleterWithCleanup:
+    open class ClassCompleter(cls: ClassSymbol, original: TypeDef)(ictx: Context) extends Completer(original)(ictx), CompleterWithCleanup:
         withDecls(newScope(using ictx))
         #[protected]# witness val completerCtx: Context = localContext(cls)
         private var localCtx: Context := uninitialized
@@ -1140,7 +1142,7 @@ class Namer:
                 case (td: TypeDef): td.mods.`is`(Param)
                 case (vd: ValDef): vd.mods.`is`(ParamAccessor)
                 case _: False
-        def init(): Context = index(params)
+        open def init(): Context = index(params)
 
         private def exportForwarders(exp: Export, pathMethod: Symbol)(using Context): List[tpd.MemberDef] =
             """ The forwarders defined by export `exp`
@@ -1168,7 +1170,7 @@ class Namer:
             targets = mutable.Set[Name]()
 
             def canForward(mbr: SingleDenotation, alias: TermName): CanForward =
-                from CanForward import *
+                from .CanForward import *
                 sym = mbr.symbol
 
                 def isCurrentClassMember: Boolean =
@@ -1316,7 +1318,7 @@ class Namer:
                             and not annot.symbol.derivesFrom(defn.MacroAnnotationClass)
                     if forwarder.isType: buf += tpd.TypeDef(forwarder.asType).withSpan(span)
                     else:
-                        from tpd import *
+                        from .tpd import *
 
                         def extensionParamsCount(pt: Type): Int =
                             match pt:
@@ -1523,7 +1525,7 @@ class Namer:
             exported
         end processExports
 
-        def completeConstructor(denot: SymDenotation): Unit =
+        open def completeConstructor(denot: SymDenotation): Unit =
             """ Ensure constructor is completed so that any parameter accessors
                 which have type trees deriving from its parameters can be
                 completed in turn. Note that parent types access such parameter
@@ -1554,7 +1556,7 @@ class Namer:
             tempInfo := denot.asClass.classInfo.integrateOpaqueMembers.asInstanceOf[TempClassInfo]
             denot.info := savedInfo
 
-        override def completeInCreationContext(denot: SymDenotation): Unit =
+        override open def completeInCreationContext(denot: SymDenotation): Unit =
             """ The type signature of a ClassDef with given symbol"""
             parents = impl.parents
             parentRefinements = new mutable.LinkedHashMap[Name, Type]
@@ -1630,7 +1632,9 @@ class Namer:
                         if pclazz.`is`(Final) and not (pclazz.`is`(Enum) and pclazz.isDerivedValueClass):
                             report.error(ExtendFinalClass(cls, pclazz), cls.srcPos)
                         else if pclazz.isEffectivelySealed and pclazz.associatedFile != cls.associatedFile:
-                            if pclazz.`is`(Sealed) and not pclazz.`is`(JavaDefined):
+                            if Feature.magicEnabled and not Feature.enabled(nme.adhocExtensions):
+                                report.error(UnableToExtendNonOpenClass(pclazz), cls.srcPos)
+                            else if pclazz.`is`(Sealed) and not pclazz.`is`(JavaDefined):
                                 report.error(UnableToExtendSealedClass(pclazz), cls.srcPos)
                             else if sourceVersion.isAtLeast(future):
                                 checkFeature(
@@ -1740,12 +1744,12 @@ class Namer:
         case No(whyNot: String)
         case Skip  # for members that never have forwarders
 
-    class SuspendCompleter extends LazyType, SymbolLoaders.SecondCompleter:
+    open class SuspendCompleter extends LazyType, SymbolLoaders.SecondCompleter:
         override def complete(denot: SymDenotation)(using Context): Unit =
             denot.resetFlag(Touched)  # allow one more completion
             ctx.compilationUnit.suspend(i"reset {denot}")
 
-    def typedAhead(tree: Tree, typed: untpd.Tree => tpd.Tree)(using Context): tpd.Tree =
+    open def typedAhead(tree: Tree, typed: untpd.Tree => tpd.Tree)(using Context): tpd.Tree =
         """ Typecheck `tree` during completion using `typed`, and remember result in TypedAhead map"""
         xtree = expanded(tree)
         match xtree.getAttachment(TypedAhead):
@@ -1755,13 +1759,13 @@ class Namer:
             if not ttree.isEmpty: xtree.putAttachment(TypedAhead, ttree)
             ttree
 
-    def typedAheadType(tree: Tree, pt: Type = WildcardType)(using Context): tpd.Tree =
+    open def typedAheadType(tree: Tree, pt: Type = WildcardType)(using Context): tpd.Tree =
         typedAhead(tree, typer.typedType(_, pt))
 
-    def typedAheadExpr(tree: Tree, pt: Type = WildcardType)(using Context): tpd.Tree =
+    open def typedAheadExpr(tree: Tree, pt: Type = WildcardType)(using Context): tpd.Tree =
         typedAhead(tree, typer.typedExpr(_, pt))
 
-    def typedAheadAnnotationClass(tree: Tree)(using Context): Symbol =
+    open def typedAheadAnnotationClass(tree: Tree)(using Context): Symbol =
         match tree:
         case Apply(fn, _): typedAheadAnnotationClass(fn)
         case TypeApply(fn, _): typedAheadAnnotationClass(fn)
@@ -1771,7 +1775,7 @@ class Namer:
             sym = tree.symbol
             if sym.isConstructor: sym.owner else: sym
 
-    def indexConstructor(constr: DefDef, sym: Symbol)(using Context): Unit =
+    open def indexConstructor(constr: DefDef, sym: Symbol)(using Context): Unit =
         """ Index the primary constructor of a class, as a part of completing that class.
             This allows the rest of the constructor completion to be deferred,
             which avoids non-cyclic classes failing, e.g. pos/i15177.
@@ -1781,7 +1785,7 @@ class Namer:
         completeTrailingParamss(constr, sym, indexingCtor = True)
         if Feature.enabled(modularity): constr.termParamss.foreach(_.foreach(setTrackedConstrParam))
 
-    def moduleValSig(sym: Symbol)(using Context): Type =
+    open def moduleValSig(sym: Symbol)(using Context): Type =
         """ The signature of a module valdef.
             This will compute the corresponding module class TypeRef immediately
             without going through the defined type of the ValDef. This is necessary
@@ -1795,7 +1799,7 @@ class Namer:
 
         ctx.owner.thisType.select(clsName, cls)
 
-    def valOrDefDefSig(mdef: ValOrDefDef, sym: Symbol, paramss: List[List[Symbol]], paramFn: Type => Type)(using Context): Type =
+    open def valOrDefDefSig(mdef: ValOrDefDef, sym: Symbol, paramss: List[List[Symbol]], paramFn: Type => Type)(using Context): Type =
         """ The type signature of a ValDef or DefDef
             @param mdef     The definition
             @param sym      Its symbol
@@ -1877,7 +1881,7 @@ class Namer:
     # code with x.modularity
     private inline val testTrackedInference = False
 
-    def defDefSig(ddef: DefDef, sym: Symbol, completer: (_: Namer).Completer)(using Context): Type =
+    open def defDefSig(ddef: DefDef, sym: Symbol, completer: (_: Namer).Completer)(using Context): Type =
         """ The type signature of a DefDef with given symbol"""
         # Beware: ddef.name need not match sym.name if sym was freshened!
         isConstructor = sym.name == nme.CONSTRUCTOR
@@ -1946,7 +1950,7 @@ class Namer:
             valOrDefDefSig(ddef, sym, paramSymss, paramFn)
     end defDefSig
 
-    def completeTrailingParamss(ddef: DefDef, sym: Symbol, indexingCtor: Boolean)(using Context): Unit =
+    open def completeTrailingParamss(ddef: DefDef, sym: Symbol, indexingCtor: Boolean)(using Context): Unit =
         """ Complete the trailing parameters of a DefDef,
             as a part of indexing the primary constructor or
             as a part of completing a DefDef, including the primary constructor.
@@ -1986,7 +1990,7 @@ class Namer:
                 psym.setFlag(Tracked)
                 acc.setFlag(Tracked)
 
-    def needsTracked(psym: Symbol, param: ValDef, owningSym: Symbol)(using Context) =
+    open def needsTracked(psym: Symbol, param: ValDef, owningSym: Symbol)(using Context) =
         """ `psym` needs an inferred tracked if
               - it is a val parameter of a class or
                 an evidence parameter of a context bound witness, and
@@ -2008,7 +2012,7 @@ class Namer:
         case (info: ClassInfo): info.decls.lookupAll(sym.name).filter(d => d.`is`(ParamAccessor)).toList
         case _: List(sym)
 
-    def setTrackedConstrParam(param: ValDef)(using Context): Unit =
+    open def setTrackedConstrParam(param: ValDef)(using Context): Unit =
         """ Under x.modularity, set every context bound evidence parameter or public
             using parameter of a class to be tracked, provided it has a type that has
             an abstract type member. Reset private and local flags so that the
@@ -2022,7 +2026,7 @@ class Namer:
             setParamTrackedWithAccessors(sym, info)
         case _: ()
 
-    def inferredResultType(mdef: ValOrDefDef, sym: Symbol, paramss: List[List[Symbol]], paramFn: Type => Type, fallbackProto: Type)(using Context): Type =
+    open def inferredResultType(mdef: ValOrDefDef, sym: Symbol, paramss: List[List[Symbol]], paramFn: Type => Type, fallbackProto: Type)(using Context): Type =
         var isTracked: Boolean := sym.`is`(Tracked)
         """ Is this member tracked? This is true if it is marked as `tracked` or if
             it overrides a `tracked` member. To account for the later, `isTracked`
@@ -2172,7 +2176,7 @@ class Namer:
             lhsType `orElse` WildcardType
     end inferredResultType
 
-    def prepareRhsCtx(rhsCtx: FreshContext, paramss: List[List[Symbol]])(using Context): FreshContext =
+    open def prepareRhsCtx(rhsCtx: FreshContext, paramss: List[List[Symbol]])(using Context): FreshContext =
         """ Prepare a GADT-aware context used to type the RHS of a ValOrDefDef."""
         typeParams =
             paramss.collect:

@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
-from core.StdNames import nme, tpnme
-from util.Property import Key
+from .core.StdNames import nme, tpnme
+from .util.Property import Key
 
 object printing:
     type Precedence = Int

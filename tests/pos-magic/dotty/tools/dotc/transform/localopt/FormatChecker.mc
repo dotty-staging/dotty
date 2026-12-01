@@ -3,25 +3,25 @@
 from scala.annotation import tailrec
 from scala.collection.mutable import ListBuffer
 from scala.util.matching.Regex import Match
-from dotty.tools.dotc.ast.tpd import Match as _, *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.Phases import typerPhase
-from dotty.tools.dotc.reporting import BadFormatInterpolation
-from dotty.tools.dotc.util.Spans import Span
-from dotty.tools.dotc.util.chaining import *
+from .dotty.tools.dotc.ast.tpd import Match as _, *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.Phases import typerPhase
+from .dotty.tools.dotc.reporting import BadFormatInterpolation
+from .dotty.tools.dotc.util.Spans import Span
+from .dotty.tools.dotc.util.chaining import *
 
-class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List[Tree])(using Context):
+open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List[Tree])(using Context):
     """ Formatter string checker."""
-    val argTypes = args.map(_.tpe)
-    val actuals = ListBuffer.empty[Tree]
+    open val argTypes = args.map(_.tpe)
+    open val actuals = ListBuffer.empty[Tree]
     # count of args, for checking indexes
-    val argc = argTypes.length
+    open val argc = argTypes.length
 
     # Pick the first runtime type which the i'th arg can satisfy.
     # If conversion is required, implementation must emit it.
-    def argType(argi: Int, types: *Type): Type =
+    open def argType(argi: Int, types: *Type): Type =
         require(argi < argc, s"{argi} out of range picking from {types}")
         tpe = argTypes(argi)
         types.find(t => t != defn.AnyType and argConformsTo(argi, tpe, t)).orElse(types.find(t => t != defn.AnyType and argConvertsTo(argi, tpe, t))).orElse(types.find(t => t == defn.AnyType and argConformsTo(argi, tpe, t))).getOrElse:
@@ -36,13 +36,13 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
         val CalendarType = requiredClassRef("java.util.Calendar")
         val DateType = requiredClassRef("java.util.Date")
 
-    from formattableTypes import *
+    from .formattableTypes import *
 
-    def argConformsTo(argi: Int, arg: Type, target: Type): Boolean =
+    open def argConformsTo(argi: Int, arg: Type, target: Type): Boolean =
         (arg <:< target).tap(if _: actuals += args(argi))
 
-    def argConvertsTo(argi: Int, arg: Type, target: Type): Boolean =
-        from typer.Implicits import SearchSuccess
+    open def argConvertsTo(argi: Int, arg: Type, target: Type): Boolean =
+        from .typer.Implicits import SearchSuccess
         atPhase(typerPhase):
             match ctx.typer.inferView(args(argi), target):
             case SearchSuccess(view, ref, _, _):
@@ -51,15 +51,15 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
             case _: False
 
     # match a conversion specifier
-    val formatPattern = "%(?:(\\d+)\\$)?([-#+ 0,(<]+)?(\\d+)?(\\.\\d+)?([tT]?[%a-zA-Z])?".r
+    open val formatPattern = "%(?:(\\d+)\\$)?([-#+ 0,(<]+)?(\\d+)?(\\.\\d+)?([tT]?[%a-zA-Z])?".r
 
     # ordinal is the regex group index in the format pattern
     enum SpecGroup:
         case Spec, Index, Flags, Width, Precision, CC
 
-    from SpecGroup import *
+    from .SpecGroup import *
 
-    def checked: (List[String], List[Tree]) =
+    open def checked: (List[String], List[Tree]) =
         """ For N part strings and N-1 args to interpolate, normalize parts and check arg types.
 
             Returns normalized part strings and args, where args correspond to conversions in tail of parts.
@@ -102,14 +102,19 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
                 else if not cv.isLiteral and not cv.isIndexed: errorLeading(cv)
         end checkPart
 
+        # The Magic scanner already processed the escapes in the parts of a Magic `f` string
+        isMagic = partsElems.headOption.exists(_.source.ext.isMagic)
+
         @tailrec def loop(remaining: List[String], n: Int): Unit =
             match remaining:
             case part0 :: remaining:
                 part =
-                    try: StringContext.processEscapes(part0)
-                    except Throwable @annotation.nowarn as t:
-                        report.partError(t.getMessage, index = n, offset = 0)
-                        ""
+                    if isMagic: part0
+                    else:
+                        try: StringContext.processEscapes(part0)
+                        except Throwable @annotation.nowarn as t:
+                            report.partError(t.getMessage, index = n, offset = 0)
+                            ""
 
                 checkPart(part, n)
                 loop(remaining, n + 1)
@@ -126,12 +131,12 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
     end checked
 
     extension (descriptor: Match):
-        def at(g: SpecGroup): Int = descriptor.start(g.ordinal)
-        def end(g: SpecGroup): Int = descriptor.end(g.ordinal)
-        def offset(g: SpecGroup, i: Int = 0): Int = at(g) + i
-        def group(g: SpecGroup): Option[String] = Option(descriptor.group(g.ordinal))
-        def stringOf(g: SpecGroup): String = group(g).getOrElse("")
-        def intOf(g: SpecGroup): Option[Int] = group(g).map(_.toInt)
+        open def at(g: SpecGroup): Int = descriptor.start(g.ordinal)
+        open def end(g: SpecGroup): Int = descriptor.end(g.ordinal)
+        open def offset(g: SpecGroup, i: Int = 0): Int = at(g) + i
+        open def group(g: SpecGroup): Option[String] = Option(descriptor.group(g.ordinal))
+        open def stringOf(g: SpecGroup): String = group(g).getOrElse("")
+        open def intOf(g: SpecGroup): Option[Int] = group(g).map(_.toInt)
 
     extension (inline value: Boolean):
         inline #[infix]# def `or`(inline body: => Unit): Boolean =
@@ -147,7 +152,7 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
     enum Kind:
         case StringXn, HashXn, BooleanXn, CharacterXn, IntegralXn, FloatingPointXn, DateTimeXn, LiteralXn, ErrorXn
 
-    from Kind import *
+    from .Kind import *
 
     class Conversion(val descriptor: Match, val argi: Int, val kind: Kind):
         """ A conversion specifier matched in the argi'th string part, with `argc` arguments to interpolate."""
@@ -344,12 +349,12 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
         pos.withSpan(Span(start = bgn, end = fin, point = bgn))
 
     extension (r: {report}):
-        def argError(message: String, index: Int): Unit =
+        open def argError(message: String, index: Int): Unit =
             r.error(BadFormatInterpolation(message), args(index).srcPos).tap(_ => reported := True)
 
-        def partError(message: String, index: Int, offset: Int, end: Int = -1): Unit =
+        open def partError(message: String, index: Int, offset: Int, end: Int = -1): Unit =
             r.error(BadFormatInterpolation(message), partPosAt(index, offset, end)).tap(_ => reported := True)
 
-        def partWarning(message: String, index: Int, offset: Int, end: Int): Unit =
+        open def partWarning(message: String, index: Int, offset: Int, end: Int): Unit =
             r.warning(BadFormatInterpolation(message), partPosAt(index, offset, end))
 end TypedFormatChecker

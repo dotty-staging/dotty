@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.classpath
-from dotty.tools.io import AbstractFile, FileExtension
-from FileUtils import *
+from .dotty.tools.io import AbstractFile, FileExtension
+from .FileUtils import *
 
 private class VirtualDirectoryClassPath(#[protected]# override val dir: AbstractFile) extends ClassPath, DirectoryLookup[BinaryFileEntry]:
     type F = AbstractFile

@@ -2,28 +2,28 @@
 # package transform
 from java.io import File
 from java.nio.file import Files, Path
-from ast import tpd
-from ast.tpd import *
-from ast.desugar import TrailingForMap
-from collection import mutable
-from core.Comments import Comment
-from core.Flags import *
-from core.Contexts import Context, ctx, inContext
-from core.DenotTransformers import IdentityDenotTransformer
-from core.Symbols import defn, Symbol, TermSymbol
-from core.Constants import Constant
-from core.NameKinds import DefaultGetterName
-from core.NameOps import isContextFunction
-from core.StdNames import nme
-from core.Types import *
-from core.Decorators import *
-from cc import CapturingOrRetainsType
-from coverage import *
-from typer import LiftImpure
-from util import Property, SourcePosition, SourceFile
-from util.Spans import Span
-from localopt import StringInterpolatorOpt
-from inlines import Inlines
+from .ast import tpd
+from .ast.tpd import *
+from .ast.desugar import TrailingForMap
+from .collection import mutable
+from .core.Comments import Comment
+from .core.Flags import *
+from .core.Contexts import Context, ctx, inContext
+from .core.DenotTransformers import IdentityDenotTransformer
+from .core.Symbols import defn, Symbol, TermSymbol
+from .core.Constants import Constant
+from .core.NameKinds import DefaultGetterName
+from .core.NameOps import isContextFunction
+from .core.StdNames import nme
+from .core.Types import *
+from .core.Decorators import *
+from .cc import CapturingOrRetainsType
+from .coverage import *
+from .typer import LiftImpure
+from .util import Property, SourcePosition, SourceFile
+from .util.Spans import Span
+from .localopt import StringInterpolatorOpt
+from .inlines import Inlines
 from scala.util.matching import Regex
 from java.util.regex import Pattern
 
@@ -117,21 +117,21 @@ object LiftCoverage extends LiftImpure:
         recur(tree)
     end liftForCoverage
 
-class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
+open class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
     """ Implements code coverage by inserting calls to scala.runtime.coverage.Invoker
        ("instruments" the source code).
        The result can then be consumed by the Scoverage tool.
     """
-    from InstrumentCoverage import InstrumentedParts, ExcludeMethodFlags
-    override def phaseName = InstrumentCoverage.name
-    override def description = InstrumentCoverage.description
+    from .InstrumentCoverage import InstrumentedParts, ExcludeMethodFlags
+    override open def phaseName = InstrumentCoverage.name
+    override open def description = InstrumentCoverage.description
     # Enabled by argument "-coverage-out OUTPUT_DIR"
-    override def isEnabled(using ctx: Context) = ctx.settings.coverageOutputDir.value.nonEmpty
+    override open def isEnabled(using ctx: Context) = ctx.settings.coverageOutputDir.value.nonEmpty
     private var coverageExcludeClasslikePatterns: List[Pattern] := Nil
     private var coverageExcludeFilePatterns: List[Pattern] := Nil
     private val coverageLocalExclusions: mutable.Map[String, List[Span]] = mutable.Map.empty
 
-    override def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
         outputPath = ctx.settings.coverageOutputDir.value
         # Ensure the dir exists (once per batch, not per unit)
         dataDir = File(outputPath)
@@ -203,7 +203,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
         coverageLocalExclusions.get(sourceFile).exists: excludedSpans =>
             excludedSpans.exists(_.contains(tree.span))
 
-    override #[protected]# def newTransformer(using Context) =
+    override #[protected]# open def newTransformer(using Context) =
         CoverageTransformer(ctx.settings.coverageOutputDir.value)
 
     private class CoverageTransformer(outputPath: String) extends Transformer:

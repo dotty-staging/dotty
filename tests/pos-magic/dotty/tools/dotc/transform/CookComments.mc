@@ -1,14 +1,14 @@
 # package dotty.tools.dotc.transform
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.ContextOps import *
-from dotty.tools.dotc.typer import Docstrings
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.ContextOps import *
+from .dotty.tools.dotc.typer import Docstrings
 
-class CookComments extends MegaPhase.MiniPhase:
-    override def phaseName: String = CookComments.name
-    override def description: String = CookComments.description
+open class CookComments extends MegaPhase.MiniPhase:
+    override open def phaseName: String = CookComments.name
+    override open def description: String = CookComments.description
 
-    override def transformTypeDef(tree: tpd.TypeDef)(using Context): tpd.Tree =
+    override open def transformTypeDef(tree: tpd.TypeDef)(using Context): tpd.Tree =
         if (ctx.settings.XcookComments.value and tree.isClassDef):
             cls = tree.symbol
             cookingCtx = ctx.localContext(tree, cls).setNewScope

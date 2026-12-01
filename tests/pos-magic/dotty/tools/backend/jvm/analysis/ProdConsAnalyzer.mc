@@ -5,13 +5,13 @@ from java import util
 from scala.annotation import switch
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb.asm.Opcodes import *
-from org.objectweb.asm.tree import *
-from org.objectweb.asm.tree.analysis import *
-from org.objectweb.asm import MethodVisitor, Type
-from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions, isLoad, isStore, isLoadOrStore
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm.tree.analysis import *
+from .org.objectweb.asm import MethodVisitor, Type
+from .dotty.tools.backend.jvm.BCodeUtils import getValue, peekStack, stackTop, isLoad, isStore, isLoadOrStore
 
-class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInternalName: String, budget: AnalysisBudget) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new InitialProducerSourceInterpreter(budget))):
+open class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInternalName: String, budget: AnalysisBudget) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new InitialProducerSourceInterpreter(budget))):
     """This class provides additional queries over ASM's built-in `SourceValue` analysis.
 
        The analysis computes for each value in a frame a set of source instructions, which are the
@@ -51,19 +51,16 @@ class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInter
        function (merging producer sets) is more complex than merging simple basic values.
        See also the doc comment in the package object `analysis`.
     """
-    {{<def this(methodNode: MethodNode, classInternalName: String) = this(methodNode, classInternalName, AnalysisBudget.unlimited)>}}
-    """ An analyzer without a budget; see [[AnalysisBudget.prodConsAnalyzer]] for a budgeted one."""
-
-    override #[protected]# def analysisStarting(): Unit =
+    override #[protected]# open def analysisStarting(): Unit =
         budget.analysisStarting(methodNode, classInternalName)
 
-    def producersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+    open def producersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential producer instructions of a (local or stack) value in the frame of `insn`.
            This method simply returns the producer information computed by the SourceValue analysis.
         """
         frameAt(insn).getValue(slot).insns.asScala.toSet
 
-    def consumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+    open def consumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential consumer instructions of a (local or stack) value in the frame of `insn`.
            This is the counterpart of `producersForValueAt`.
         """
@@ -71,11 +68,11 @@ class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInter
             outputNumber = outputValueSlots(prod).indexOf(slot)
             _consumersOfOutputsFrom.get(prod).map(v => v(outputNumber)).getOrElse(Set.empty)
 
-    def producersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+    open def producersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         """Returns the potential producer instructions of the values consumed by `insn`."""
         inputValues(insn).iterator.flatMap(v => v.insns.asScala).toSet
 
-    def consumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+    open def consumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         match insn:
         case (_: UninitializedLocalProducer): Set.empty
         case ParameterProducer(local): consumersOfValueAt(methodNode.instructions.getFirst, local)
@@ -85,7 +82,7 @@ class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInter
             _consumersOfOutputsFrom.get(insn).map(v => Set.`from`[AbstractInsnNode](v.indices.iterator.flatMap(v.apply))).getOrElse:
                 Set.empty
 
-    def initialProducersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+    open def initialProducersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential initial producer instructions of a value in the frame of `insn`.
 
            Unlike `producersForValueAt`, producers are tracked through copying instructions such as STORE
@@ -106,7 +103,7 @@ class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInter
 
         producersForValueAt(insn, slot).flatMap(initialProducers(_, slot))
 
-    def ultimateConsumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+    open def ultimateConsumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential ultimate consumers of a value in the frame of `insn`. Consumers are
            tracked through copying operations such as STORE and LOAD.
         """
@@ -123,10 +120,10 @@ class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInter
 
         consumersOfValueAt(insn, slot).flatMap(ultimateConsumers(_, slot))
 
-    def initialProducersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+    open def initialProducersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         inputValueSlots(insn).flatMap(slot => initialProducersForValueAt(insn, slot)).toSet
 
-    def ultimateConsumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+    open def ultimateConsumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         match insn:
         case (_: UninitializedLocalProducer): Set.empty
         case _:
@@ -338,6 +335,11 @@ class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInter
     private val _ultimateConsumersCache =
         mutable.Map.empty[(AbstractInsnNode, Int), Set[AbstractInsnNode]]
 
+object ProdConsAnalyzer:
+    def apply(methodNode: MethodNode, classInternalName: String): ProdConsAnalyzer =
+        """ An analyzer without a budget; see [[AnalysisBudget.prodConsAnalyzer]] for a budgeted one."""
+        new ProdConsAnalyzer(methodNode, classInternalName, AnalysisBudget.unlimited)
+
 trait InitialProducer extends AbstractInsnNode(-1):
     """A class for pseudo-instructions representing the initial producers of local values that have
        no producer instruction in the method:
@@ -360,29 +362,29 @@ trait InitialProducer extends AbstractInsnNode(-1):
        producer instruction: the `ISTORE 1`. This makes it look as if there was a single producer for
        `a`, where in fact it might still hold the parameter's initial value.
     """
-    override def getType: Int = raise new UnsupportedOperationException
+    override open def getType: Int = raise new UnsupportedOperationException
 
-    override def clone(labels: util.Map[LabelNode, LabelNode]): AbstractInsnNode =
+    override open def clone(labels: util.Map[LabelNode, LabelNode]): AbstractInsnNode =
         raise new UnsupportedOperationException
 
-    override def accept(cv: MethodVisitor): Unit = raise new UnsupportedOperationException
+    override open def accept(cv: MethodVisitor): Unit = raise new UnsupportedOperationException
 
 case class ParameterProducer(local: Int) extends InitialProducer
 case class UninitializedLocalProducer(local: Int) extends InitialProducer
 case class ExceptionProducer[V <: Value](handlerLabel: LabelNode, handlerStackTop: Int) extends InitialProducer
 
-class InitialProducerSourceInterpreter(budget: AnalysisBudget) extends SourceInterpreter(org.objectweb.asm.Opcodes.ASM7):
-    override def merge(d: SourceValue, w: SourceValue): SourceValue =
+open class InitialProducerSourceInterpreter(budget: AnalysisBudget) extends SourceInterpreter(org.objectweb.asm.Opcodes.ASM7):
+    override open def merge(d: SourceValue, w: SourceValue): SourceValue =
         budget.charge(d.insns.size + w.insns.size)
         super.merge(d, w)
 
-    override def newParameterValue(isInstanceMethod: Boolean, local: Int, tp: Type): SourceValue =
+    override open def newParameterValue(isInstanceMethod: Boolean, local: Int, tp: Type): SourceValue =
         new SourceValue(tp.getSize, ParameterProducer(local))
 
-    override def newEmptyValue(local: Int): SourceValue =
+    override open def newEmptyValue(local: Int): SourceValue =
         new SourceValue(1, UninitializedLocalProducer(local))
 
-    override def newExceptionValue(tryCatchBlockNode: TryCatchBlockNode, handlerFrame: Frame[SourceValue], exceptionType: Type): SourceValue =
+    override open def newExceptionValue(tryCatchBlockNode: TryCatchBlockNode, handlerFrame: Frame[SourceValue], exceptionType: Type): SourceValue =
         # -1 to go from the number of locals to the (0-based) index of the last local
         # +1 because this value is about to be pushed onto `handlerFrame`
         handlerStackTop = handlerFrame.getLocals - 1 + 1

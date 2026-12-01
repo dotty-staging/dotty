@@ -2,9 +2,9 @@
 # package dotc
 # package core
 # package unpickleScala2
-from Flags import *
+from .Flags import *
 
-class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
+open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
     """ Variable length byte arrays, with methods for basic pickling and unpickling.
 
         @param data The initial buffer
@@ -21,23 +21,23 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         System.arraycopy(bytes, 0, bytes1, 0, writeIndex)
         bytes := bytes1
 
-    def ensureCapacity(capacity: Int): Unit = while (bytes.length < writeIndex + capacity): dble()
+    open def ensureCapacity(capacity: Int): Unit = while (bytes.length < writeIndex + capacity): dble()
 
     # -- Basic output routines --------------------------------------------
 
-    def writeByte(b: Int): Unit =
+    open def writeByte(b: Int): Unit =
         """ Write a byte of data"""
         if (writeIndex == bytes.length): dble()
         bytes(writeIndex) := b.toByte
         writeIndex += 1
 
-    def writeNat(x: Int): Unit =
+    open def writeNat(x: Int): Unit =
         """ Write a natural number in big endian format, base 128.
             All but the last digits have bit 0x80 set.
         """
         writeLongNat(x.toLong & 4294967295)
 
-    def writeLongNat(x: Long): Unit =
+    open def writeLongNat(x: Long): Unit =
         """Like writeNat, but for longs. This is not the same as
            writeLong, which writes in base 256. Note that the
            binary representation of LongNat is identical to Nat
@@ -46,14 +46,14 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         """
         def writeNatPrefix(x: Long): Unit =
             y = x >>> 7
-            if (y != 0): writeNatPrefix(y)
+            if (y != (0: Long)): writeNatPrefix(y)
             writeByte(((x & 0x7f) | 0x80).toInt)
 
         y = x >>> 7
-        if (y != 0): writeNatPrefix(y)
+        if (y != (0: Long)): writeNatPrefix(y)
         writeByte((x & 0x7f).toInt)
 
-    def patchNat(pos: Int, x: Int): Unit =
+    open def patchNat(pos: Int, x: Int): Unit =
         """ Write a natural number <code>x</code> at position <code>pos</code>.
             If number is more than one byte, shift rest of array to make space.
 
@@ -71,7 +71,7 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         y = x >>> 7
         if (y != 0): patchNatPrefix(y)
 
-    def writeLong(x: Long): Unit =
+    open def writeLong(x: Long): Unit =
         """ Write a long number <code>x</code> in signed big endian format, base 256.
 
             @param x The long number to be written.
@@ -83,33 +83,33 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
 
     # -- Basic input routines --------------------------------------------
 
-    def peekByte(): Int = bytes(readIndex)
+    open def peekByte(): Int = bytes(readIndex)
     """ Peek at the current byte without moving the read index"""
 
-    def readByte(): Int =
+    open def readByte(): Int =
         """ Read a byte"""
         x = bytes(readIndex)
         readIndex += 1
         x
 
-    def readNat(): Int = readLongNat().toInt
+    open def readNat(): Int = readLongNat().toInt
     """ Read a natural number in big endian format, base 128.
         All but the last digits have bit 0x80 set.
     """
 
-    def readLongNat(): Long =
-        var b := 0
-        var x := 0
+    open def readLongNat(): Long =
+        var b := (0: Long)
+        var x := (0: Long)
         while:
             b := readByte()
             x := (x << 7) + (b & 0x7f)
-            (b & 0x80) != 0
+            (b & 0x80) != (0: Long)
         : ()
         x
 
-    def readLong(len: Int): Long =
+    open def readLong(len: Int): Long =
         """ Read a long number in signed big endian format, base 256."""
-        var x := 0
+        var x := (0: Long)
         var i := 0
         while (i < len):
             x := (x << 8) + (readByte() & 0xff)
@@ -117,7 +117,7 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         leading = 64 - (len << 3)
         x << leading >> leading
 
-    def toIndexedSeq: IndexedSeq[(Int, Array[Byte])] =
+    open def toIndexedSeq: IndexedSeq[(Int, Array[Byte])] =
         """ Returns the buffer as a sequence of (Int, Array[Byte]) representing
             (tag, data) of the individual entries.  Saves and restores buffer state.
         """
@@ -135,7 +135,7 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         readIndex := saved
         result.toIndexedSeq
 
-    def until[T](end: Int, op: () => T): List[T] =
+    open def until[T](end: Int, op: () => T): List[T] =
         """ Perform operation <code>op</code> until the condition
             <code>readIndex == end</code> is satisfied.
             Concatenate results into a list.
@@ -146,13 +146,13 @@ class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         """
         if (readIndex == end): List() else: op() :: until(end, op)
 
-    def times[T](n: Int, op: () => T): List[T] =
+    open def times[T](n: Int, op: () => T): List[T] =
         """ Perform operation <code>op</code> the number of
             times specified.  Concatenate the results into a list.
         """
         if (n == 0): List() else: op() :: times(n - 1, op)
 
-    def createIndex: Array[Int] =
+    open def createIndex: Array[Int] =
         """ Pickle = majorVersion_Nat minorVersion_Nat nbEntries_Nat {Entry}
             Entry  = type_Nat length_Nat [actual entries]
 
@@ -174,7 +174,7 @@ object PickleBuffer:
     private inline val ChunkSize = 1 << ChunkBits
     private type FlagMap = Array[Array[Long]]
     private val (scalaTermFlagMap, scalaTypeFlagMap) =
-        from Scala2Flags import *
+        from .Scala2Flags import *
 
         corr =
             Map(
@@ -222,7 +222,7 @@ object PickleBuffer:
         termMap = new Array[Long](64)
         typeMap = new Array[Long](64)
         for idx in 0 `until` ScalaFlagEnd:
-            match corr `get` (1 << idx):
+            match corr `get` ((1: Long) << idx):
             case Some((termFlag: FlagSet @unchecked, typeFlag: FlagSet @unchecked)):
                 termMap(idx) |= termFlag.bits
                 typeMap(idx) |= typeFlag.bits

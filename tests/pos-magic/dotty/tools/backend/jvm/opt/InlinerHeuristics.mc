@@ -17,16 +17,16 @@ from java.util.regex import Pattern
 from scala.annotation import tailrec
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb.asm import Type
-from org.objectweb.asm.tree import MethodNode
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm.opt.InlinerHeuristics import *
-from dotty.tools.backend.jvm.BCodeUtils import isSynchronizedMethod
-from dotty.tools.backend.jvm.analysis import AnalysisUtils
-from dotty.tools.dotc import report
-from OptimizerUtils import *
+from .org.objectweb.asm import Type
+from .org.objectweb.asm.tree import MethodNode
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm.opt.InlinerHeuristics import *
+from .dotty.tools.backend.jvm.BCodeUtils import isSynchronizedMethod
+from .dotty.tools.backend.jvm.analysis import AnalysisUtils
+from .dotty.tools.dotc import report
+from .OptimizerUtils import *
 
-class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
+open class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
     private val inlineSourceMatcher: InlineSourceMatcher =
         new InlineSourceMatcher(settings.optInlineFrom)
 
@@ -34,7 +34,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
         inlineSourceMatcher.allowFromSources and sourceFilePath.isDefined
         or inlineSourceMatcher.allow(calleeDeclarationClass)
 
-    def selectCallsitesForInlining(issueSink: OptimizerIssue => Unit): Map[MethodNode, Set[InlineRequest]] =
+    open def selectCallsitesForInlining(issueSink: OptimizerIssue => Unit): Map[MethodNode, Set[InlineRequest]] =
         """Select callsites from the call graph that should be inlined, grouped by the containing method.
            Cyclic inlining requests are allowed, the inliner will eliminate requests to break cycles.
         """
@@ -78,11 +78,11 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
             (methodNode, requests)
         .filterNot(_._2.isEmpty).toMap
 
-    val maxSize = 3000
-    val mediumSize = 2000
-    val smallSize = 1000
+    open val maxSize = 3000
+    open val mediumSize = 2000
+    open val smallSize = 1000
 
-    def selectRequestsForMethodSize(method: MethodNode, requests: List[InlineRequest], methodSizes: mutable.Map[MethodNode, Int]): List[InlineRequest] =
+    open def selectRequestsForMethodSize(method: MethodNode, requests: List[InlineRequest], methodSizes: mutable.Map[MethodNode, Int]): List[InlineRequest] =
         byReason = requests.groupBy(_.reason)
         var size := method.instructions.size
         res = mutable.ListBuffer.empty[InlineRequest]
@@ -121,9 +121,9 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
 
            @return `Some(message)` if inlining cannot be performed, `None` otherwise
         """
-        from callsite import callsiteClass, callsiteMethod
+        from .callsite import callsiteClass, callsiteMethod
         callsiteCallee = callsite.callee
-        from callsiteCallee import callee, calleeDeclarationClass
+        from .callsiteCallee import callee, calleeDeclarationClass
         if (isSynchronizedMethod(callee)):
             # Could be done by locking on the receiver, wrapping the inlined code in a try and unlocking
             # in finally. But it's probably not worth the effort, scala never emits synchronized methods.
@@ -144,7 +144,7 @@ class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Optimize
                 )
         else: `None`
 
-    def inlineRequest(callsite: KnownCallsite): Option[Either[OptimizerWarning, InlineRequest]] =
+    open def inlineRequest(callsite: KnownCallsite): Option[Either[OptimizerWarning, InlineRequest]] =
         """Returns the inline request for a callsite if the callsite should be inlined according to the
            current heuristics (`-Yopt-inline-heuristics`).
 

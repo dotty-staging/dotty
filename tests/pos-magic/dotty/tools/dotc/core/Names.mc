@@ -2,16 +2,16 @@
 # package dotc
 # package core
 from scala.collection import mutable
-from util import NameTransformer
-from printing import Printer, Showable, Texts
-from Texts import Text
-from StdNames import nme, str
+from .util import NameTransformer
+from .printing import Printer, Showable, Texts
+from .Texts import Text
+from .StdNames import nme, str
 from java.nio.charset import StandardCharsets
 from scala.annotation.internal import sharable
-from dotty.tools.dotc.util import Stats
+from .dotty.tools.dotc.util import Stats
 
 object Names:
-    from NameKinds import *
+    from .NameKinds import *
 
     type PreName = Name | String
     """ Things that can be turned into names with `toTermName` and `toTypeName`.
@@ -74,7 +74,7 @@ object Names:
             If `f` does not apply to any part, return name unchanged.
         """
 
-        def replaceDeep(f: PartialFunction[Name, Name]): ThisName =
+        open def replaceDeep(f: PartialFunction[Name, Name]): ThisName =
             """ Same as replace, but does not stop at DerivedNames with infos of kind QualifiedInfo."""
             replace:
                 f.orElse:
@@ -103,7 +103,7 @@ object Names:
             @pre This name does not have a different info of the same kind as `info`.
         """
 
-        def derived(kind: ClassifiedNameKind): ThisName = derived(kind.info)
+        open def derived(kind: ClassifiedNameKind): ThisName = derived(kind.info)
         """ A derived name consisting of this name and the info of `kind`"""
 
         def exclude(kind: NameKind): ThisName
@@ -121,7 +121,7 @@ object Names:
             shows the name after conversion to a simple name.
         """
 
-        def toText(printer: Printer): Text = printer.toText(self)
+        open def toText(printer: Printer): Text = printer.toText(self)
         """ Convert name to text via `printer`."""
 
         def decode: ThisName
@@ -136,42 +136,42 @@ object Names:
         def lastPart: SimpleName
         """ The last part of this (possible qualified) name"""
 
-        def ++(other: Name): ThisName = ++(other.toString)
+        open def ++(other: Name): ThisName = ++(other.toString)
         """ Append `other` to the last part of this name"""
 
-        def ++(other: String): ThisName = mapLast(n => termName(n.toString + other))
+        open def ++(other: String): ThisName = mapLast(n => termName(n.toString + other))
 
         def isEmpty: Boolean
         """ Is this name empty?"""
 
-        def startsWith(str: String, start: Int = 0): Boolean = firstPart.startsWith(str, start)
+        open def startsWith(str: String, start: Int = 0): Boolean = firstPart.startsWith(str, start)
         """ Does (the first part of) this name starting at index `start` starts with `str`?"""
 
-        def endsWith(suffix: String): Boolean = lastPart.endsWith(suffix)
+        open def endsWith(suffix: String): Boolean = lastPart.endsWith(suffix)
         """ Does (the last part of) this name end with `str`?"""
 
-        def endsWith(suffix: SimpleName): Boolean = lastPart.endsWith(suffix)
+        open def endsWith(suffix: SimpleName): Boolean = lastPart.endsWith(suffix)
         # keep the default reference-based equality and hashcode, since names are interned
 
     trait TermName extends Name:
         """ Names for terms, can be simple or derived"""
         type ThisName = TermName
-        override def isTypeName: Boolean = False
-        override def isTermName: Boolean = True
-        override def toTermName: TermName = self
-        override def asTypeName: Nothing = raise new ClassCastException(s"{self} is not a type name")
-        override def asTermName: TermName = self
+        override open def isTypeName: Boolean = False
+        override open def isTermName: Boolean = True
+        override open def toTermName: TermName = self
+        override open def asTypeName: Nothing = raise new ClassCastException(s"{self} is not a type name")
+        override open def asTermName: TermName = self
         @sharable private var myTypeName: TypeName | Null := None  # because it is only modified in the synchronized block of toTypeName.
 
         # Note: no @volatile needed since type names are immutable and therefore safely published
 
-        override def toTypeName: TypeName =
+        override open def toTypeName: TypeName =
             if myTypeName == None: synchronized(if myTypeName == None: myTypeName := new TypeName(self))
             myTypeName.nn
 
-        override def likeSpaced(name: Name): TermName = name.toTermName
-        def info: NameInfo = SimpleNameKind.info
-        def underlying: TermName = unsupported("underlying")
+        override open def likeSpaced(name: Name): TermName = name.toTermName
+        open def info: NameInfo = SimpleNameKind.info
+        open def underlying: TermName = unsupported("underlying")
         @sharable private val derivedNames = mutable.Map.empty[NameInfo, DerivedName]  # because of synchronized block in `add`
 
         private def add(info: NameInfo): TermName =
@@ -186,7 +186,7 @@ object Names:
         private def rewrap(underlying: TermName) =
             if (underlying `eq` self.underlying): self else: underlying.add(info)
 
-        override def derived(info: NameInfo): TermName =
+        override open def derived(info: NameInfo): TermName =
             thisKind = self.info.kind
             thatKind = info.kind
             if (thisKind.tag < thatKind.tag or thatKind.definesNewName): add(info)
@@ -200,13 +200,13 @@ object Names:
             kind.tag < shadowed.tag or kind.definesQualifiedName
             or kind.definesNewName and not shadowed.definesQualifiedName
 
-        override def exclude(kind: NameKind): TermName =
+        override open def exclude(kind: NameKind): TermName =
             thisKind = self.info.kind
             if (shadows(thisKind, kind)): self
             else if (thisKind.tag > kind.tag): rewrap(underlying.exclude(kind))
             else: underlying
 
-        override def `is`(kind: NameKind): Boolean =
+        override open def `is`(kind: NameKind): Boolean =
             thisKind = self.info.kind
             (thisKind `eq` kind) or #[ `eq` since NameKind has no `equals` override; avoids the virtual dispatch on this hot path ]# not shadows(thisKind, kind) and underlying.`is`(kind)
 
@@ -223,7 +223,7 @@ object Names:
             Otherwise return an empty name, the name itself, and ""
         """
 
-        def qualToString(f1: TermName => String, f2: TermName => String): String =
+        open def qualToString(f1: TermName => String, f2: TermName => String): String =
             """ Convert to string as follows. If this is a qualified name
                 `<first> <sep> <last>`, the sanitized version of `f1(<first>) <sep> f2(<last>)`.
                 Otherwise `f2` applied to this name.
@@ -428,7 +428,7 @@ object Names:
     val EmptyTypeName: TypeName = EmptyTermName.toTypeName
     """ The type name represented by the empty string"""
 
-    #[implicit]# val NameOrdering: Ordering[Name] =
+    witness val NameOrdering: Ordering[Name] =
         new Ordering[Name]:
             private def compareInfos(x: NameInfo, y: NameInfo): Int =
                 if (x.kind.tag != y.kind.tag): x.kind.tag - y.kind.tag

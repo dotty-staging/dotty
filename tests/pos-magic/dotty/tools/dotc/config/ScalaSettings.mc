@@ -1,13 +1,13 @@
 # package dotty.tools.dotc
 # package config
-from dotty.tools.dotc.config.PathResolver import Defaults
-from dotty.tools.dotc.config.Settings import Setting, SettingAlias, SettingGroup, SettingCategory, Deprecation
-from dotty.tools.dotc.config import SourceVersion
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.io import AbstractFile, Directory, PlainDirectory
-from Setting import ChoiceWithHelp
-from ScalaSettingCategories import *
-from dotty.tools.dotc.util.chaining import *
+from .dotty.tools.dotc.config.PathResolver import Defaults
+from .dotty.tools.dotc.config.Settings import Setting, SettingAlias, SettingGroup, SettingCategory, Deprecation
+from .dotty.tools.dotc.config import SourceVersion
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.io import AbstractFile, Directory, PlainDirectory
+from .Setting import ChoiceWithHelp
+from .ScalaSettingCategories import *
+from .dotty.tools.dotc.util.chaining import *
 from java.util.zip import Deflater
 
 enum ScalaSettingCategories(val prefixLetter: String) extends SettingCategory:
@@ -30,7 +30,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
     private val _self_ : {self} = self
 
     #[ Path related settings ]#
-    val semanticdbTarget: Setting[String] =
+    open val semanticdbTarget: Setting[String] =
         PathSetting(
             RootSetting,
             "semanticdb-target",
@@ -38,14 +38,14 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             ""
         )
 
-    val semanticdbText: Setting[Boolean] =
+    open val semanticdbText: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "semanticdb-text",
             "Specifies whether to include source code in SemanticDB files or not."
         )
 
-    val source: Setting[String] =
+    open val source: Setting[String] =
         ChoiceSetting(
             RootSetting,
             "source",
@@ -56,7 +56,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             aliases = List("--source")
         )
 
-    val uniqid: Setting[Boolean] =
+    open val uniqid: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "uniqid",
@@ -64,7 +64,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             aliases = List("--unique-id")
         )
 
-    val rewrite: Setting[Boolean] =
+    open val rewrite: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "rewrite",
@@ -72,7 +72,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             aliases = List("--rewrite")
         )
 
-    val fromTasty: Setting[Boolean] =
+    open val fromTasty: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "from-tasty",
@@ -80,20 +80,20 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             aliases = List("--from-tasty")
         )
 
-    val newSyntax: Setting[Boolean] =
+    open val newSyntax: Setting[Boolean] =
         BooleanSetting(RootSetting, "new-syntax", "Require `then` and `do` in control expressions.")
 
-    val oldSyntax: Setting[Boolean] =
+    open val oldSyntax: Setting[Boolean] =
         BooleanSetting(RootSetting, "old-syntax", "Require `(...)` around conditions.")
 
-    val indent: Setting[Boolean] =
+    open val indent: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "indent",
             "Together with -rewrite, remove {...} syntax when possible due to significant indentation."
         )
 
-    val noindent: Setting[Boolean] =
+    open val noindent: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "no-indent",
@@ -102,18 +102,18 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
         )
 
     #[ Decompiler settings ]#
-    val printTasty: Setting[Boolean] =
+    open val printTasty: Setting[Boolean] =
         BooleanSetting(RootSetting, "print-tasty", "Prints the raw tasty.", aliases = List("--print-tasty"))
 
     #[ Scala.js-related settings ]#
-    val scalajsGenStaticForwardersForNonTopLevelObjects: Setting[Boolean] =
+    open val scalajsGenStaticForwardersForNonTopLevelObjects: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "scalajs-genStaticForwardersForNonTopLevelObjects",
             "Generate static forwarders even for non-top-level objects (Scala.js only)."
         )
 
-    val scalajsMapSourceURI: Setting[List[String]] =
+    open val scalajsMapSourceURI: Setting[List[String]] =
         MultiStringSetting(
             RootSetting,
             "scalajs-mapSourceURI",
@@ -121,7 +121,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             "rebases source URIs from uri1 to uri2 (or to a relative URI) for source maps (Scala.js only)."
         )
 
-    val projectUrl: Setting[String] =
+    open val projectUrl: Setting[String] =
         StringSetting(
             RootSetting,
             "project-url",
@@ -130,16 +130,17 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             ""
         )
 
-    val wikiSyntax: Setting[Boolean] =
+    open val wikiSyntax: Setting[Boolean] =
         BooleanSetting(
             AdvancedSetting,
             "Xwiki-syntax",
             "Retains the Scala2 behavior of using Wiki Syntax in Scaladoc."
         )
 
-    val jvmargs = PrefixSetting(RootSetting, "J<flag>", "Pass -J<flag> directly to the runtime system.")
+    open val jvmargs =
+        PrefixSetting(RootSetting, "J<flag>", "Pass -J<flag> directly to the runtime system.")
 
-    val defines =
+    open val defines =
         PrefixSetting(
             RootSetting,
             "D<property=value>",
@@ -153,7 +154,7 @@ trait CommonScalaSettings:
     private val _self_ : {self} = self
 
     #[ Path related settings ]#
-    val bootclasspath: Setting[String] =
+    open val bootclasspath: Setting[String] =
         PathSetting(
             RootSetting,
             "bootclasspath",
@@ -162,7 +163,7 @@ trait CommonScalaSettings:
             aliases = List("--boot-class-path")
         )
 
-    val extdirs: Setting[String] =
+    open val extdirs: Setting[String] =
         PathSetting(
             RootSetting,
             "extdirs",
@@ -171,7 +172,7 @@ trait CommonScalaSettings:
             aliases = List("--extension-directories")
         )
 
-    val javabootclasspath: Setting[String] =
+    open val javabootclasspath: Setting[String] =
         PathSetting(
             RootSetting,
             "javabootclasspath",
@@ -180,7 +181,7 @@ trait CommonScalaSettings:
             aliases = List("--java-boot-class-path")
         )
 
-    val javaextdirs: Setting[String] =
+    open val javaextdirs: Setting[String] =
         PathSetting(
             RootSetting,
             "javaextdirs",
@@ -189,7 +190,7 @@ trait CommonScalaSettings:
             aliases = List("--java-extension-directories")
         )
 
-    val sourcepath: Setting[String] =
+    open val sourcepath: Setting[String] =
         PathSetting(
             RootSetting,
             "sourcepath",
@@ -198,7 +199,7 @@ trait CommonScalaSettings:
             aliases = List("--source-path")
         )
 
-    val sourceroot: Setting[AbstractFile] =
+    open val sourceroot: Setting[AbstractFile] =
         FileContainerSetting(
             RootSetting,
             "sourceroot",
@@ -207,7 +208,7 @@ trait CommonScalaSettings:
             new PlainDirectory(Directory("."))
         )
 
-    val classpath: Setting[String] =
+    open val classpath: Setting[String] =
         PathSetting(
             RootSetting,
             "classpath",
@@ -216,7 +217,7 @@ trait CommonScalaSettings:
             aliases = List("-cp", "--class-path")
         )
 
-    val outputDir: Setting[AbstractFile] =
+    open val outputDir: Setting[AbstractFile] =
         FileContainerSetting(
             RootSetting,
             "d",
@@ -225,7 +226,7 @@ trait CommonScalaSettings:
             new PlainDirectory(Directory("."))
         )
 
-    val color: Setting[String] =
+    open val color: Setting[String] =
         ChoiceSetting(
             RootSetting,
             "color",
@@ -236,7 +237,7 @@ trait CommonScalaSettings:
             aliases = List("--color")
         )
 
-    val verbose: Setting[Boolean] =
+    open val verbose: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "verbose",
@@ -244,7 +245,7 @@ trait CommonScalaSettings:
             aliases = List("--verbose")
         )
 
-    val version: Setting[Boolean] =
+    open val version: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "version",
@@ -252,7 +253,7 @@ trait CommonScalaSettings:
             aliases = List("--version")
         )
 
-    val help: Setting[Boolean] =
+    open val help: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "help",
@@ -260,7 +261,7 @@ trait CommonScalaSettings:
             aliases = List("--help", "-h")
         )
 
-    val pageWidth: Setting[Int] =
+    open val pageWidth: Setting[Int] =
         IntSetting(
             RootSetting,
             "pagewidth",
@@ -269,10 +270,10 @@ trait CommonScalaSettings:
             aliases = List("--page-width")
         )
 
-    val silentWarnings: Setting[Boolean] =
+    open val silentWarnings: Setting[Boolean] =
         BooleanSetting(RootSetting, "nowarn", "Silence all warnings.", aliases = List("--no-warnings"))
 
-    val javaOutputVersion: Setting[String] =
+    open val javaOutputVersion: Setting[String] =
         ChoiceSetting(
             RootSetting,
             "java-output-version",
@@ -283,7 +284,7 @@ trait CommonScalaSettings:
             aliases = List("-release", "--release")
         )
 
-    val deprecation: Setting[Boolean] =
+    open val deprecation: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "deprecation",
@@ -291,7 +292,7 @@ trait CommonScalaSettings:
             aliases = List("--deprecation")
         )
 
-    val feature: Setting[Boolean] =
+    open val feature: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "feature",
@@ -299,7 +300,7 @@ trait CommonScalaSettings:
             aliases = List("--feature")
         )
 
-    val explain: Setting[Boolean] =
+    open val explain: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "explain",
@@ -309,7 +310,7 @@ trait CommonScalaSettings:
 
     # -explain-types setting is necessary for cross compilation, since it is mentioned in sbt-tpolecat, for instance
     # it is otherwise subsumed by -explain, and should be dropped as soon as we can.
-    val explainTypes: Setting[Boolean] =
+    open val explainTypes: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "explain-types",
@@ -317,7 +318,7 @@ trait CommonScalaSettings:
             aliases = List("--explain-types", "-explaintypes")
         )
 
-    val explainCyclic: Setting[Boolean] =
+    open val explainCyclic: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "explain-cyclic",
@@ -325,7 +326,7 @@ trait CommonScalaSettings:
             aliases = List("--explain-cyclic")
         )
 
-    val unchecked: Setting[Boolean] =
+    open val unchecked: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "unchecked",
@@ -334,7 +335,7 @@ trait CommonScalaSettings:
             aliases = List("--unchecked")
         )
 
-    val language: Setting[List[ChoiceWithHelp[String]]] =
+    open val language: Setting[List[ChoiceWithHelp[String]]] =
         MultiChoiceHelpSetting(
             RootSetting,
             "language",
@@ -346,14 +347,14 @@ trait CommonScalaSettings:
             aliases = List("--language")
         )
 
-    val experimental: Setting[Boolean] =
+    open val experimental: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "experimental",
             "Annotate all top-level definitions with @experimental. This enables the use of experimental features anywhere in the project."
         )
 
-    val preview: Setting[Boolean] =
+    open val preview: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "preview",
@@ -361,7 +362,7 @@ trait CommonScalaSettings:
         )
 
     #[ Coverage settings ]#
-    val coverageOutputDir =
+    open val coverageOutputDir =
         PathSetting(
             RootSetting,
             "coverage-out",
@@ -370,7 +371,7 @@ trait CommonScalaSettings:
             aliases = List("--coverage-out")
         )
 
-    val coverageExcludeClasslikes: Setting[List[String]] =
+    open val coverageExcludeClasslikes: Setting[List[String]] =
         MultiStringSetting(
             RootSetting,
             "coverage-exclude-classlikes",
@@ -379,7 +380,7 @@ trait CommonScalaSettings:
             aliases = List("--coverage-exclude-classlikes")
         )
 
-    val coverageExcludeFiles: Setting[List[String]] =
+    open val coverageExcludeFiles: Setting[List[String]] =
         MultiStringSetting(
             RootSetting,
             "coverage-exclude-files",
@@ -389,7 +390,7 @@ trait CommonScalaSettings:
         )
 
     #[ Other settings ]#
-    val encoding: Setting[String] =
+    open val encoding: Setting[String] =
         StringSetting(
             RootSetting,
             "encoding",
@@ -399,7 +400,7 @@ trait CommonScalaSettings:
             aliases = List("--encoding")
         )
 
-    val scalajs: Setting[Boolean] =
+    open val scalajs: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "scalajs",
@@ -407,7 +408,7 @@ trait CommonScalaSettings:
             aliases = List("--scalajs")
         )
 
-    val replInitScript: Setting[String] =
+    open val replInitScript: Setting[String] =
         StringSetting(
             RootSetting,
             "repl-init-script",
@@ -417,7 +418,7 @@ trait CommonScalaSettings:
             aliases = List("--repl-init-script")
         )
 
-    val replQuitAfterInit: Setting[Boolean] =
+    open val replQuitAfterInit: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
             "repl-quit-after-init",
@@ -426,7 +427,7 @@ trait CommonScalaSettings:
         )
 
     #[ YSettings shared with scaladoc ]#
-    val Yusejavacp: Setting[Boolean] =
+    open val Yusejavacp: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,
             "Yusejavacp",

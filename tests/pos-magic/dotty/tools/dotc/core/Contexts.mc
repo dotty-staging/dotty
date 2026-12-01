@@ -1,45 +1,45 @@
 # package dotty.tools
 # package dotc
 # package core
-from interfaces import CompilerCallback
-from Decorators import *
-from Periods import *
-from Names import *
-from Phases import *
-from Types import *
-from Symbols import *
-from Scopes import *
-from Uniques import *
-from ast.Trees import *
-from Flags import ParamAccessor
-from ast import untpd
-from util import NoSource, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile
-from typer import Implicits, ImportInfo, Nullables, SearchHistory, SearchRoot, TypeAssigner, Typer
-from inlines import Inliner
-from Nullables import *
-from Implicits import ContextualImplicits
-from config.Settings import *
-from config import Config
-from reporting import *
-from reporting.Diagnostic import LoadingFailure
-from io import AbstractFile, PlainFile, Path
+from .interfaces import CompilerCallback
+from .Decorators import *
+from .Periods import *
+from .Names import *
+from .Phases import *
+from .Types import *
+from .Symbols import *
+from .Scopes import *
+from .Uniques import *
+from .ast.Trees import *
+from .Flags import ParamAccessor
+from .ast import untpd
+from .util import NoSource, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile
+from .typer import Implicits, ImportInfo, Nullables, SearchHistory, SearchRoot, TypeAssigner, Typer
+from .inlines import Inliner
+from .Nullables import *
+from .Implicits import ContextualImplicits
+from .config.Settings import *
+from .config import Config
+from .reporting import *
+from .reporting.Diagnostic import LoadingFailure
+from .io import AbstractFile, PlainFile, Path
 from scala.io import Codec
-from collection import mutable
-from printing import *
-from config import JavaPlatform, SJSPlatform, Platform, ScalaSettings
-from StdNames import nme
-from compiletime import uninitialized
+from .collection import mutable
+from .printing import *
+from .config import JavaPlatform, SJSPlatform, Platform, ScalaSettings
+from .StdNames import nme
+from .compiletime import uninitialized
 from scala.annotation.internal import sharable
-from DenotTransformers import DenotTransformer
-from dotty.tools.dotc.profile import Profiler
-from dotty.tools.dotc.sbt.interfaces import IncrementalCallback, ProgressCallback
-from util.Property import Key
-from plugins import *
+from .DenotTransformers import DenotTransformer
+from .dotty.tools.dotc.profile import Profiler
+from .dotty.tools.dotc.sbt.interfaces import IncrementalCallback, ProgressCallback
+from .util.Property import Key
+from .plugins import *
 from java.nio.file import InvalidPathException
-from dotty.tools.dotc.coverage import Coverage
-from dotty.tools.dotc.rewrites import Rewrites
+from .dotty.tools.dotc.coverage import Coverage
+from .dotty.tools.dotc.rewrites import Rewrites
 from scala.annotation import tailrec
-from dotty.tools.dotc.inlines.Inlines import InlineTraitState
+from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 
 object Contexts:
     private val (compilerCallbackLoc, store1) = Store.empty.newLocation[CompilerCallback | Null]()
@@ -103,7 +103,7 @@ object Contexts:
     inline def withoutMode[T](mode: Mode)(inline op: Context ?=> T)(using ctx: Context): T =
         withModeBits(ctx.mode &~ mode)(op)
 
-    trait Context(val base: ContextBase):
+    trait Context(open val base: ContextBase):
         """ A context is passed basically everywhere in dotc.
             This is convenient but carries the risk of captured contexts in
             objects that turn into space leaks. To combat this risk, here are some
@@ -127,7 +127,7 @@ object Contexts:
         #[protected]# witness val given_Context: Context = self
         def outer: Context
 
-        def outersIterator: Iterator[Context] =
+        open def outersIterator: Iterator[Context] =
             """ All outer contexts, ending in `base.initialCtx` and then `NoContext`"""
             new Iterator[Context]:
                 var current := thiscontext
@@ -144,7 +144,7 @@ object Contexts:
         def tree: Tree[?]
         def scope: Scope
         def typerState: TyperState
-        def gadt: GadtConstraint = gadtState.gadt
+        open def gadt: GadtConstraint = gadtState.gadt
         def gadtState: GadtState
         def inlineTraitState: InlineTraitState
         def searchHistory: SearchHistory
@@ -155,7 +155,7 @@ object Contexts:
             Typically used for attributes that are read and written only in special situations.
         """
 
-        def property[T](key: Key[T]): Option[T] = moreProperties.get(key).asInstanceOf[Option[T]]
+        open def property[T](key: Key[T]): Option[T] = moreProperties.get(key).asInstanceOf[Option[T]]
 
         def store: Store
         """ A store that can be used by sub-components.
@@ -164,16 +164,16 @@ object Contexts:
             slightly slower than a normal field access would be.
         """
 
-        private[tools] def retainedSymbolLoadingFailures: mutable.WeakHashMap[Symbol, LoadingFailure] | Null =
+        private[tools] open def retainedSymbolLoadingFailures: mutable.WeakHashMap[Symbol, LoadingFailure] | Null =
             """ Failures retained for symbols whose loader has installed `NoType`,
                 or `null` when retention is disabled.
             """
             store(retainedSymbolLoadingFailuresLoc)
 
-        def compilerCallback: CompilerCallback | Null = store(compilerCallbackLoc)
+        open def compilerCallback: CompilerCallback | Null = store(compilerCallbackLoc)
         """ The compiler callback implementation, or null if no callback will be called."""
 
-        def incCallback: IncrementalCallback | Null = store(incCallbackLoc)
+        open def incCallback: IncrementalCallback | Null = store(incCallbackLoc)
         """ The Zinc callback implementation if we are run from Zinc, null otherwise"""
 
         inline def withIncCallback(inline op: IncrementalCallback => Unit): Unit =
@@ -181,12 +181,12 @@ object Contexts:
             local = incCallback
             if local != None: op(local)
 
-        def runZincPhases: Boolean =
+        open def runZincPhases: Boolean =
             def forceRun = settings.YdumpSbtInc.value or settings.YforceSbtPhases.value
             local = incCallback
             local != None and local.enabled or forceRun
 
-        def progressCallback: ProgressCallback | Null = store(progressCallbackLoc)
+        open def progressCallback: ProgressCallback | Null = store(progressCallbackLoc)
         """ The Zinc compile progress callback implementation if we are run from Zinc or used by presentation compiler, null otherwise"""
 
         inline def withProgressCallback(inline op: ProgressCallback => Unit): Unit =
@@ -194,39 +194,39 @@ object Contexts:
             local = progressCallback
             if local != None: op(local)
 
-        def printerFn: Context => Printer = store(printerFnLoc)
+        open def printerFn: Context => Printer = store(printerFnLoc)
         """ The current plain printer"""
 
-        def printer: Printer =
+        open def printer: Printer =
             """ A function creating a printer"""
             pr = printerFn(self)
             if self.settings.YplainPrinter.value: pr.plain else: pr
 
-        def settingsState: SettingsState = store(settingsStateLoc)
+        open def settingsState: SettingsState = store(settingsStateLoc)
         """ The current settings values"""
 
-        def compilationUnit: CompilationUnit = store(compilationUnitLoc)
+        open def compilationUnit: CompilationUnit = store(compilationUnitLoc)
         """ The current compilation unit"""
 
-        def run: Run | Null = store(runLoc)
+        open def run: Run | Null = store(runLoc)
         """ The current compiler-run"""
 
-        def profiler: Profiler = store(profilerLoc)
+        open def profiler: Profiler = store(profilerLoc)
         """  The current compiler-run profiler"""
 
-        def notNullInfos: List[NotNullInfo] = store(notNullInfosLoc)
+        open def notNullInfos: List[NotNullInfo] = store(notNullInfosLoc)
         """ The paths currently known to be not null"""
 
-        def importInfo: ImportInfo | Null = store(importInfoLoc)
+        open def importInfo: ImportInfo | Null = store(importInfoLoc)
         """ The currently active import info"""
 
-        def typeAssigner: TypeAssigner = store(typeAssignerLoc)
+        open def typeAssigner: TypeAssigner = store(typeAssignerLoc)
         """ The current type assigner or typer"""
 
         private var implicitsCache: ContextualImplicits | Null := None
         """ The new implicit references that are introduced by this scope"""
 
-        def implicits: ContextualImplicits =
+        open def implicits: ContextualImplicits =
             if (implicitsCache == None):
                 implicitsCache :=
                     infoIfImport = importInfoIfImportContext
@@ -248,27 +248,27 @@ object Contexts:
                     else: new ContextualImplicits(implicitRefs, outerImplicits, infoIfImport)(self)
             implicitsCache.nn
 
-        def effectiveScope(using Context): Scope =
+        open def effectiveScope(using Context): Scope =
             """ Either the current scope, or, if the current context owner is a class,
                 the declarations of the current class.
             """
             val myOwner: Symbol | Null = owner
             if myOwner != None and myOwner.isClass: myOwner.asClass.unforcedDecls else: scope
 
-        def nestingLevel: Int = effectiveScope.nestingLevel
+        open def nestingLevel: Int = effectiveScope.nestingLevel
 
-        def getSource(file: AbstractFile, codec: => Codec = Codec(settings.encoding.value)) =
+        open def getSource(file: AbstractFile, codec: => Codec = Codec(settings.encoding.value)) =
             """ Sourcefile corresponding to given abstract file, memoized"""
             util.Stats.record("Context.getSource")
             base.sources.getOrElseUpdate(file, SourceFile(file, settings.sourceroot.value, codec))
 
-        def getSource(path: String): SourceFile =
+        open def getSource(path: String): SourceFile =
             """ SourceFile with given path, memoized"""
             match getFile(path):
             case `None`: NoSource
             case Some(file): getSource(file)
 
-        def getFile(path: String): Option[AbstractFile] =
+        open def getFile(path: String): Option[AbstractFile] =
             """ AbstractFile with given path, memoized"""
             base.files.get(path).orElse:
                 try:
@@ -342,7 +342,7 @@ object Contexts:
         }
         ]#
 
-        def reporter: Reporter = typerState.reporter
+        open def reporter: Reporter = typerState.reporter
         """ The current reporter"""
 
         def phase: Phase = base.phases(period.firstPhaseId)
@@ -362,25 +362,25 @@ object Contexts:
         def isAfterInlining = base.isAfterInlining(phase)
         def isTyper = base.isTyper(phase)
 
-        def isClassDefContext: Boolean =
+        open def isClassDefContext: Boolean =
             """ Is this a context for the members of a class definition?"""
             owner.isClass and (owner `ne` outer.owner)
 
-        def isImportContext: Boolean =
+        open def isImportContext: Boolean =
             """ Is this a context that introduces an import clause?"""
             i = importInfo
             (i `ne` None) and (i `ne` outer.importInfo)
 
-        def importInfoIfImportContext: ImportInfo | Null =
+        open def importInfoIfImportContext: ImportInfo | Null =
             """ If this a context that introduces an import clause, then `importInfo`, else `null`."""
             i = importInfo
             if (i `ne` None) and (i `ne` outer.importInfo): i else: None
 
-        def isNonEmptyScopeContext: Boolean =
+        open def isNonEmptyScopeContext: Boolean =
             """ Is this a context that introduces a non-empty scope?"""
             (self.scope `ne` outer.scope) and not self.scope.isEmpty
 
-        def isInlineContext: Boolean =
+        open def isInlineContext: Boolean =
             """ Is this a context for typechecking an inlined body?"""
             typer.isInstanceOf[(_: Inliner).InlineTyper]
 
@@ -393,7 +393,7 @@ object Contexts:
           c
         }]#
 
-        def superCallContext: Context =
+        open def superCallContext: Context =
             """ The context for a supercall. This context is used for elaborating
                 the parents of a class and their arguments.
                 The context is computed from the current class context. It has
@@ -420,7 +420,7 @@ object Contexts:
 
             superOrThisCallContext(owner.primaryConstructor, newScopeWith(*locals))
 
-        def thisCallArgContext: Context =
+        open def thisCallArgContext: Context =
             """ The context for the arguments of a this(...) constructor call.
                 The context is computed from the local auxiliary constructor context.
                 It has
@@ -433,7 +433,7 @@ object Contexts:
             superOrThisCallContext(owner, constrCtx.scope).setTyperState(typerState).setGadtState(gadtState).setInlineTraitState(inlineTraitState).fresh.setScope:
                 self.scope
 
-        def isSuperCallContext: Boolean =
+        open def isSuperCallContext: Boolean =
             """ Is this a super call context?
                 This is the case if we are in a primary constructor and
                 the outer context has as owner the owner of the enclosing class.
@@ -446,58 +446,59 @@ object Contexts:
             classCtx = outersIterator.dropWhile(not _.isClassDefContext).next()
             classCtx.outer.fresh.setOwner(owner).setScope(locals).setMode(classCtx.mode)
 
-        def exprContext(stat: Tree[?], exprOwner: Symbol): Context =
+        open def exprContext(stat: Tree[?], exprOwner: Symbol): Context =
             """ The context of expression `expr` seen as a member of a statement sequence"""
             if (exprOwner == self.owner): self
             else if (untpd.isSuperConstrCall(stat) and self.owner.isClass): superCallContext
             else: fresh.setOwner(exprOwner)
 
-        def importContext(imp: Import[?], sym: Symbol): FreshContext =
+        open def importContext(imp: Import[?], sym: Symbol): FreshContext =
             """ A new context that summarizes an import statement"""
             fresh.setImportInfo(ImportInfo(sym, imp.selectors, imp.expr))
 
-        def debug: Boolean = base.settings.Ydebug.value
+        open def debug: Boolean = base.settings.Ydebug.value
         """ Is the debug option set?"""
 
-        def verbose: Boolean = base.settings.verbose.value
+        open def verbose: Boolean = base.settings.verbose.value
         """ Is the verbose option set?"""
 
-        def useColors: Boolean =
+        open def useColors: Boolean =
             """ Should use colors when printing?"""
             base.settings.color.value == "always"
 
-        def withColors: FreshContext = fresh.setSetting(ctx.settings.color, "always")
-        def withoutColors: FreshContext = fresh.setSetting(ctx.settings.color, "never")
+        open def withColors: FreshContext = fresh.setSetting(ctx.settings.color, "always")
+        open def withoutColors: FreshContext = fresh.setSetting(ctx.settings.color, "never")
 
-        def explicitNulls: Boolean = base.settings.YexplicitNulls.value
+        open def explicitNulls: Boolean = base.settings.YexplicitNulls.value
         """ Is the explicit nulls option set?"""
 
-        def flexibleTypes: Boolean =
+        open def flexibleTypes: Boolean =
             base.settings.YexplicitNulls.value and not base.settings.YnoFlexibleTypes.value
         """ Is the flexible types option set?"""
 
-        def flexifyTasty: Boolean = base.settings.YexplicitNulls.value and base.settings.YflexifyTasty.value
+        open def flexifyTasty: Boolean =
+            base.settings.YexplicitNulls.value and base.settings.YflexifyTasty.value
         """ Is the flexify tasty option set?"""
 
-        def isBestEffort: Boolean = base.settings.YbestEffort.value
+        open def isBestEffort: Boolean = base.settings.YbestEffort.value
         """ Is the best-effort option set?"""
 
-        def withBestEffortTasty: Boolean = base.settings.YwithBestEffortTasty.value
+        open def withBestEffortTasty: Boolean = base.settings.YwithBestEffortTasty.value
         """ Is the with-best-effort-tasty option set?"""
 
-        def usedBestEffortTasty: Boolean = base.usedBestEffortTasty
+        open def usedBestEffortTasty: Boolean = base.usedBestEffortTasty
         """ Were any best effort tasty dependencies used during compilation?"""
 
-        def setUsedBestEffortTasty(): Unit = base.usedBestEffortTasty := True
+        open def setUsedBestEffortTasty(): Unit = base.usedBestEffortTasty := True
         """ Confirm that a best effort tasty dependency was used during compilation."""
 
-        def tolerateErrorsForBestEffort = isBestEffort or usedBestEffortTasty
+        open def tolerateErrorsForBestEffort = isBestEffort or usedBestEffortTasty
         """ Is either the best-effort option set or .betasty files were used during compilation?"""
 
-        def fresh: FreshContext = freshOver(self)
+        open def fresh: FreshContext = freshOver(self)
         """ A fresh clone of this context embedded in this context."""
 
-        def freshOver(outer: Context): FreshContext =
+        open def freshOver(outer: Context): FreshContext =
             """ A fresh clone of this context embedded in the specified `outer` context."""
             FreshContext(base).init(outer, self).setTyperState(self.typerState)
 
@@ -540,12 +541,12 @@ object Contexts:
                 case Some(v): fresh.setProperty(key, v)
                 case `None`: fresh.dropProperty(key)
 
-        def typer: Typer =
+        open def typer: Typer =
             match self.typeAssigner:
             case (typer: Typer): typer
             case _: new Typer
 
-        override def toString: String =
+        override open def toString: String =
             def iinfo(using Context) =
                 info = ctx.importInfo
                 if (info == None): "" else: i"{info.selectors}%, %"
@@ -558,15 +559,15 @@ object Contexts:
 
             s"Context(\n         |{outersIterator.map(ctx => cinfo(using ctx)).mkString("\n\n")})".stripMargin
 
-        def settings: ScalaSettings = base.settings
-        def definitions: Definitions = base.definitions
-        def platform: Platform = base.platform
-        def pendingUnderlying: mutable.Set[Type] = base.pendingUnderlying
-        def uniqueNamedTypes: Uniques.NamedTypeUniques = base.uniqueNamedTypes
-        def uniques: util.WeakHashSet[Type] = base.uniques
-        def initialize()(using Context): Unit = base.initialize()
+        open def settings: ScalaSettings = base.settings
+        open def definitions: Definitions = base.definitions
+        open def platform: Platform = base.platform
+        open def pendingUnderlying: mutable.Set[Type] = base.pendingUnderlying
+        open def uniqueNamedTypes: Uniques.NamedTypeUniques = base.uniqueNamedTypes
+        open def uniques: util.WeakHashSet[Type] = base.uniques
+        open def initialize()(using Context): Unit = base.initialize()
 
-        #[protected]# def resetCaches(): Unit =
+        #[protected]# open def resetCaches(): Unit =
             implicitsCache := None
             related := None
 
@@ -583,13 +584,13 @@ object Contexts:
     }
     ]#
 
-    class FreshContext(base: ContextBase) extends Context(base):
+    open class FreshContext(base: ContextBase) extends Context(base):
         """ A fresh context allows selective modification
             of its attributes using the with... methods.
         """
         util.Stats.record("Context.fresh")
         private var _outer: Context := uninitialized
-        def outer: Context = _outer
+        open def outer: Context = _outer
         private var _period: Period := uninitialized
         def period: Period = _period
         private var _mode: Mode := uninitialized
@@ -634,73 +635,73 @@ object Contexts:
             _store := origin.store
             self
 
-        def reuseIn(outer: Context): {self} =
+        open def reuseIn(outer: Context): {self} =
             resetCaches()
             init(outer, outer)
 
-        def setPeriod(period: Period): {self} =
+        open def setPeriod(period: Period): {self} =
             util.Stats.record("Context.setPeriod")
             #assert(period.firstPhaseId == period.lastPhaseId, period)
             self._period := period
             self
 
-        def setMode(mode: Mode): {self} =
+        open def setMode(mode: Mode): {self} =
             util.Stats.record("Context.setMode")
             self._mode := mode
             self
 
-        def setOwner(owner: Symbol): {self} =
+        open def setOwner(owner: Symbol): {self} =
             util.Stats.record("Context.setOwner")
             assert(owner != NoSymbol)
             self._owner := owner
             self
 
-        def setTree(tree: Tree[?]): {self} =
+        open def setTree(tree: Tree[?]): {self} =
             util.Stats.record("Context.setTree")
             self._tree := tree
             self
 
-        def setScope(scope: Scope): {self} =
+        open def setScope(scope: Scope): {self} =
             self._scope := scope
             self
 
-        def setNewScope: {self} =
+        open def setNewScope: {self} =
             util.Stats.record("Context.setScope")
             self._scope := newScope
             self
 
-        def setTyperState(typerState: TyperState): {self} =
+        open def setTyperState(typerState: TyperState): {self} =
             self._typerState := typerState
             self
 
-        def setNewTyperState(): {self} = setTyperState(typerState.fresh(committable = True))
-        def setExploreTyperState(): {self} = setTyperState(typerState.fresh(committable = False))
+        open def setNewTyperState(): {self} = setTyperState(typerState.fresh(committable = True))
+        open def setExploreTyperState(): {self} = setTyperState(typerState.fresh(committable = False))
 
-        def setReporter(reporter: Reporter): {self} =
+        open def setReporter(reporter: Reporter): {self} =
             setTyperState(typerState.fresh().setReporter(reporter))
 
-        def setTyper(typer: Typer): {self} =
+        open def setTyper(typer: Typer): {self} =
             self._scope := typer.scope
             setTypeAssigner(typer)
 
-        def setGadtState(gadtState: GadtState): {self} =
+        open def setGadtState(gadtState: GadtState): {self} =
             util.Stats.record("Context.setGadtState")
             self._gadtState := gadtState
             self
 
-        def setFreshGADTBounds: {self} = setGadtState(gadtState.fresh)
+        open def setFreshGADTBounds: {self} = setGadtState(gadtState.fresh)
 
-        def setInlineTraitState(inlineTraitState: InlineTraitState): {self} =
+        open def setInlineTraitState(inlineTraitState: InlineTraitState): {self} =
             util.Stats.record("Context.setInlineTraitState")
             self._inlineTraitState := inlineTraitState
             self
 
-        def setSearchHistory(searchHistory: SearchHistory): {self} =
+        open def setSearchHistory(searchHistory: SearchHistory): {self} =
             util.Stats.record("Context.setSearchHistory")
             self._searchHistory := searchHistory
             self
 
-        def setSource(source: SourceFile): {self} =
+        open def setSource(source: SourceFile): {self} =
             util.Stats.record("Context.setSource")
             self._source := source
             self
@@ -715,61 +716,68 @@ object Contexts:
             self._store := store
             self
 
-        def setCompilationUnit(compilationUnit: CompilationUnit): {self} =
+        open def setCompilationUnit(compilationUnit: CompilationUnit): {self} =
             setSource(compilationUnit.source)
             updateStore(compilationUnitLoc, compilationUnit)
 
-        def setCompilerCallback(callback: CompilerCallback): {self} =
+        open def setCompilerCallback(callback: CompilerCallback): {self} =
             updateStore(compilerCallbackLoc, callback)
 
-        def setIncCallback(callback: IncrementalCallback): {self} = updateStore(incCallbackLoc, callback)
+        open def setIncCallback(callback: IncrementalCallback): {self} =
+            updateStore(incCallbackLoc, callback)
 
-        def setProgressCallback(callback: ProgressCallback): {self} =
+        open def setProgressCallback(callback: ProgressCallback): {self} =
             updateStore(progressCallbackLoc, callback)
 
-        def setPrinterFn(printer: Context => Printer): {self} = updateStore(printerFnLoc, printer)
-        def setSettings(settingsState: SettingsState): {self} = updateStore(settingsStateLoc, settingsState)
-        def setRun(run: Run | Null): {self} = updateStore(runLoc, run)
-        def setProfiler(profiler: Profiler): {self} = updateStore(profilerLoc, profiler)
+        open def setPrinterFn(printer: Context => Printer): {self} = updateStore(printerFnLoc, printer)
 
-        def setNotNullInfos(notNullInfos: List[NotNullInfo]): {self} =
+        open def setSettings(settingsState: SettingsState): {self} =
+            updateStore(settingsStateLoc, settingsState)
+
+        open def setRun(run: Run | Null): {self} = updateStore(runLoc, run)
+        open def setProfiler(profiler: Profiler): {self} = updateStore(profilerLoc, profiler)
+
+        open def setNotNullInfos(notNullInfos: List[NotNullInfo]): {self} =
             updateStore(notNullInfosLoc, notNullInfos)
 
-        def setImportInfo(importInfo: ImportInfo): {self} =
+        open def setImportInfo(importInfo: ImportInfo): {self} =
             match importInfo.mentionsFeature(nme.unsafeNulls):
             case Some(True): setMode(self.mode &~ Mode.SafeNulls)
             case Some(False) if ctx.settings.YexplicitNulls.value: setMode(self.mode | Mode.SafeNulls)
             case _: ()
             updateStore(importInfoLoc, importInfo)
 
-        def setTypeAssigner(typeAssigner: TypeAssigner): {self} = updateStore(typeAssignerLoc, typeAssigner)
+        open def setTypeAssigner(typeAssigner: TypeAssigner): {self} =
+            updateStore(typeAssignerLoc, typeAssigner)
 
-        private[tools] def setRetainedSymbolLoadingFailures(failures: mutable.WeakHashMap[Symbol, LoadingFailure] | Null): {self} =
+        private[tools] open def setRetainedSymbolLoadingFailures(failures: mutable.WeakHashMap[Symbol, LoadingFailure] | Null): {self} =
             updateStore(retainedSymbolLoadingFailuresLoc, failures)
 
-        def setProperty[T](key: Key[T], value: T): {self} =
+        open def setProperty[T](key: Key[T], value: T): {self} =
             setMoreProperties(moreProperties.updated(key, value))
 
-        def dropProperty(key: Key[?]): {self} = setMoreProperties(moreProperties - key)
+        open def dropProperty(key: Key[?]): {self} = setMoreProperties(moreProperties - key)
 
-        def addLocation[T](initial: T): Store.Location[T] =
+        open def addLocation[T](initial: T): Store.Location[T] =
             val (loc, store1) = store.newLocation(initial)
             setStore(store1)
             loc
 
-        def addLocation[T](): Store.Location[T] =
+        open def addLocation[T](): Store.Location[T] =
             val (loc, store1) = store.newLocation[T]()
             setStore(store1)
             loc
 
-        def updateStore[T](loc: Store.Location[T], value: T): {self} = setStore(store.updated(loc, value))
-        def setPhase(pid: PhaseId): {self} = setPeriod(Period(runId, pid))
-        def setPhase(phase: Phase): {self} = setPeriod(Period(runId, phase.start, phase.end))
+        open def updateStore[T](loc: Store.Location[T], value: T): {self} =
+            setStore(store.updated(loc, value))
 
-        def setSetting[T](setting: Setting[T], value: T): {self} =
+        open def setPhase(pid: PhaseId): {self} = setPeriod(Period(runId, pid))
+        open def setPhase(phase: Phase): {self} = setPeriod(Period(runId, phase.start, phase.end))
+
+        open def setSetting[T](setting: Setting[T], value: T): {self} =
             setSettings(setting.updateIn(settingsState, value))
 
-        def setDebug: {self} = setSetting(base.settings.Ydebug, True)
+        open def setDebug: {self} = setSetting(base.settings.Ydebug, True)
 
     object FreshContext:
         def initial(base: ContextBase, settingsGroup: SettingGroup): Context =
@@ -900,38 +908,38 @@ object Contexts:
             override val importInfo: ImportInfo | Null = None
             setSource(NoSource)
 
-    class ContextBase extends ContextState, Phases.PhasesBase, Plugins:
+    open class ContextBase extends ContextState, Phases.PhasesBase, Plugins:
         """ A context base defines state and associated methods that exist once per
             logical compiler instance.
         """
-        val settings: ScalaSettings = ScalaSettings
+        open val settings: ScalaSettings = ScalaSettings
 
-        val initialCtx: Context = FreshContext.initial(self: @unchecked, settings)
+        open val initialCtx: Context = FreshContext.initial(self: @unchecked, settings)
         """ The initial context"""
 
         private var _platform: Platform | Null := None
         """ The platform, initialized by `initPlatform()`."""
 
-        def platform: Platform =
+        open def platform: Platform =
             """ The platform"""
             p = _platform
             if p == None:
                 raise new IllegalStateException("initialize() must be called before accessing platform")
             p
 
-        #[protected]# def newPlatform(using Context): Platform =
+        #[protected]# open def newPlatform(using Context): Platform =
             if (settings.scalajs.value): new SJSPlatform else: new JavaPlatform
 
-        def rootLoader(root: TermSymbol)(using Context): SymbolLoader = platform.rootLoader(root)
+        open def rootLoader(root: TermSymbol)(using Context): SymbolLoader = platform.rootLoader(root)
         """ The loader that loads the members of _root_"""
 
-        val definitions: Definitions = new Definitions
+        open val definitions: Definitions = new Definitions
         """ The standard definitions"""
 
         # Set up some phases to get started */
         usePhases(List(SomePhase), FreshContext(self))
 
-        def initialize()(using Context): Unit =
+        open def initialize()(using Context): Unit =
             """ Initializes the `ContextBase` with a starting context.
                 This initializes the `platform`, the `recursiveOperations` based on max fuel, and the `definitions`.
             """
@@ -947,17 +955,17 @@ object Contexts:
             recursiveDepth := if ctx.settings.XnoEnrichErrorMessages.value: Int.MinValue else: 0
             definitions.init()
 
-        def fusedContaining(p: Phase): Phase =
+        open def fusedContaining(p: Phase): Phase =
             allPhases.find(_.period.containsPhaseId(p.id)).getOrElse(NoPhase)
 
-    class ContextPool:
-        #[protected]# def fresh()(using Context): FreshContext = FreshContext(ctx.base).init(ctx, ctx)
+    open class ContextPool:
+        #[protected]# open def fresh()(using Context): FreshContext = FreshContext(ctx.base).init(ctx, ctx)
         private var inUse: Int := 0
         private var pool := new mutable.ArrayBuffer[FreshContext]
 
-        def next()(using Context): FreshContext =
+        open def next()(using Context): FreshContext =
             base = ctx.base
-            from base import *
+            from .base import *
 
             nestedCtx =
                 if inUse < pool.size: pool(inUse).reuseIn(ctx)
@@ -972,38 +980,38 @@ object Contexts:
         def free(): Unit = inUse -= 1
     end ContextPool
 
-    class TSContextPool extends ContextPool:
-        override def next()(using Context) =
+    open class TSContextPool extends ContextPool:
+        override open def next()(using Context) =
             nextCtx = super.next()
             nextCtx.typerState.init(ctx.typerState, ctx.typerState.constraint)
             nextCtx
 
-    class FreshTSContextPool extends TSContextPool:
-        override #[protected]# def fresh()(using Context) =
+    open class FreshTSContextPool extends TSContextPool:
+        override #[protected]# open def fresh()(using Context) =
             super.fresh().setTyperState(ctx.typerState.fresh(committable = True))
 
-    class ExploreContextPool extends TSContextPool:
-        override #[protected]# def fresh()(using Context) =
+    open class ExploreContextPool extends TSContextPool:
+        override #[protected]# open def fresh()(using Context) =
             ts = TyperState().setReporter(ExploringReporter()).setCommittable(False)
             super.fresh().setTyperState(ts)
 
-    class ContextState:
+    open class ContextState:
         """ The essential mutable state of a context base, collected into a common class"""
         # Symbols state
 
         private var _nextSymId: Int := 0
         """ Counter for unique symbol ids"""
 
-        def nextSymId: Int =
+        open def nextSymId: Int =
             _nextSymId += 1
             _nextSymId
 
-        val sources: mutable.Map[AbstractFile, SourceFile] = mutable.Map.empty
+        open val sources: mutable.Map[AbstractFile, SourceFile] = mutable.Map.empty
         """ Sources and Files that were loaded"""
 
-        val files: mutable.Map[String, AbstractFile] = mutable.Map.empty
+        open val files: mutable.Map[String, AbstractFile] = mutable.Map.empty
 
-        private[dotc] val magicHeaderCache: mutable.Map[SourceFile, WrappedSourceFile.MagicHeaderInfo] =
+        private[dotc] open val magicHeaderCache: mutable.Map[SourceFile, WrappedSourceFile.MagicHeaderInfo] =
             mutable.Map.empty
         """ Cache for magic offset header lookups, scoped to this compiler instance
             so that concurrent compilers in the same classloader don't share stale entries.
@@ -1027,13 +1035,13 @@ object Contexts:
 
         # Types state
 
-        private[core] val uniques: Uniques = Uniques()
+        private[core] open val uniques: Uniques = Uniques()
         """ A table for hash consing unique types"""
 
-        private[dotc] val uniqueAppliedTypes: AppliedUniques = AppliedUniques()
+        private[dotc] open val uniqueAppliedTypes: AppliedUniques = AppliedUniques()
         """ A table for hash consing unique applied types"""
 
-        private[core] val uniqueNamedTypes: NamedTypeUniques = NamedTypeUniques()
+        private[core] open val uniqueNamedTypes: NamedTypeUniques = NamedTypeUniques()
         """ A table for hash consing unique named types"""
 
         var emptyTypeBounds: TypeBounds | Null := None
@@ -1052,12 +1060,12 @@ object Contexts:
             during a controlled operation.
         """
 
-        private[core] val pendingUnderlying: mutable.Set[Type] = mutable.Set.empty
+        private[core] open val pendingUnderlying: mutable.Set[Type] = mutable.Set.empty
         """ The set of named types on which a currently active invocation
             of underlying during a controlled operation exists.
         """
 
-        private[core] val errorTypeMsg: mutable.Map[Types.ErrorType, Message] = mutable.Map.empty
+        private[core] open val errorTypeMsg: mutable.Map[Types.ErrorType, Message] = mutable.Map.empty
         """ A map from ErrorType to associated message. We use this map
             instead of storing messages directly in ErrorTypes in order
             to avoid space leaks - the message usually captures a context.
@@ -1102,16 +1110,16 @@ object Contexts:
 
         # Reporters state
         private[dotc] var indent: Int := 0
-        #[protected[dotc]]# val indentTab: String = "  "
-        val exploreContextPool = ExploreContextPool()
-        val freshTSContextPool = FreshTSContextPool()
-        val generalContextPool = ContextPool()
+        #[protected[dotc]]# open val indentTab: String = "  "
+        open val exploreContextPool = ExploreContextPool()
+        open val freshTSContextPool = FreshTSContextPool()
+        open val generalContextPool = ContextPool()
         private[Contexts] val comparers = new mutable.ArrayBuffer[TypeComparer]
         private[Contexts] var comparersInUse: Int := 0
         private[dotc] var wConfCache: (List[String], WConf) := uninitialized
-        private[dotc] val patched: Rewrites.PatchedFiles = Rewrites.newPatchedFiles()
+        private[dotc] open val patched: Rewrites.PatchedFiles = Rewrites.newPatchedFiles()
 
-        def reset(): Unit =
+        open def reset(): Unit =
             uniques.clear()
             uniqueAppliedTypes.clear()
             uniqueNamedTypes.clear()
@@ -1129,7 +1137,7 @@ object Contexts:
         @sharable private var thread: Thread | Null := None
         """ The thread on which `checkSingleThreaded was invoked last"""
 
-        def checkSingleThreaded(): Unit =
+        open def checkSingleThreaded(): Unit =
             """ Check that we are on the same thread as before"""
             if (thread == None): thread := Thread.currentThread()
             else: assert(thread == Thread.currentThread(), "illegal multithreaded access to ContextBase")

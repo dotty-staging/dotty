@@ -2,27 +2,27 @@
 # package dotc
 # package interactive
 from scala.collection import *
-from ast import NavigateAST, Trees, tpd, untpd
-from core import *
-from Decorators import *
-from ContextOps import *
-from Contexts import *
-from Flags import *
-from Names import *
-from NameOps import *
-from Symbols import *
-from Trees import *
-from Types import *
-from util.Spans import *
-from util import SourceFile
-from util import SourcePosition
+from .ast import NavigateAST, Trees, tpd, untpd
+from .core import *
+from .Decorators import *
+from .ContextOps import *
+from .Contexts import *
+from .Flags import *
+from .Names import *
+from .NameOps import *
+from .Symbols import *
+from .Trees import *
+from .Types import *
+from .util.Spans import *
+from .util import SourceFile
+from .util import SourcePosition
 
 object Interactive:
     """ High-level API to get information out of typed trees, designed to be used by IDEs.
 
         @see `InteractiveDriver` to get typed trees from code.
     """
-    from ast.tpd import *
+    from .ast.tpd import *
 
     object Include:
         case class Set #[private[Include]]# (bits: Int) extends AnyVal:

@@ -1,37 +1,37 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Symbols import *
-from Contexts import *
-from Types import *
-from ContextOps import *
-from Decorators import *
-from SymDenotations import *
-from Flags import *
-from NameKinds import *
-from Denotations import Denotation, SingleDenotation
-from ast import *
-from Names import Name
-from Phases import Phase
-from DenotTransformers import DenotTransformer, IdentityDenotTransformer, SymTransformer
-from NamerOps import linkConstructorParams
-from NullOpsDecorator import stripNull
-from typer.ErrorReporting import err
-from typer.ProtoTypes import AnySelectionProto, LhsProto
-from typer.TypeAssigner import seqLitType
-from typer import ConstFold
-from reporting.Message import Note
-from config.Printers import recheckr
-from util import Property
-from StdNames import nme
-from annotation import constructorOnly
-from annotation import tailrec
-from dotty.tools.dotc.cc import boxed
+from .core import *
+from .Symbols import *
+from .Contexts import *
+from .Types import *
+from .ContextOps import *
+from .Decorators import *
+from .SymDenotations import *
+from .Flags import *
+from .NameKinds import *
+from .Denotations import Denotation, SingleDenotation
+from .ast import *
+from .Names import Name
+from .Phases import Phase
+from .DenotTransformers import DenotTransformer, IdentityDenotTransformer, SymTransformer
+from .NamerOps import linkConstructorParams
+from .NullOpsDecorator import stripNull
+from .typer.ErrorReporting import err
+from .typer.ProtoTypes import AnySelectionProto, LhsProto
+from .typer.TypeAssigner import seqLitType
+from .typer import ConstFold
+from .reporting.Message import Note
+from .config.Printers import recheckr
+from .util import Property
+from .StdNames import nme
+from .annotation import constructorOnly
+from .annotation import tailrec
+from .dotty.tools.dotc.cc import boxed
 from scala.collection import mutable
 
 object Recheck:
-    from tpd import *
+    from .tpd import *
 
     val RecheckedTypes = Property.Key[util.EqHashMap[Tree, Type]]
     """ Attachment key for a toplevel tree of a unit that contains a map
@@ -123,25 +123,25 @@ trait Recheck extends Phase, SymTransformer:
         traversed. The Recheck phase must be directly preceded by a phase of type PreRecheck.
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    from Recheck import *
+    from .ast.tpd import *
+    from .Recheck import *
 
-    def preRecheckPhase = self.prev.asInstanceOf[PreRecheck]
+    open def preRecheckPhase = self.prev.asInstanceOf[PreRecheck]
     """ The phase before rechecking, used to setup symbol infos."""
 
-    def firstPrepPhase: Phase = preRecheckPhase
+    open def firstPrepPhase: Phase = preRecheckPhase
     """ The first phase that pepares for rechecking. This is usually preRecheckPhase
         but could also be before. Updated symbols will snap back to their
         denotations at firestPrepPhase after rechecking.
     """
 
-    override def changesBaseTypes: Boolean = True
-    override def isCheckable = False
+    override open def changesBaseTypes: Boolean = True
+    override open def isCheckable = False
 
     # TODO: investigate what goes wrong we Ycheck directly after rechecking.
     # One failing test is pos/i583a.scala
 
-    def transformSym(symd: SymDenotation)(using Context): SymDenotation =
+    open def transformSym(symd: SymDenotation)(using Context): SymDenotation =
         """ Change denotation back to what it was before (pre-)rechecking`"""
         sym = symd.symbol
 
@@ -150,17 +150,17 @@ trait Recheck extends Phase, SymTransformer:
 
         if updatedAfter(firstPrepPhase): atPhase(firstPrepPhase)(sym.denot.copySymDenotation()) else: symd
 
-    #[protected]# def run(using Context): Unit =
+    #[protected]# open def run(using Context): Unit =
         ctx.base.recordRecheckPhase(self)
         rechecker = newRechecker()
         rechecker.checkUnit(ctx.compilationUnit)
         rechecker.reset()
 
-    override def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
         try: super.runOn(units)
         finally: preRecheckPhase.pastRecheck := True
 
-    def needsRecompute(tp: NamedType, lastDenotation: SingleDenotation)(using Context): Boolean =
+    open def needsRecompute(tp: NamedType, lastDenotation: SingleDenotation)(using Context): Boolean =
         """ A hook to determine whether the denotation of a NamedType should be recomputed
             from its symbol and prefix, instead of just evolving the previous denotation with
             `current`. This should return true if there are complex changes to types that
@@ -168,63 +168,63 @@ trait Recheck extends Phase, SymTransformer:
         """
         False
 
-    val prevSelDenots = mutable.Map.empty[NamedType, Denotation]
+    open val prevSelDenots = mutable.Map.empty[NamedType, Denotation]
     """ A map from NamedTypes to the denotations they had before this phase.
         Needed so that we can `reset` them after this phase.
     """
 
     def newRechecker()(using Context): Rechecker
 
-    class Rechecker(@constructorOnly ictx: Context):
+    open class Rechecker(@constructorOnly ictx: Context):
         """ The typechecker pass"""
         private val ta = ictx.typeAssigner
         private val nuTypes = util.EqHashMap[Tree, Type]()
 
         extension [T <: Tree](tree: T):
-            def setNuType(tpe: Type): Unit =
+            open def setNuType(tpe: Type): Unit =
                 """ Set new type of the tree if none was installed yet and the new type is different
                     from the current type.
                 """
                 if nuTypes.lookup(tree) == None and (tpe `ne` tree.tpe): updNuType(tpe)
 
-            def updNuType(tpe: Type): Unit =
+            open def updNuType(tpe: Type): Unit =
                 """ Set new type of the tree unconditionally."""
                 nuTypes(tree) := tpe
 
-            def nuType(using Context): Type =
+            open def nuType(using Context): Type =
                 """ The new type of the tree, or if none was installed, the original type"""
                 ntpe = nuTypes.lookup(tree)
                 if ntpe != None: ntpe else: tree.tpe
 
-            def hasNuType: Boolean =
+            open def hasNuType: Boolean =
                 """ Was a new type installed for this tree?"""
                 nuTypes.lookup(tree) != None
 
-        def keepNuTypes(using Context): Boolean =
+        open def keepNuTypes(using Context): Boolean =
             """ If true, remember the new types of nodes in this compilation unit
                 as an attachment in the unit's tpdTree node. By default, this is
                 enabled when -Vprint:cc is set. Can be overridden.
             """
             ctx.settings.Vprint.value.containsPhase(thisPhase)
 
-        def resetNuTypes()(using Context): Unit = nuTypes.clear(resetToInitial = False)
+        open def resetNuTypes()(using Context): Unit = nuTypes.clear(resetToInitial = False)
 
-        def reset()(using Context): Unit =
+        open def reset()(using Context): Unit =
             """ Reset all references in `prevSelDenots` to the denotations they had
                 before this phase.
             """
             for (ref, mbr) in prevSelDenots.iterator: ref.withDenot(mbr)
             prevSelDenots.clear()
 
-        #[protected]# def constFold(tree: Tree, tp: Type)(using Context): Type =
+        #[protected]# open def constFold(tree: Tree, tp: Type)(using Context): Type =
             """ Constant-folded rechecked type `tp` of tree `tree`"""
             tree1 = tree.withType(tp)
             tree2 = ConstFold(tree1)
             if tree2 `ne` tree1: tree2.tpe else: tp
 
-        def recheckIdent(tree: Ident, pt: Type)(using Context): Type = tree.tpe
+        open def recheckIdent(tree: Ident, pt: Type)(using Context): Type = tree.tpe
 
-        def recheckSelect(tree: Select, pt: Type)(using Context): Type =
+        open def recheckSelect(tree: Select, pt: Type)(using Context): Type =
             recheckSelection(
                 tree,
                 recheck(tree.qualifier, selectionProto(tree, pt)).widenIfUnstable,
@@ -232,10 +232,10 @@ trait Recheck extends Phase, SymTransformer:
                 pt
             )
 
-        def selectionProto(tree: Select, pt: Type)(using Context): Type =
+        open def selectionProto(tree: Select, pt: Type)(using Context): Type =
             if tree.symbol == defn.Any_asInstanceOf: WildcardType else: AnySelectionProto
 
-        def recheckSelection(tree: Select, qualType: Type, name: Name, sharpen: Denotation => Denotation)(using Context): Type =
+        open def recheckSelection(tree: Select, qualType: Type, name: Name, sharpen: Denotation => Denotation)(using Context): Type =
             if name.`is`(OuterSelectName): tree.tpe
             else:
                 pre = ta.maybeSkolemizePrefix(qualType, name)
@@ -259,28 +259,28 @@ trait Recheck extends Phase, SymTransformer:
 
         #.showing(i"recheck select $qualType . $name : ${mbr.info} = $result")
 
-        def recheckSelection(tree: Select, qualType: Type, name: Name, pt: Type)(using Context): Type =
+        open def recheckSelection(tree: Select, qualType: Type, name: Name, pt: Type)(using Context): Type =
             """ Keep the symbol of the `select` but re-infer its type"""
             recheckSelection(tree, qualType, name, sharpen = identity[Denotation])
 
-        def recheckThis(tree: This, pt: Type)(using Context): Type = tree.tpe
-        def recheckSuper(tree: Super, pt: Type)(using Context): Type = tree.tpe
-        def recheckNew(tree: New, pt: Type)(using Context): Type = tree.tpe
+        open def recheckThis(tree: This, pt: Type)(using Context): Type = tree.tpe
+        open def recheckSuper(tree: Super, pt: Type)(using Context): Type = tree.tpe
+        open def recheckNew(tree: New, pt: Type)(using Context): Type = tree.tpe
 
-        def recheckBind(tree: Bind, pt: Type)(using Context): Type =
+        open def recheckBind(tree: Bind, pt: Type)(using Context): Type =
             match tree:
             case Bind(name, body):
                 recheck(body, pt)
                 tree.symbol.namedType
 
-        def recheckLabeled(tree: Labeled, pt: Type)(using Context): Type =
+        open def recheckLabeled(tree: Labeled, pt: Type)(using Context): Type =
             match tree:
             case Labeled(bind, expr):
                 val (bindType: NamedType) = (recheck(bind, pt): @unchecked)
                 exprType = recheck(expr, defn.UnitType)
                 bindType.symbol.info
 
-        def recheckValDef(tree: ValDef, sym: Symbol)(using Context): Type =
+        open def recheckValDef(tree: ValDef, sym: Symbol)(using Context): Type =
             resType = recheck(tree.tpt)
 
             def isUninitWildcard =
@@ -290,16 +290,16 @@ trait Recheck extends Phase, SymTransformer:
 
             if tree.rhs.isEmpty or isUninitWildcard: resType else: recheck(tree.rhs, resType)
 
-        def recheckDefDef(tree: DefDef, sym: Symbol)(using Context): Type =
+        open def recheckDefDef(tree: DefDef, sym: Symbol)(using Context): Type =
             inContext(linkConstructorParams(sym).withOwner(sym)):
                 resType = recheck(tree.tpt)
                 if tree.rhs.isEmpty or sym.isInlineMethod: resType else: recheck(tree.rhs, resType)
 
-        def recheckTypeDef(tree: TypeDef, sym: Symbol)(using Context): Type =
+        open def recheckTypeDef(tree: TypeDef, sym: Symbol)(using Context): Type =
             recheck(tree.rhs)
             sym.typeRef
 
-        def recheckClassDef(tree: TypeDef, impl: Template, sym: ClassSymbol)(using Context): Type =
+        open def recheckClassDef(tree: TypeDef, impl: Template, sym: ClassSymbol)(using Context): Type =
             recheck(impl.constr)
             impl.parents.foreach(recheck(_))
             recheck(impl._self_)
@@ -321,18 +321,18 @@ trait Recheck extends Phase, SymTransformer:
 
             formals.mapConserve(tm)
 
-        #[protected]# def instantiate(mt: MethodType, argTypes: List[Type], sym: Symbol)(using Context): Type =
+        #[protected]# open def instantiate(mt: MethodType, argTypes: List[Type], sym: Symbol)(using Context): Type =
             """ Hook for method type instantiation"""
             mt.instantiate(argTypes)
 
-        #[protected]# def prepareFunction(funtpe: MethodType, meth: Symbol)(using Context): MethodType =
+        #[protected]# open def prepareFunction(funtpe: MethodType, meth: Symbol)(using Context): MethodType =
             funtpe
         """ A hook to massage the type of an applied method"""
 
-        #[protected]# def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
+        #[protected]# open def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
             recheck(arg, formal)
 
-        #[protected]# def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
+        #[protected]# open def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
             """ A hook to check all the parts of an application:
                  @param  tree      the application `fn(args)`
                  @param  qualType  if the `fn` is a select `q.m`, the type of the qualifier `q`,
@@ -342,7 +342,7 @@ trait Recheck extends Phase, SymTransformer:
             """
             constFold(tree, instantiate(funType, argTypes, tree.fun.symbol))
 
-        def recheckApply(tree: Apply, pt: Type)(using Context): Type =
+        open def recheckApply(tree: Apply, pt: Type)(using Context): Type =
             val (funtpe0, qualType) =
                 match tree.fun:
                 case (fun: Select):
@@ -377,7 +377,7 @@ trait Recheck extends Phase, SymTransformer:
             #.showing(i"typed app $tree : $fntpe with ${tree.args}%, % : $argTypes%, % = $result")
             case tp: assert(False, i"unexpected type of {tree.fun}: {tp}")
 
-        def recheckTypeApply(tree: TypeApply, pt: Type)(using Context): Type =
+        open def recheckTypeApply(tree: TypeApply, pt: Type)(using Context): Type =
             funtpe = recheck(tree.fun)
             match funtpe.widen:
             case (fntpe: PolyType):
@@ -385,19 +385,20 @@ trait Recheck extends Phase, SymTransformer:
                 argTypes = tree.args.lazyZip(fntpe.paramInfos).map(recheckTypeArg(_, _, fntpe))
                 constFold(tree, fntpe.instantiate(argTypes))
 
-        def recheckTypeArg(arg: Tree, formal: Type, binder: PolyType)(using Context): Type = recheck(arg)
+        open def recheckTypeArg(arg: Tree, formal: Type, binder: PolyType)(using Context): Type =
+            recheck(arg)
 
-        def recheckTyped(tree: Typed)(using Context): Type =
+        open def recheckTyped(tree: Typed)(using Context): Type =
             tptType = recheck(tree.tpt)
             recheck(tree.expr, tptType)
             tptType
 
-        def recheckAssign(tree: Assign)(using Context): Type =
+        open def recheckAssign(tree: Assign)(using Context): Type =
             lhsType = recheck(tree.lhs, LhsProto)
             recheck(tree.rhs, lhsType.widen)
             defn.UnitType
 
-        #[protected]# def avoidLocals(tp: Type, symsToAvoid: => List[Symbol])(using Context): Type =
+        #[protected]# open def avoidLocals(tp: Type, symsToAvoid: => List[Symbol])(using Context): Type =
             TypeOps.avoid(tp, symsToAvoid)
 
         private def recheckBlock(stats: List[Tree], expr: Tree, pt: Type)(using Context): Type =
@@ -405,23 +406,23 @@ trait Recheck extends Phase, SymTransformer:
             exprType = recheck(expr, pt)
             avoidLocals(exprType, localSyms(stats).filterConserve(_.isTerm))
 
-        def recheckBlock(tree: Block, pt: Type)(using Context): Type =
+        open def recheckBlock(tree: Block, pt: Type)(using Context): Type =
             match tree:
             case Block((mdef: DefDef) :: Nil, closure: Closure):
                 recheckClosureBlock(mdef, closure.withSpan(tree.span), pt)
             case Block(stats, expr): recheckBlock(stats, expr, pt)
 
-        def recheckClosureBlock(mdef: DefDef, expr: Closure, pt: Type)(using Context): Type =
+        open def recheckClosureBlock(mdef: DefDef, expr: Closure, pt: Type)(using Context): Type =
             recheckBlock(mdef :: Nil, expr, pt)
 
-        def recheckInlined(tree: Inlined, pt: Type)(using Context): Type =
+        open def recheckInlined(tree: Inlined, pt: Type)(using Context): Type =
             recheckBlock(tree.bindings, tree.expansion, pt)(using inlineContext(tree))
 
-        def recheckIf(tree: If, pt: Type)(using Context): Type =
+        open def recheckIf(tree: If, pt: Type)(using Context): Type =
             recheck(tree.cond, defn.BooleanType)
             recheck(tree.thenp, pt) | recheck(tree.elsep, pt)
 
-        def recheckClosure(tree: Closure, pt: Type, forceDependent: Boolean = False)(using Context): Type =
+        open def recheckClosure(tree: Closure, pt: Type, forceDependent: Boolean = False)(using Context): Type =
             if tree.tpt.isEmpty:
                 tree.meth.tpe.widen.toFunctionType(
                     tree.meth.symbol.`is`(JavaDefined),
@@ -433,17 +434,17 @@ trait Recheck extends Phase, SymTransformer:
                 cmt.toFunctionType(alwaysDependent = forceDependent)
             else: recheck(tree.tpt)
 
-        def recheckMatch(tree: Match, pt: Type)(using Context): Type =
+        open def recheckMatch(tree: Match, pt: Type)(using Context): Type =
             selectorType = recheck(tree.selector)
             casesTypes = tree.cases.map(recheckCase(_, selectorType.widen, pt))
             TypeComparer.lub(casesTypes)
 
-        def recheckCase(tree: CaseDef, selType: Type, pt: Type)(using Context): Type =
+        open def recheckCase(tree: CaseDef, selType: Type, pt: Type)(using Context): Type =
             recheck(tree.pat, selType)
             recheck(tree.guard, defn.BooleanType)
             recheck(tree.body, pt)
 
-        def recheckReturn(tree: Return)(using Context): Type =
+        open def recheckReturn(tree: Return)(using Context): Type =
             # Avoid local pattern defined symbols in returns from matchResult blocks
             # that are inserted by the PatternMatcher transform.
             # For regular symbols in the case branch, we already avoid them by the rule
@@ -475,51 +476,51 @@ trait Recheck extends Phase, SymTransformer:
             defn.NothingType
         end recheckReturn
 
-        def recheckWhileDo(tree: WhileDo)(using Context): Type =
+        open def recheckWhileDo(tree: WhileDo)(using Context): Type =
             recheck(tree.cond, defn.BooleanType)
             recheck(tree.body, defn.UnitType)
             defn.UnitType
 
-        def recheckTry(tree: Try, pt: Type)(using Context): Type =
+        open def recheckTry(tree: Try, pt: Type)(using Context): Type =
             recheckTryRest(recheck(tree.expr, pt), tree.cases, tree.finalizer, pt)
 
-        #[protected]# def recheckTryRest(bodyType: Type, cases: List[CaseDef], finalizer: Tree, pt: Type)(using Context): Type =
+        #[protected]# open def recheckTryRest(bodyType: Type, cases: List[CaseDef], finalizer: Tree, pt: Type)(using Context): Type =
             casesTypes = cases.map(recheckCase(_, defn.ThrowableType, pt))
             finalizerType = recheck(finalizer, defn.UnitType)
             TypeComparer.lub(bodyType :: casesTypes)
 
-        def seqLiteralElemProto(tree: SeqLiteral, pt: Type, declared: Type)(using Context): Type =
+        open def seqLiteralElemProto(tree: SeqLiteral, pt: Type, declared: Type)(using Context): Type =
             declared.orElse:
                 match pt.stripNull().elemType:
                 case NoType: WildcardType
                 case (bounds: TypeBounds): WildcardType(bounds)
                 case elemtp: elemtp
 
-        def recheckSeqLiteral(tree: SeqLiteral, pt: Type)(using Context): Type =
+        open def recheckSeqLiteral(tree: SeqLiteral, pt: Type)(using Context): Type =
             declaredElemType = recheck(tree.elemtpt)
             elemProto = seqLiteralElemProto(tree, pt, declaredElemType)
             elemTypes = tree.elems.map(recheck(_, elemProto))
             seqLitType(tree, TypeComparer.lub(declaredElemType :: elemTypes))
 
-        def recheckTypeTree(tree: TypeTree)(using Context): Type = tree.nuType  # allows to install new types at Setup
+        open def recheckTypeTree(tree: TypeTree)(using Context): Type = tree.nuType  # allows to install new types at Setup
 
-        def recheckAnnotated(tree: Annotated)(using Context): Type =
+        open def recheckAnnotated(tree: Annotated)(using Context): Type =
             match tree.tpe:
             case (tp: AnnotatedType):
                 argType = recheck(tree.arg)
                 tp.derivedAnnotatedType(argType, tp.annot)
 
-        def recheckAlternative(tree: Alternative, pt: Type)(using Context): Type =
+        open def recheckAlternative(tree: Alternative, pt: Type)(using Context): Type =
             altTypes = tree.trees.map(recheck(_, pt))
             TypeComparer.lub(altTypes)
 
-        def recheckPackageDef(tree: PackageDef)(using Context): Type =
+        open def recheckPackageDef(tree: PackageDef)(using Context): Type =
             recheckStats(tree.stats)
             NoType
 
-        def recheckStat(stat: Tree)(using Context): Unit = recheck(stat)
+        open def recheckStat(stat: Tree)(using Context): Unit = recheck(stat)
 
-        def recheckStats(stats: List[Tree])(using Context): Unit =
+        open def recheckStats(stats: List[Tree])(using Context): Unit =
             @tailrec def traverse(stats: List[Tree])(using Context): Unit =
                 match stats:
                 case (imp: Import) :: rest: traverse(rest)(using ctx.importContext(imp, imp.symbol))
@@ -530,18 +531,18 @@ trait Recheck extends Phase, SymTransformer:
 
             traverse(stats)
 
-        def skipRecheck(sym: Symbol)(using Context) = False
+        open def skipRecheck(sym: Symbol)(using Context) = False
         """ A hook to prevent rechecking a ValDef or DefDef.
             Typycally used when definitions are completed on first use.
         """
 
-        def recheckDef(tree: ValOrDefDef, sym: Symbol)(using Context): Type =
+        open def recheckDef(tree: ValOrDefDef, sym: Symbol)(using Context): Type =
             inContext(ctx.localContext(tree, sym)):
                 match tree:
                 case (tree: ValDef): recheckValDef(tree, sym)
                 case (tree: DefDef): recheckDefDef(tree, sym)
 
-        def recheckStart(tree: Tree, pt: Type = WildcardType)(using Context): Type =
+        open def recheckStart(tree: Tree, pt: Type = WildcardType)(using Context): Type =
             """ Recheck tree without adapting it, returning its new type.
                 @param tree        the original tree
                 @param pt          the expected result type
@@ -598,7 +599,7 @@ trait Recheck extends Phase, SymTransformer:
             case tree: recheckUnnamed(tree, pt)
         end recheckStart
 
-        def recheckFinish(tpe: Type, tree: Tree, pt: Type)(using Context): Type =
+        open def recheckFinish(tpe: Type, tree: Tree, pt: Type)(using Context): Type =
             """ Finish rechecking a tree node: check rechecked type against expected type
                 and remember rechecked type in a tree attachment if required.
                 @param tpe   the recheched type of `tree`
@@ -609,13 +610,13 @@ trait Recheck extends Phase, SymTransformer:
             tree.setNuType(tpe1)
             tpe1
 
-        def recheck(tree: Tree, pt: Type = WildcardType)(using Context): Type =
+        open def recheck(tree: Tree, pt: Type = WildcardType)(using Context): Type =
             try: recheckFinish(recheckStart(tree, pt), tree, pt)
             except Exception as ex:
                 println(i"error while rechecking {tree}")
                 raise ex
 
-        def widenSkolems(tp: Type)(using Context): Type =
+        open def widenSkolems(tp: Type)(using Context): Type =
             """ Typing and previous transforms sometimes leaves skolem types in prefixes of
                 NamedTypes in `expected` that do not match the `actual` Type. -Ycheck does
                 not complain (need to find out why), but a full recheck does. We compensate
@@ -644,31 +645,31 @@ trait Recheck extends Phase, SymTransformer:
             an error message in any case).
         """
 
-        def checkConforms(tpe: Type, pt: Type, tree: Tree)(using Context): Type =
+        open def checkConforms(tpe: Type, pt: Type, tree: Tree)(using Context): Type =
             """ Check that widened types of `tpe` and `pt` are compatible."""
             match tree:
             case (_: DefTree) | EmptyTree | (_: TypeTree): tpe
             case _: checkConformsExpr(tpe.widenExpr, pt.widenExpr, tree)
 
-        def isCompatible(actual: Type, expected: Type)(using Context): Boolean =
+        open def isCompatible(actual: Type, expected: Type)(using Context): Boolean =
             printOnAssertionError(i"fail while {actual} iscompat {expected}"):
                 actual <:< expected or expected.isRepeatedParam and isCompatible(actual, expected.translateFromRepeated(toArray = actual.isRef(defn.ArrayClass))) or:
                     widened = widenSkolems(expected)
                     (widened `ne` expected) and isCompatible(actual, widened)
 
-        def checkConformsExpr(actual: Type, expected: Type, tree: Tree, notes: List[Note] = Nil)(using Context): Type =
+        open def checkConformsExpr(actual: Type, expected: Type, tree: Tree, notes: List[Note] = Nil)(using Context): Type =
             #println(i"check conforms $actual <:< $expected")
             if not isCompatible(actual, expected):
                 recheckr.println(i"conforms failed for {tree}: {actual} vs {expected}")
                 err.typeMismatch(tree.withType(actual), expected, notes)
             actual
 
-        def checkUnit(unit: CompilationUnit)(using Context): Unit =
+        open def checkUnit(unit: CompilationUnit)(using Context): Unit =
             recheck(unit.tpdTree)
             if keepNuTypes: unit.tpdTree.putAttachment(RecheckedTypes, nuTypes)
     end Rechecker
 
-    override def show(tree: untpd.Tree)(using Context): String =
+    override open def show(tree: untpd.Tree)(using Context): String =
         """ Show tree with rechecked types instead of the types stored in the `.tpe` field"""
         atPhase(thisPhase):
             withMode(Mode.Printing)(super.show(addRecheckedTypes(tree.asInstanceOf[tpd.Tree])))
@@ -676,10 +677,10 @@ end Recheck
 
 object TestRecheck:
     """ A class that can be used to test basic rechecking without any customaization"""
-    class Pre extends PreRecheck, IdentityDenotTransformer:
-        override def isEnabled(using Context) = ctx.settings.YrecheckTest.value
+    open class Pre extends PreRecheck, IdentityDenotTransformer:
+        override open def isEnabled(using Context) = ctx.settings.YrecheckTest.value
 
-class TestRecheck extends Recheck:
-    def phaseName: String = "recheck"
-    override def isEnabled(using Context) = ctx.settings.YrecheckTest.value
-    def newRechecker()(using Context): Rechecker = Rechecker(ctx)
+open class TestRecheck extends Recheck:
+    open def phaseName: String = "recheck"
+    override open def isEnabled(using Context) = ctx.settings.YrecheckTest.value
+    open def newRechecker()(using Context): Rechecker = Rechecker(ctx)

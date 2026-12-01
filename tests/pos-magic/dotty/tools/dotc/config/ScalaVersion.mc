@@ -70,7 +70,7 @@ case class SpecificScalaVersion(major: Int, minor: Int, rev: Int, build: ScalaBu
             case _: s.nn.toInt
 
         def isInt(s: String) = Try(toInt(s)).isSuccess
-        from ScalaBuild import *
+        from .ScalaBuild import *
 
         def toBuild(s: String | Null) =
             match s:

@@ -1,32 +1,32 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Contexts import *
-from Decorators import *
-from tasty import *
-from config.Printers import noPrinter, pickling
-from config import Feature
+from .core import *
+from .Contexts import *
+from .Decorators import *
+from .tasty import *
+from .config.Printers import noPrinter, pickling
+from .config import Feature
 from java.io import PrintStream
-from io.FileWriters import TastyWriter
-from StdNames import nme, str
-from Periods import *
-from Phases import *
-from Symbols import *
-from Flags import Module
-from reporting import Message, Profile
-from collection import mutable
-from util.concurrent import Executor
-from compiletime import uninitialized
-from dotty.tools.io import AbstractFile, JarArchive, VirtualFile
-from dotty.tools.dotc.printing import OutlinePrinter
+from .io.FileWriters import TastyWriter
+from .StdNames import nme, str
+from .Periods import *
+from .Phases import *
+from .Symbols import *
+from .Flags import Module
+from .reporting import Message, Profile
+from .collection import mutable
+from .util.concurrent import Executor
+from .compiletime import uninitialized
+from .dotty.tools.io import AbstractFile, JarArchive, VirtualFile
+from .dotty.tools.dotc.printing import OutlinePrinter
 from scala.annotation import constructorOnly
 from scala.concurrent import Promise
-from dotty.tools.dotc.transform.Pickler import *
-from dotty.tools.dotc.sbt.interfaces import IncrementalCallback
-from dotty.tools.dotc.sbt import asyncZincPhaseCompleted
-from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
-from dotty.tools.dotc.util.chaining import *
+from .dotty.tools.dotc.transform.Pickler import *
+from .dotty.tools.dotc.sbt.interfaces import IncrementalCallback
+from .dotty.tools.dotc.sbt import asyncZincPhaseCompleted
+from .dotty.tools.dotc.util import NoSourcePosition, SourcePosition
+from .dotty.tools.dotc.util.chaining import *
 from scala.concurrent import ExecutionContext
 from java.util.concurrent.atomic import AtomicBoolean, AtomicReference
 from java.nio.file import Files
@@ -42,7 +42,7 @@ object Pickler:
         only in backend.
     """
 
-    class AsyncTastyHolder #[private]# (val earlyOut: Option[AbstractFile], incCallback: IncrementalCallback | Null)(using @constructorOnly ex: ExecutionContext):
+    open class AsyncTastyHolder #[private]# (open val earlyOut: Option[AbstractFile], incCallback: IncrementalCallback | Null)(using @constructorOnly ex: ExecutionContext):
         """ Pipelining support. With `-Yearly-tasty-output`, TASTy files are written after the pickler,
             and zinc is notified via `apiPhaseCompleted` / `dependencyPhaseCompleted`. sbt can then start
             downstream projects while this compiler still runs.
@@ -66,13 +66,13 @@ object Pickler:
         import scala.concurrent.Future as StdFuture
         from scala.concurrent import Await
         from scala.concurrent.duration import Duration
-        from AsyncTastyHolder import Signal, State
+        from .AsyncTastyHolder import Signal, State
         private var writeScheduled := False
 
-        def signalWriteScheduled(): Unit = writeScheduled := True
+        open def signalWriteScheduled(): Unit = writeScheduled := True
         """ Called by the pickler once the TASTy write is queued; `sync` then waits for it to finish."""
 
-        def cancel(): Unit =
+        open def cancel(): Unit =
             """ Stop waiting for work that will never happen. Called at the end of a run, which may not
                 have reached the phases this work waits for, e.g. because of errors. A queued TASTy write is not
                 canceled: zinc's callbacks depend on it, and it always completes.
@@ -107,16 +107,16 @@ object Pickler:
             completeZincPhase(apiCompleted, asyncDependenciesSent, "Dependencies")(incCallback.nn.dependencyPhaseCompleted()).map:
                 _.flatMap(_.pending)
 
-        def sync(): Option[BufferingReporter] =
+        open def sync(): Option[BufferingReporter] =
             """ awaits the state of async TASTy operations indefinitely, returns optionally any buffered reports."""
             Await.result(backendFuture, Duration.Inf)
 
-        def signalAPISent(): Unit = if incCallback != None: asyncAPISent.trySuccess(Signal.Done)
+        open def signalAPISent(): Unit = if incCallback != None: asyncAPISent.trySuccess(Signal.Done)
 
-        def signalDependenciesSent(): Unit =
+        open def signalDependenciesSent(): Unit =
             if incCallback != None: asyncDependenciesSent.trySuccess(Signal.Done)
 
-        def signalAsyncTastyWritten()(using ctx: ReadOnlyContext): Unit =
+        open def signalAsyncTastyWritten()(using ctx: ReadOnlyContext): Unit =
             """ should only be called once"""
             done = not ctx.run.suspendedAtTyperPhase
             if done:
@@ -181,9 +181,12 @@ object Pickler:
         except Exception as ex: ctx.reporter.exception(em"closing early output writer", ex)
         finally: async.signalAsyncTastyWritten()
 
-    class EarlyFileWriter #[private]# (writer: TastyWriter):
-        {{<def this(dest: AbstractFile)(using @constructorOnly ctx: ReadOnlyContext) = this(TastyWriter(dest))>}}
+    open class EarlyFileWriter #[private]# (writer: TastyWriter):
         from writer export writeTasty, close
+
+    object EarlyFileWriter:
+        def apply(dest: AbstractFile)(using ReadOnlyContext): EarlyFileWriter =
+            new EarlyFileWriter(TastyWriter(dest))
 
     sealed trait DelayedReporter:
         def hasErrors: Boolean
@@ -275,37 +278,37 @@ object Pickler:
 
     object ReadOnlyContext:
         def readSettings(using ctx: Context): ReadOnlySettings =
-            new AnyRef:
+            new:
                 val jarCompressionLevel = ctx.settings.XjarCompressionLevel.value
                 val debug = ctx.settings.Ydebug.value
 
         def readRun(using ctx: Context): ReadOnlyRun =
-            new AnyRef:
+            new:
                 val suspendedAtTyperPhase = ctx.run.nn.suspendedAtTyperPhase
 
         def buffered(using Context): BufferedReadOnlyContext =
-            new AnyRef:
+            new:
                 val settings = readSettings
                 val reporter = BufferingReporter()
                 val run = readRun
 
         def eager(using Context): ReadOnlyContext =
-            new AnyRef:
+            new:
                 val settings = readSettings
                 val reporter = EagerReporter()
                 val run = readRun
 
-class Pickler extends Phase:
+open class Pickler extends Phase:
     """ This phase pickles trees"""
-    from ast.tpd import *
+    from .ast.tpd import *
     private def doAsyncTasty(using Context): Boolean = ctx.run.nn.asyncTasty.isDefined
     private var fastDoAsyncTasty: Boolean := False
-    override def phaseName: String = Pickler.name
-    override def description: String = Pickler.description
+    override open def phaseName: String = Pickler.name
+    override open def description: String = Pickler.description
 
     # No need to repickle trees coming from TASTY, however in the case that we need to write TASTy to early-output,
     # then we need to run this phase to send the tasty from compilation units to the early-output.
-    override def isRunnable(using Context): Boolean =
+    override open def isRunnable(using Context): Boolean =
         (super.isRunnable or ctx.isBestEffort) and (not ctx.settings.fromTasty.value or doAsyncTasty)
         and (not ctx.usedBestEffortTasty or ctx.isBestEffort)
 
@@ -313,7 +316,7 @@ class Pickler extends Phase:
     # betasty file (as signified by the -Ybest-effort option)
 
     # when `-Xjava-tasty` is set we actually want to run this phase on Java sources
-    override def skipIfJava(using Context): Boolean = False
+    override open def skipIfJava(using Context): Boolean = False
 
     private def output(name: String, msg: String) =
         s = new PrintStream(name)
@@ -371,7 +374,7 @@ class Pickler extends Phase:
         if cls.`is`(Module): cls.binaryClassName.stripSuffix(str.MODULE_SUFFIX) else: cls.binaryClassName
 
     # This can be called inside a Future in a background thread, it must not capture a Context
-    def computePickled(pickler: TastyPickler, treePkl: TreePickler, tree: Tree, unit: CompilationUnit, internalName: String, attributes: Attributes, dropComments: Boolean #[ctx.settings.XdropComments.value]#): Array[Byte] =
+    open def computePickled(pickler: TastyPickler, treePkl: TreePickler, tree: Tree, unit: CompilationUnit, internalName: String, attributes: Attributes, dropComments: Boolean #[ctx.settings.XdropComments.value]#): Array[Byte] =
         serialized.run: scratch =>
             treePkl.compactify(scratch)
             if tree.span.exists:
@@ -405,7 +408,7 @@ class Pickler extends Phase:
             if fastDoAsyncTasty: serialized.commit(internalName, pickled)
             pickled
 
-    #[protected]# def run(using Context): Unit =
+    #[protected]# open def run(using Context): Unit =
         unit = ctx.compilationUnit
         isBestEffort = ctx.reporter.errorsReported or ctx.usedBestEffortTasty
         pickling.println(i"unpickling in run {ctx.runId}")
@@ -484,7 +487,7 @@ class Pickler extends Phase:
 
                     unit.pickled += (cls, demandPickled)
 
-    override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         useExecutor = self.useExecutor
         asyncTasty = ctx.run.nn.asyncTasty
         if asyncTasty.isDefined: fastDoAsyncTasty := True

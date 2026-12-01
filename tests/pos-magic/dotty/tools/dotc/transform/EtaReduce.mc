@@ -1,16 +1,16 @@
 # package dotty.tools
 # package dotc
 # package transform
-from MegaPhase import MiniPhase
-from core import *
-from Symbols import *
-from Contexts import *
-from Types import *
-from Decorators import *
-from StdNames import nme
-from NameKinds import AdaptedClosureName
+from .MegaPhase import MiniPhase
+from .core import *
+from .Symbols import *
+from .Contexts import *
+from .Types import *
+from .Decorators import *
+from .StdNames import nme
+from .NameKinds import AdaptedClosureName
 
-class EtaReduce extends MiniPhase:
+open class EtaReduce extends MiniPhase:
     """ Rewrite `(x1, ... xN) => f(x1, ... xN)` for N >= 0 to `f`,
         provided `f` is a pure path of function type.
 
@@ -29,11 +29,11 @@ class EtaReduce extends MiniPhase:
         in transient thunks of identical type wrapped around each other, leading
         to performance degradation, and in some cases, stack overflows.
     """
-    from ast.tpd import *
-    override def phaseName: String = EtaReduce.name
-    override def description: String = EtaReduce.description
+    from .ast.tpd import *
+    override open def phaseName: String = EtaReduce.name
+    override open def description: String = EtaReduce.description
 
-    override def transformBlock(tree: Block)(using Context): Tree =
+    override open def transformBlock(tree: Block)(using Context): Tree =
         def tryReduce(mdef: DefDef, rhs: Tree): Tree =
             match rhs:
             case Apply(Select(fn, name), args) if (name == nme.apply or defn.FunctionSpecializedApplyNames.contains(name)) and mdef.paramss.head.corresponds(args)((param, arg) => arg.isInstanceOf[Ident] and arg.symbol == param.symbol) and isPurePath(fn) and fn.tpe <:< tree.tpe and not (fn.symbol.`is`(Flags.Param) and fn.symbol.owner == mdef.symbol) and defn.isFunctionClass(fn.tpe.widen.typeSymbol):  # Do not eta-educe `(..., f: T => R, ...) => f.apply(..)` into `f`

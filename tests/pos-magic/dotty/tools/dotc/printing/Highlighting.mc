@@ -2,18 +2,18 @@
 # package dotc
 # package printing
 from scala.collection import mutable
-from core.Contexts import *
+from .core.Contexts import *
 
 object Highlighting:
     trait Highlight(private val highlight: String):
         def text: String
-        def show(using Context): String = if ctx.useColors: highlight + text + Console.RESET else: text
-        override def toString: String = highlight + text + Console.RESET
-        def +(other: Highlight)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
-        def +(other: String)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
+        open def show(using Context): String = if ctx.useColors: highlight + text + Console.RESET else: text
+        override open def toString: String = highlight + text + Console.RESET
+        open def +(other: Highlight)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
+        open def +(other: String)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
 
     trait Modifier(private val mod: String, text: String) extends Highlight(Console.RESET):
-        override def show(using Context): String =
+        override open def show(using Context): String =
             if (ctx.settings.color.value == "never"): "" else: mod + super.show
 
     case class HighlightBuffer(hl: Highlight)(using Context):

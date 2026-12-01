@@ -1,24 +1,24 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Symbols import *
-from Types import *
-from Contexts import *
-from Names import *
-from StdNames import *
-from Constants import *
-from Flags import *
-from DenotTransformers import *
-from Decorators import *
-from NameOps import *
-from Annotations import Annotation
-from typer.ProtoTypes import constrained
-from ast import untpd
-from config import Feature
-from util import Property
-from util.Spans import Span
-from config.Printers import `derive`
-from NullOpsDecorator import *
+from .core import *
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .Names import *
+from .StdNames import *
+from .Constants import *
+from .Flags import *
+from .DenotTransformers import *
+from .Decorators import *
+from .NameOps import *
+from .Annotations import Annotation
+from .typer.ProtoTypes import constrained
+from .ast import untpd
+from .config import Feature
+from .util import Property
+from .util.Spans import Span
+from .config.Printers import `derive`
+from .NullOpsDecorator import *
 from scala.runtime import Statics
 
 object SyntheticMembers:
@@ -32,7 +32,7 @@ object SyntheticMembers:
     val ExtendsSumOrProductMirror: Property.StickyKey[MirrorImpl] = new Property.StickyKey
     """ Attachment recording that an anonymous class should extend Mirror.Product"""
 
-class SyntheticMembers(thisPhase: DenotTransformer):
+open class SyntheticMembers(thisPhase: DenotTransformer):
     """ Synthetic method implementations for case classes, case objects,
         and value classes.
 
@@ -55,8 +55,8 @@ class SyntheticMembers(thisPhase: DenotTransformer):
           def equals(other: Any): Boolean
           def hashCode(): Int
     """
-    from SyntheticMembers import *
-    from ast.tpd import *
+    from .SyntheticMembers import *
+    from .ast.tpd import *
     private var myValueSymbols: List[Symbol] := Nil
     private var myCaseSymbols: List[Symbol] := Nil
     private var myCaseModuleSymbols: List[Symbol] := Nil
@@ -72,23 +72,23 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             myNonJavaEnumValueSymbols :=
                 myEnumValueSymbols :+ defn.Any_toString :+ defn.Enum_ordinal :+ defn.Any_hashCode
 
-    def valueSymbols(using Context): List[Symbol] =
+    open def valueSymbols(using Context): List[Symbol] =
         initSymbols
         myValueSymbols
 
-    def caseSymbols(using Context): List[Symbol] =
+    open def caseSymbols(using Context): List[Symbol] =
         initSymbols
         myCaseSymbols
 
-    def caseModuleSymbols(using Context): List[Symbol] =
+    open def caseModuleSymbols(using Context): List[Symbol] =
         initSymbols
         myCaseModuleSymbols
 
-    def enumValueSymbols(using Context): List[Symbol] =
+    open def enumValueSymbols(using Context): List[Symbol] =
         initSymbols
         myEnumValueSymbols
 
-    def nonJavaEnumValueSymbols(using Context): List[Symbol] =
+    open def nonJavaEnumValueSymbols(using Context): List[Symbol] =
         initSymbols
         myNonJavaEnumValueSymbols
 
@@ -104,7 +104,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
     private def synthesizeDef(sym: TermSymbol, rhsFn: List[List[Tree]] => Context ?=> Tree)(using Context): Tree =
         DefDef(sym, rhsFn(_)(using ctx.withOwner(sym))).withSpan(ctx.owner.span.focus)
 
-    def caseAndValueMethods(clazz: ClassSymbol)(using Context): List[Tree] =
+    open def caseAndValueMethods(clazz: ClassSymbol)(using Context): List[Tree] =
         """ If this is a case or value class, return the appropriate additional methods,
             otherwise return nothing.
         """
@@ -470,7 +470,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
     private def readResolveDef(clazz: ClassSymbol)(using Context): TermSymbol =
         newSymbol(clazz, nme.readResolve, PrivateMethod | Synthetic, MethodType(Nil, defn.AnyRefType), coord = clazz.coord).entered.asTerm
 
-    def serializableObjectMethod(clazz: ClassSymbol)(using Context): List[Tree] =
+    open def serializableObjectMethod(clazz: ClassSymbol)(using Context): List[Tree] =
         """ If this is a static object `Foo`, add the method:
 
                 private def writeReplace(): AnyRef =
@@ -496,7 +496,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             cls.isAnonymousClass and cls.info.parents.head.typeSymbol.`is`(Enum)
     # asserted in Typer
 
-    def serializableEnumValueMethod(clazz: ClassSymbol)(using Context): List[Tree] =
+    open def serializableEnumValueMethod(clazz: ClassSymbol)(using Context): List[Tree] =
         """ If this is the class backing a serializable singleton enum value with base class `MyEnum`,
             and not deriving from `java.lang.Enum` add the method:
 
@@ -513,7 +513,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 ).withSpan(ctx.owner.span.focus)
         else: Nil
 
-    def fromProductBody(caseClass: Symbol, productParam: Tree, optInfo: Option[MirrorImpl.OfProduct])(using Context): Tree =
+    open def fromProductBody(caseClass: Symbol, productParam: Tree, optInfo: Option[MirrorImpl.OfProduct])(using Context): Tree =
         """ The class
 
             ```
@@ -640,7 +640,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
         Block(arityDef.toList ::: bindingDefs, New(newPrefix, newArgs))
     end fromProductBody
 
-    def ordinalBody(cls: Symbol, param: Tree, optInfo: Option[MirrorImpl.OfSum])(using Context): Tree =
+    open def ordinalBody(cls: Symbol, param: Tree, optInfo: Option[MirrorImpl.OfSum])(using Context): Tree =
         """ For an enum T:
 
                def ordinal(x: MirroredMonoType) = x.ordinal
@@ -680,7 +680,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
             Match(param.annotated(New(defn.UncheckedAnnot.typeRef, Nil)), cases)
     end ordinalBody
 
-    def addMirrorSupport(impl: Template)(using Context): Template =
+    open def addMirrorSupport(impl: Template)(using Context): Template =
         """ - If `impl` is the companion of a generic sum, add `deriving.Mirror.Sum` parent
               and `MirroredMonoType` and `ordinal` members.
             - If `impl` is the companion of a generic product, add `deriving.Mirror.Product` parent
@@ -765,7 +765,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
                 case _: ()
         cpy.Template(impl)(parents = newParents, body = newBody)
 
-    def addSyntheticMembers(impl: Template)(using Context): Template =
+    open def addSyntheticMembers(impl: Template)(using Context): Template =
         clazz = ctx.owner.asClass
 
         syntheticMembers =

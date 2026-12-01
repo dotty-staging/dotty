@@ -1,31 +1,31 @@
 # package dotty.tools.dotc
 # package transform
-from ast.Trees import *
-from ast import tpd
-from core import *
-from Contexts import *
-from Types import *
-from Decorators import *
-from Symbols import *
-from DenotTransformers import *
-from SymDenotations import *
-from Scopes import *
-from StdNames import *
-from NameOps import *
-from Names import *
-from NameKinds import *
-from MegaPhase import MiniPhase
+from .ast.Trees import *
+from .ast import tpd
+from .core import *
+from .Contexts import *
+from .Types import *
+from .Decorators import *
+from .Symbols import *
+from .DenotTransformers import *
+from .SymDenotations import *
+from .Scopes import *
+from .StdNames import *
+from .NameOps import *
+from .Names import *
+from .NameKinds import *
+from .MegaPhase import MiniPhase
 
-class SpecializeFunctions extends MiniPhase:
+open class SpecializeFunctions extends MiniPhase:
     """ Specializes classes that inherit from `FunctionN` where there exists a
         specialized form.
     """
-    from ast.tpd import *
-    override def phaseName: String = SpecializeFunctions.name
-    override def description: String = SpecializeFunctions.description
-    override def runsAfter = Set(ElimByName.name)
+    from .ast.tpd import *
+    override open def phaseName: String = SpecializeFunctions.name
+    override open def description: String = SpecializeFunctions.description
+    override open def runsAfter = Set(ElimByName.name)
 
-    override def transformDefDef(ddef: DefDef)(using Context) =
+    override open def transformDefDef(ddef: DefDef)(using Context) =
         """ Create forwarders from the generic applys to the specialized ones."""
         # Note on special case for inline `apply`s:
         #   `apply` and `apply$retainedBody` are specialized in this transformation.
@@ -76,7 +76,7 @@ class SpecializeFunctions extends MiniPhase:
         ddef1 = cpy.DefDef(ddef)(rhs = rhs)
         Thicket(ddef1, specializedDecl)
 
-    override def transformApply(tree: Apply)(using Context) =
+    override open def transformApply(tree: Apply)(using Context) =
         """ Dispatch to specialized `apply`s in user code when available"""
         match tree:
         case Apply(fun: NameTree, args) if fun.name == nme.apply and args.size <= 3 and fun.symbol.maybeOwner.isType:

@@ -11,7 +11,8 @@ object Main:
 
     #[abstract]# case class AC(x: Int)
     witness val i: Int = 3
-    {{<implicit def implicitConversion(x: Int): String = x.toString>}}
+    {{<implicit def notAConversion(x: Int)(y: Int): String = (x + y).toString>}}
+    {{<override implicit def overridingConversion(x: Int): String = x.toString>}}
     {{<implicit class RichInt(x: Int) { def twice = 2 * x }>}}
     val a = 1
     val b = 1

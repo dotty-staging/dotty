@@ -1,10 +1,10 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Contexts import *
-from printing import Showable
-from util import SimpleIdentitySet, SimpleIdentityMap
+from .Types import *
+from .Contexts import *
+from .printing import Showable
+from .util import SimpleIdentitySet, SimpleIdentityMap
 
 trait Constraint extends Showable:
     """ Constraint over undetermined type parameters. Constraints are built

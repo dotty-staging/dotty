@@ -1,17 +1,17 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Names import *
-from StdNames import nme
-from Types import *
-from dotty.tools.dotc.transform.MegaPhase import *
-from Flags import *
-from Contexts import *
-from Symbols import *
-from Constants import *
-from Decorators import *
-from DenotTransformers import *
+from .core import *
+from .Names import *
+from .StdNames import nme
+from .Types import *
+from .dotty.tools.dotc.transform.MegaPhase import *
+from .Flags import *
+from .Contexts import *
+from .Symbols import *
+from .Constants import *
+from .Decorators import *
+from .DenotTransformers import *
 
 object CompleteJavaEnums:
     val name: String = "completeJavaEnums"
@@ -19,21 +19,21 @@ object CompleteJavaEnums:
     private val nameParamName: TermName = "_$name".toTermName
     private val ordinalParamName: TermName = "_$ordinal".toTermName
 
-class CompleteJavaEnums extends MiniPhase, InfoTransformer:
+open class CompleteJavaEnums extends MiniPhase, InfoTransformer:
     """ For Scala enums that inherit from java.lang.Enum:
         Add constructor parameters for `name` and `ordinal` to pass from each
         case to the java.lang.Enum class.
     """
     private val thisPhase: {self} = self
-    from CompleteJavaEnums import *
-    from ast.tpd import *
-    override def phaseName: String = CompleteJavaEnums.name
-    override def description: String = CompleteJavaEnums.description
-    override def relaxedTypingInGroup: Boolean = True
+    from .CompleteJavaEnums import *
+    from .ast.tpd import *
+    override open def phaseName: String = CompleteJavaEnums.name
+    override open def description: String = CompleteJavaEnums.description
+    override open def relaxedTypingInGroup: Boolean = True
 
     # Because it adds additional parameters to some constructors
 
-    def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
+    open def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         if (sym.isConstructor and (sym == defn.JavaEnumClass.primaryConstructor or sym.owner.derivesFromJavaEnum)):
             addConstrParams(sym.info)
         else: tp
@@ -73,7 +73,7 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
                 cpy.Apply(app)(fn, args0 ++ args)
             case p: p
 
-    override def transformDefDef(tree: DefDef)(using Context): DefDef =
+    override open def transformDefDef(tree: DefDef)(using Context): DefDef =
         " If this is a constructor of a enum class that extends, add \\$name and \\$ordinal parameters to it."
         sym = tree.symbol
         if sym.isConstructor and sym.owner.derivesFromJavaEnum:
@@ -145,7 +145,7 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
 
     private def ordinalFor(enumCase: Symbol): Int = enumCaseOrdinals.remove(enumCase).nn
 
-    override def transformTemplate(templ: Template)(using Context): Tree =
+    override open def transformTemplate(templ: Template)(using Context): Tree =
         """ Adds parameters to enums.
 
             1. If this is an enum class, add `$name` and `$ordinal` parameters to its
@@ -201,6 +201,6 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
             if initializers.isEmpty: templ else: cpy.Template(templ)(body = templ.body ++ initializers)
         else: templ
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         assert(enumCaseOrdinals.isEmpty, "Java based enum ordinal cache was not cleared")
         assert(enumForwarders.isEmpty, "Java based enum forwarder cache was not cleared")

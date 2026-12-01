@@ -5,10 +5,10 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class Diagnostic(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, severity: dotty.tools.dotc.semanticdb.Diagnostic.Severity = dotty.tools.dotc.semanticdb.Diagnostic.Severity.UNKNOWN_SEVERITY, message: _root_.scala.Predef.String = "") extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class Diagnostic(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.`None`, severity: dotty.tools.dotc.semanticdb.Diagnostic.Severity = dotty.tools.dotc.semanticdb.Diagnostic.Severity.UNKNOWN_SEVERITY, message: _root_.scala.Predef.String = "") extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -17,10 +17,12 @@ from scala.annotation.internal import sharable
         if (range.isDefined):
             __value = range.get
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        __value = severity.value
-        if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(2, __value)
-        __value = message
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(3, __value)
+        local:
+            __value = severity.value
+            if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(2, __value)
+        local:
+            __value = message
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(3, __value)
         __size
 
     override def serializedSize: _root_.scala.Int =
@@ -36,10 +38,12 @@ from scala.annotation.internal import sharable
             _output__.writeTag(1, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        __v = severity.value
-        if (__v != 0): _output__.writeEnum(2, __v)
-        __v = message
-        if (not __v.isEmpty): _output__.writeString(3, __v)
+        local:
+            __v = severity.value
+            if (__v != 0): _output__.writeEnum(2, __v)
+        local:
+            __v = message
+            if (not __v.isEmpty): _output__.writeString(3, __v)
 
     def getRange: dotty.tools.dotc.semanticdb.Range =
         range.getOrElse(dotty.tools.dotc.semanticdb.Range.defaultInstance)
@@ -54,7 +58,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.Diagnostic])
 
 object Diagnostic extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Diagnostic]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Diagnostic] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Diagnostic] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.Diagnostic =
@@ -104,32 +108,32 @@ object Diagnostic extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
     object Severity:
         sealed trait Recognized extends Severity
 
-        @SerialVersionUID(0) case object UNKNOWN_SEVERITY extends Severity(0), Severity.Recognized:
+        @SerialVersionUID((0: Long)) case object UNKNOWN_SEVERITY extends Severity(0), Severity.Recognized:
             val index = 0
             val name = "UNKNOWN_SEVERITY"
             override def isUnknownSeverity: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object ERROR extends Severity(1), Severity.Recognized:
+        @SerialVersionUID((0: Long)) case object ERROR extends Severity(1), Severity.Recognized:
             val index = 1
             val name = "ERROR"
             override def isError: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object WARNING extends Severity(2), Severity.Recognized:
+        @SerialVersionUID((0: Long)) case object WARNING extends Severity(2), Severity.Recognized:
             val index = 2
             val name = "WARNING"
             override def isWarning: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object INFORMATION extends Severity(3), Severity.Recognized:
+        @SerialVersionUID((0: Long)) case object INFORMATION extends Severity(3), Severity.Recognized:
             val index = 3
             val name = "INFORMATION"
             override def isInformation: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object HINT extends Severity(4), Severity.Recognized:
+        @SerialVersionUID((0: Long)) case object HINT extends Severity(4), Severity.Recognized:
             val index = 4
             val name = "HINT"
             override def isHint: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Severity(unrecognizedValue), SemanticdbUnrecognizedEnum
+        @SerialVersionUID((0: Long)) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Severity(unrecognizedValue), SemanticdbUnrecognizedEnum
 
         lazy val values =
             scala.collection.immutable.Seq(UNKNOWN_SEVERITY, ERROR, WARNING, INFORMATION, HINT)
@@ -143,9 +147,9 @@ object Diagnostic extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.s
             case 4: HINT
             case __other: Unrecognized(__other)
 
-    val RANGE_FIELD_NUMBER = 1
-    val SEVERITY_FIELD_NUMBER = 2
-    val MESSAGE_FIELD_NUMBER = 3
+    inline val RANGE_FIELD_NUMBER = 1
+    inline val SEVERITY_FIELD_NUMBER = 2
+    inline val MESSAGE_FIELD_NUMBER = 3
 
     def of(range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range], severity: dotty.tools.dotc.semanticdb.Diagnostic.Severity, message: _root_.scala.Predef.String): _root_.dotty.tools.dotc.semanticdb.Diagnostic =
         _root_.dotty.tools.dotc.semanticdb.Diagnostic(range, severity, message)

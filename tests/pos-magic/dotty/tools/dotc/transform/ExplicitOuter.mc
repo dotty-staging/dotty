@@ -1,24 +1,24 @@
 # package dotty.tools
 # package dotc
 # package transform
-from MegaPhase import *
-from ast.tpd import *
-from core.DenotTransformers import *
-from core.Symbols import *
-from core.Contexts import *
-from core.Phases import *
-from core.Types import *
-from core.Flags import *
-from core.Decorators import *
-from core.StdNames import nme
-from core.Names import *
-from core.NameOps import *
-from core.NameKinds import SuperArgName
-from inlines import Inlines
+from .MegaPhase import *
+from .ast.tpd import *
+from .core.DenotTransformers import *
+from .core.Symbols import *
+from .core.Contexts import *
+from .core.Phases import *
+from .core.Types import *
+from .core.Flags import *
+from .core.Decorators import *
+from .core.StdNames import nme
+from .core.Names import *
+from .core.NameOps import *
+from .core.NameKinds import SuperArgName
+from .inlines import Inlines
 from scala.annotation import tailrec
 from scala.collection import mutable
 
-class ExplicitOuter extends MiniPhase, InfoTransformer:
+open class ExplicitOuter extends MiniPhase, InfoTransformer:
     """ This phase adds outer accessors to classes and traits that need them.
         Compared to Scala 2.x, it tries to minimize the set of classes
         that take outer accessors by scanning class implementations for
@@ -34,14 +34,14 @@ class ExplicitOuter extends MiniPhase, InfoTransformer:
          needs to run after pattern matcher as it can add outer checks and force creation of `$outer`.
     """
     private val thisPhase: {self} = self
-    from ExplicitOuter import *
-    override def phaseName: String = ExplicitOuter.name
-    override def description: String = ExplicitOuter.description
-    override def runsAfter: Set[String] = Set(HoistSuperArgs.name)
-    override def runsAfterGroupsOf: Set[String] = Set(PatternMatcher.name)
-    override def changesMembers: Boolean = True  # the phase adds outer accessors
+    from .ExplicitOuter import *
+    override open def phaseName: String = ExplicitOuter.name
+    override open def description: String = ExplicitOuter.description
+    override open def runsAfter: Set[String] = Set(HoistSuperArgs.name)
+    override open def runsAfterGroupsOf: Set[String] = Set(PatternMatcher.name)
+    override open def changesMembers: Boolean = True  # the phase adds outer accessors
 
-    override def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
+    override open def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
         """ Add outer accessors if a class always needs an outer pointer"""
         match tp:
         case ClassInfo(_, cls, _, decls, _) as tp if needsOuterAlways(cls):
@@ -50,10 +50,10 @@ class ExplicitOuter extends MiniPhase, InfoTransformer:
             tp.derivedClassInfo(decls = newDecls)
         case _: tp
 
-    override def infoMayChange(sym: Symbol)(using Context): Boolean =
+    override open def infoMayChange(sym: Symbol)(using Context): Boolean =
         sym.isClass and not sym.`is`(JavaDefined)
 
-    override def transformTemplate(impl: Template)(using Context): Tree =
+    override open def transformTemplate(impl: Template)(using Context): Tree =
         """ First, add outer accessors if a class does not have them yet and it references an outer this.
             If the class has outer accessors, implement them.
             Furthermore, if a parent trait might have an outer accessor,
@@ -98,7 +98,7 @@ class ExplicitOuter extends MiniPhase, InfoTransformer:
             cpy.Template(impl)(parents = parents1, body = impl.body ++ newDefs)
         else: impl
 
-    override def transformClosure(tree: Closure)(using Context): Tree =
+    override open def transformClosure(tree: Closure)(using Context): Tree =
         if (tree.tpt `ne` EmptyTree):
             cls = tree.tpt.asInstanceOf[TypeTree].tpe.classSymbol
             if (cls.exists and hasOuter(cls.asClass)):
@@ -325,7 +325,7 @@ object ExplicitOuter:
         test(False, tree)
     end referencesOuter
 
-    private val HoistableFlags = Method | Lazy | Module
+    private inline val HoistableFlags = Method | Lazy | Module
 
     private def outerPrefix(tpe: Type)(using Context): Type =
         """ The outer prefix implied by type `tpe`"""
@@ -354,7 +354,7 @@ object ExplicitOuter:
     extension (sym: Symbol) def isOuterParamAccessor(using Context): Boolean = sym.`is`(ParamAccessor) and sym.name == nme.OUTER
     def outer(using Context): OuterOps = new OuterOps(ctx)
 
-    class OuterOps(val ictx: Context) extends AnyVal:
+    open class OuterOps(open val ictx: Context) extends AnyVal:
         """ The operations in this class
              - add outer parameters
              - pass outer arguments to these parameters
@@ -375,14 +375,14 @@ object ExplicitOuter:
         witness def given_Context[Dummy]: Context = ictx
         """ The context of all operations of this class"""
 
-        def addParam(cls: ClassSymbol, tp: Type): Type =
+        open def addParam(cls: ClassSymbol, tp: Type): Type =
             """ If `cls` has an outer parameter add one to the method type `tp`."""
             if (needsOuterParam(cls)):
                 val MethodTpe(pnames, ptypes, restpe) as mt = (tp: @unchecked)
                 mt.derivedLambdaType(nme.OUTER :: pnames, outerClass(cls).typeRef :: ptypes, restpe)
             else: tp
 
-        def args(fun: Tree): List[Tree] =
+        open def args(fun: Tree): List[Tree] =
             """ If function in an apply node is a constructor that needs to be passed an
                 outer argument, the singleton list with the argument, otherwise Nil.
             """
@@ -401,13 +401,13 @@ object ExplicitOuter:
                 else: Nil
             else: Nil
 
-        def argsForNew(cls: ClassSymbol, tpe: Type): List[Tree] =
+        open def argsForNew(cls: ClassSymbol, tpe: Type): List[Tree] =
             """ If the constructors of the given `cls` need to be passed an outer
                 argument, the singleton list with the argument, otherwise Nil.
             """
             if (needsOuterParam(cls)): singleton(fixThis(outerPrefix(tpe))) :: Nil else: Nil
 
-        def path(start: Tree = This(ctx.owner.lexicallyEnclosingClass.asClass), toCls: Symbol = NoSymbol, count: Int = -1): Tree =
+        open def path(start: Tree = This(ctx.owner.lexicallyEnclosingClass.asClass), toCls: Symbol = NoSymbol, count: Int = -1): Tree =
             """ A path of outer accessors starting from node `start`. `start` defaults to the
                 context owner's this node. There are two alternative conditions that determine
                 where the path ends:

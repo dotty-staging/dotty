@@ -1,20 +1,20 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from core.TypeErasure import erasure
-from Scopes import newScope
-from Contexts import *
-from Symbols import *
-from Types import *
-from Flags import *
-from Decorators import *
-from StdNames import *
-from Constants import *
-from MegaPhase import *
-from Names import TypeName
-from NullOpsDecorator import *
-from ast import untpd
+from .core import *
+from .core.TypeErasure import erasure
+from .Scopes import newScope
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .Decorators import *
+from .StdNames import *
+from .Constants import *
+from .MegaPhase import *
+from .Names import TypeName
+from .NullOpsDecorator import *
+from .ast import untpd
 from scala.collection.mutable import ListBuffer
 
 object ExpandSAMs:
@@ -43,12 +43,12 @@ object ExpandSAMs:
         case (cls: ClassSymbol): not isPlatformSam(cls) or cls == defn.PartialFunctionClass
         case _: False
 
-class ExpandSAMs extends MiniPhase:
-    from ast.tpd import *
-    override def phaseName: String = ExpandSAMs.name
-    override def description: String = ExpandSAMs.description
+open class ExpandSAMs extends MiniPhase:
+    from .ast.tpd import *
+    override open def phaseName: String = ExpandSAMs.name
+    override open def description: String = ExpandSAMs.description
 
-    override def transformBlock(tree: Block)(using Context): Tree =
+    override open def transformBlock(tree: Block)(using Context): Tree =
         match tree:
         case Block((fn: DefDef) :: Nil as stats, Closure(_, fnRef, tpt)) if fnRef.symbol == fn.symbol:
             match tpt.tpe:

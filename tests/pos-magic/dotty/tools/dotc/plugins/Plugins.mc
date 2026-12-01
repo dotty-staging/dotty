@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package plugins
-from core import *
-from Contexts import *
-from Decorators import em
-from config import PathResolver
-from dotty.tools.io import *
-from dotty.tools.dotc.classpath import ClassPath
-from Phases import *
-import config.Printers.plugins.println as debug
-from config import Properties
+from .core import *
+from .Contexts import *
+from .Decorators import em
+from .config import PathResolver
+from .dotty.tools.io import *
+from .dotty.tools.dotc.classpath import ClassPath
+from .Phases import *
+from .config.Printers.plugins import println as debug
+from .config import Properties
 
 trait Plugins:
     """ Support for run-time loading of compiler plugins.
@@ -20,7 +20,7 @@ trait Plugins:
     val self: ContextBase
     private val _self_ : {self} = self
 
-    #[protected]# def loadRoughPluginsList(using Context): List[Plugin] =
+    #[protected]# open def loadRoughPluginsList(using Context): List[Plugin] =
         """ Load a rough list of the plugins.  For speed, it
             does not instantiate a compiler run.  Therefore it cannot
             test for same-named phases or other problems that are
@@ -46,11 +46,11 @@ trait Plugins:
 
     private var _roughPluginsList: List[Plugin] | Null := None
 
-    #[protected]# def roughPluginsList(using Context): List[Plugin] =
+    #[protected]# open def roughPluginsList(using Context): List[Plugin] =
         if (_roughPluginsList == None): _roughPluginsList := loadRoughPluginsList
         _roughPluginsList.nn
 
-    #[protected]# def loadPlugins(using Context): List[Plugin] =
+    #[protected]# open def loadPlugins(using Context): List[Plugin] =
         """ Load all available plugins. Skips plugins that
             either have the same name as another one, or which
             define a phase name that another one does.
@@ -84,19 +84,19 @@ trait Plugins:
 
     private var _plugins: List[Plugin] | Null := None
 
-    def plugins(using Context): List[Plugin] =
+    open def plugins(using Context): List[Plugin] =
         if (_plugins == None): _plugins := loadPlugins
         _plugins.nn
 
-    def pluginDescriptions(using Context): String =
+    open def pluginDescriptions(using Context): String =
         """ A description of all the plugins that are loaded"""
         roughPluginsList `map` (x => "%s - %s".format(x.name, x.description)) `mkString` "\n"
 
-    def pluginOptionsHelp(using Context): String =
+    open def pluginOptionsHelp(using Context): String =
         """ Summary of the options for all loaded plugins"""
         (["\nOptions for plugin '%s':\n%s\n".format(plug.name, help) for plug in roughPluginsList for help in plug.optionsHelp]).mkString
 
-    def addPluginPhases(plan: List[List[Phase]])(using Context): List[List[Phase]] =
+    open def addPluginPhases(plan: List[List[Phase]])(using Context): List[List[Phase]] =
         """ Add plugin phases to phase plan"""
         def options(plugin: Plugin): List[String] =
             def namec = plugin.name + ":"

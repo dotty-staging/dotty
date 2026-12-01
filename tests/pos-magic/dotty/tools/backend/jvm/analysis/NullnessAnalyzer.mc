@@ -15,10 +15,10 @@
 # package analysis
 from java import util
 from scala.annotation import switch
-from org.objectweb.asm.tree.analysis import *
-from org.objectweb.asm.tree import *
-from org.objectweb.asm import Opcodes, Type
-from dotty.tools.backend.jvm.BCodeUtils import FrameExtensions
+from .org.objectweb.asm.tree.analysis import *
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm import Opcodes, Type
+from .dotty.tools.backend.jvm.BCodeUtils import setValue, stackTop
 
 #[*
  * See the package object `analysis` for details on the ASM analysis framework.
@@ -139,20 +139,14 @@ class NullnessInterpreter(knownNonNullInvocation: MethodInsnNode => Boolean, mod
 
     def merge(a: NullnessValue, b: NullnessValue): NullnessValue = a.merge(b)
 
-class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessValue](nLocals, nStack):
+open class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessValue](nLocals, nStack):
     private var ifNullAliases: AliasSet | Null := None
-
-    # Auxiliary constructor required for implementing `NullnessAnalyzer.newFrame`
-    {{<def this(src: Frame[? <: NullnessValue]) = {
-      this(src.getLocals, src.getMaxStackSize)
-      init(src)
-    }>}}
 
     private def setNullness(s: AliasSet | Null, v: NullnessValue): Unit =
         it = s.nn.iterator
         while (it.hasNext): self.setValue(it.next(), v)
 
-    override def initJumpTarget(opcode: Int, target: LabelNode | Null): Unit =
+    override open def initJumpTarget(opcode: Int, target: LabelNode | Null): Unit =
         # when `target` is defined, we're in the case where the branch condition is true
         conditionTrue = target != None
         if (opcode == Opcodes.IFNULL):
@@ -160,8 +154,8 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
         else if (opcode == Opcodes.IFNONNULL):
             setNullness(ifNullAliases, if (conditionTrue): NotNullValue else: NullValue)
 
-    override def execute(insn: AbstractInsnNode, interpreter: Interpreter[NullnessValue]): Unit =
-        from Opcodes import *
+    override open def execute(insn: AbstractInsnNode, interpreter: Interpreter[NullnessValue]): Unit =
+        from .Opcodes import *
         ifNullAliases :=
             match insn.getOpcode:
             case IFNULL | IFNONNULL: aliasesOf(self.stackTop)
@@ -187,7 +181,7 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
                 var i := 0
                 var res: AliasSet | Null := None
                 while (nullChecked > 0):
-                    if ((nullChecked & 1) != 0):
+                    if ((nullChecked & (1: Long)) != 0):
                         a = aliasesOf(self.stackTop - i)
                         if (res == None): res := a else: a.iterator.foreach(res.+=)
                     i += 1
@@ -199,9 +193,18 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
         super.execute(insn, interpreter)
         if (nullCheckedAliases != None): setNullness(nullCheckedAliases, NotNullValue)
 
-class NullnessAnalyzerImpl(methodNode: MethodNode, knownNonNullInvocation: MethodInsnNode => Boolean, modulesNonNull: Boolean) extends Analyzer[NullnessValue](new NullnessInterpreter(knownNonNullInvocation, modulesNonNull, methodNode)):
-    # override the `newFrame` methods to make sure the analyzer uses NullnessFrames.
-    override def newFrame(nLocals: Int, nStack: Int): NullnessFrame = new NullnessFrame(nLocals, nStack)
-    override def newFrame(src: Frame[? <: NullnessValue]): NullnessFrame = new NullnessFrame(src)
+object NullnessFrame:
+    def apply(src: Frame[? <: NullnessValue]): NullnessFrame =
+        """ A copy of `src`, required for implementing `NullnessAnalyzer.newFrame`"""
+        frame = new NullnessFrame(src.getLocals, src.getMaxStackSize)
+        frame.init(src)
+        frame
 
-class NullnessAnalyzer(methodNode: MethodNode, classInternalName: String, knownNonNullInvocation: MethodInsnNode => Boolean, modulesNonNull: Boolean) extends AsmAnalyzer(methodNode, classInternalName, new NullnessAnalyzerImpl(methodNode, knownNonNullInvocation, modulesNonNull))
+open class NullnessAnalyzerImpl(methodNode: MethodNode, knownNonNullInvocation: MethodInsnNode => Boolean, modulesNonNull: Boolean) extends Analyzer[NullnessValue](new NullnessInterpreter(knownNonNullInvocation, modulesNonNull, methodNode)):
+    # override the `newFrame` methods to make sure the analyzer uses NullnessFrames.
+    override open def newFrame(nLocals: Int, nStack: Int): NullnessFrame =
+        new NullnessFrame(nLocals, nStack)
+
+    override open def newFrame(src: Frame[? <: NullnessValue]): NullnessFrame = NullnessFrame(src)
+
+open class NullnessAnalyzer(methodNode: MethodNode, classInternalName: String, knownNonNullInvocation: MethodInsnNode => Boolean, modulesNonNull: Boolean) extends AsmAnalyzer(methodNode, classInternalName, new NullnessAnalyzerImpl(methodNode, knownNonNullInvocation, modulesNonNull))

@@ -1,18 +1,18 @@
 # package dotty.tools.dotc
 # package staging
-from dotty.tools.dotc.ast import TreeMapWithImplicits, tpd
-from dotty.tools.dotc.config.Printers import staging
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.staging.StagingLevel import *
+from .dotty.tools.dotc.ast import TreeMapWithImplicits, tpd
+from .dotty.tools.dotc.config.Printers import staging
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.staging.StagingLevel import *
 from scala.collection import mutable
 
 trait TreeMapWithStages extends TreeMapWithImplicits:
     """ TreeMap that keeps track of staging levels using StagingLevel."""
-    from tpd import *
+    from .tpd import *
 
-    override def transform(tree: Tree)(using Context): Tree =
+    override open def transform(tree: Tree)(using Context): Tree =
         if (tree.source != ctx.source and tree.source.exists):
             transform(tree)(using ctx.withSource(tree.source))
         else:

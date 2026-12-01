@@ -14,7 +14,7 @@
 # package backend.jvm
 # package opt
 from scala.collection import mutable
-from org.objectweb.asm import *
+from .org.objectweb.asm import *
 
 case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineInfoAttribute.attributeName):
     """This attribute stores the InlineInfo for a ClassBType as an independent classfile attribute.
@@ -150,7 +150,7 @@ object InlineInfoAttribute:
     """
 
     # Renamed for Scala 3 so it's not confused with its Scala 2 equivalent
-    val attributeName = "Scala3InlineInfo"
+    inline val attributeName = "Scala3InlineInfo"
 
 object InlineInfoAttributePrototype extends InlineInfoAttribute(InlineInfo(isEffectivelyFinal = False, sam = `None`, methodInfos = collection.SortedMap(), warning = `None`, isAccessible = False))
 """In order to instruct the ASM framework to deserialize the attribute, we need

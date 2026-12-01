@@ -1,27 +1,27 @@
 # package dotty.tools
 # package dotc
 # package semanticdb
-from core.Symbols import *
-from core.Contexts import Context
-from core.Types import *
-from core.Annotations import Annotation
-from core import Flags
-from core.Names import Name
-from core.StdNames import tpnme
-from collection import mutable
-import dotty.tools.dotc.semanticdb as s
-from Scala3 import FakeSymbol, SemanticSymbol, WildcardTypeSymbol, TypeParamRefSymbol, TermParamRefSymbol, RefinementSymbol
-from dotty.tools.dotc.util.chaining import *
+from .core.Symbols import *
+from .core.Contexts import Context
+from .core.Types import *
+from .core.Annotations import Annotation
+from .core import Flags
+from .core.Names import Name
+from .core.StdNames import tpnme
+from .collection import mutable
+from .dotty.tools.dotc import semanticdb as s
+from .Scala3 import FakeSymbol, SemanticSymbol, WildcardTypeSymbol, TypeParamRefSymbol, TermParamRefSymbol, RefinementSymbol
+from .dotty.tools.dotc.util.chaining import *
 
-private[semanticdb] class TypeOps:
-    from SymbolScopeOps import *
-    from Scala3 import witness *
+private[semanticdb] open class TypeOps:
+    from .SymbolScopeOps import *
+    from .Scala3 import witness *
     private val paramRefSymtab = mutable.Map.empty[(LambdaType, Name), Symbol]
     private val refinementSymtab = mutable.Map.empty[(RefinedType, Name), Symbol]
     # save generated fake symbols so we can insert them into symbols section of SemanticDB.
     # Insertion ordered: their hash codes depend on identity hash codes of names, and the
     # iteration order decides the numbering of local symbols.
-    val fakeSymbols = mutable.LinkedHashSet.empty[FakeSymbol]
+    open val fakeSymbols = mutable.LinkedHashSet.empty[FakeSymbol]
     witness val typeOps: TypeOps = self
 
     extension [T <: LambdaType | RefinedType](symtab: mutable.Map[(T, Name), Symbol]):
@@ -55,7 +55,7 @@ private[semanticdb] class TypeOps:
         fakeSymbols.add(sym)
 
     extension (tpe: Type):
-        def lookupSym(name: Name)(using Context): Option[Symbol] =
+        open def lookupSym(name: Name)(using Context): Option[Symbol] =
             def loop(ty: Type): Option[Symbol] =
                 match ty:
                 case (rt: RefinedType): refinementSymtab.lookup(rt, name).orElse(loop(rt.parent))
@@ -66,7 +66,7 @@ private[semanticdb] class TypeOps:
 
             loop(tpe.dealias)
 
-        def toSemanticSig(using LinkMode, Context, SemanticSymbolBuilder)(sym: Symbol): s.Signature =
+        open def toSemanticSig(using LinkMode, Context, SemanticSymbolBuilder)(sym: Symbol): s.Signature =
             def enterParamRef(tpe: Type): Unit =
                 match tpe:
                 case (lam: LambdaType):
@@ -198,8 +198,8 @@ private[semanticdb] class TypeOps:
 
             loop(tpe)
 
-        def toSemanticType(sym: Symbol)(using LinkMode, SemanticSymbolBuilder, Context): s.Type =
-            from ConstantOps import *
+        open def toSemanticType(sym: Symbol)(using LinkMode, SemanticSymbolBuilder, Context): s.Type =
+            from .ConstantOps import *
 
             def loop(tpe: Type): s.Type =
                 match tpe:
@@ -323,7 +323,7 @@ private[semanticdb] class TypeOps:
 
                     def flatten(tpe: Type, acc: List[RefinedInfo]): (Type, List[RefinedInfo]) =
                         match tpe:
-                        case RefinedType(parent, name, info): flatten(parent, acc :+ (name, info))
+                        case RefinedType(parent, name, info): flatten(parent, acc.:+(name, info))
                         case _: (tpe, acc)
 
                     # flatten parent types to list

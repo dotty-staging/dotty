@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Types import *
-from Symbols import *
-from Contexts import *
-from Phases import *
-from Flags import *
-from StdNames import *
+from .core import *
+from .Types import *
+from .Symbols import *
+from .Contexts import *
+from .Phases import *
+from .Flags import *
+from .StdNames import *
 
 object ValueClasses:
     """ Methods that apply to user-defined value classes"""

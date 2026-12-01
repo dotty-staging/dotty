@@ -1,15 +1,15 @@
 # package dotty.tools.backend
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import MutableSymbolMap, NoSymbol, Symbol, defn
-from dotty.tools.dotc.ast.Trees import Select
-from dotty.tools.dotc.ast.tpd import *
-from dotty.tools.dotc.util import ReadOnlyMap, EqHashMap
-from dotty.tools.backend.ScalaPrimitivesOps import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import MutableSymbolMap, NoSymbol, Symbol, defn
+from .dotty.tools.dotc.ast.Trees import Select
+from .dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc.util import ReadOnlyMap, EqHashMap
+from .dotty.tools.backend.ScalaPrimitivesOps import *
 from scala.annotation import constructorOnly
 
-class ScalaPrimitives(using @constructorOnly initCtx: Context):
+open class ScalaPrimitives(using @constructorOnly initCtx: Context):
     """ Scala primitive operations are represented as methods in `Any` and
         `AnyVal` subclasses. Here we demultiplex them by providing a mapping
         from their symbols to integers. Different methods exist for
@@ -35,7 +35,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
         """
         getPrimitive(sym).isDefined
 
-    def getPrimitive(sym: Symbol)(using Context): Option[Int] =
+    open def getPrimitive(sym: Symbol)(using Context): Option[Int] =
         """ Returns the primitive code for the given symbol."""
         match primitives.get(sym.owner):
         case `None`: `None`
@@ -49,7 +49,7 @@ class ScalaPrimitives(using @constructorOnly initCtx: Context):
                     case _: Some(code)
                 else: Some(code)
 
-    def getPrimitive(fun: Tree)(using Context): Option[Int] =
+    open def getPrimitive(fun: Tree)(using Context): Option[Int] =
         """ Returns the primitive code for the given tree."""
         sym = fun.symbol
         if sym == NoSymbol:

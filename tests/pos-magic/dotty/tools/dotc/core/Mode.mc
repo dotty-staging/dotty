@@ -9,7 +9,7 @@ case class Mode(bits: Int) extends AnyVal:
        But, Mode bits are a scarce resource, so for low priority situations, just reset the state with a setting.
        Also, a setting is externally settable, while a mode isn't.
     """
-    from Mode import *
+    from .Mode import *
     def |(that: Mode): Mode = Mode(bits | that.bits)
     def &(that: Mode): Mode = Mode(bits & that.bits)
     def &~(that: Mode): Mode = Mode(bits & ~that.bits)

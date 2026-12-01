@@ -1,30 +1,30 @@
 # package dotty.tools
 # package dotc
 # package parsing
-from core.Contexts import *
-from core.Names import SimpleName
-from Scanners import *
-from util import SourceFile
-from JavaTokens import *
+from .core.Contexts import *
+from .core.Names import SimpleName
+from .Scanners import *
+from .util import SourceFile
+from .JavaTokens import *
 from scala.annotation import switch, tailrec
-from util.Chars import *
-from PartialFunction import cond
-from core.Decorators import em
+from .util.Chars import *
+from .PartialFunction import cond
+from .core.Decorators import em
 
 object JavaScanners:
-    class JavaScanner(source: SourceFile, override val startFrom: Offset = 0, limit: Offset = -1)(using Context) extends ScannerCommon(source, limit):
-        override def decodeUni: Boolean = True
-        def toToken(name: SimpleName): Token = kwMap.getOrElse(name, IDENTIFIER)
+    open class JavaScanner(source: SourceFile, override open val startFrom: Offset = 0, limit: Offset = -1)(using Context) extends ScannerCommon(source, limit):
+        override open def decodeUni: Boolean = True
+        open def toToken(name: SimpleName): Token = kwMap.getOrElse(name, IDENTIFIER)
         private class JavaTokenData0 extends TokenData
 
-        val next: TokenData = new JavaTokenData0
+        open val next: TokenData = new JavaTokenData0
         """ we need one token lookahead"""
 
-        val prev: TokenData = new JavaTokenData0
+        open val prev: TokenData = new JavaTokenData0
 
         # Get next token ------------------------------------------------------------
 
-        def nextToken(): Unit =
+        open def nextToken(): Unit =
             if next.token == EMPTY:
                 lastOffset := lastCharOffset
                 fetchToken()
@@ -32,22 +32,22 @@ object JavaScanners:
                 self.copyFrom(next)
                 next.token := EMPTY
 
-        def lookaheadToken: Int =
+        open def lookaheadToken: Int =
             lookAhead()
             t = token
             reset()
             t
 
-        def lookAhead() =
+        open def lookAhead() =
             prev.copyFrom(self)
             nextToken()
 
-        def reset() =
+        open def reset() =
             next.copyFrom(self)
             self.copyFrom(prev)
 
-        class LookaheadScanner extends JavaScanner(source, startFrom = charOffset - 1):
-            override #[protected]# def initialize(): Unit = nextChar()
+        open class LookaheadScanner extends JavaScanner(source, startFrom = charOffset - 1):
+            override #[protected]# open def initialize(): Unit = nextChar()
 
         private def fetchToken(): Unit =
             """ read next token"""
@@ -265,7 +265,7 @@ object JavaScanners:
                         error(em"illegal character: {ch.toInt}")
                         nextChar()
 
-        #[protected]# def skipComment(): Boolean =
+        #[protected]# open def skipComment(): Boolean =
             @tailrec def skipLineComment(): Unit =
                 match ch:
                 case CR | LF | SU: ()
@@ -320,10 +320,10 @@ object JavaScanners:
 
         # Literals -----------------------------------------------------------------
 
-        #[protected]# def getlitch(): Unit = getlitch(scanOnly = False, inTextBlock = False)
+        #[protected]# open def getlitch(): Unit = getlitch(scanOnly = False, inTextBlock = False)
         """ Read next character in character or string literal."""
 
-        def getlitch(scanOnly: Boolean, inTextBlock: Boolean): Unit =
+        open def getlitch(scanOnly: Boolean, inTextBlock: Boolean): Unit =
             """ Read next character in character or string literal.
 
                 @param scanOnly skip emitting errors or adding to the literal buffer
@@ -462,7 +462,7 @@ object JavaScanners:
             nextChar()
         end getTextBlock
 
-        #[protected]# def getFraction(): Unit =
+        #[protected]# open def getFraction(): Unit =
             """ read fractional part and exponent of floating point number
                if one is present.
             """
@@ -494,7 +494,7 @@ object JavaScanners:
                 token := FLOATLIT
             setStrVal()
 
-        def intVal(negated: Boolean): Long =
+        open def intVal(negated: Boolean): Long =
             """ convert name to long value"""
             strVal = self.strVal.nn
             if (token == CHARLIT and not negated): if (strVal.length > 0): strVal.charAt(0).toLong else: 0
@@ -516,7 +516,7 @@ object JavaScanners:
                     i += 1
                 if (negated): -value else: value
 
-        def floatVal(negated: Boolean): Double =
+        open def floatVal(negated: Boolean): Double =
             """ convert name, base to double value"""
             val limit: Double = if (token == DOUBLELIT): Double.MaxValue else: Float.MaxValue
             try:
@@ -527,7 +527,7 @@ object JavaScanners:
                 error(em"malformed floating point number")
                 0.0
 
-        #[protected]# def getNumber(): Unit =
+        #[protected]# open def getNumber(): Unit =
             """ read a number into name and set base"""
             while (digit2int(ch, if (base < 10): 10 else: base) >= 0):
                 putChar(ch)
@@ -555,7 +555,7 @@ object JavaScanners:
 
         # Errors -----------------------------------------------------------------
 
-        override def toString(): String =
+        override open def toString(): String =
             match token:
             case IDENTIFIER: s"id({name})"
             case CHARLIT: s"char({strVal})"
@@ -569,7 +569,7 @@ object JavaScanners:
             case _: tokenString(token).nn
 
         #[ Initialization: read first char, then first token ]#
-        #[protected]# def initialize(): Unit =
+        #[protected]# open def initialize(): Unit =
             nextChar()
             nextToken()
 

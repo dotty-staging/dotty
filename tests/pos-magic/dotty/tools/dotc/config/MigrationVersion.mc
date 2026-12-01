@@ -1,9 +1,9 @@
 # package dotty.tools
 # package dotc
 # package config
-from SourceVersion import *
-from Feature import *
-from core.Contexts import Context
+from .SourceVersion import *
+from .Feature import *
+from .core.Contexts import Context
 
 enum MigrationVersion(val warnFrom: SourceVersion, val errorFrom: SourceVersion):
     case Scala2to3 extends MigrationVersion(`3.0`, `3.0`)

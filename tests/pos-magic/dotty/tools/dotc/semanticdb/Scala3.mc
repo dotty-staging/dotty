@@ -1,24 +1,24 @@
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc import core
-from core.Symbols import Symbol, defn, NoSymbol
-from core.Contexts import *
-from core import Names
-from core.Names import Name
-from core.Types import Type, TypeBounds
-from core.Flags import *
-from core import NameKinds
-from core.StdNames import nme
-import SymbolInformation.Kind as k
-from dotty.tools.dotc.util import SourceFile
-from dotty.tools.dotc.util.Spans import Span
-from dotty.tools.dotc.core.Names import Designator
+from .dotty.tools.dotc import core
+from .core.Symbols import Symbol, defn, NoSymbol
+from .core.Contexts import *
+from .core import Names
+from .core.Names import Name
+from .core.Types import Type, TypeBounds
+from .core.Flags import *
+from .core import NameKinds
+from .core.StdNames import nme
+from .SymbolInformation import Kind as k
+from .dotty.tools.dotc.util import SourceFile
+from .dotty.tools.dotc.util.Spans import Span
+from .dotty.tools.dotc.core.Names import Designator
 from java.lang.Character import isJavaIdentifierPart, isJavaIdentifierStart
 from scala.annotation.internal import sharable
 from scala.annotation import switch
 
 private[semanticdb] object Scala3:
-    from Symbols import *
-    from core.NameOps import *
+    from .Symbols import *
+    from .core.NameOps import *
     @sharable private val unicodeEscape = r"\$u(\p{{XDigit}}{{4}})".r
     @sharable private val locals = r"local(\d+)".r
     @sharable private val ctor = r"[^;].*`<init>`\((?:\+\d+)?\)\.".r

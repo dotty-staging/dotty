@@ -1,20 +1,20 @@
 # package dotty.tools.dotc
 # package typer
-from dotty.tools.dotc.ast import Trees, tpd
-from core import *
-from Types import *
-from Contexts import *
-from Flags import *
-from Symbols import *
-from Trees import *
-from Decorators import *
-from Variances import *
-from NameKinds import *
-from util import NoSourcePosition, SrcPos
-from config.Printers import variances
-from config.Feature import migrateTo3
-from reporting import trace
-from printing.Formatting import hl
+from .dotty.tools.dotc.ast import Trees, tpd
+from .core import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .Trees import *
+from .Decorators import *
+from .Variances import *
+from .NameKinds import *
+from .util import NoSourcePosition, SrcPos
+from .config.Printers import variances
+from .config.Feature import migrateTo3
+from .reporting import trace
+from .printing.Formatting import hl
 from scala.compiletime import uninitialized
 
 object VarianceChecker:
@@ -64,9 +64,9 @@ object VarianceChecker:
         checkType(bounds.hi)
     end checkLambda
 
-class VarianceChecker(using Context):
-    from VarianceChecker import *
-    from tpd import *
+open class VarianceChecker(using Context):
+    from .VarianceChecker import *
+    from .tpd import *
 
     private object Validator extends TypeAccumulator[Option[VarianceError]]:
         private var base: Symbol := uninitialized

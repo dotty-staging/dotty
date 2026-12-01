@@ -1,9 +1,7 @@
 # package dotty.tools.backend.sjs
-class ScopedVar[A <: AnyRef] #[private]# (init: A | Null, internal: Boolean):
-    from ScopedVar import Assignment
+class ScopedVar[A <: AnyRef] #[private]# (init: A | Null):
+    from .ScopedVar import Assignment
     private[ScopedVar] var value: A | Null := init
-    {{<def this(init: A) = this(init, true)>}}
-    {{<def this() = this(null, true)>}}
 
     def get: A =
         v = value
@@ -14,7 +12,10 @@ class ScopedVar[A <: AnyRef] #[private]# (init: A | Null, internal: Boolean):
     def unset: Assignment[A] = new Assignment(self, None)
 
 object ScopedVar:
-    class Assignment[T <: AnyRef] #[private[ScopedVar]]# (scVar: ScopedVar[T], value: T | Null):
+    def apply[A <: AnyRef](init: A): ScopedVar[A] = new ScopedVar[A](init)
+    def apply[A <: AnyRef](): ScopedVar[A] = new ScopedVar[A](None)
+
+    open class Assignment[T <: AnyRef] #[private[ScopedVar]]# (scVar: ScopedVar[T], value: T | Null):
         private[ScopedVar] def push(): AssignmentStackElement[T] =
             stack = new AssignmentStackElement(scVar, scVar.value)
             scVar.value := value
@@ -23,7 +24,7 @@ object ScopedVar:
     private class AssignmentStackElement[T <: AnyRef](scVar: ScopedVar[T], oldValue: T | Null):
         private[ScopedVar] def pop(): Unit = scVar.value := oldValue
 
-    #[implicit]# def toValue[T <: AnyRef](scVar: ScopedVar[T]): T = scVar.get
+    def toValue[T <: AnyRef](scVar: ScopedVar[T]): T = scVar.get
 
     def withScopedVars[T](ass: *Assignment[?])(body: => T): T =
         stack = ass.map(_.push())

@@ -1,17 +1,17 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Constants import Constant
-from Contexts import *
-from Flags import *
-from Definitions import *
-from DenotTransformers import *
-from StdNames import *
-from Symbols import *
-from MegaPhase import *
-from Types import *
+from .core import *
+from .Constants import Constant
+from .Contexts import *
+from .Flags import *
+from .Definitions import *
+from .DenotTransformers import *
+from .StdNames import *
+from .Symbols import *
+from .MegaPhase import *
+from .Types import *
 
-class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
+open class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
     """ This phase adds forwarder for XXL functions `apply` methods that are implemented with a method
         with explicit parameters (not in Array[Object]).
 
@@ -21,11 +21,11 @@ class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
           `def apply(xs: Array[Object]): R = this.apply(xs(0).asInstanceOf[T1], ..., xs(n-1).asInstanceOf[Tn]).asInstanceOf[R]`
         is generated.
     """
-    from ast.tpd import *
-    override def phaseName: String = FunctionXXLForwarders.name
-    override def description: String = FunctionXXLForwarders.description
+    from .ast.tpd import *
+    override open def phaseName: String = FunctionXXLForwarders.name
+    override open def description: String = FunctionXXLForwarders.description
 
-    override def transformTemplate(impl: Template)(using Context): Template =
+    override open def transformTemplate(impl: Template)(using Context): Template =
         def forwarderRhs(receiver: Tree, xsTree: Tree): Tree =
             argsApply = ref(xsTree.symbol).select(nme.apply)
             var idx := -1

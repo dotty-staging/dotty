@@ -1,29 +1,29 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Symbols import *
-from Flags import *
-from Names import *
-from Contexts import *
-from SymDenotations import *
-from Denotations import *
-from Decorators import *
-from reporting import *
-from ast import untpd
-from util import Property
-from config.Printers import cyclicErrors, noPrinter
-from collection import mutable
+from .Types import *
+from .Symbols import *
+from .Flags import *
+from .Names import *
+from .Contexts import *
+from .SymDenotations import *
+from .Denotations import *
+from .Decorators import *
+from .reporting import *
+from .ast import untpd
+from .util import Property
+from .config.Printers import cyclicErrors, noPrinter
+from .collection import mutable
 
 trait TypeError(using creationContext: Context) extends Exception(""):
-    def computeStackTrace: Boolean =
+    open def computeStackTrace: Boolean =
         """ Will the stack trace of this exception be filled in?
             This is expensive and only useful for debugging purposes.
         """
         ctx.debug or (cyclicErrors != noPrinter and self.isInstanceOf[CyclicReference] and not (ctx.mode `is` Mode.CheckCyclic)) or ctx.settings.YdebugTypeError.value or ctx.settings.YdebugError.value or ctx.settings.YdebugUnpickling.value
         or ctx.settings.YdebugCyclic.value
 
-    override def fillInStackTrace(): Throwable =
+    override open def fillInStackTrace(): Throwable =
         if computeStackTrace: super.fillInStackTrace() else: self
 
     def toMessage(using Context): Message
@@ -36,7 +36,7 @@ trait TypeError(using creationContext: Context) extends Exception(""):
         "recursive or overloaded method needs result type".
     """
 
-    override def getMessage: String =
+    override open def getMessage: String =
         """ Uses creationContext to produce the message"""
         try: toMessage.message
         except Exception: "TypeError"
@@ -47,12 +47,12 @@ object TypeError:
             def toMessage(using Context) = msg
 end TypeError
 
-class MalformedType(pre: Type, denot: Denotation, absMembers: Set[Name])(using Context) extends TypeError:
-    def toMessage(using Context) =
+open class MalformedType(pre: Type, denot: Denotation, absMembers: Set[Name])(using Context) extends TypeError:
+    open def toMessage(using Context) =
         em"malformed type: {pre} is not a legal prefix for {denot} because it contains abstract type member{if (absMembers.size == 1): "" else: "s"} {absMembers.mkString(", ")}"
 
-class MissingType(val pre: Type, val name: Name)(using Context) extends TypeError:
-    def reason(using Context): String =
+open class MissingType(open val pre: Type, open val name: Name)(using Context) extends TypeError:
+    open def reason(using Context): String =
         def missingClassFile = "The classfile defining the type might be missing from the classpath"
         cls = pre.classSymbol
 
@@ -70,25 +70,25 @@ class MissingType(val pre: Type, val name: Name)(using Context) extends TypeErro
             i"{name} is a private member in a base class"
         case _: missingClassFile
 
-    override def toMessage(using Context): Message =
+    override open def toMessage(using Context): Message =
         if ctx.debug: printStackTrace()
         em"Cannot resolve reference to type {pre}.{name}.\n        |{reason}."
 end MissingType
 
-class CyclicReference(val denot: SymDenotation, val optTrace: Array[CyclicReference.TraceElement] | Null)(using Context) extends TypeError:
+open class CyclicReference(open val denot: SymDenotation, open val optTrace: Array[CyclicReference.TraceElement] | Null)(using Context) extends TypeError:
     """This TypeError signals that completing denot encountered a cycle: it asked for denot.info (or similar),
        so it requires knowing denot already.
        @param denot
     """
     var inImplicitSearch: Boolean := False
-    val cycleSym = denot.symbol
+    open val cycleSym = denot.symbol
     # cycleSym.flags would try completing denot and would fail, but here we can use flagsUNSAFE to detect flags
     # set by the parser.
-    def unsafeFlags = cycleSym.flagsUNSAFE
-    def isMethod = unsafeFlags.`is`(Method)
-    def isVal = not isMethod and cycleSym.isTerm
+    open def unsafeFlags = cycleSym.flagsUNSAFE
+    open def isMethod = unsafeFlags.`is`(Method)
+    open def isVal = not isMethod and cycleSym.isTerm
 
-    override def toMessage(using Context): Message =
+    override open def toMessage(using Context): Message =
         unsafeFlags = cycleSym.flagsUNSAFE
         isMethod = unsafeFlags.`is`(Method)
         isVal = not isMethod and cycleSym.isTerm
@@ -146,8 +146,8 @@ object CyclicReference:
         trace((ctx: Context) ?=> i"{prefix}{sym}")(op)
 end CyclicReference
 
-class UnpicklingError(denot: Denotation, where: String, cause: Throwable)(using Context) extends TypeError:
-    override def toMessage(using Context): Message =
+open class UnpicklingError(denot: Denotation, where: String, cause: Throwable)(using Context) extends TypeError:
+    override open def toMessage(using Context): Message =
         debugUnpickling =
             match cause:
             case (cause: UnpicklingError): ""

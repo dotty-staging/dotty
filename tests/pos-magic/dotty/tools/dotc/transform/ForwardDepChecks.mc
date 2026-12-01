@@ -1,33 +1,33 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Symbols import *
-from Types import *
-from Contexts import *
-from Flags import *
-from Decorators import *
-from reporting import *
-from util.Spans import Span
-from util import Store
-from collection import immutable
-from ast import tpd
-from MegaPhase import MiniPhase
+from .core import *
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .Decorators import *
+from .reporting import *
+from .util.Spans import Span
+from .util import Store
+from .collection import immutable
+from .ast import tpd
+from .MegaPhase import MiniPhase
 from scala.compiletime import uninitialized
 
 object ForwardDepChecks:
-    from tpd import *
+    from .tpd import *
     val name: String = "forwardDepChecks"
     val description: String = "ensure no forward references to local vals"
     type LevelAndIndex = immutable.Map[Symbol, (LevelInfo, Int)]
 
-    class OptLevelInfo:
-        def levelAndIndex: LevelAndIndex = Map.empty
-        def enterReference(sym: Symbol, span: Span): Unit = ()
+    open class OptLevelInfo:
+        open def levelAndIndex: LevelAndIndex = Map.empty
+        open def enterReference(sym: Symbol, span: Span): Unit = ()
 
-    class LevelInfo(val outer: OptLevelInfo, val owner: Symbol, stats: List[Tree])(using Context) extends OptLevelInfo:
+    open class LevelInfo(open val outer: OptLevelInfo, open val owner: Symbol, stats: List[Tree])(using Context) extends OptLevelInfo:
         """ A class to help in forward reference checking"""
-        override val levelAndIndex: LevelAndIndex =
+        override open val levelAndIndex: LevelAndIndex =
             stats.foldLeft(outer.levelAndIndex, 0): (mi, stat) =>
                 val (m, idx) = mi
 
@@ -43,7 +43,7 @@ object ForwardDepChecks:
         var refSpan: Span := uninitialized
         var refSym: Symbol := uninitialized
 
-        override def enterReference(sym: Symbol, span: Span): Unit =
+        override open def enterReference(sym: Symbol, span: Span): Unit =
             if (sym.exists and sym.owner.isTerm):
                 match levelAndIndex.get(sym):
                 case Some((level, idx)) if (level.maxIndex < idx):
@@ -54,22 +54,22 @@ object ForwardDepChecks:
 
     val NoLevelInfo: OptLevelInfo = new OptLevelInfo
 
-class ForwardDepChecks extends MiniPhase:
-    from ForwardDepChecks import *
-    from tpd import *
-    override def phaseName: String = ForwardDepChecks.name
-    override def description: String = ForwardDepChecks.description
-    override def runsAfter: Set[String] = Set(ElimByName.name)
+open class ForwardDepChecks extends MiniPhase:
+    from .ForwardDepChecks import *
+    from .tpd import *
+    override open def phaseName: String = ForwardDepChecks.name
+    override open def description: String = ForwardDepChecks.description
+    override open def runsAfter: Set[String] = Set(ElimByName.name)
     private var LevelInfo: Store.Location[OptLevelInfo] := uninitialized
     private def currentLevel(using Context): OptLevelInfo = ctx.store(LevelInfo)
-    override def initContext(ctx: FreshContext): Unit = LevelInfo := ctx.addLocation(NoLevelInfo)
+    override open def initContext(ctx: FreshContext): Unit = LevelInfo := ctx.addLocation(NoLevelInfo)
 
-    override def prepareForStats(trees: List[Tree])(using Context): Context =
+    override open def prepareForStats(trees: List[Tree])(using Context): Context =
         if (ctx.owner.isTerm):
             ctx.fresh.updateStore(LevelInfo, new LevelInfo(currentLevel, ctx.owner, trees))
         else: ctx
 
-    override def transformValDef(tree: ValDef)(using Context): ValDef =
+    override open def transformValDef(tree: ValDef)(using Context): ValDef =
         sym = tree.symbol
         if sym.exists and sym.owner.isTerm and not sym.`is`(Lazy):
             match currentLevel.levelAndIndex.get(sym):
@@ -81,7 +81,7 @@ class ForwardDepChecks extends MiniPhase:
             case _: ()
         tree
 
-    override def transformIdent(tree: Ident)(using Context): Ident =
+    override open def transformIdent(tree: Ident)(using Context): Ident =
         currentLevel.enterReference(tree.symbol, tree.span)
         tree
 
@@ -114,13 +114,13 @@ class ForwardDepChecks extends MiniPhase:
         case _: assert(False, s"{ctx.owner.showLocated}")
     end checkSelfConstructorCall
 
-    override def transformApply(tree: Apply)(using Context): Apply =
+    override open def transformApply(tree: Apply)(using Context): Apply =
         if (isSelfConstrCall(tree)):
             assert(ctx.owner.isConstructor)
             if currentLevel.isInstanceOf[LevelInfo]: #[ ElimRepeated can introduce RHS of ctor which is not a block ]# checkSelfConstructorCall()
         tree
 
-    override def transformNew(tree: New)(using Context): New =
+    override open def transformNew(tree: New)(using Context): New =
         currentLevel.enterReference(tree.tpe.typeSymbol, tree.span)
         tree.tpe.dealias.foreachPart:
             case TermRef(_, s: Symbol): currentLevel.enterReference(s, tree.span)

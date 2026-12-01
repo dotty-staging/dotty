@@ -1,18 +1,18 @@
 # package dotty.tools.debug
-from dotty.tools.dotc.ast.tpd import *
-from dotty.tools.dotc.core.Constants import Constant
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.NameKinds import QualifiedInfo
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc.core import Phases
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.TypeErasure import ErasedValueType
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc import report
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
-from dotty.tools.dotc.transform import ValueClasses
+from .dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc.core.Constants import Constant
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.NameKinds import QualifiedInfo
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc.core import Phases
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.TypeErasure import ErasedValueType
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.transform import ValueClasses
 
 private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionStore: ExpressionStore) extends MiniPhase:
     """This phase transforms every reflectEval call to an actual method call that performs reflection.
@@ -134,10 +134,10 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
     private def isReflectEval(symbol: Symbol)(using Context): Boolean =
         symbol.name == reflectEvalName and symbol.owner == config.expressionClass
 
-    class Gen(reflectEval: Apply)(using Context):
+    open class Gen(reflectEval: Apply)(using Context):
         private val expressionThis = reflectEval.fun.asInstanceOf[Select].qualifier
 
-        def derefCapturedVar(tree: Tree, term: TermSymbol): Tree =
+        open def derefCapturedVar(tree: Tree, term: TermSymbol): Tree =
             typeSymbol = term.info.typeSymbol.asType
             match JavaEncoding.encode(typeSymbol):
             case s"scala.runtime.{_}Ref":
@@ -145,17 +145,17 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
                 getField(tree)(tree, elemField.asTerm)
             case _: tree
 
-        def boxIfValueClass(term: TermSymbol, tree: Tree): Tree =
+        open def boxIfValueClass(term: TermSymbol, tree: Tree): Tree =
             match getErasedValueType(atPhase(Phases.elimErasedValueTypePhase)(term.info)):
             case Some(erasedValueType): boxValueClass(erasedValueType.tycon.typeSymbol.asClass, tree)
             case `None`: tree
 
-        def boxValueClass(valueClass: ClassSymbol, tree: Tree): Tree =
+        open def boxValueClass(valueClass: ClassSymbol, tree: Tree): Tree =
             # qualifier is null: a value class cannot be nested into a class
             ctor = valueClass.primaryConstructor.asTerm
             callConstructor(tree)(nullLiteral, ctor, List(tree))
 
-        def unboxIfValueClass(term: TermSymbol, tree: Tree): Tree =
+        open def unboxIfValueClass(term: TermSymbol, tree: Tree): Tree =
             match getErasedValueType(atPhase(Phases.elimErasedValueTypePhase)(term.info)):
             case Some(erasedValueType): unboxValueClass(tree, erasedValueType)
             case `None`: tree
@@ -171,21 +171,21 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
             unboxMethod = ValueClasses.valueClassUnbox(cls).asTerm
             callMethod(tree)(tree, unboxMethod, Nil)
 
-        def getThisObject: Tree = Apply(Select(expressionThis, termName("getThisObject")), Nil)
+        open def getThisObject: Tree = Apply(Select(expressionThis, termName("getThisObject")), Nil)
 
-        def getLocalValue(name: String): Tree =
+        open def getLocalValue(name: String): Tree =
             Apply(Select(expressionThis, termName("getLocalValue")), List(Literal(Constant(name))))
 
-        def setLocalValue(name: String, value: Tree): Tree =
+        open def setLocalValue(name: String, value: Tree): Tree =
             Apply(Select(expressionThis, termName("setLocalValue")), List(Literal(Constant(name)), value))
 
-        def getOuter(qualifier: Tree, outerCls: ClassSymbol): Tree =
+        open def getOuter(qualifier: Tree, outerCls: ClassSymbol): Tree =
             Apply(
                 Select(expressionThis, termName("getOuter")),
                 List(qualifier, Literal(Constant(JavaEncoding.encode(outerCls))))
             )
 
-        def getClassCapture(tree: Tree)(qualifier: Tree, originalName: Name, cls: ClassSymbol): Option[Tree] =
+        open def getClassCapture(tree: Tree)(qualifier: Tree, originalName: Name, cls: ClassSymbol): Option[Tree] =
             cls.info.decls.iterator.filter(term => term.isField).find: field =>
                 match field.name:
                 case DerivedName(underlying, _) if field.`is`(Private): underlying == originalName
@@ -193,19 +193,19 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
                 case _: False
             .map(field => getField(tree: Tree)(qualifier, field.asTerm))
 
-        def getMethodCapture(method: TermSymbol, originalName: TermName): Option[Tree] =
+        open def getMethodCapture(method: TermSymbol, originalName: TermName): Option[Tree] =
             methodType = method.info.asInstanceOf[MethodType]
             methodType.paramNames.collectFirst:
                 case DerivedName(n, _) as name if n == originalName: name
             .map(param => getLocalValue(JavaEncoding.encode(param)))
 
-        def getStaticObject(obj: ClassSymbol): Tree =
+        open def getStaticObject(obj: ClassSymbol): Tree =
             Apply(
                 Select(expressionThis, termName("getStaticObject")),
                 List(Literal(Constant(JavaEncoding.encode(obj))))
             )
 
-        def getField(tree: Tree)(qualifier: Tree, field: TermSymbol): Tree =
+        open def getField(tree: Tree)(qualifier: Tree, field: TermSymbol): Tree =
             if field.owner.isTerm:
                 report.error(s"Cannot access local val {field.name} in {field.owner} as field", tree.srcPos)
                 ref(defn.Predef_undefined)
@@ -215,7 +215,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
                     List(qualifier, Literal(Constant(JavaEncoding.encode(field.owner.asType))), Literal(Constant(JavaEncoding.encode(field.name))))
                 )
 
-        def setField(tree: Tree)(qualifier: Tree, field: TermSymbol, value: Tree): Tree =
+        open def setField(tree: Tree)(qualifier: Tree, field: TermSymbol, value: Tree): Tree =
             if field.owner.isTerm:
                 report.error(s"Cannot access local var {field.name} in {field.owner} as field", tree.srcPos)
                 ref(defn.Predef_undefined)
@@ -225,11 +225,11 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
                     List(qualifier, Literal(Constant(JavaEncoding.encode(field.owner.asType))), Literal(Constant(JavaEncoding.encode(field.name))), value)
                 )
 
-        def evaluateByName(function: Tree): Tree =
+        open def evaluateByName(function: Tree): Tree =
             castFunction = function.cast(defn.Function0.typeRef.appliedTo(defn.AnyType))
             Apply(Select(castFunction, termName("apply")), List())
 
-        def callMethod(tree: Tree)(qualifier: Tree, method: TermSymbol, args: List[Tree]): Tree =
+        open def callMethod(tree: Tree)(qualifier: Tree, method: TermSymbol, args: List[Tree]): Tree =
             methodType = method.info.asInstanceOf[MethodType]
             paramTypesNames = methodType.paramInfos.map(JavaEncoding.encode)
 
@@ -267,7 +267,7 @@ private class ResolveReflectEval(config: ExpressionCompilerConfig, expressionSto
             case _: result
         end callMethod
 
-        def callConstructor(tree: Tree)(qualifier: Tree, ctor: TermSymbol, args: List[Tree]): Tree =
+        open def callConstructor(tree: Tree)(qualifier: Tree, ctor: TermSymbol, args: List[Tree]): Tree =
             methodType = ctor.info.asInstanceOf[MethodType]
             paramTypesNames = methodType.paramInfos.map(JavaEncoding.encode)
             clsName = JavaEncoding.encode(methodType.resType)

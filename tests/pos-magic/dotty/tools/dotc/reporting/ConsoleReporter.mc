@@ -1,13 +1,13 @@
 # package dotty.tools
 # package dotc
 # package reporting
-from core.Contexts import *
+from .core.Contexts import *
 from java.io import BufferedReader, PrintWriter
-from Diagnostic import *
-from dotty.tools.dotc.interfaces.Diagnostic import INFO
+from .Diagnostic import *
+from .dotty.tools.dotc.interfaces.Diagnostic import INFO
 from scala.annotation import threadUnsafe
 
-class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWriter: PrintWriter | Null = None, initEchoer: PrintWriter | Null = None) extends ConsoleReporter.AbstractConsoleReporter:
+open class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWriter: PrintWriter | Null = None, initEchoer: PrintWriter | Null = None) extends ConsoleReporter.AbstractConsoleReporter:
     """This class implements a Reporter that displays messages on a text console"""
     # Avoid allocating these if we don't need them, i.e., if compilation succeeds without diagnostics.
     @threadUnsafe private lazy val writer: PrintWriter =
@@ -16,17 +16,17 @@ class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWriter: 
     @threadUnsafe private lazy val echoer: PrintWriter =
         if initEchoer != None: initEchoer else: new PrintWriter(Console.out, True)
 
-    override def printMessage(msg: String): Unit =
+    override open def printMessage(msg: String): Unit =
         writer.println(msg)
         writer.flush()
 
-    override def echoMessage(msg: String): Unit =
+    override open def echoMessage(msg: String): Unit =
         echoer.println(msg)
         echoer.flush()
 
-    override def flush()(using Context): Unit = writer.flush()
+    override open def flush()(using Context): Unit = writer.flush()
 
-    override def doReport(dia: Diagnostic)(using Context): Unit =
+    override open def doReport(dia: Diagnostic)(using Context): Unit =
         super.doReport(dia)
         if ctx.settings.Xprompt.value:
             match dia:
@@ -42,6 +42,6 @@ object ConsoleReporter:
         def echoMessage(msg: String): Unit
         """ Print the informative message."""
 
-        def doReport(dia: Diagnostic)(using Context): Unit =
+        open def doReport(dia: Diagnostic)(using Context): Unit =
             """ Print the message with the given position indication."""
             if dia.level == INFO: echoMessage(messageAndPos(dia)) else: printMessage(messageAndPos(dia))

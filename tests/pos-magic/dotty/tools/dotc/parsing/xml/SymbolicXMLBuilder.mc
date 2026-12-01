@@ -4,20 +4,19 @@
 # package xml
 from scala.compiletime import uninitialized
 from scala.collection import mutable
-from core import *
-from Decorators import *
-from Flags import Mutable
-from Names import *
-from StdNames import *
-from ast.Trees import *
-from ast import tpd, untpd
-from Symbols import *
-from Contexts import *
-from util.Spans import *
-from Parsers import Parser
-from dotty.tools.dotc.ast.tpd import TreeOps
+from .core import *
+from .Decorators import *
+from .Flags import Mutable
+from .Names import *
+from .StdNames import *
+from .ast.Trees import *
+from .ast import tpd, untpd
+from .Symbols import *
+from .Contexts import *
+from .util.Spans import *
+from .Parsers import Parser
 
-class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
+open class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
     """ This class builds instance of `Tree` that represent XML.
 
         Note from martin: This needs to have its position info reworked. I don't
@@ -29,39 +28,39 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
         @author  Burak Emir
         @version 1.0
     """
-    from Constants import Constant
-    from untpd import *
-    from parser import atSpan
+    from .Constants import Constant
+    from .untpd import *
+    from .parser import atSpan
     private[parsing] var isPattern: Boolean := uninitialized
 
     private object xmltypes extends ScalaTypeNames:
-        val _Comment: TypeName = "Comment"
-        val _Elem: TypeName = "Elem"
-        val _EntityRef: TypeName = "EntityRef"
-        val _Group: TypeName = "Group"
-        val _MetaData: TypeName = "MetaData"
-        val _NamespaceBinding: TypeName = "NamespaceBinding"
-        val _NodeBuffer: TypeName = "NodeBuffer"
-        val _PrefixedAttribute: TypeName = "PrefixedAttribute"
-        val _ProcInstr: TypeName = "ProcInstr"
-        val _Text: TypeName = "Text"
-        val _Unparsed: TypeName = "Unparsed"
-        val _UnprefixedAttribute: TypeName = "UnprefixedAttribute"
+        val _Comment: TypeName = "Comment".N
+        val _Elem: TypeName = "Elem".N
+        val _EntityRef: TypeName = "EntityRef".N
+        val _Group: TypeName = "Group".N
+        val _MetaData: TypeName = "MetaData".N
+        val _NamespaceBinding: TypeName = "NamespaceBinding".N
+        val _NodeBuffer: TypeName = "NodeBuffer".N
+        val _PrefixedAttribute: TypeName = "PrefixedAttribute".N
+        val _ProcInstr: TypeName = "ProcInstr".N
+        val _Text: TypeName = "Text".N
+        val _Unparsed: TypeName = "Unparsed".N
+        val _UnprefixedAttribute: TypeName = "UnprefixedAttribute".N
 
     private object xmlterms extends ScalaTermNames:
-        val _Null: TermName = "Null"
-        val __Elem: TermName = "Elem"
-        val __Text: TermName = "Text"
-        val _TopScope: TermName = "TopScope"
-        val _buf: TermName = "$buf"
-        val _md: TermName = "$md"
-        val _plus: TermName = "&+"
-        val _tmpscope: TermName = "$tmpscope"
-        val _xml: TermName = "xml"
-        val _toVector: TermName = "toVector"
+        val _Null: TermName = "Null".N
+        val __Elem: TermName = "Elem".N
+        val __Text: TermName = "Text".N
+        val _TopScope: TermName = "TopScope".N
+        val _buf: TermName = "$buf".N
+        val _md: TermName = "$md".N
+        val _plus: TermName = "&+".N
+        val _tmpscope: TermName = "$tmpscope".N
+        val _xml: TermName = "xml".N
+        val _toVector: TermName = "toVector".N
 
-    from xmltypes import _Comment, _Elem, _EntityRef, _Group, _MetaData, _NamespaceBinding, _NodeBuffer, _PrefixedAttribute, _ProcInstr, _Text, _Unparsed, _UnprefixedAttribute
-    from xmlterms import _Null, __Elem, __Text, _TopScope, _buf, _md, _plus, _scope, _tmpscope, _xml, _toVector
+    from .xmltypes import _Comment, _Elem, _EntityRef, _Group, _MetaData, _NamespaceBinding, _NodeBuffer, _PrefixedAttribute, _ProcInstr, _Text, _Unparsed, _UnprefixedAttribute
+    from .xmlterms import _Null, __Elem, __Text, _TopScope, _buf, _md, _plus, _scope, _tmpscope, _xml, _toVector
     # convenience methods
     private def LL[A](x: *A): List[List[A]] = List(x.toList)
     private def const(x: String): Tree = Literal(Constant(x))
@@ -92,7 +91,7 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
     private def _scala_xml__Elem = _scala_xml(__Elem)
     private def _scala_xml__Text = _scala_xml(__Text)
 
-    #[protected]# def mkXML(span: Span, isPattern: Boolean, pre: Tree, label: Tree, attrs: Tree, scope: Tree, empty: Boolean, children: collection.Seq[Tree]): Tree =
+    #[protected]# open def mkXML(span: Span, isPattern: Boolean, pre: Tree, label: Tree, attrs: Tree, scope: Tree, empty: Boolean, children: collection.Seq[Tree]): Tree =
         " Wildly wrong documentation deleted in favor of \"self-documenting code.\""
         def starArgs =
             if (children.isEmpty): Nil else: List(Typed(makeXMLseq(span, children, toVector = True), wildStar))
@@ -113,20 +112,20 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
     def text(span: Span, txt: String): Tree =
         atSpan(span)(if (isPattern): makeTextPat(const(txt)) else: makeText1(const(txt)))
 
-    def makeTextPat(txt: Tree): Apply = Apply(_scala_xml__Text, List(txt))
-    def makeText1(txt: Tree): Tree = New(_scala_xml_Text, LL(txt))
-    def comment(span: Span, text: String): Tree = atSpan(span)(Comment(const(text)))
-    def charData(span: Span, txt: String): Tree = atSpan(span)(makeText1(const(txt)))
+    open def makeTextPat(txt: Tree): Apply = Apply(_scala_xml__Text, List(txt))
+    open def makeText1(txt: Tree): Tree = New(_scala_xml_Text, LL(txt))
+    open def comment(span: Span, text: String): Tree = atSpan(span)(Comment(const(text)))
+    open def charData(span: Span, txt: String): Tree = atSpan(span)(makeText1(const(txt)))
 
-    def procInstr(span: Span, target: String, txt: String): Tree =
+    open def procInstr(span: Span, target: String, txt: String): Tree =
         atSpan(span)(ProcInstr(const(target), const(txt)))
 
-    #[protected]# def Comment(txt: Tree): Tree = New(_scala_xml_Comment, LL(txt))
+    #[protected]# open def Comment(txt: Tree): Tree = New(_scala_xml_Comment, LL(txt))
 
-    #[protected]# def ProcInstr(target: Tree, txt: Tree): Tree =
+    #[protected]# open def ProcInstr(target: Tree, txt: Tree): Tree =
         New(_scala_xml_ProcInstr, LL(target, txt))
 
-    def makeXMLpat(span: Span, n: String, args: collection.Seq[Tree]): Tree =
+    open def makeXMLpat(span: Span, n: String, args: collection.Seq[Tree]): Tree =
         """ @todo: attributes"""
         val (prepat, labpat) =
             match splitPrefix(n):
@@ -134,46 +133,47 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context):
             case _: (wild, const(n))
         mkXML(span, True, prepat, labpat, _scala_xml_Null, _scala_xml_TopScope, False, args)
 
-    #[protected]# def convertToTextPat(t: Tree): Tree =
+    #[protected]# open def convertToTextPat(t: Tree): Tree =
         match t:
         case (_: Literal): makeTextPat(t)
         case _: t
 
-    #[protected]# def convertToTextPat(buf: collection.Seq[Tree]): List[Tree] =
+    #[protected]# open def convertToTextPat(buf: collection.Seq[Tree]): List[Tree] =
         (buf `map` convertToTextPat).toList
 
-    def parseAttribute(span: Span, s: String): Tree =
+    open def parseAttribute(span: Span, s: String): Tree =
         ts = Utility.parseAttributeValue(s, text(span, _), entityRef(span, _))
         match ts:
         case Nil: TypedSplice(tpd.ref(defn.NilModule).withSpan(span))
         case t :: Nil: t
         case _: makeXMLseq(span, ts, toVector = True)
 
-    def isEmptyText(t: Tree): Boolean =
+    open def isEmptyText(t: Tree): Boolean =
         match t:
         case Literal(Constant("")): True
         case _: False
 
-    def makeXMLseq(span: Span, args: collection.Seq[Tree], toVector: Boolean): Block =
+    open def makeXMLseq(span: Span, args: collection.Seq[Tree], toVector: Boolean): Block =
         """ could optimize if args.length == 0, args.length == 1 AND args(0) is <: Node."""
         buffer = ValDef(_buf, TypeTree(), New(_scala_xml_NodeBuffer, ListOfNil))
         applies = args `filterNot` isEmptyText `map` (t => Apply(Select(Ident(_buf), _plus), List(t)))
         res = if (toVector): Select(Ident(_buf), _toVector) else: Ident(_buf)
         atSpan(span)(new XMLBlock(buffer :: applies.toList, res))
 
-    def splitPrefix(name: String): (Option[String], String) =
+    open def splitPrefix(name: String): (Option[String], String) =
         """ Returns (Some(prefix) | None, rest) based on position of ':'"""
         match name.splitWhere(_ == ":", doDropIndex = True):
         case Some((pre, rest)): (Some(pre), rest)
         case _: (`None`, name)
 
-    def group(span: Span, args: collection.Seq[Tree]): Tree =
+    open def group(span: Span, args: collection.Seq[Tree]): Tree =
         """ Various node constructions."""
         atSpan(span)(New(_scala_xml_Group, LL(makeXMLseq(span, args, toVector = True))))
 
-    def unparsed(span: Span, str: String): Tree = atSpan(span)(New(_scala_xml_Unparsed, LL(const(str))))
+    open def unparsed(span: Span, str: String): Tree =
+        atSpan(span)(New(_scala_xml_Unparsed, LL(const(str))))
 
-    def element(span: Span, qname: String, attrMap: mutable.Map[String, Tree], empty: Boolean, args: collection.Seq[Tree]): Tree =
+    open def element(span: Span, qname: String, attrMap: mutable.Map[String, Tree], empty: Boolean, args: collection.Seq[Tree]): Tree =
         def handleNamespaceBinding(pre: Tree, z: String): Tree =
             def mkAssign(t: Tree): Tree =
                 Assign(Ident(_tmpscope), New(_scala_xml_NamespaceBinding, LL(pre, t, Ident(_tmpscope))))

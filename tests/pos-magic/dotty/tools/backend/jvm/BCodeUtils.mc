@@ -11,21 +11,21 @@
 ]#
 
 # package dotty.tools.backend.jvm
-from dotty.tools.backend.jvm.GenBCode import *
-from dotty.tools.backend.jvm.SymbolUtils import symExtensions
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.dotc.core.Flags import AbstractOrTrait, Artifact, Bridge, Deferred, Enum, Final, JavaEnum, JavaVarargs, Method, Mutable, Private, Synchronized, Synthetic, Trait
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc import report
+from .dotty.tools.backend.jvm.GenBCode import *
+from .dotty.tools.backend.jvm.SymbolUtils import symExtensions
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.dotc.core.Flags import AbstractOrTrait, Artifact, Bridge, Deferred, Enum, Final, JavaEnum, JavaVarargs, Method, Mutable, Private, Synchronized, Synthetic, Trait
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc import report
 from scala.annotation import switch, tailrec
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb import asm
-from org.objectweb.asm.Opcodes import *
-from org.objectweb.asm.commons import CodeSizeEvaluator
-from org.objectweb.asm.tree import *
-from org.objectweb.asm.tree.analysis import *
-from org.objectweb.asm import ClassWriter, Label, Type
+from .org.objectweb import asm
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm.commons import CodeSizeEvaluator
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm.tree.analysis import *
+from .org.objectweb.asm import ClassWriter, Label, Type
 
 object BCodeUtils:
     val CLASS_CONSTRUCTOR_NAME = "<clinit>"
@@ -62,9 +62,9 @@ object BCodeUtils:
         or (check(name) and check(other))
 
     # https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-4.html#jvms-4.9.1
-    private val maxJVMMethodSize = 65535
+    private inline val maxJVMMethodSize = 65535
     # 5% margin, more than enough for the instructions added by the inliner (store / load args, null check for instance methods)
-    private val maxMethodSizeAfterInline = maxJVMMethodSize - (maxJVMMethodSize / 20)
+    private inline val maxMethodSizeAfterInline = maxJVMMethodSize - (maxJVMMethodSize / 20)
 
     object Goto:
         def unapply(instruction: AbstractInsnNode): Option[JumpInsnNode] =
@@ -368,11 +368,11 @@ object BCodeUtils:
             tryCatch.`type`
         )).toList
 
-    #[implicit]# class AnalyzerExtensions[V <: Value](val analyzer: Analyzer[V]) extends AnyVal:
+    extension [V <: Value](analyzer: Analyzer[V]):
         def frameAt(instruction: AbstractInsnNode, methodNode: MethodNode): Frame[V] =
             analyzer.getFrames()(methodNode.instructions.indexOf(instruction))
 
-    #[implicit]# class FrameExtensions[V <: Value](val frame: Frame[V]) extends AnyVal:
+    extension [V <: Value](frame: Frame[V]):
         def peekStack(n: Int): V = frame.getStack(frame.getStackSize - 1 - n)
         """The value `n` positions down the stack."""
 
@@ -417,8 +417,8 @@ object BCodeUtils:
             sym.`is`(Final) and not toDenot(sym).isClassConstructor and not sym.isMutableVar
             and not sym.enclosingClass.`is`(Trait)
 
-        from asm.Opcodes import *
-        from GenBCodeOps import addFlagIf
+        from .asm.Opcodes import *
+        from .GenBCodeOps import addFlagIf
         # Primitives are "abstract final" to prohibit instantiation
         # without having to provide any implementations, but that is an
         # illegal combination of modifiers at the bytecode level so

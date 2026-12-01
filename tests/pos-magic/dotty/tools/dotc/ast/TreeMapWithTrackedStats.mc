@@ -1,9 +1,9 @@
 # package dotty.tools.dotc
 # package ast
-from tpd import *
-from core.Contexts import *
-from core.Symbols import *
-from util import Property
+from .tpd import *
+from .core.Contexts import *
+from .core.Symbols import *
+from .util import Property
 from scala.collection import mutable
 
 trait TreeMapWithTrackedStats extends TreeMapWithImplicits:
@@ -11,7 +11,7 @@ trait TreeMapWithTrackedStats extends TreeMapWithImplicits:
        Therefore, when expanding MacroAnnotations, we will only keep track of
        the trees in the same scope as the current transformed tree
     """
-    from TreeMapWithTrackedStats import *
+    from .TreeMapWithTrackedStats import *
 
     #[protected]# def getTracked(sym: Symbol)(using Context): Option[MemberDef] =
         """ Fetch the corresponding tracked tree for a given symbol"""
@@ -33,7 +33,7 @@ trait TreeMapWithTrackedStats extends TreeMapWithImplicits:
             case (tree: MemberDef) if trackedTrees.contains(tree.symbol): trackedTrees(tree.symbol)
             case stat: stat
 
-    override def transform(tree: Tree)(using Context): Tree =
+    override open def transform(tree: Tree)(using Context): Tree =
         match tree:
         case PackageDef(_, stats):  # Step I: Collect and memoize all the definition trees
             inContext(trackedDefinitionsCtx(stats)):

@@ -1,18 +1,18 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Symbols import *
-from SymDenotations import *
-from Contexts import *
-from Flags import *
-from Types import *
-from Decorators import *
-from StdNames import nme
-from Names import Name
-from NameKinds import DefaultGetterName
-from config.Printers import capt
-from Capabilities import *
+from .core import *
+from .Symbols import *
+from .SymDenotations import *
+from .Contexts import *
+from .Flags import *
+from .Types import *
+from .Decorators import *
+from .StdNames import nme
+from .Names import Name
+from .NameKinds import DefaultGetterName
+from .config.Printers import capt
+from .Capabilities import *
 
 object Synthetics:
     """ Classification and transformation methods for function methods and

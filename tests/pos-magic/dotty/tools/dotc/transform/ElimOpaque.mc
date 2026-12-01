@@ -1,33 +1,33 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from dotty.tools.dotc.transform.MegaPhase import *
-from Flags import *
-from Types import *
-from Contexts import *
-from Symbols import *
-from Denotations import SingleDenotation, NonSymSingleDenotation
-from SymDenotations import SymDenotation
-from DenotTransformers import *
-from Names import *
+from .core import *
+from .dotty.tools.dotc.transform.MegaPhase import *
+from .Flags import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Denotations import SingleDenotation, NonSymSingleDenotation
+from .SymDenotations import SymDenotation
+from .DenotTransformers import *
+from .Names import *
 
 object ElimOpaque:
     val name: String = "elimOpaque"
     val description: String = "turn opaque into normal aliases"
 
-class ElimOpaque extends MiniPhase, DenotTransformer:
+open class ElimOpaque extends MiniPhase, DenotTransformer:
     """ Rewrites opaque type aliases to normal alias types"""
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    override def phaseName: String = ElimOpaque.name
-    override def description: String = ElimOpaque.description
+    from .ast.tpd import *
+    override open def phaseName: String = ElimOpaque.name
+    override open def description: String = ElimOpaque.description
     # Override checks need to take place before treating opaque types as aliases
-    override def runsAfterGroupsOf: Set[String] = Set(typer.RefChecks.name)
+    override open def runsAfterGroupsOf: Set[String] = Set(typer.RefChecks.name)
     # base types of opaque aliases change
-    override def changesBaseTypes = True
+    override open def changesBaseTypes = True
 
-    def transform(ref: SingleDenotation)(using Context): SingleDenotation =
+    open def transform(ref: SingleDenotation)(using Context): SingleDenotation =
         sym = ref.symbol
         match ref:
         case (ref: SymDenotation) if sym.isOpaqueAlias:
@@ -52,7 +52,7 @@ class ElimOpaque extends MiniPhase, DenotTransformer:
             ref.derivedSingleDenotation(sym, TypeAlias(sym.opaqueAlias.asSeenFrom(ref.prefix, sym.owner)))
         case _: ref
 
-    override def transformApply(tree: Apply)(using Context): Tree =
+    override open def transformApply(tree: Apply)(using Context): Tree =
         """ Resolve overloading of `==` and `!=` methods with the representation
             types in order to avoid boxing.
         """

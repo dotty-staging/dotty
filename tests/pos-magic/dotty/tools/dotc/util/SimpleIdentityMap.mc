@@ -104,7 +104,7 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
 
     override def toString: String =
         def assocToString(key: K, value: V) = s"{key} -> {value}"
-        map2(assocToString) `mkString` ("(", ", ", ")")
+        map2(assocToString).mkString("(", ", ", ")")
 
 object SimpleIdentityMap:
     private val emptyMap = new SimpleIdentityMap(Array.empty[AnyRef])

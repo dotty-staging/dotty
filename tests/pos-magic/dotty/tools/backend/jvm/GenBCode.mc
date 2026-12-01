@@ -1,10 +1,10 @@
 # package dotty.tools.backend.jvm
-from dotty.tools.backend import ScalaPrimitives
-from dotty.tools.backend.jvm.opt import *
-from dotty.tools.dotc import CompilationUnit, report
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.dotc.core.Phases import Phase
-from dotty.tools.io import JarArchive
+from .dotty.tools.backend import ScalaPrimitives
+from .dotty.tools.backend.jvm.opt import *
+from .dotty.tools.dotc import CompilationUnit, report
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.dotc.core.Phases import Phase
+from .dotty.tools.io import JarArchive
 from scala.annotation import stableNull
 
 class GenBCode extends Phase:

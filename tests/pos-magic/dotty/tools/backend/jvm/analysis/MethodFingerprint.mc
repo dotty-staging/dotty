@@ -1,7 +1,7 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
-from org.objectweb.asm.tree import *
+from .org.objectweb.asm.tree import *
 
 private[analysis] case class MethodFingerprint #[private]# (hash: Long)
 """Identifies the code of a method at some point, to check that it has not been changed in between two
@@ -11,11 +11,11 @@ private[analysis] case class MethodFingerprint #[private]# (hash: Long)
 """
 
 private[analysis] object MethodFingerprint:
-    val NoFingerprint: MethodFingerprint = new MethodFingerprint(0)
+    val NoFingerprint: MethodFingerprint = new MethodFingerprint((0: Long))
     """ Not the fingerprint of any method."""
 
     def apply(method: MethodNode): MethodFingerprint =
-        var h := 17
+        var h := (17: Long)
         def add(x: Long): Unit = h := h * 31 + x
         def addRef(ref: AnyRef | Null): Unit = add(System.identityHashCode(ref))
         def addVal(v: Any): Unit = add(v.`##`)
@@ -79,4 +79,4 @@ private[analysis] object MethodFingerprint:
                 addRef(v.start)
                 addRef(v.end)
         # keep clear of the sentinel
-        new MethodFingerprint(if (h == NoFingerprint.hash): 1 else: h)
+        new MethodFingerprint(if (h == NoFingerprint.hash): (1: Long) else: h)

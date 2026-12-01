@@ -1,19 +1,19 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from Flags import *
-from StdNames import *
-from MegaPhase import *
-from NameKinds import NonLocalReturnKeyName
-from config.SourceVersion import *
-from Decorators import em
-from dotty.tools.dotc.config import MigrationVersion
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .StdNames import *
+from .MegaPhase import *
+from .NameKinds import NonLocalReturnKeyName
+from .config.SourceVersion import *
+from .Decorators import em
+from .dotty.tools.dotc.config import MigrationVersion
 
 object NonLocalReturns:
-    from ast.tpd import *
+    from .ast.tpd import *
     val name: String = "nonLocalReturns"
     val description: String = "expand non-local returns"
 
@@ -21,13 +21,13 @@ object NonLocalReturns:
         not ret.`from`.symbol.`is`(Label)
         and (ret.`from`.symbol != ctx.owner.enclosingMethod or ctx.owner.`is`(Lazy))
 
-class NonLocalReturns extends MiniPhase:
+open class NonLocalReturns extends MiniPhase:
     """ Implement non-local returns using NonLocalReturnControl exceptions."""
-    override def phaseName: String = NonLocalReturns.name
-    override def description: String = NonLocalReturns.description
-    from NonLocalReturns import *
-    from ast.tpd import *
-    override def runsAfter: Set[String] = Set(ElimByName.name)
+    override open def phaseName: String = NonLocalReturns.name
+    override open def description: String = NonLocalReturns.description
+    from .NonLocalReturns import *
+    from .ast.tpd import *
+    override open def runsAfter: Set[String] = Set(ElimByName.name)
 
     private def ensureConforms(tree: Tree, pt: Type)(using Context) =
         if (tree.tpe <:< pt): tree else: Erasure.Boxing.adaptToType(tree, pt)
@@ -91,12 +91,12 @@ class NonLocalReturns extends MiniPhase:
         tryCatch = Try(body, catches, EmptyTree)
         Block(keyDef :: Nil, tryCatch)
 
-    override def transformDefDef(tree: DefDef)(using Context): Tree =
+    override open def transformDefDef(tree: DefDef)(using Context): Tree =
         match nonLocalReturnKeys.remove(tree.symbol):
         case (key: TermSymbol): cpy.DefDef(tree)(rhs = nonLocalReturnTry(tree.rhs, key, tree.symbol))
         case None: tree
 
-    override def transformReturn(tree: Return)(using Context): Tree =
+    override open def transformReturn(tree: Return)(using Context): Tree =
         if isNonLocalReturn(tree):
             report.errorOrMigrationWarning(
                 em"Non local returns are no longer supported; use `boundary` and `boundary.break` in `scala.util` instead",

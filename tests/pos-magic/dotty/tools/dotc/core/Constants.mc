@@ -1,12 +1,12 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Symbols import *
-from Contexts import *
-from NullOpsDecorator import stripNull
-from printing import Printer
-from printing.Texts import Text
+from .Types import *
+from .Symbols import *
+from .Contexts import *
+from .NullOpsDecorator import stripNull
+from .printing import Printer
+from .printing.Texts import Text
 
 object Constants:
     inline val NoTag = 0
@@ -23,19 +23,26 @@ object Constants:
     inline val NullTag = 11
     inline val ClazzTag = 12
 
-    class Constant(val value: Any, val tag: Int) extends printing.Showable, Product1[Any]:
+    open class Constant(open val value: Any, open val tag: Int) extends printing.Showable, Product1[Any]:
         from java.lang.Double import doubleToRawLongBits
         from java.lang.Float import floatToRawIntBits
-        def isByteRange: Boolean = isIntRange and Byte.MinValue <= intValue and intValue <= Byte.MaxValue
-        def isShortRange: Boolean = isIntRange and Short.MinValue <= intValue and intValue <= Short.MaxValue
-        def isCharRange: Boolean = isIntRange and Char.MinValue <= intValue and intValue <= Char.MaxValue
-        def isIntRange: Boolean = ByteTag <= tag and tag <= IntTag
-        def isLongRange: Boolean = ByteTag <= tag and tag <= LongTag
-        def isFloatRange: Boolean = ByteTag <= tag and tag <= FloatTag
-        def isNumeric: Boolean = ByteTag <= tag and tag <= DoubleTag
-        def isAnyVal: Boolean = UnitTag <= tag and tag <= DoubleTag
 
-        def tpe(using Context): Type =
+        open def isByteRange: Boolean =
+            isIntRange and Byte.MinValue <= intValue and intValue <= Byte.MaxValue
+
+        open def isShortRange: Boolean =
+            isIntRange and Short.MinValue <= intValue and intValue <= Short.MaxValue
+
+        open def isCharRange: Boolean =
+            isIntRange and Char.MinValue <= intValue and intValue <= Char.MaxValue
+
+        open def isIntRange: Boolean = ByteTag <= tag and tag <= IntTag
+        open def isLongRange: Boolean = ByteTag <= tag and tag <= LongTag
+        open def isFloatRange: Boolean = ByteTag <= tag and tag <= FloatTag
+        open def isNumeric: Boolean = ByteTag <= tag and tag <= DoubleTag
+        open def isAnyVal: Boolean = UnitTag <= tag and tag <= DoubleTag
+
+        open def tpe(using Context): Type =
             match tag:
             case UnitTag: defn.UnitType
             case BooleanTag: defn.BooleanType
@@ -50,23 +57,23 @@ object Constants:
             case NullTag: defn.NullType
             case ClazzTag: defn.ClassType(typeValue)
 
-        override def equals(other: Any): Boolean =
+        override open def equals(other: Any): Boolean =
             """ We need the equals method to take account of tags as well as values."""
             match other:
             case (that: Constant): self.tag == that.tag and equalHashValue == that.equalHashValue
             case _: False
 
-        def isNaN: Boolean =
+        open def isNaN: Boolean =
             match value:
             case (f: Float): f.isNaN
             case (d: Double): d.isNaN
             case _: False
 
-        def booleanValue: Boolean =
+        open def booleanValue: Boolean =
             if (tag == BooleanTag): value.asInstanceOf[Boolean]
             else: raise new Error("value " + value + " is not a boolean")
 
-        def byteValue: Byte =
+        open def byteValue: Byte =
             match tag:
             case ByteTag: value.asInstanceOf[Byte]
             case ShortTag: value.asInstanceOf[Short].toByte
@@ -77,7 +84,7 @@ object Constants:
             case DoubleTag: value.asInstanceOf[Double].toByte
             case _: raise new Error("value " + value + " is not a Byte")
 
-        def shortValue: Short =
+        open def shortValue: Short =
             match tag:
             case ByteTag: value.asInstanceOf[Byte].toShort
             case ShortTag: value.asInstanceOf[Short]
@@ -88,7 +95,7 @@ object Constants:
             case DoubleTag: value.asInstanceOf[Double].toShort
             case _: raise new Error("value " + value + " is not a Short")
 
-        def charValue: Char =
+        open def charValue: Char =
             match tag:
             case ByteTag: value.asInstanceOf[Byte].toChar
             case ShortTag: value.asInstanceOf[Short].toChar
@@ -99,7 +106,7 @@ object Constants:
             case DoubleTag: value.asInstanceOf[Double].toChar
             case _: raise new Error("value " + value + " is not a Char")
 
-        def intValue: Int =
+        open def intValue: Int =
             match tag:
             case ByteTag: value.asInstanceOf[Byte].toInt
             case ShortTag: value.asInstanceOf[Short].toInt
@@ -110,7 +117,7 @@ object Constants:
             case DoubleTag: value.asInstanceOf[Double].toInt
             case _: raise new Error("value " + value + " is not an Int")
 
-        def longValue: Long =
+        open def longValue: Long =
             match tag:
             case ByteTag: value.asInstanceOf[Byte].toLong
             case ShortTag: value.asInstanceOf[Short].toLong
@@ -121,7 +128,7 @@ object Constants:
             case DoubleTag: value.asInstanceOf[Double].toLong
             case _: raise new Error("value " + value + " is not a Long")
 
-        def floatValue: Float =
+        open def floatValue: Float =
             match tag:
             case ByteTag: value.asInstanceOf[Byte].toFloat
             case ShortTag: value.asInstanceOf[Short].toFloat
@@ -132,7 +139,7 @@ object Constants:
             case DoubleTag: value.asInstanceOf[Double].toFloat
             case _: raise new Error("value " + value + " is not a Float")
 
-        def doubleValue: Double =
+        open def doubleValue: Double =
             match tag:
             case ByteTag: value.asInstanceOf[Byte].toDouble
             case ShortTag: value.asInstanceOf[Short].toDouble
@@ -143,7 +150,7 @@ object Constants:
             case DoubleTag: value.asInstanceOf[Double]
             case _: raise new Error("value " + value + " is not a Double")
 
-        def convertTo(pt: Type)(using Context): Constant | Null =
+        open def convertTo(pt: Type)(using Context): Constant | Null =
             """ Convert constant value to conform to given type."""
             def classBound(pt: Type): Type =
                 match pt.dealias.stripTypeVar.stripNull():
@@ -171,9 +178,9 @@ object Constants:
                 else if (target == defn.DoubleClass and isNumeric): Constant(doubleValue)
                 else: None
 
-        def stringValue: String = value.toString
-        def toText(printer: Printer): Text = printer.toText(self)
-        def typeValue: Type = value.asInstanceOf[Type]
+        open def stringValue: String = value.toString
+        open def toText(printer: Printer): Text = printer.toText(self)
+        open def typeValue: Type = value.asInstanceOf[Type]
 
         private def equalHashValue: Any =
             """Consider two `NaN`s to be identical, despite non-equality
@@ -190,7 +197,7 @@ object Constants:
             case (d: Double): doubleToRawLongBits(d)
             case v: v
 
-        override def hashCode: Int =
+        override open def hashCode: Int =
             from scala.util.hashing.MurmurHash3 import *
             seed = 17
             var h := seed
@@ -198,11 +205,11 @@ object Constants:
             h := mix(h, equalHashValue.`##`)
             finalizeHash(h, length = 2)
 
-        override def toString: String = s"Constant({value})"
-        def canEqual(x: Any): Boolean = True
-        def get: Any = value
-        def isEmpty: Boolean = False
-        def _1: Any = value
+        override open def toString: String = s"Constant({value})"
+        open def canEqual(x: Any): Boolean = True
+        open def get: Any = value
+        open def isEmpty: Boolean = False
+        open def _1: Any = value
 
     object Constant:
         trait ValueToConstant[-T]:

@@ -1,24 +1,24 @@
 # package dotty.tools
 # package dotc
 # package transform
-from dotty.tools.dotc.ast import Trees, tpd
+from .dotty.tools.dotc.ast import Trees, tpd
 from scala.collection import mutable
-from ValueClasses import isMethodWithExtension
-from core import *
-from Contexts import *
-from Flags import *
-from Symbols import *
-from Names import *
-from StdNames import *
-from NameOps import *
-from Trees import *
-from DenotTransformers import DenotTransformer
-from Symbols import *
-from util.Spans import *
-from Decorators import *
-from NameKinds import SuperAccessorName, ExpandPrefixName
+from .ValueClasses import isMethodWithExtension
+from .core import *
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .Names import *
+from .StdNames import *
+from .NameOps import *
+from .Trees import *
+from .DenotTransformers import DenotTransformer
+from .Symbols import *
+from .util.Spans import *
+from .Decorators import *
+from .NameKinds import SuperAccessorName, ExpandPrefixName
 
-class SuperAccessors(thisPhase: DenotTransformer):
+open class SuperAccessors(thisPhase: DenotTransformer):
     """ This class adds super accessors for all super calls that either
         appear in a trait or have as a target a member of some outer class.
 
@@ -35,7 +35,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
 
         (4) Super calls do not go to synthetic field accessors
     """
-    from tpd import *
+    from .tpd import *
 
     private var invalidEnclClass: Symbol := NoSymbol
     """ Some parts of trees will get a new owner in subsequent phases.
@@ -51,7 +51,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
         contains the symbol that is not a valid owner.
     """
 
-    def withInvalidCurrentClass[A](trans: => A)(using Context): A =
+    open def withInvalidCurrentClass[A](trans: => A)(using Context): A =
         saved = invalidEnclClass
         invalidEnclClass := ctx.owner.enclosingClass
         try: trans
@@ -166,7 +166,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
         """
         sym.isTypeTestOrCast or (sym `eq` defn.Any_==) or (sym `eq` defn.Any_!=) or (sym `eq` defn.`Any_##`)
 
-    def transformSelect(tree: Tree, targs: List[Tree])(using Context): Tree =
+    open def transformSelect(tree: Tree, targs: List[Tree])(using Context): Tree =
         """ Transform select node, adding super and protected accessors as needed"""
         val Select(qual, name) as sel = (tree: @unchecked)
         sym = sel.symbol
@@ -201,7 +201,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
         case Super(_, mix): transformSuperSelect(sel)
         case _: sel
 
-    def wrapTemplate(tree: Template)(op: Template => Template)(using Context): Template =
+    open def wrapTemplate(tree: Template)(op: Template => Template)(using Context): Template =
         """ Wrap template to template transform `op` with needed initialization and finalization"""
         accDefs(currentClass) := new mutable.ListBuffer[Tree]
         impl = op(tree)
@@ -215,6 +215,6 @@ class SuperAccessors(thisPhase: DenotTransformer):
                     case _: False
             cpy.Template(impl)(body = params ++ accessors ++ rest)
 
-    def wrapDefDef(ddef: DefDef)(op: => DefDef)(using Context): DefDef =
+    open def wrapDefDef(ddef: DefDef)(op: => DefDef)(using Context): DefDef =
         """ Wrap `DefDef` producing operation `op`, potentially setting `invalidClass` info"""
         if (isMethodWithExtension(ddef.symbol)): withInvalidCurrentClass(op) else: op

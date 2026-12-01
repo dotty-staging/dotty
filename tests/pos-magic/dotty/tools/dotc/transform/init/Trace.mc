@@ -1,13 +1,13 @@
 # package dotty.tools.dotc
 # package transform
 # package init
-from core import *
-from Contexts import *
-from ast.tpd import *
-from util import SourcePosition
-from util import SourceFile
-from Decorators import *
-from printing import SyntaxHighlighting
+from .core import *
+from .Contexts import *
+from .ast.tpd import *
+from .util import SourcePosition
+from .util import SourceFile
+from .Decorators import *
+from .printing import SyntaxHighlighting
 from scala.collection import mutable
 
 object Trace:

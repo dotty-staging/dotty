@@ -4,7 +4,7 @@
 # package dotty.tools
 # package dotc.classpath
 from scala.collection import mutable
-from dotty.tools.io import AbstractFile
+from .dotty.tools.io import AbstractFile
 
 private case class AggregateClassPath(aggregates: List[ClassPath]) extends ClassPath:
     """A classpath unifying multiple class- and sourcepath entries.

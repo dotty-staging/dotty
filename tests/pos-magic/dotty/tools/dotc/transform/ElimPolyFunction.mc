@@ -1,28 +1,28 @@
 # package dotty.tools.dotc
 # package transform
-from ast import Trees, tpd
-from core import *
-from core.Decorators import *
-from MegaPhase import *
-from Phases import Phase
-from Types import *
-from Contexts import *
-from Constants import *
-from Names import *
-from NameOps import *
-from Flags import *
-from DenotTransformers import *
-from SymDenotations import *
-from Symbols import *
-from StdNames import *
-from Annotations import *
-from Trees import *
-from Scopes import *
-from Denotations import *
-from TypeErasure import ErasedValueType
-from ValueClasses import *
+from .ast import Trees, tpd
+from .core import *
+from .core.Decorators import *
+from .MegaPhase import *
+from .Phases import Phase
+from .Types import *
+from .Contexts import *
+from .Constants import *
+from .Names import *
+from .NameOps import *
+from .Flags import *
+from .DenotTransformers import *
+from .SymDenotations import *
+from .Symbols import *
+from .StdNames import *
+from .Annotations import *
+from .Trees import *
+from .Scopes import *
+from .Denotations import *
+from .TypeErasure import ErasedValueType
+from .ValueClasses import *
 
-class ElimPolyFunction extends MiniPhase, DenotTransformer:
+open class ElimPolyFunction extends MiniPhase, DenotTransformer:
     """ This phase rewrite PolyFunction subclasses to FunctionN subclasses
 
             class Foo extends PolyFunction {
@@ -33,13 +33,13 @@ class ElimPolyFunction extends MiniPhase, DenotTransformer:
                 def apply(x_1: P_1, ..., x_N: P_N): R = rhs
             }
     """
-    from tpd import *
-    override def phaseName: String = ElimPolyFunction.name
-    override def description: String = ElimPolyFunction.description
-    override def runsAfter = Set(Erasure.name)
-    override def changesParents: Boolean = True  # Replaces PolyFunction by FunctionN
+    from .tpd import *
+    override open def phaseName: String = ElimPolyFunction.name
+    override open def description: String = ElimPolyFunction.description
+    override open def runsAfter = Set(Erasure.name)
+    override open def changesParents: Boolean = True  # Replaces PolyFunction by FunctionN
 
-    override def transform(ref: SingleDenotation)(using Context) =
+    override open def transform(ref: SingleDenotation)(using Context) =
         match ref:
         case (ref: ClassDenotation) if ref.symbol != defn.PolyFunctionClass and ref.derivesFrom(defn.PolyFunctionClass):
             cinfo = ref.classInfo
@@ -52,12 +52,12 @@ class ElimPolyFunction extends MiniPhase, DenotTransformer:
             ref.copySymDenotation(info = cinfo.derivedClassInfo(declaredParents = newParents))
         case _: ref
 
-    def functionTypeOfPoly(cinfo: ClassInfo)(using Context): Type =
+    open def functionTypeOfPoly(cinfo: ClassInfo)(using Context): Type =
         applyMeth = cinfo.decls.lookup(nme.apply).info
         arity = applyMeth.paramNamess.head.length
         defn.FunctionType(arity)
 
-    override def transformTemplate(tree: Template)(using Context): Tree =
+    override open def transformTemplate(tree: Template)(using Context): Tree =
         newParents =
             tree.parents.mapconserve: parent =>
                 if (parent.tpe.typeSymbol == defn.PolyFunctionClass):

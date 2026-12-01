@@ -1,32 +1,32 @@
 # package dotty.tools.backend.sjs
 from scala.annotation import tailrec
 from scala.collection import mutable
-from dotty.tools.dotc.core import *
-from Contexts import *
-from Decorators import *
-from Denotations import *
-from Flags import *
-from Names import *
-from NameKinds import DefaultGetterName
-from NameOps import *
-from Phases import *
-from Symbols import *
-from Types import *
-from TypeErasure import ErasedValueType
-from dotty.tools.dotc.util import SourcePosition, SrcPos
-from dotty.tools.dotc import report
-from dotty.tools.sjs.ir import Position, Names as jsNames, Trees as js, Types as jstpe, WellKnownNames as jswkn
-from dotty.tools.sjs.ir.OriginalName import NoOriginalName
-from dotty.tools.sjs.ir.Position import NoPosition
-from dotty.tools.sjs.ir.Trees import OptimizerHints
-from dotty.tools.sjs.ir.Version import Unversioned
-from dotty.tools.dotc.transform.sjs.JSExportUtils import *
-from dotty.tools.dotc.transform.sjs.JSSymUtils import *
-from JSEncoding import *
+from .dotty.tools.dotc.core import *
+from .Contexts import *
+from .Decorators import *
+from .Denotations import *
+from .Flags import *
+from .Names import *
+from .NameKinds import DefaultGetterName
+from .NameOps import *
+from .Phases import *
+from .Symbols import *
+from .Types import *
+from .TypeErasure import ErasedValueType
+from .dotty.tools.dotc.util import SourcePosition, SrcPos
+from .dotty.tools.dotc import report
+from .dotty.tools.sjs.ir import Position, Names as jsNames, Trees as js, Types as jstpe, WellKnownNames as jswkn
+from .dotty.tools.sjs.ir.OriginalName import NoOriginalName
+from .dotty.tools.sjs.ir.Position import NoPosition
+from .dotty.tools.sjs.ir.Trees import OptimizerHints
+from .dotty.tools.sjs.ir.Version import Unversioned
+from .dotty.tools.dotc.transform.sjs.JSExportUtils import *
+from .dotty.tools.dotc.transform.sjs.JSSymUtils import *
+from .JSEncoding import *
 
 class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
-    from jsCodeGen import *
-    from positionConversions import *
+    from .jsCodeGen import *
+    from .positionConversions import *
 
     sealed trait ExportInfo:
         """ Info for a non-member export."""
@@ -115,8 +115,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 case (info, tups):
                     for kind in checkSameKind(tups):
                         yield:
-                            from ExportKind import *
-                            #[implicit]# val pos = info.pos
+                            from .ExportKind import *
+                            witness val pos = info.pos
                             match kind:
                             case Module: js.TopLevelModuleExportDef(info.moduleID, info.jsName)
                             case JSClass:
@@ -142,8 +142,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         for (info, tups) in exports.groupBy(_._1):
             for kind in checkSameKind(tups):
                 def alts = tups.map(_._2)
-                #[implicit]# val pos = info.pos
-                from ExportKind import *
+                witness val pos = info.pos
+                from .ExportKind import *
                 match kind:
                 case Method:
                     methodProps += genMemberExportOrDispatcher(JSName.Literal(info.jsName), isProp = False, alts, static = True)
@@ -230,7 +230,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 em"Conflicting properties and methods for {classSym.fullName}::{name}.",
                 firstAlt.srcPos
             )
-            #[implicit]# val pos = firstAlt.span
+            witness val pos = firstAlt.span
             js.JSPropertyDef(js.MemberFlags.empty, genExpr(name)(using firstAlt.sourcePos), `None`, `None`):
                 Unversioned
         else: genMemberExportOrDispatcher(name, isProp, alts, static = False)
@@ -241,7 +241,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def genExportProperty(alts: List[Symbol], jsName: JSName, static: Boolean): js.JSPropertyDef =
         assert(not alts.isEmpty, s"genExportProperty with empty alternatives for {jsName}")
-        #[implicit]# val pos: Position = alts.head.span
+        witness val pos: Position = alts.head.span
         namespace = if (static): js.MemberNamespace.PublicStatic else: js.MemberNamespace.Public
         flags = js.MemberFlags.empty.withNamespace(namespace)
         #[ Separate getters and setters. Since we only have getters and setters, we
@@ -281,7 +281,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def genExportMethod(alts0: List[Symbol], jsName: JSName, static: Boolean)(using Context): js.JSMethodDef =
         assert(alts0.nonEmpty, "need at least one alternative to generate exporter method")
-        #[implicit]# val pos: SourcePosition = alts0.head.sourcePos
+        witness val pos: SourcePosition = alts0.head.sourcePos
         namespace = if (static): js.MemberNamespace.PublicStatic else: js.MemberNamespace.Public
         flags = js.MemberFlags.empty.withNamespace(namespace)
 
@@ -324,7 +324,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
         (formalArgs, restParam, body)
 
-    private def genExportMethodMultiAlts(formalArgsRegistry: FormalArgsRegistry, maxNonRepeatedArgc: Int, alts: List[Exported], tpe: jstpe.Type, jsName: JSName)(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genExportMethodMultiAlts(formalArgsRegistry: FormalArgsRegistry, maxNonRepeatedArgc: Int, alts: List[Exported], tpe: jstpe.Type, jsName: JSName)(using pos: SourcePosition): js.Tree =
         # Generate tuples (argc, method)
         methodArgCounts =
             [(argc, alt) for alt in alts for argc in alt.minArgc `to` (if (alt.hasRepeatedParam): maxNonRepeatedArgc else: alt.maxNonRepeatedArgc)]
@@ -394,7 +394,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             @param maxArgc
               Maximum number of arguments to use for disambiguation
         """
-        #[implicit]# val pos = alts.head.pos
+        witness val pos = alts.head.pos
         if (alts.sizeIs == 1): alts.head.genBody(formalArgsRegistry)
         else if (maxArgc.exists(_ <= paramIndex) or not alts.exists(_.params.size > paramIndex)):
             # We reach here in three cases:
@@ -427,7 +427,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 defaultCase = genThrowTypeError()
                 sortedAltsByTypeTest.foldRight[js.Tree](defaultCase): (elem, elsep) =>
                     val (typeTest, subAlts) = elem
-                    #[implicit]# val pos = subAlts.head.pos
+                    witness val pos = subAlts.head.pos
                     paramRef = formalArgsRegistry.genArgRef(paramIndex)
 
                     genSubAlts =
@@ -484,13 +484,13 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
             Also inserts default parameters if required.
         """
-        if (currentClassSym.isJSType and exported.sym.owner != currentClassSym.get):
+        if (currentClassSym.get.isJSType and exported.sym.owner != currentClassSym.get):
             assert(not static, s"nonsensical JS super call in static export of {exported.sym}")
             genApplyForSingleExportedJSSuperCall(formalArgsRegistry, exported)
         else: genApplyForSingleExportedNonJSSuperCall(formalArgsRegistry, exported, static)
 
     private def genApplyForSingleExportedJSSuperCall(formalArgsRegistry: FormalArgsRegistry, exported: Exported): js.Tree =
-        #[implicit]# val pos = exported.pos
+        witness val pos = exported.pos
         sym = exported.sym
         assert(
             not sym.isClassConstructor,
@@ -499,7 +499,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         allArgs = formalArgsRegistry.genAllArgsRefsForForwarder()
 
         superClass =
-            superClassSym = currentClassSym.asClass.superClass
+            superClassSym = currentClassSym.get.asClass.superClass
             if (superClassSym.isNestedJSClass): js.VarRef(JSSuperClassParamName)(jstpe.AnyType)
             else: js.LoadJSConstructor(encodeClassName(superClassSym))
 
@@ -517,7 +517,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         else: js.JSSuperMethodCall(superClass, receiver, nameTree, allArgs)
 
     private def genApplyForSingleExportedNonJSSuperCall(formalArgsRegistry: FormalArgsRegistry, exported: Exported, static: Boolean): js.Tree =
-        #[implicit]# val pos = exported.pos
+        witness val pos = exported.pos
         varDefs = new mutable.ListBuffer[js.VarDef]
         for (param, i) in exported.params.zipWithIndex:
             rhs =
@@ -529,7 +529,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         jsResult = genResult(exported, builtVarDefs.map(_.ref), static)
         js.Block(builtVarDefs :+ jsResult)
 
-    def genScalaArg(exported: Exported, paramIndex: Int, formalArgsRegistry: FormalArgsRegistry, param: JSParamInfo, static: Boolean, captures: List[js.Tree])(previousArgsValues: Int => List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
+    def genScalaArg(exported: Exported, paramIndex: Int, formalArgsRegistry: FormalArgsRegistry, param: JSParamInfo, static: Boolean, captures: List[js.Tree])(previousArgsValues: Int => List[js.Tree])(using pos: SourcePosition): js.Tree =
         """ Generates a Scala argument from dispatched JavaScript arguments
             (unboxing and default parameter handling).
         """
@@ -546,7 +546,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 # Otherwise, it is always the unboxed argument
                 unboxedArg
 
-    def genCallDefaultGetter(sym: Symbol, paramIndex: Int, static: Boolean, captures: List[js.Tree])(previousArgsValues: Int => List[js.Tree])(#[implicit]# pos: SourcePosition): js.Tree =
+    def genCallDefaultGetter(sym: Symbol, paramIndex: Int, static: Boolean, captures: List[js.Tree])(previousArgsValues: Int => List[js.Tree])(using pos: SourcePosition): js.Tree =
         targetSym = targetSymForDefaultGetter(sym)
         defaultGetterDenot = self.defaultGetterDenot(targetSym, sym, paramIndex)
         assert(defaultGetterDenot.exists, s"need default getter for method {sym.fullName}")
@@ -612,7 +612,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
     private def defaultGetterDenot(sym: Symbol, paramIndex: Int): Denotation =
         defaultGetterDenot(targetSymForDefaultGetter(sym), sym, paramIndex)
 
-    private def genResult(exported: Exported, args: List[js.Tree], static: Boolean)(#[implicit]# pos: SourcePosition): js.Tree =
+    private def genResult(exported: Exported, args: List[js.Tree], static: Boolean)(using pos: SourcePosition): js.Tree =
         """ Generate the final forwarding call to the exported method."""
         sym = exported.sym
         currentClass = currentClassSym.get
@@ -628,11 +628,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         else if (sym.`is`(Private)): boxIfNeeded(genApplyMethodStatically(receiver, sym, args))
         else: boxIfNeeded(genApplyMethod(receiver, sym, args))
 
-    private def genThrowTypeError(msg: String = "No matching overload")(#[implicit]# pos: Position): js.Tree =
+    private def genThrowTypeError(msg: String = "No matching overload")(using pos: Position): js.Tree =
         js.UnaryOp(js.UnaryOp.Throw, js.JSNew(js.JSGlobalRef("TypeError"), js.StringLiteral(msg) :: Nil))
 
     # Parameters participating in overload resolution.
-    trait Exported(val sym: Symbol, val params: scala.collection.immutable.IndexedSeq[JSParamInfo]):
+    trait Exported(open val sym: Symbol, open val params: scala.collection.immutable.IndexedSeq[JSParamInfo]):
         assert(not params.exists(_.capture), "illegal capture params in Exported")
 
         private val paramsHasDefault =
@@ -641,25 +641,25 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 targetSym = targetSymForDefaultGetter(sym)
                 params.indices.map(i => defaultGetterDenot(targetSym, sym, i).exists)
 
-        def hasDefaultAt(paramIndex: Int): Boolean =
+        open def hasDefaultAt(paramIndex: Int): Boolean =
             paramIndex < paramsHasDefault.size and paramsHasDefault(paramIndex)
 
-        val hasRepeatedParam = params.nonEmpty and params.last.repeated
+        open val hasRepeatedParam = params.nonEmpty and params.last.repeated
 
-        val minArgc =
+        open val minArgc =
             # Find the first default param or repeated param
             params.indices.find(i => hasDefaultAt(i) or params(i).repeated).getOrElse(params.size)
 
-        val maxNonRepeatedArgc = if (hasRepeatedParam): params.size - 1 else: params.size
-        def pos: SourcePosition = sym.sourcePos
+        open val maxNonRepeatedArgc = if (hasRepeatedParam): params.size - 1 else: params.size
+        open def pos: SourcePosition = sym.sourcePos
 
-        def exportArgTypeAt(paramIndex: Int): Type =
+        open def exportArgTypeAt(paramIndex: Int): Type =
             if (paramIndex < params.length): params(paramIndex).info
             else:
                 assert(hasRepeatedParam, i"{sym} does not have varargs nor enough params for {paramIndex}")
                 params.last.info
 
-        def typeInfo: String = sym.info.toString
+        open def typeInfo: String = sym.info.toString
         def genBody(formalArgsRegistry: FormalArgsRegistry): js.Tree
 
     private class ExportedSymbol(sym: Symbol, static: Boolean) extends Exported(sym, sym.jsParamInfos.toIndexedSeq):
@@ -695,7 +695,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         match tpe:
         case (tpe: ErasedValueType): InstanceOfTypeTest(tpe.tycon.typeSymbol.typeRef)
         case _:
-            from dotty.tools.sjs.ir import Names
+            from .dotty.tools.sjs.ir import Names
             match (toIRType(tpe): @unchecked):
             case jstpe.AnyType | jstpe.AnyNotNullType: NoTypeTest
             case jstpe.VoidType: PrimitiveTypeTest(jstpe.UndefType, 0)
@@ -722,14 +722,14 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             if (index < 0): m += (key, List(elem)) else: m(index) := (key, elem :: m(index)._2)
         m.toList
 
-    class FormalArgsRegistry(val minArgc: Int, needsRestParam: Boolean):
+    open class FormalArgsRegistry(open val minArgc: Int, needsRestParam: Boolean):
         private val fixedParamNames: scala.collection.immutable.IndexedSeq[jsNames.LocalName] =
             (0 `until` minArgc).toIndexedSeq.map(_ => freshLocalIdent("arg")(using NoPosition).name)
 
         private val restParamName: jsNames.LocalName | Null =
             if (needsRestParam): freshLocalIdent("rest")(using NoPosition).name else: None
 
-        def genFormalArgs()(#[implicit]# pos: Position): (List[js.ParamDef], Option[js.ParamDef]) =
+        open def genFormalArgs()(using pos: Position): (List[js.ParamDef], Option[js.ParamDef]) =
             fixedParamDefs =
                 fixedParamNames.toList.map: paramName =>
                     js.ParamDef(js.LocalIdent(paramName), NoOriginalName, jstpe.AnyType, mutable = False)
@@ -741,11 +741,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
             (fixedParamDefs, restParam)
 
-        def genArgRef(index: Int)(#[implicit]# pos: Position): js.Tree =
+        open def genArgRef(index: Int)(using pos: Position): js.Tree =
             if (index < minArgc): js.VarRef(fixedParamNames(index))(jstpe.AnyType)
             else: js.JSSelect(genRestArgRef(), js.IntLiteral(index - minArgc))
 
-        def genVarargRef(fixedParamCount: Int)(#[implicit]# pos: Position): js.Tree =
+        open def genVarargRef(fixedParamCount: Int)(using pos: Position): js.Tree =
             assert(
                 fixedParamCount >= minArgc,
                 s"genVarargRef({fixedParamCount}) with minArgc = {minArgc} at {pos}"
@@ -759,11 +759,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                     List(js.IntLiteral(fixedParamCount - minArgc))
                 )
 
-        def genRestArgRef()(#[implicit]# pos: Position): js.Tree =
+        open def genRestArgRef()(using pos: Position): js.Tree =
             assert(restParamName != None, s"trying to generate a reference to non-existent rest param at {pos}")
             js.VarRef(restParamName)(jstpe.AnyType)
 
-        def genAllArgsRefsForForwarder()(#[implicit]# pos: Position): List[js.TreeOrJSSpread] =
+        open def genAllArgsRefsForForwarder()(using pos: Position): List[js.TreeOrJSSpread] =
             fixedArgRefs = fixedParamNames.toList.map(paramName => js.VarRef(paramName)(jstpe.AnyType))
             if (restParamName != None):
                 restArgRef = js.VarRef(restParamName)(jstpe.AnyType)

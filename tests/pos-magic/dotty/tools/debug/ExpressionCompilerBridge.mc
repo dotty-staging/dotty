@@ -1,12 +1,12 @@
 # package dotty.tools.debug
 from java.nio.file import Path
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.dotc import Driver
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.dotc import Driver
 
 # IMPORTANT: This is a public class used externally, e.g., scala-debug-adapter instantiates it
 #            and calls `run` via reflection!
-class ExpressionCompilerBridge:
-    def run(outputDir: Path, classPath: String, options: Array[String], sourceFile: Path, config: ExpressionCompilerConfig): Boolean =
+open class ExpressionCompilerBridge:
+    open def run(outputDir: Path, classPath: String, options: Array[String], sourceFile: Path, config: ExpressionCompilerConfig): Boolean =
         # Debugging: Print the tree after phases of the debugger
         # "-Vprint:insert-expression,resolve-reflect-eval",
         args =

@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package util
-from core.Names import *
+from .core.Names import *
 from scala.annotation.internal import sharable
 
 object NameTransformer:

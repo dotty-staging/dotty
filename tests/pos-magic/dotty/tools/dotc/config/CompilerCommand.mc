@@ -1,7 +1,7 @@
 # package dotty.tools.dotc
 # package config
-from Settings import *
-from core.Contexts import *
+from .Settings import *
+from .core.Contexts import *
 
 trait CompilerCommand extends CliCommand:
     type ConcreteSettings = ScalaSettings
@@ -20,7 +20,7 @@ trait CompilerCommand extends CliCommand:
             else: ""
 
     def isHelpFlag(using settings: ConcreteSettings)(using SettingsState): Boolean =
-        from settings import *
+        from .settings import *
         flags = Set(help, Vhelp, Whelp, Xhelp, Yhelp, showPlugins, XshowPhases)
         # Check `isHelping` first so that `:help` is detected before we call `_.value` where it would fail if the setting is not a Boolean
         allSettings.exists(isHelping) or flags.exists(_.value)

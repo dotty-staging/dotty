@@ -1,10 +1,10 @@
 # package dotty.tools.dotc
 # package plugins
-from core import *
-from Contexts import *
-from Phases import *
-from dotty.tools.io import *
-from transform.MegaPhase import MiniPhase
+from .core import *
+from .Contexts import *
+from .Phases import *
+from .dotty.tools.io import *
+from .transform.MegaPhase import MiniPhase
 from java.io import InputStream
 from java.util import Properties
 from scala.util import Failure, Success, Try
@@ -12,7 +12,7 @@ from scala.annotation import nowarn
 from scala.collection import mutable
 
 trait PluginPhase extends MiniPhase:
-    def runsBefore: Set[String] = Set.empty
+    open def runsBefore: Set[String] = Set.empty
 
 sealed trait Plugin:
     def name: String
@@ -36,7 +36,7 @@ sealed trait Plugin:
 
 trait StandardPlugin extends Plugin:
     """ A standard plugin can be inserted into the normal compilation pipeline"""
-    @deprecatedOverriding("Method 'init' does not allow to access 'Context', use 'initialize' instead.", since = "Scala 3.5.0") @deprecated("Use 'initialize' instead.", since = "Scala 3.5.0") def init(options: List[String]): List[PluginPhase] =
+    @deprecatedOverriding("Method 'init' does not allow to access 'Context', use 'initialize' instead.", since = "Scala 3.5.0") @deprecated("Use 'initialize' instead.", since = "Scala 3.5.0") open def init(options: List[String]): List[PluginPhase] =
         Nil
     """ Non-research plugins should override this method to return the phases
 
@@ -47,7 +47,7 @@ trait StandardPlugin extends Plugin:
         @return a list of phases to be added to the phase plan
     """
 
-    @nowarn("cat=deprecation") def initialize(options: List[String])(using Context): List[PluginPhase] =
+    @nowarn("cat=deprecation") open def initialize(options: List[String])(using Context): List[PluginPhase] =
         init(options)
     """ Non-research plugins should override this method to return the phases
 
@@ -147,7 +147,7 @@ object Plugin:
         def findDescriptor(ps: List[Path]) =
             def loop(qs: List[Path]): Try[String] =
                 match qs:
-                case Nil: Failure(new MissingPluginException(ps))
+                case Nil: Failure(MissingPluginException(ps))
                 case p :: rest:
                     if (p.isDirectory): loadDescriptionFromDir(p.toDirectory) `orElse` loop(rest)
                     else if (p.isFile): loadDescriptionFromJar(p.toFile) `orElse` loop(rest)
@@ -187,8 +187,9 @@ object Plugin:
         the compiler it is to be used in.
     """
 
-class PluginLoadException(val path: String, message: String, cause: Exception | Null) extends Exception(message, cause):
-    {{<def this(path: String, message: String) = this(path, message, null)>}}
+open class PluginLoadException(open val path: String, message: String, cause: Exception | Null = None) extends Exception(message, cause)
+open class MissingPluginException(path: String) extends PluginLoadException(path, s"No plugin in path {path}")
 
-class MissingPluginException(path: String) extends PluginLoadException(path, s"No plugin in path {path}"):
-    {{<def this(paths: List[Path]) = this(paths mkString File.pathSeparator)>}}
+object MissingPluginException:
+    def apply(paths: List[Path]): MissingPluginException =
+        new MissingPluginException(paths.mkString(File.pathSeparator))

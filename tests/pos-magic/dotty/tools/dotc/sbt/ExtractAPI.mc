@@ -1,31 +1,31 @@
 # package dotty.tools.dotc
 # package sbt
-from ExtractDependencies import internalError
-from ast import Positioned, Trees, tpd
-from core import *
-from core.Decorators import *
-from Annotations import *
-from Contexts import *
-from Flags import *
-from Phases import *
-from Trees import *
-from Types import *
-from Symbols import *
-from Names import *
-from StdNames import str
-from NameOps import *
-from inlines import Inlines
-from transform import ValueClasses
-from transform import Pickler
-from dotty.tools.io import File, FileExtension
-from util import Property, SourceFile
+from .ExtractDependencies import internalError
+from .ast import Positioned, Trees, tpd
+from .core import *
+from .core.Decorators import *
+from .Annotations import *
+from .Contexts import *
+from .Flags import *
+from .Phases import *
+from .Trees import *
+from .Types import *
+from .Symbols import *
+from .Names import *
+from .StdNames import str
+from .NameOps import *
+from .inlines import Inlines
+from .transform import ValueClasses
+from .transform import Pickler
+from .dotty.tools.io import File, FileExtension
+from .util import Property, SourceFile
 from java.io import PrintWriter
-from ExtractAPI import NonLocalClassSymbolsInCurrentUnits
+from .ExtractAPI import NonLocalClassSymbolsInCurrentUnits
 from scala.collection import mutable
 from scala.util.hashing import MurmurHash3
-from dotty.tools.dotc.util.chaining import *
+from .dotty.tools.dotc.util.chaining import *
 
-class ExtractAPI extends Phase:
+open class ExtractAPI extends Phase:
     """ This phase sends a representation of the API of classes to sbt via callbacks.
 
         This is used by sbt for incremental recompilation.
@@ -41,24 +41,24 @@ class ExtractAPI extends Phase:
 
         @see ExtractDependencies
     """
-    override def phaseName: String = ExtractAPI.name
-    override def description: String = ExtractAPI.description
+    override open def phaseName: String = ExtractAPI.name
+    override open def description: String = ExtractAPI.description
 
-    override def isRunnable(using Context): Boolean =
+    override open def isRunnable(using Context): Boolean =
         super.isRunnable and (ctx.runZincPhases or ctx.settings.XjavaTasty.value)
 
     # Check no needed. Does not transform trees
-    override def isCheckable: Boolean = False
+    override open def isCheckable: Boolean = False
     # when `-Xjava-tasty` is set we actually want to run this phase on Java sources
-    override def skipIfJava(using Context): Boolean = False
+    override open def skipIfJava(using Context): Boolean = False
     # SuperAccessors need to be part of the API (see the scripted test
     # `trait-super` for an example where this matters), this is only the case
     # after `PostTyper` (unlike `ExtractDependencies`, the simplication to trees
     # done by `PostTyper` do not affect this phase because it only cares about
     # definitions, and `PostTyper` does not change definitions).
-    override def runsAfter: Set[String] = Set(transform.Pickler.name)
+    override open def runsAfter: Set[String] = Set(transform.Pickler.name)
 
-    override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         doZincCallback = ctx.runZincPhases
         nonLocalClassSymbols = mutable.Set.empty[Symbol]
 
@@ -107,7 +107,7 @@ class ExtractAPI extends Phase:
             registerProductNames(fullClassName, binaryClassName.stripSuffix(str.MODULE_SUFFIX))
     end recordNonLocalClass
 
-    #[protected]# def run(using Context): Unit =
+    #[protected]# open def run(using Context): Unit =
         unit = ctx.compilationUnit
         sourceFile = unit.source
         ctx.withIncCallback(cb => cb.startSource(sourceFile))
@@ -181,8 +181,8 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         without going through an intermediate representation, see
         http://www.scala-sbt.org/0.13/docs/Understanding-Recompilation.html#Hashing+an+API+representation
     """
-    from tpd import *
-    from xsbti import api
+    from .tpd import *
+    from .xsbti import api
 
     private val classLikeCache = mutable.Map.empty[ClassSymbol, api.ClassLikeDef]
     """ This cache is necessary for correctness, see the comment about inherited
@@ -263,7 +263,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         _mainClasses.toSet
 
     private def computeClass(sym: ClassSymbol): api.ClassLikeDef =
-        import xsbti.api.DefinitionType as dt
+        from .xsbti.api import DefinitionType as dt
 
         defType =
             if (sym.`is`(Trait)): dt.Trait
@@ -658,7 +658,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         api.TypeParameter.of(name, Array(), Array(), apiVariance(variance), apiType(lo), apiType(hi))
 
     def apiVariance(v: Int): api.Variance =
-        from api.Variance import *
+        from .api.Variance import *
         if (v < 0): Contravariant
         else if (v > 0): Covariant
         else: Invariant
@@ -741,7 +741,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
 
            If `inlineOrigin` is NoSymbol, then tree is the tree of an annotation.
         """
-        from core.Constants import *
+        from .core.Constants import *
 
         def nameHash(n: Name, initHash: Int): Int =
             h =

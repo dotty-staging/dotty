@@ -17,15 +17,15 @@ from scala.collection.concurrent import TrieMap
 from scala.collection.immutable import IntMap
 from scala.collection import concurrent, mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb.asm.tree import *
-from org.objectweb.asm import Opcodes, Type
-from dotty.tools.backend.jvm.analysis.TypeFlowInterpreter import LMFValue, ParamValue
-from dotty.tools.backend.jvm.analysis import AnalysisUtils, *
-from AnalysisUtils import LambdaMetaFactoryCall
-from BCodeUtils import *
-from dotty.tools.dotc.util import NoSourcePosition, SourcePosition
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm import Opcodes, Type
+from .dotty.tools.backend.jvm.analysis.TypeFlowInterpreter import LMFValue, ParamValue
+from .dotty.tools.backend.jvm.analysis import AnalysisUtils, *
+from .AnalysisUtils import LambdaMetaFactoryCall
+from .BCodeUtils import *
+from .dotty.tools.dotc.util import NoSourcePosition, SourcePosition
 
-class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfile: BTypesFromClassfile) extends CallGraph:
+open class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfile: BTypesFromClassfile) extends CallGraph:
     private val callsites: mutable.Map[MethodNode, Map[MethodInsnNode, Callsite]] =
         concurrent.TrieMap.empty `withDefaultValue` Map.empty
     """The call graph contains the callsites in the program being compiled.
@@ -80,44 +80,46 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
         opc == Opcodes.INVOKESTATIC
         or opc == Opcodes.INVOKESPECIAL and staticallyResolvedInvokespecial(call)
 
-    def getCallsites(methodNode: MethodNode): Iterable[Callsite] = callsites(methodNode).values
+    open def getCallsites(methodNode: MethodNode): Iterable[Callsite] = callsites(methodNode).values
 
-    def getCallsite(methodNode: MethodNode, invocation: MethodInsnNode): Option[Callsite] =
+    open def getCallsite(methodNode: MethodNode, invocation: MethodInsnNode): Option[Callsite] =
         callsites(methodNode).get(invocation)
 
-    override def removeCallsite(invocation: MethodInsnNode, methodNode: MethodNode): Option[Callsite] =
+    override open def removeCallsite(invocation: MethodInsnNode, methodNode: MethodNode): Option[Callsite] =
         methodCallsites = callsites(methodNode)
         newCallsites = methodCallsites - invocation
         if (newCallsites.isEmpty): callsites.subtractOne(methodNode)
         else: callsites(methodNode) := newCallsites
         methodCallsites.get(invocation)
 
-    def addCallsite(callsite: Callsite): Unit =
+    open def addCallsite(callsite: Callsite): Unit =
         methodCallsites = callsites(callsite.callsiteMethod)
         callsites(callsite.callsiteMethod) := methodCallsites + ((callsite.callsiteInstruction, callsite))
 
-    override def recordCallsitePosition(m: MethodInsnNode, pos: SourcePosition): Unit =
+    override open def recordCallsitePosition(m: MethodInsnNode, pos: SourcePosition): Unit =
         callsitePositions(m) := pos
 
-    def containsCallsite(callsite: Callsite): Boolean =
+    open def containsCallsite(callsite: Callsite): Boolean =
         callsites(callsite.callsiteMethod).contains(callsite.callsiteInstruction)
 
-    def methodsWithClosureInstantiations(): List[MethodNode] = closureInstantiations.keysIterator.toList  # toList clones it so it's safe to update the call graph while iterating over this
+    open def methodsWithClosureInstantiations(): List[MethodNode] =
+        closureInstantiations.keysIterator.toList
+    # toList clones it so it's safe to update the call graph while iterating over this
 
-    def getClosureInstantiations(methodNode: MethodNode): Map[InvokeDynamicInsnNode, ClosureInstantiation] =
+    open def getClosureInstantiations(methodNode: MethodNode): Map[InvokeDynamicInsnNode, ClosureInstantiation] =
         closureInstantiations.getOrElse(methodNode, Map.empty)
 
-    override def removeClosureInstantiation(indy: InvokeDynamicInsnNode, methodNode: MethodNode): Unit =
+    override open def removeClosureInstantiation(indy: InvokeDynamicInsnNode, methodNode: MethodNode): Unit =
         methodClosureInits = closureInstantiations(methodNode)
         newClosureInits = methodClosureInits - indy
         if (newClosureInits.isEmpty): closureInstantiations.subtractOne(methodNode)
         else: closureInstantiations(methodNode) := newClosureInits
 
-    def addClass(classNode: ClassNode): Unit =
+    open def addClass(classNode: ClassNode): Unit =
         classType = bTypesFromClassfile.classBTypeFromClassNode(classNode, `None`)
         classType.foreach(ct => classNode.methods.asScala.foreach(addMethod(_, ct)))
 
-    def refresh(methodNode: MethodNode, definingClass: ClassBType): Unit =
+    open def refresh(methodNode: MethodNode, definingClass: ClassBType): Unit =
         callsites.subtractOne(methodNode)
         closureInstantiations.subtractOne(methodNode)
         # callsitePositions, inlineAnnotatedCallsites, noInlineAnnotatedCallsites, staticallyResolvedInvokespecial
@@ -186,7 +188,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                     # graph (or when inlining).
                     receiverNotNull = call.getOpcode == Opcodes.INVOKESTATIC
                     pos = callsitePositions.getOrElse(call, NoSourcePosition)
-                    methodCallsites += (call, callee.fold(
+                    methodCallsites.+=(call, callee.fold(
                         w => UnknownCallsite(
                             callsiteInstruction = call,
                             callsiteMethod = methodNode,
@@ -222,7 +224,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
     # super accessors that we emit in traits. The inlined calls are marked in the call graph as
     # `staticallyResolvedInvokespecial`. When looking up the MethodNode for the cloned `INVOKESPECIAL`,
     # the call graph will always return the corresponding method in the trait.
-    def maybeInlinedLater(callsite: KnownCallsite, insns: List[AbstractInsnNode]): Boolean =
+    open def maybeInlinedLater(callsite: KnownCallsite, insns: List[AbstractInsnNode]): Boolean =
         insns.forall:
             case (mi: MethodInsnNode):
                 (mi.getOpcode != Opcodes.INVOKESPECIAL) or:
@@ -241,7 +243,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                     # TODO bubble up warning instead
             case _: False
 
-    def cloneInstructions(methodNode: MethodNode, labelMap: Map[LabelNode, LabelNode], callsitePos: SourcePosition, keepLineNumbers: Boolean): (InsnList, Map[AbstractInsnNode, AbstractInsnNode], mutable.BitSet) =
+    open def cloneInstructions(methodNode: MethodNode, labelMap: Map[LabelNode, LabelNode], callsitePos: SourcePosition, keepLineNumbers: Boolean): (InsnList, Map[AbstractInsnNode, AbstractInsnNode], mutable.BitSet) =
         """Clone the instructions in `methodNode` into a new `InsnList`, mapping labels according to
            the `labelMap`.
 
@@ -313,7 +315,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
 
         if (isArrayLoadOrUpdateOnKnownArray): samInfos.updated(1, StaticallyKnownArray) else: samInfos
 
-    def samParamTypes(methodNode: MethodNode, paramTps: Array[Type], receiverType: ClassBType): Either[OptimizerWarning, IntMap[ClassBType]] =
+    open def samParamTypes(methodNode: MethodNode, paramTps: Array[Type], receiverType: ClassBType): Either[OptimizerWarning, IntMap[ClassBType]] =
         var i := 0
         paramTypes0 = new Array[BType](paramTps.length)
         while i < paramTps.length:

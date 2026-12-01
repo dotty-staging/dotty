@@ -7,7 +7,7 @@
 from java.io import ByteArrayInputStream, ByteArrayOutputStream, InputStream, OutputStream
 from java.net import URI
 
-class VirtualFile(override val path: String, initialContents: Array[Byte]) extends AbstractFile:
+open class VirtualFile(override open val path: String, initialContents: Array[Byte]) extends AbstractFile:
     """ This class implements an in-memory file.
 
         @author  Philippe Altherr
@@ -17,7 +17,7 @@ class VirtualFile(override val path: String, initialContents: Array[Byte]) exten
     """
     private var content := initialContents
 
-    override val name: String =
+    override open val name: String =
         # We support fake names like `<example>` and `"example"` even on Windows where Path.of would throw.
         # TODO: Proper path support for VirtualFile, should be integrated with VirtualDirectory...
         if path.startsWith("<") or path.startsWith("\""): path
@@ -26,27 +26,27 @@ class VirtualFile(override val path: String, initialContents: Array[Byte]) exten
             if fileName == None: "" else: fileName.toString
 
     # For compatibility, until we remove `AbstractFile.jpath`.
-    override def jpath: JPath | Null =
+    override open def jpath: JPath | Null =
         try: java.nio.file.Path.of(path)
         except Exception: None
 
-    override def exists: Boolean = True
+    override open def exists: Boolean = True
     """ Always returns true, even if jpath is a non-existing file."""
 
-    override def input: InputStream = new ByteArrayInputStream(content)
+    override open def input: InputStream = new ByteArrayInputStream(content)
 
-    override def output: OutputStream =
+    override open def output: OutputStream =
         new ByteArrayOutputStream():
             override def close(): Unit =
                 super.close()
                 content := toByteArray()
 
-    override def isDirectory: Boolean = False
+    override open def isDirectory: Boolean = False
     """ Is this abstract file a directory?"""
 
-    override def isVirtual: Boolean = True
+    override open def isVirtual: Boolean = True
     """ @inheritdoc"""
 
-    override def lastModified: Long = 0
-    override def iterator: Iterator[AbstractFile] = unsupported()
-    override def lookupName(name: String, directory: Boolean): AbstractFile | Null = unsupported()
+    override open def lastModified: Long = 0
+    override open def iterator: Iterator[AbstractFile] = unsupported()
+    override open def lookupName(name: String, directory: Boolean): AbstractFile | Null = unsupported()

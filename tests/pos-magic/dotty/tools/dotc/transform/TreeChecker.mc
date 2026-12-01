@@ -1,32 +1,32 @@
 # package dotty.tools
 # package dotc
 # package transform
-import config.Printers.checks as printer
-from core.Names import Name
-from core.DenotTransformers import *
-from core.SymDenotations import *
-from core.Contexts import *
-from core.Symbols import *
-from core.Types import *
-from core.Flags import *
-from core.StdNames import *
-from core.NameKinds import DocArtifactName, OuterSelectName
-from core.Decorators import *
-from core.Phases import *
-from core import Mode
-from typer import *
-from reporting import *
-from ast.Trees import *
-from ast import tpd, untpd
-from util.Chars import *
-from collection import mutable
-from ProtoTypes import *
-from staging import StagingLevel
-from inlines.Inlines import inInlineMethod
-from cc import RetainingAnnotation
+from .config.Printers import checks as printer
+from .core.Names import Name
+from .core.DenotTransformers import *
+from .core.SymDenotations import *
+from .core.Contexts import *
+from .core.Symbols import *
+from .core.Types import *
+from .core.Flags import *
+from .core.StdNames import *
+from .core.NameKinds import DocArtifactName, OuterSelectName
+from .core.Decorators import *
+from .core.Phases import *
+from .core import Mode
+from .typer import *
+from .reporting import *
+from .ast.Trees import *
+from .ast import tpd, untpd
+from .util.Chars import *
+from .collection import mutable
+from .ProtoTypes import *
+from .staging import StagingLevel
+from .inlines.Inlines import inInlineMethod
+from .cc import RetainingAnnotation
 from scala.annotation import nowarn
 
-class TreeChecker extends Phase, SymTransformer:
+open class TreeChecker extends Phase, SymTransformer:
     """ Run by -Ycheck option after a given phase, this class retypes all syntax trees
         and verifies that the type of each tree node so obtained conforms to the type found in the tree node.
         It also performs the following checks:
@@ -37,26 +37,26 @@ class TreeChecker extends Phase, SymTransformer:
          - After typer, identifiers and select nodes refer to terms only (all types should be
            represented as TypeTrees then).
     """
-    from ast.tpd import *
-    from TreeChecker import *
+    from .ast.tpd import *
+    from .TreeChecker import *
     private val seenClasses = collection.mutable.Map.empty[String, Symbol]
     private val seenModuleVals = collection.mutable.Map.empty[String, Symbol]
-    val NoSuperClassFlags: FlagSet = Trait | Package
+    open val NoSuperClassFlags: FlagSet = Trait | Package
 
-    def testDuplicate(sym: Symbol, registry: mutable.Map[String, Symbol], typ: String)(using Context): Unit =
+    open def testDuplicate(sym: Symbol, registry: mutable.Map[String, Symbol], typ: String)(using Context): Unit =
         name = sym.javaClassName
         isDuplicate = self.flatClasses and registry.contains(name)
         # Allow users to define a class "java" even on the JVM
         assert(not isDuplicate or name == "java", s"{typ} defined twice {sym} {sym.id} {registry(name).id}")
         registry(name) := sym
 
-    def checkCompanion(symd: SymDenotation)(using Context): Unit =
+    open def checkCompanion(symd: SymDenotation)(using Context): Unit =
         cur = symd.linkedClass
         prev = atPhase(ctx.phase.prev)(symd.symbol.linkedClass)
         if (prev.exists):
             assert(cur.exists or prev.`is`(PhantomSymbol), i"companion disappeared from {symd}")
 
-    def transformSym(symd: SymDenotation)(using Context): SymDenotation =
+    open def transformSym(symd: SymDenotation)(using Context): SymDenotation =
         sym = symd.symbol
         if (sym.isClass and not sym.isAbsent()):
             validSuperclass =
@@ -90,15 +90,15 @@ class TreeChecker extends Phase, SymTransformer:
             )
         symd
 
-    def phaseName: String = "Ycheck"
+    open def phaseName: String = "Ycheck"
 
-    #[protected]# def run(using Context): Unit =
+    #[protected]# open def run(using Context): Unit =
         if (ctx.settings.YtestPickler.value and ctx.phase.prev.isInstanceOf[Pickler]):
             report.echo:
                 "Skipping Ycheck after pickling with -Ytest-pickler, the returned tree contains stale symbols"
         else if (ctx.phase.prev.isCheckable): check(ctx.base.allPhases.toIndexedSeq, ctx)
 
-    def check(phasesToRun: Seq[Phase], ctx: Context): Tree =
+    open def check(phasesToRun: Seq[Phase], ctx: Context): Tree =
         fusedPhase = ctx.phase.prev.megaPhase(using ctx)
         report.echo(s"checking {ctx.compilationUnit} after phase {fusedPhase}")(using ctx)
         inContext(ctx):
@@ -117,7 +117,7 @@ class TreeChecker extends Phase, SymTransformer:
                     i"*** error while checking {ctx.compilationUnit} after phase {ctx.phase.prev.megaPhase(using ctx)} ***"
             raise ex
 
-    def assertSelectWrapsNew(tree: Tree)(using Context): Unit =
+    open def assertSelectWrapsNew(tree: Tree)(using Context): Unit =
         """Checks that `New` nodes are always wrapped inside `Select` nodes."""
         acc =
             new TreeAccumulator[tpd.Tree]:
@@ -218,7 +218,7 @@ object TreeChecker:
               - TypeTree can only appear in TypeApply args, New, Typed tpt, Closure
                 tpt, SeqLiteral elemtpt, ValDef tpt, DefDef tpt, and TypeDef rhs.
         """
-        from untpd import *
+        from .untpd import *
 
         def traverse(tree: Tree)(using Context) =
             match tree:
@@ -248,17 +248,17 @@ object TreeChecker:
     private[TreeChecker] def isValidJVMMethodName(name: Name): Boolean =
         name.toString.forall(isValidJVMMethodChar)
 
-    class Checker(phasesToCheck: Seq[Phase]) extends ReTyper:
-        from ast.tpd import *
-        #[protected]# val nowDefinedSyms = mutable.Set.empty[Symbol]
+    open class Checker(phasesToCheck: Seq[Phase]) extends ReTyper:
+        from .ast.tpd import *
+        #[protected]# open val nowDefinedSyms = mutable.Set.empty[Symbol]
         private val patBoundSyms = mutable.Set.empty[Symbol]
         private val everDefinedSyms = MutableSymbolMap[untpd.Tree]()
 
         # don't check value classes after typer, as the constraint about constructors doesn't hold after transform
-        override def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
+        override open def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
             ()
 
-        def withDefinedSyms[T](trees: List[untpd.Tree])(op: => T)(using Context): T =
+        open def withDefinedSyms[T](trees: List[untpd.Tree])(op: => T)(using Context): T =
             var locally := List.empty[Symbol]
             for tree in trees:
                 sym = tree.symbol
@@ -286,7 +286,7 @@ object TreeChecker:
             nowDefinedSyms --= locally
             res
 
-        def withPatSyms[T](syms: List[Symbol])(op: => T)(using Context): T =
+        open def withPatSyms[T](syms: List[Symbol])(op: => T)(using Context): T =
             """ The following invariant holds:
 
                 patBoundSyms.contains(sym) <=> sym.isPatternBound
@@ -311,7 +311,7 @@ object TreeChecker:
             nestingBlock := outerBlock
             res
 
-        def assertDefined(tree: untpd.Tree)(using Context): Unit =
+        open def assertDefined(tree: untpd.Tree)(using Context): Unit =
             if (tree.symbol.maybeOwner.isTerm):
                 sym = tree.symbol
                 def isAllowed = #[ constructor proxies and context bound companions are flagged at PostTyper ]# isSymWithoutDef(sym) and ctx.phase.id < postTyperPhase.id
@@ -325,14 +325,14 @@ object TreeChecker:
                         i"sym.isPatternBound => patBoundSyms.contains(sym) is broken, sym = {sym}, line " + tree.srcPos.line
                     )
 
-        def assertIdentNotJavaClass(tree: Tree)(using Context): Unit =
+        open def assertIdentNotJavaClass(tree: Tree)(using Context): Unit =
             """ assert Java classes are not used as objects"""
             match tree:
             case (_: untpd.Ident):
                 assert(not tree.symbol.isAllOf(JavaModule), "Java class can't be used as value: " + tree)
             case _: ()
 
-        def checkIdentNotJavaClass(tree: Tree)(using Context): Unit =
+        open def checkIdentNotJavaClass(tree: Tree)(using Context): Unit =
             """ check Java classes are not used as objects"""
             match tree:
             # case tree: untpd.Ident =>
@@ -380,17 +380,17 @@ object TreeChecker:
             case Annotated(arg, _): assertIdentNotJavaClass(arg)
             case _: ()
 
-        def isSymWithoutDef(sym: Symbol)(using Context): Boolean =
+        open def isSymWithoutDef(sym: Symbol)(using Context): Boolean =
             sym.`is`(PhantomSymbol) or sym.isContextBoundCompanion
 
-        override def excludeFromDoubleDeclCheck(sym: Symbol)(using Context): Boolean =
+        override open def excludeFromDoubleDeclCheck(sym: Symbol)(using Context): Boolean =
             """ Exclude from double definition checks any erased symbols that were
                 made `private` in phase `UnlinkErasedDecls`. These symbols will be removed
                 completely in phase `Erasure` if they are defined in a currently compiled unit.
             """
             sym.isEffectivelyErased and sym.`is`(Private) and not sym.initial.`is`(Private)
 
-        def checkSuper(tree: Tree)(#[implicit]# ctx: Context): Unit =
+        open def checkSuper(tree: Tree)(using ctx: Context): Unit =
             """ Check that all invariants related to Super and SuperType are met"""
             match tree:
             case Super(qual, mix):
@@ -408,7 +408,7 @@ object TreeChecker:
                     assert(False, s"The type of a non-Super tree must not be a SuperType, but {tree} has type {tp}")
                 case _: ()
 
-        override def typed(tree: untpd.Tree, pt: Type = WildcardType)(using Context): Tree =
+        override open def typed(tree: untpd.Tree, pt: Type = WildcardType)(using Context): Tree =
             trace(i"checking {tree} against {pt}"):
                 tpdTree = super.typed(tree, pt)
                 Typer.assertPositioned(tree)
@@ -419,7 +419,7 @@ object TreeChecker:
                     checkIdentNotJavaClass(tpdTree)
                 tpdTree
 
-        override def typedUnadapted(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+        override open def typedUnadapted(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
             try:
                 res =
                     match tree:
@@ -444,7 +444,7 @@ object TreeChecker:
                     raise ex
                 case _: raise
 
-        def checkNotRepeated(tree: Tree)(using Context): {tree} =
+        open def checkNotRepeated(tree: Tree)(using Context): {tree} =
             def allowedRepeated = tree.tpe.widen.isRepeatedParam
             assert(
                 not tree.tpe.widen.isRepeatedParam or allowedRepeated,
@@ -452,14 +452,14 @@ object TreeChecker:
             )
             tree
 
-        def isMethodType(pt: Type)(using Context): Boolean =
+        open def isMethodType(pt: Type)(using Context): Boolean =
             """ Check that all methods have MethodicType"""
             match pt:
             case (at: AnnotatedType): isMethodType(at.parent)
             case (_: MethodicType): True  # MethodType, ExprType, PolyType
             case _: False
 
-        override def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
+        override open def typedIdent(tree: untpd.Ident, pt: Type)(using Context): Tree =
             assert(tree.isTerm or not ctx.isAfterTyper, tree.show + " at " + ctx.phase)
             assert(
                 tree.isType or ctx.mode.`is`(Mode.Pattern) and untpd.isWildcardArg(tree) or not needsSelect(tree.typeOpt),
@@ -479,7 +479,7 @@ object TreeChecker:
             else: assertDefined(tree)
             checkNotRepeated(super.typedIdent(tree, pt))
 
-        override def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
+        override open def typedSelect(tree: untpd.Select, pt: Type)(using Context): Tree =
             """ Makes sure the symbol in the tree can be approximately reconstructed by
                 calling `member` on the qualifier type.
                 Approximately means: The two symbols might be different but one still overrides the other.
@@ -521,7 +521,7 @@ object TreeChecker:
                 )
             checkNotRepeated(super.typedSelect(tree, pt))
 
-        override def typedThis(tree: untpd.This)(using Context): Tree =
+        override open def typedThis(tree: untpd.This)(using Context): Tree =
             res = super.typedThis(tree)
             cls = res.symbol
             assert(
@@ -530,14 +530,14 @@ object TreeChecker:
             )
             res
 
-        override def typedSuper(tree: untpd.Super, pt: Type)(using Context): Tree =
+        override open def typedSuper(tree: untpd.Super, pt: Type)(using Context): Tree =
             assert(
                 tree.qual.typeOpt.isInstanceOf[ThisType],
                 i"expect prefix of Super to be This, actual = {tree.qual}"
             )
             super.typedSuper(tree, pt)
 
-        override def typedNew(tree: untpd.New, pt: Type)(using Context): Tree =
+        override open def typedNew(tree: untpd.New, pt: Type)(using Context): Tree =
             tree1 = super.typedNew(tree, pt).asInstanceOf[tpd.New]
             sym = tree1.tpe.typeSymbol
             if postTyperPhase <= ctx.phase:  # postTyper checks that `New` nodes can be instantiated
@@ -548,14 +548,14 @@ object TreeChecker:
                 )
             tree1
 
-        override def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
+        override open def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
             match tree:
             case Apply(Select(qual, nme.CONSTRUCTOR), _) if not ctx.phase.erasedTypes and defn.isSpecializedTuple(qual.typeOpt.typeSymbol):
                 promote(tree)
             # e.g. `new Tuple2$mcII$sp(7, 8)` should keep its `(7, 8)` type instead of `Tuple2$mcII$sp`
             case _: super.typedApply(tree, pt)
 
-        override def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
+        override open def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
             tpt1 = checkSimpleKinded(typedType(tree.tpt))
 
             expr1 =
@@ -599,7 +599,7 @@ object TreeChecker:
             sym = ctx.owner.asClass
             if not sym.isPrimitiveValueClass: TreeChecker.checkParents(sym, impl.parents, assert)
 
-        override def typedTypeDef(tdef: untpd.TypeDef, sym: Symbol)(using Context): Tree =
+        override open def typedTypeDef(tdef: untpd.TypeDef, sym: Symbol)(using Context): Tree =
             assert(
                 sym.info.isInstanceOf[ClassInfo | TypeBounds],
                 i"wrong type, expect a template or type bounds for {sym.fullName}, but found: {sym.info}"
@@ -607,7 +607,7 @@ object TreeChecker:
             if sym.isClass: checkParents(tdef)
             super.typedTypeDef(tdef, sym)
 
-        override def typedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): Tree =
+        override open def typedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): Tree =
             val TypeDef(_, Template(constr, _, _, _) as impl) = (cdef: @unchecked)
             assert(cdef.symbol == cls)
             assert(impl.symbol.owner == cls)
@@ -635,7 +635,7 @@ object TreeChecker:
             )
             super.typedClassDef(cdef, cls)
 
-        override def typedValDef(vdef: untpd.ValDef, sym: Symbol)(using Context): Tree =
+        override open def typedValDef(vdef: untpd.ValDef, sym: Symbol)(using Context): Tree =
             tpdTree = super.typedValDef(vdef, sym)
             match vdef.tpt.tpe:
             case (_: ValueType): ()  # ok
@@ -644,7 +644,7 @@ object TreeChecker:
                 assert(False, i"wrong type, expected a value type for {sym.fullName}, but found: {sym.info}")
             tpdTree
 
-        override def typedDefDef(ddef: untpd.DefDef, sym: Symbol)(using Context): Tree =
+        override open def typedDefDef(ddef: untpd.DefDef, sym: Symbol)(using Context): Tree =
             def defParamss = ddef.paramss.filter(not _.isEmpty).nestedMap(_.symbol)
             def layout(symss: List[List[Symbol]]): String = symss.map(syms => i"({syms}%, %)").mkString
             assert(
@@ -671,10 +671,10 @@ object TreeChecker:
                 )
                 tpdTree
 
-        override def typedCase(tree: untpd.CaseDef, sel: Tree, selType: Type, pt: Type)(using Context): CaseDef =
+        override open def typedCase(tree: untpd.CaseDef, sel: Tree, selType: Type, pt: Type)(using Context): CaseDef =
             withPatSyms(tpd.patVars(tree.pat.asInstanceOf[tpd.Tree]))(super.typedCase(tree, sel, selType, pt))
 
-        override def typedClosure(tree: untpd.Closure, pt: Type)(using Context): Tree =
+        override open def typedClosure(tree: untpd.Closure, pt: Type)(using Context): Tree =
             if (not ctx.phase.lambdaLifted):
                 match nestingBlock:
                 case Block((meth: untpd.DefDef) :: Nil, closure: untpd.Closure) as block:
@@ -694,13 +694,13 @@ object TreeChecker:
                     )
             super.typedClosure(tree, pt)
 
-        override def typedBlock(tree: untpd.Block, pt: Type)(using Context): Tree =
+        override open def typedBlock(tree: untpd.Block, pt: Type)(using Context): Tree =
             withBlock(tree)(withDefinedSyms(tree.stats)(super.typedBlock(tree, pt)))
 
-        override def typedInlined(tree: untpd.Inlined, pt: Type)(using Context): Tree =
+        override open def typedInlined(tree: untpd.Inlined, pt: Type)(using Context): Tree =
             withDefinedSyms(tree.bindings)(super.typedInlined(tree, pt))
 
-        override def typedStats(trees: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[Tree], Context) =
+        override open def typedStats(trees: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[Tree], Context) =
             """ Check that all defined symbols have legal owners.
                 An owner is legal if it is either the same as the context's owner
                 or there's an owner chain of valdefs starting at the context's owner and
@@ -716,25 +716,25 @@ object TreeChecker:
                 case _: ()
             super.typedStats(trees, exprOwner)
 
-        override def typedLabeled(tree: untpd.Labeled)(using Context): Labeled =
+        override open def typedLabeled(tree: untpd.Labeled)(using Context): Labeled =
             checkOwner(tree.bind)
             withDefinedSyms(tree.bind :: Nil)(super.typedLabeled(tree))
 
-        override def typedReturn(tree: untpd.Return)(using Context): Return =
+        override open def typedReturn(tree: untpd.Return)(using Context): Return =
             tree1 = super.typedReturn(tree)
             val `from` = tree1.`from`
             fromSym = `from`.symbol
             if (fromSym.`is`(Label)): assertDefined(`from`)
             tree1
 
-        override def typedWhileDo(tree: untpd.WhileDo)(using Context): Tree =
+        override open def typedWhileDo(tree: untpd.WhileDo)(using Context): Tree =
             assert(
                 (tree.cond `ne` EmptyTree) or ctx.phase.refChecked,
                 i"invalid empty condition in while at {tree}"
             )
             super.typedWhileDo(tree)
 
-        override def typedQuote(tree: untpd.Quote, pt: Type)(using Context): Tree =
+        override open def typedQuote(tree: untpd.Quote, pt: Type)(using Context): Tree =
             if ctx.phase <= stagingPhase.prev:
                 assert(tree.tags.isEmpty, i"unexpected tags in Quote before staging phase: {tree.tags}")
             else:
@@ -767,7 +767,7 @@ object TreeChecker:
             case _: ()
             tree1
 
-        override def typedSplice(tree: untpd.Splice, pt: Type)(using Context): Tree =
+        override open def typedSplice(tree: untpd.Splice, pt: Type)(using Context): Tree =
             if stagingPhase <= ctx.phase:
                 assert(
                     not tree.expr.isInstanceOf[untpd.Quote] or inInlineMethod,
@@ -775,7 +775,7 @@ object TreeChecker:
                 )
             super.typedSplice(tree, pt)
 
-        override def typedQuotePattern(tree: untpd.QuotePattern, pt: Type)(using Context): Tree =
+        override open def typedQuotePattern(tree: untpd.QuotePattern, pt: Type)(using Context): Tree =
             assert(ctx.mode.`is`(Mode.Pattern))
             for binding in tree.bindings:
                 assert(
@@ -784,7 +784,7 @@ object TreeChecker:
                 )
             super.typedQuotePattern(tree, pt)
 
-        override def typedSplicePattern(tree: untpd.SplicePattern, pt: Type)(using Context): Tree =
+        override open def typedSplicePattern(tree: untpd.SplicePattern, pt: Type)(using Context): Tree =
             assert(ctx.mode.isQuotedPattern)
 
             def isAppliedIdent(rhs: untpd.Tree): Boolean =
@@ -805,7 +805,7 @@ object TreeChecker:
                 )
             super.typedSplicePattern(tree, pt)
 
-        override def typedHole(tree: untpd.Hole, pt: Type)(using Context): Tree =
+        override open def typedHole(tree: untpd.Hole, pt: Type)(using Context): Tree =
             val Hole(isTerm, idx, args, content) as tree1 = (super.typedHole(tree, pt): @unchecked)
             assert(idx >= 0, i"hole should not have negative index: {tree}")
             assert(isTerm or tree.args.isEmpty, i"type hole should not have arguments: {tree}")
@@ -852,10 +852,10 @@ object TreeChecker:
             )
             tree1
 
-        override def ensureNoLocalRefs(tree: Tree, pt: Type, localSyms: => List[Symbol])(using Context): Tree =
+        override open def ensureNoLocalRefs(tree: Tree, pt: Type, localSyms: => List[Symbol])(using Context): Tree =
             tree
 
-        override def adapt(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+        override open def adapt(tree: Tree, pt: Type, locked: TypeVars)(using Context): Tree =
             def isPrimaryConstructorReturn =
                 ctx.owner.isPrimaryConstructor and pt.isRef(ctx.owner.owner) and tree.tpe.isRef(defn.UnitClass)
 
@@ -863,7 +863,7 @@ object TreeChecker:
                 checkType(tree.tpe, pt, tree, "adapt")
             tree
 
-        override def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} = tree
+        override open def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} = tree
 
         private def checkType(tp1: Type, tp2: Type, tree: untpd.Tree, step: String)(using Context) =
             # Accept NoType <:< NoType as true
@@ -872,9 +872,9 @@ object TreeChecker:
                 i"|Type Mismatch (while checking {step}):\n            |Position: {tree.srcPos.sourcePos.showLineColumn}\n            |{mismatch.message}{mismatch.explanation}\n            |tree = {tree} {tree.className}".stripMargin
             )
 
-    class LocalChecker(phasesToCheck: Seq[Phase]) extends Checker(phasesToCheck: Seq[Phase]):
+    open class LocalChecker(phasesToCheck: Seq[Phase]) extends Checker(phasesToCheck: Seq[Phase]):
         """ Tree checker that can be applied to a local tree."""
-        override def assertDefined(tree: untpd.Tree)(using Context): Unit =
+        override open def assertDefined(tree: untpd.Tree)(using Context): Unit =
             # Only check definitions nested in the local tree
             if nowDefinedSyms.contains(tree.symbol.maybeOwner): super.assertDefined(tree)
 

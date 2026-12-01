@@ -1,28 +1,28 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Symbols import *
-from Types import *
-from Contexts import *
-from Decorators import *
-from Flags import *
-from Scopes import *
-from Phases import *
-from DenotTransformers import *
-from ast import untpd
-from collection import mutable, immutable
-from util import SrcPos
-from ContextFunctionResults import contextResultCount, contextFunctionResultTypeAfter
-from StdNames import nme
-from Constants import Constant
-from TypeErasure import transformInfo
-from TypeErasure import disallowSpecializedCtx
-from Erasure.Boxing import adaptClosure
+from .core import *
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .Decorators import *
+from .Flags import *
+from .Scopes import *
+from .Phases import *
+from .DenotTransformers import *
+from .ast import untpd
+from .collection import mutable, immutable
+from .util import SrcPos
+from .ContextFunctionResults import contextResultCount, contextFunctionResultTypeAfter
+from .StdNames import nme
+from .Constants import Constant
+from .TypeErasure import transformInfo
+from .TypeErasure import disallowSpecializedCtx
+from .Erasure.Boxing import adaptClosure
 
-class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
+open class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
     """ A helper class for generating bridge methods in class `root`."""
-    from ast.tpd import *
+    from .ast.tpd import *
     assert(ctx.phase == erasurePhase.next)
     private val preErasureCtx = disallowSpecializedCtx(using ctx.withPhase(erasurePhase.prev))
     private lazy val elimErasedCtx = ctx.withPhase(elimErasedValueTypePhase.next)
@@ -46,13 +46,13 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
         override def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
             OverridingPairs.isOverridingPair(sym1, sym2, parent.thisType)
 
-    val site = root.thisType
+    open val site = root.thisType
     private var toBeRemoved := immutable.Set.empty[Symbol]
     private val bridges = mutable.ListBuffer.empty[Tree]
     private val bridgesScope = newScope
     private val bridgeTarget = MutableSymbolMap[Symbol]()
 
-    def bridgePosFor(member: Symbol): SrcPos =
+    open def bridgePosFor(member: Symbol): SrcPos =
         (if (member.owner == root and member.span.exists): member else: root).srcPos
 
     private def addBridgeIfNeeded(member: Symbol, other: Symbol) =
@@ -170,7 +170,7 @@ class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
 
         bridges += DefDef(bridge, bridgeRhs(_).withSpan(bridge.span))
 
-    def add(stats: List[untpd.Tree]): List[untpd.Tree] =
+    open def add(stats: List[untpd.Tree]): List[untpd.Tree] =
         """ Add all necessary bridges to template statements `stats`, and remove at the same
             time deferred methods in `stats` that are replaced by a bridge with the same signature.
         """

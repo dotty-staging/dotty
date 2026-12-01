@@ -3,19 +3,19 @@
 from java.io import OutputStream, PrintStream
 from java.nio.charset import StandardCharsets
 from scala.io import Codec
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Phases import Phase
-from dotty.tools.io import File
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Phases import Phase
+from .dotty.tools.io import File
 from scala.quoted.runtime.impl import QuotesImpl
 
-class DecompilationPrinter extends Phase:
+open class DecompilationPrinter extends Phase:
     """ Phase that prints the trees in all loaded compilation units.
 
         @author Nicolas Stucki
     """
-    override def phaseName: String = "decompilationPrinter"
+    override open def phaseName: String = "decompilationPrinter"
 
-    override #[protected]# def run(using Context): Unit =
+    override #[protected]# open def run(using Context): Unit =
         if (ctx.settings.outputDir.isDefault): printToOutput(System.out)
         else:
             outputDir = ctx.settings.outputDir.value

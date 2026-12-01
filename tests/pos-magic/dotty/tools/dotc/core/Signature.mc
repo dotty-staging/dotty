@@ -1,13 +1,13 @@
 # package dotty.tools.dotc
 # package core
 from scala.annotation import tailrec
-from Names import *
-from Types import *
-from Contexts import *
-from StdNames import *
-from Decorators import *
-from TypeErasure import sigName
-from Signature import *
+from .Names import *
+from .Types import *
+from .Contexts import *
+from .StdNames import *
+from .Decorators import *
+from .TypeErasure import sigName
+from .Signature import *
 
 case class Signature(paramsSig: List[ParamSig], resSig: TypeName):
     """ The signature of a denotation.

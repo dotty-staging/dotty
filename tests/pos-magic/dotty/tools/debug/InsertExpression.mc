@@ -1,17 +1,17 @@
 # package dotty.tools.debug
-from dotty.tools.dotc.ast.untpd import *
-from dotty.tools.dotc.core.Constants import Constant
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc.core.Phases import Phase
-from dotty.tools.dotc.parsing import Parsers
-from dotty.tools.dotc import report
-from dotty.tools.dotc.util import NoSourcePosition
-from dotty.tools.dotc.util import SourceFile
-from dotty.tools.dotc.util import SourcePosition
-from dotty.tools.dotc.util.Spans import Span
-from dotty.tools.dotc.util import SrcPos
-from dotty.tools.io import VirtualFile
+from .dotty.tools.dotc.ast.untpd import *
+from .dotty.tools.dotc.core.Constants import Constant
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc.core.Phases import Phase
+from .dotty.tools.dotc.parsing import Parsers
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.util import NoSourcePosition
+from .dotty.tools.dotc.util import SourceFile
+from .dotty.tools.dotc.util import SourcePosition
+from .dotty.tools.dotc.util.Spans import Span
+from .dotty.tools.dotc.util import SrcPos
+from .dotty.tools.io import VirtualFile
 from java.nio.charset import StandardCharsets
 
 private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:

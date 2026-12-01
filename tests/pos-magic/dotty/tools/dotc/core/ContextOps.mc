@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package core
-from Contexts import *
-from Symbols import *
-from Types import *
-from Flags import *
-from Denotations import *
-from SymDenotations import *
-from Names import Name
-from StdNames import nme
-from ast import untpd
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Flags import *
+from .Denotations import *
+from .SymDenotations import *
+from .Names import Name
+from .StdNames import nme
+from .ast import untpd
 
 object ContextOps:
     """ Extension methods for contexts where we want to keep the ctx.<methodName> syntax"""
@@ -54,7 +54,7 @@ object ContextOps:
             """
             assert(ctx.isJava)
             inContext(ctx):
-                from dotty.tools.dotc.core.NameOps import *
+                from .dotty.tools.dotc.core.NameOps import *
                 preSym = pre.typeSymbol
 
                 # 1. Try to search in current type and parents.
@@ -127,5 +127,5 @@ object ContextOps:
 
         def isRechecking: Boolean =
             phaseId = ctx.phaseId
-            0 <= phaseId and phaseId < 64 and (ctx.base.recheckPhaseIds & (1 << phaseId)) != 0
+            0 <= phaseId and phaseId < 64 and (ctx.base.recheckPhaseIds & ((1: Long) << phaseId)) != 0
 end ContextOps

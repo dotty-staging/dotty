@@ -4,21 +4,21 @@
 # package tasty
 from scala.compiletime import uninitialized
 from scala.collection import mutable
-from dotty.tools.tasty import TastyFormat, TastyBuffer, TastyReader
-from TastyFormat import SOURCE
-from TastyBuffer import Addr, NameRef
-from util.Spans import *
-from Names import TermName
+from .dotty.tools.tasty import TastyFormat, TastyBuffer, TastyReader
+from .TastyFormat import SOURCE
+from .TastyBuffer import Addr, NameRef
+from .util.Spans import *
+from .Names import TermName
 
-class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
+open class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
     """ Unpickler for tree positions"""
-    from reader import *
+    from .reader import *
     private var myLineSizes: Array[Int] := uninitialized
     private var mySpans: mutable.Map[Addr, Span] := uninitialized
     private var mySourceNameRefs: mutable.Map[Addr, NameRef] := uninitialized
     private var isDefined := False
 
-    def ensureDefined(): Unit =
+    open def ensureDefined(): Unit =
         if (not isDefined):
             lines = readNat()
             myLineSizes := new Array[Int](lines)
@@ -50,20 +50,20 @@ class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
                         if (hasPoint): Span(curStart, curEnd, curStart + readInt()) else: Span(curStart, curEnd)
             isDefined := True
 
-    private[tasty] def spans: mutable.Map[Addr, Span] =
+    private[tasty] open def spans: mutable.Map[Addr, Span] =
         ensureDefined()
         mySpans
 
-    private[tasty] def sourceNameRefs: mutable.Map[Addr, NameRef] =
+    private[tasty] open def sourceNameRefs: mutable.Map[Addr, NameRef] =
         ensureDefined()
         mySourceNameRefs
 
     # Can include -1 entries for "unknown", as previous compiler versions had a bug
-    private[tasty] def lineSizes: Array[Int] =
+    private[tasty] open def lineSizes: Array[Int] =
         ensureDefined()
         myLineSizes
 
-    def spanAt(addr: Addr): Span = spans.getOrElse(addr, NoSpan)
+    open def spanAt(addr: Addr): Span = spans.getOrElse(addr, NoSpan)
 
-    def sourcePathAt(addr: Addr): String =
+    open def sourcePathAt(addr: Addr): String =
         sourceNameRefs.get(addr).fold("")(r => nameAtRef(r.index).toString)

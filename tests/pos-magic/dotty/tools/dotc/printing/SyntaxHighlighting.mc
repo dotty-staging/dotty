@@ -1,14 +1,14 @@
 # package dotty.tools.dotc
 # package printing
-from dotty.tools.dotc.ast import untpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.parsing.Parsers import Parser
-from dotty.tools.dotc.parsing.Scanners import Scanner
-from dotty.tools.dotc.parsing.Tokens import *
-from dotty.tools.dotc.reporting import Reporter
-from dotty.tools.dotc.util.Spans import Span
-from dotty.tools.dotc.util import SourceFile
+from .dotty.tools.dotc.ast import untpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.parsing.Parsers import Parser
+from .dotty.tools.dotc.parsing.Scanners import Scanner
+from .dotty.tools.dotc.parsing.Tokens import *
+from .dotty.tools.dotc.reporting import Reporter
+from .dotty.tools.dotc.util.Spans import Span
+from .dotty.tools.dotc.util import SourceFile
 from java.util import Arrays
 
 object SyntaxHighlighting:
@@ -71,7 +71,7 @@ object SyntaxHighlighting:
             for comment in scanner.comments: highlightPosition(comment.span, CommentColor)
 
             object TreeHighlighter extends untpd.UntypedTreeTraverser:
-                from untpd import *
+                from .untpd import *
 
                 def ignored(tree: NameTree) =
                     name = tree.name.toTermName

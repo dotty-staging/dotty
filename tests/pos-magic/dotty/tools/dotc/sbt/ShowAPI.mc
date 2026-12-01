@@ -8,7 +8,7 @@
 ]#
 # package dotty.tools.dotc
 # package sbt
-from xsbti.api import *
+from .xsbti.api import *
 from scala.util import Try
 
 object DefaultShowAPI:
@@ -27,9 +27,9 @@ object ShowAPI:
         if (numDecls <= 0): decls else: decls.take(numDecls)
 
     private def lines(ls: Seq[String]): String = ls.mkString("\n", "\n", "\n")
-    def showApi(c: ClassLike)(#[implicit]# nesting: Int): String = showDefinition(c)
+    def showApi(c: ClassLike)(using nesting: Int): String = showDefinition(c)
 
-    def showDefinition(d: Definition)(#[implicit]# nesting: Int): String =
+    def showDefinition(d: Definition)(using nesting: Int): String =
         match d:
         case (v: Val): showMonoDef(v, "val") + ": " + showType(v.tpe)
         case (v: Var): showMonoDef(v, "var") + ": " + showType(v.tpe)
@@ -41,7 +41,7 @@ object ShowAPI:
             showMonoDef(d, showDefinitionType(cl.definitionType)) + showTypeParameters(cl.typeParameters.toIndexedSeq) + " extends " + showTemplate(cl)
         case (cl: ClassLikeDef): showPolyDef(cl, showDefinitionType(cl.definitionType))
 
-    private def showTemplate(cl: ClassLike)(#[implicit]# nesting: Int) =
+    private def showTemplate(cl: ClassLike)(using nesting: Int) =
         if (nesting <= 0): "<nesting level reached>"
         else:
             showSelf =
@@ -49,7 +49,7 @@ object ShowAPI:
 
             cl.structure.parents.map(showNestedType).mkString("", " with ", " {") + showSelf + lines(truncateDecls(cl.structure.inherited).toIndexedSeq.map(d => "^inherited^ " + showNestedDefinition(d))) + lines(truncateDecls(cl.structure.declared).toIndexedSeq.map(showNestedDefinition)) + "}"
 
-    def showType(t: Type)(#[implicit]# nesting: Int): String =
+    def showType(t: Type)(using nesting: Int): String =
         match t:
         case (st: Projection): showType(st.prefix) + "#" + st.id
         case (st: ParameterRef): "<" + st.id + ">"
@@ -76,28 +76,28 @@ object ShowAPI:
 
     private def space(s: String) = if (s.isEmpty): s else: s + " "
 
-    private def showMonoDef(d: Definition, label: String)(#[implicit]# nesting: Int): String =
+    private def showMonoDef(d: Definition, label: String)(using nesting: Int): String =
         space(showAnnotations(d.annotations.toIndexedSeq)) + space(showAccess(d.access)) + space(showModifiers(d.modifiers)) + space(label) + d.name
 
-    private def showPolyDef(d: ParameterizedDefinition, label: String)(#[implicit]# nesting: Int): String =
+    private def showPolyDef(d: ParameterizedDefinition, label: String)(using nesting: Int): String =
         showMonoDef(d, label) + showTypeParameters(d.typeParameters.toIndexedSeq)
 
-    private def showTypeParameters(tps: Seq[TypeParameter])(#[implicit]# nesting: Int): String =
+    private def showTypeParameters(tps: Seq[TypeParameter])(using nesting: Int): String =
         if (tps.isEmpty): "" else: tps.map(showTypeParameter).mkString("[", ", ", "]")
 
-    private def showTypeParameter(tp: TypeParameter)(#[implicit]# nesting: Int): String =
+    private def showTypeParameter(tp: TypeParameter)(using nesting: Int): String =
         showAnnotations(tp.annotations.toIndexedSeq) + " " + showVariance(tp.variance) + tp.id + showTypeParameters(tp.typeParameters.toIndexedSeq) + " " + showBounds(tp.lowerBound, tp.upperBound)
 
-    private def showAnnotations(`as`: Seq[Annotation])(#[implicit]# nesting: Int) =
+    private def showAnnotations(`as`: Seq[Annotation])(using nesting: Int) =
         `as`.map(showAnnotation).mkString(" ")
 
-    private def showAnnotation(a: Annotation)(#[implicit]# nesting: Int) =
+    private def showAnnotation(a: Annotation)(using nesting: Int) =
         "@" + showType(a.base) + (if (a.arguments.isEmpty): "" else: a.arguments.map(a => a.name + " = " + a.value).mkString("(", ", ", ")"))
 
-    private def showBounds(lower: Type, upper: Type)(#[implicit]# nesting: Int): String =
+    private def showBounds(lower: Type, upper: Type)(using nesting: Int): String =
         ">: " + showType(lower) + " <: " + showType(upper)
 
-    private def showValueParams(ps: Seq[ParameterList])(#[implicit]# nesting: Int): String =
+    private def showValueParams(ps: Seq[ParameterList])(using nesting: Int): String =
         ps.map(pl =>
             pl.parameters.map(mp => mp.name + ": " + showParameterModifier(showType(mp.tpe), mp.modifier) + (if (mp.hasDefault): "= ..." else: "")).mkString(
                 if (pl.isImplicit): "(implicit " else: "(",
@@ -143,13 +143,13 @@ object ShowAPI:
         case Variance.Contravariant: "-"
 
     # limit nesting to prevent cycles and generally keep output from getting humongous
-    private def showNestedType(tp: Type)(#[implicit]# nesting: Int) = showType(tp)(using nesting - 1)
+    private def showNestedType(tp: Type)(using nesting: Int) = showType(tp)(using nesting - 1)
 
-    private def showNestedTypeParameter(tp: TypeParameter)(#[implicit]# nesting: Int) =
+    private def showNestedTypeParameter(tp: TypeParameter)(using nesting: Int) =
         showTypeParameter(tp)(using nesting - 1)
 
-    private def showNestedTypeParameters(tps: Seq[TypeParameter])(#[implicit]# nesting: Int) =
+    private def showNestedTypeParameters(tps: Seq[TypeParameter])(using nesting: Int) =
         showTypeParameters(tps)(using nesting - 1)
 
-    private def showNestedDefinition(d: Definition)(#[implicit]# nesting: Int) =
+    private def showNestedDefinition(d: Definition)(using nesting: Int) =
         showDefinition(d)(using nesting - 1)

@@ -16,14 +16,14 @@
 from scala.annotation import switch, tailrec
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
-from org.objectweb.asm.Opcodes import *
-from org.objectweb.asm import Type
-from org.objectweb.asm.tree import *
-from org.objectweb.asm.tree.analysis import Frame
-from dotty.tools.backend.jvm.BTypes import InternalName
-from dotty.tools.backend.jvm.analysis import *
-from BCodeUtils import *
-from OptimizerUtils import *
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm import Type
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm.tree.analysis import Frame
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm.analysis import *
+from .BCodeUtils import *
+from .OptimizerUtils import *
 
 class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, bTypesFromClassfile: BTypesFromClassfile, settings: OptimizerSettings):
     """Optimizations within a single method. Certain optimizations enable others, for example removing
@@ -149,7 +149,7 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
        Note on updating the call graph: whenever an optimization eliminates a callsite or a closure
        instantiation, we eliminate the corresponding entry from the call graph.
     """
-    from LocalOptImpls import *
+    from .LocalOptImpls import *
     private val boxUnbox = new BoxUnbox(callGraph, ts)
     private val copyProp = new CopyProp(callGraph, inliner, ts, settings)
 

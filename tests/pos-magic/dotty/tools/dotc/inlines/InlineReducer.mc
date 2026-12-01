@@ -1,27 +1,27 @@
 # package dotty.tools
 # package dotc
 # package inlines
-from ast import *
-from core import *
-from Flags import *
-from Symbols import *
-from Types import *
-from Decorators import *
-from Contexts import *
-from StdNames import nme
-from typer import *
-from Names import TermName
-from NameKinds import InlineAccessorName, InlineBinderName, InlineScrutineeName
-from config.Printers import inlining
-from util import SimpleIdentityMap
-from CheckRealizable import Realizable, realizability
-from collection import mutable
+from .ast import *
+from .core import *
+from .Flags import *
+from .Symbols import *
+from .Types import *
+from .Decorators import *
+from .Contexts import *
+from .StdNames import nme
+from .typer import *
+from .Names import TermName
+from .NameKinds import InlineAccessorName, InlineBinderName, InlineScrutineeName
+from .config.Printers import inlining
+from .util import SimpleIdentityMap
+from .CheckRealizable import Realizable, realizability
+from .collection import mutable
 
-class InlineReducer(inliner: Inliner)(using Context):
+open class InlineReducer(inliner: Inliner)(using Context):
     """ A utility class offering methods for rewriting inlined code"""
-    from tpd import *
-    from Inliner import isElideableExpr, DefBuffer, inlinedConstToLiteral
-    from inliner import call, newSym, tryInlineArg, paramBindingDef
+    from .tpd import *
+    from .Inliner import isElideableExpr, DefBuffer, inlinedConstToLiteral
+    from .inliner import call, newSym, tryInlineArg, paramBindingDef
 
     extension (tp: Type):
         private def widenInlineScrutinee(using Context): Type =
@@ -70,7 +70,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             case Block(stats, expr) if isElideableExpr(tree): unapplyLet(stats, expr)
             case _: `None`
 
-    def reduceProjection(tree: Tree)(using Context): Tree =
+    open def reduceProjection(tree: Tree)(using Context): Tree =
         """ If `tree` is equivalent to `new C(args).x` where class `C` does not have
             initialization code and `x` is a parameter corresponding to one of the
             arguments `args`, the corresponding argument, otherwise `tree` itself.
@@ -89,7 +89,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             idx = cls.asClass.paramAccessors.indexWhere(matches(_, tree.symbol))
             if (idx >= 0 and idx < args.length):
                 def finish(arg: Tree) =  # make sure local bindings in argument have fresh symbols
-                    new TreeTypeMap.transform(arg).showing(i"projecting {tree} -> {result}", inlining)
+                    (new TreeTypeMap).transform(arg).showing(i"projecting {tree} -> {result}", inlining)
 
                 arg = args(idx)
                 if (precomputed): if (isElideableExpr(arg)): finish(arg) else: tree  # nothing we can do here, projection would duplicate side effect
@@ -115,7 +115,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             cpy.Block(tree)(stats, reduceProjection(expr))
         case _: tree
 
-    def normalizeBinding(binding: ValOrDefDef)(using Context) =
+    open def normalizeBinding(binding: ValOrDefDef)(using Context) =
         """ If this is a value binding:
              - reduce its rhs if it is a projection and adjust its type accordingly,
              - record symbol -> rhs in the InlineBindings context propery.
@@ -144,7 +144,7 @@ class InlineReducer(inliner: Inliner)(using Context):
         that is true if the guard can be checked at compile time.
     """
 
-    def reduceInlineMatch(scrutinee: Tree, scrutType: Type, cases: List[CaseDef], typer: Typer)(using Context): MatchRedux =
+    open def reduceInlineMatch(scrutinee: Tree, scrutType: Type, cases: List[CaseDef], typer: Typer)(using Context): MatchRedux =
         """ Reduce an inline match
              @param     mtch          the match tree
              @param     scrutinee     the scrutinee expression, assumed to be pure, or
@@ -349,7 +349,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             caseBindingMap = new mutable.ListBuffer[(Symbol, MemberDef)]
 
             def substBindings(bindings: List[(Symbol, MemberDef)]): (List[MemberDef], List[Symbol], List[Symbol]) =
-                val (`from`, to) =
+                val (_ as `from`, to) =
                     bindings.collect:
                         case (sym, bnd) if sym.exists: (sym, bnd.symbol)
                     .unzip
@@ -364,7 +364,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             for binding in scrutineeBinding: caseBindingMap += (NoSymbol, binding)
             gadtCtx = ctx.fresh.setFreshGADTBounds.addMode(Mode.GadtConstraintInference)
             if (reducePattern(caseBindingMap, scrutineeRef, cdef.pat)(using gadtCtx)):
-                val (caseBindings, `from`, to) = substBindings(caseBindingMap.toList)
+                val (caseBindings, _ as `from`, to) = substBindings(caseBindingMap.toList)
                 val (guardOK, canReduceGuard) =
                     if cdef.guard.isEmpty: (True, True)
                     else:

@@ -1,33 +1,33 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Flags import *
-from Contexts import *
-from Symbols import *
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.ast.Trees import *
-from dotty.tools.dotc.quoted import *
-from dotty.tools.dotc.inlines import Inlines
-from dotty.tools.dotc.ast import TreeMapWithImplicits
-from dotty.tools.dotc.core.DenotTransformers import SymTransformer
-from dotty.tools.dotc.staging import StagingLevel
-from dotty.tools.dotc.core.SymDenotations import SymDenotation
-from dotty.tools.dotc.core.StdNames import str, nme
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.Names import Name, TermName
+from .core import *
+from .Flags import *
+from .Contexts import *
+from .Symbols import *
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.ast.Trees import *
+from .dotty.tools.dotc.quoted import *
+from .dotty.tools.dotc.inlines import Inlines
+from .dotty.tools.dotc.ast import TreeMapWithImplicits
+from .dotty.tools.dotc.core.DenotTransformers import SymTransformer
+from .dotty.tools.dotc.staging import StagingLevel
+from .dotty.tools.dotc.core.SymDenotations import SymDenotation
+from .dotty.tools.dotc.core.StdNames import str, nme
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.Names import Name, TermName
 from scala.collection import mutable
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
-from dotty.tools.dotc.inlines.Inlines import InlineTraitState
-from dotty.tools.dotc.ast import TreeTypeMap
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
+from .dotty.tools.dotc.ast import TreeTypeMap
 from scala.util.chaining import *
 
-class SpecializeInlineTraits extends MiniPhase:
-    from tpd import *
-    override def phaseName: String = SpecializeInlineTraits.name
-    override def description: String = SpecializeInlineTraits.description
-    override def changesMembers: Boolean = True
-    override def changesParents: Boolean = True
-    override def runsAfter: Set[String] = Set("desugarSpecializedTraits")
+open class SpecializeInlineTraits extends MiniPhase:
+    from .tpd import *
+    override open def phaseName: String = SpecializeInlineTraits.name
+    override open def description: String = SpecializeInlineTraits.description
+    override open def changesMembers: Boolean = True
+    override open def changesParents: Boolean = True
+    override open def runsAfter: Set[String] = Set("desugarSpecializedTraits")
 
     private def inlineTraitCtx(using Context): Context =
         ctx.fresh.setInlineTraitState:
@@ -44,7 +44,7 @@ class SpecializeInlineTraits extends MiniPhase:
     private def shouldInline(tree: Tree)(using Context) =
         Inlines.needsInlining(tree)(using inlineTraitCtx)
 
-    override def transformTypeDef(tree: TypeDef)(using Context): Tree =
+    override open def transformTypeDef(tree: TypeDef)(using Context): Tree =
         # We need to inline recursively because inlining may create further opportunities for inlining.
         # Notably this does limit the composition potential of this miniphase.
         if not ctx.compilationUnit.hasSpecializations: tree

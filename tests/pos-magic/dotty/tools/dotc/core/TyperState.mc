@@ -1,16 +1,16 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Contexts import *
-from util import SimpleIdentitySet
-from reporting import *
-from config import Config
-from config.Printers import constr
-from collection import mutable
+from .Types import *
+from .Contexts import *
+from .util import SimpleIdentitySet
+from .reporting import *
+from .config import Config
+from .config.Printers import constr
+from .collection import mutable
 from java.lang.ref import WeakReference
-from util import Stats, SimpleIdentityMap
-from Decorators import *
+from .util import Stats, SimpleIdentityMap
+from .Decorators import *
 from scala.annotation.internal import sharable
 from scala.compiletime import uninitialized
 
@@ -23,7 +23,7 @@ object TyperState:
 
     type LevelMap = SimpleIdentityMap[TypeVar, Integer]
     opaque type Snapshot = (Constraint, TypeVars, LevelMap)
-    class BadTyperStateAssertion(msg: String) extends AssertionError(msg)
+    open class BadTyperStateAssertion(msg: String) extends AssertionError(msg)
 
     extension (ts: TyperState):
         def snapshot()(using Context): Snapshot = (ts.constraint, ts.ownedVars, ts.upLevels)
@@ -35,36 +35,36 @@ object TyperState:
             ts.ownedVars := ownedVars
             ts.upLevels := upLevels
 
-class TyperState():
-    from TyperState import LevelMap, BadTyperStateAssertion
+open class TyperState():
+    from .TyperState import LevelMap, BadTyperStateAssertion
     private var myId: Int := uninitialized
-    def id: Int = myId
+    open def id: Int = myId
     private var previous: TyperState | Null := None
     private var myReporter: Reporter := uninitialized
-    def reporter: Reporter = myReporter
+    open def reporter: Reporter = myReporter
 
-    def setReporter(reporter: Reporter): {self} =
+    open def setReporter(reporter: Reporter): {self} =
         myReporter := reporter
         self
     """ A fresh type state with the same constraint as this one and the given reporter"""
 
     private var myConstraint: Constraint := uninitialized
-    def constraint: Constraint = myConstraint
+    open def constraint: Constraint = myConstraint
 
-    def constraint_=(c: Constraint)(using Context): Unit =
+    open def constraint_=(c: Constraint)(using Context): Unit =
         if (Config.debugCheckConstraintsClosed and isGlobalCommittable): c.checkClosed()
         myConstraint := c
         if Config.checkConsistentVars and not ctx.reporter.errorsReported: c.checkConsistentVars()
 
     private var previousConstraint: Constraint := uninitialized
     private var myIsCommittable: Boolean := uninitialized
-    def isCommittable: Boolean = myIsCommittable
+    open def isCommittable: Boolean = myIsCommittable
 
-    def setCommittable(committable: Boolean): {self} =
+    open def setCommittable(committable: Boolean): {self} =
         self.myIsCommittable := committable
         self
 
-    def isGlobalCommittable: Boolean =
+    open def isGlobalCommittable: Boolean =
         isCommittable and:
             match previous:
             case None: True
@@ -80,11 +80,11 @@ class TyperState():
            `tstate.ownedVars.contains(tvar)` iff `tvar.owningState.get eq tstate`
     """
 
-    def ownedVars: TypeVars = myOwnedVars
-    def ownedVars_=(vs: TypeVars): Unit = myOwnedVars := vs
+    open def ownedVars: TypeVars = myOwnedVars
+    open def ownedVars_=(vs: TypeVars): Unit = myOwnedVars := vs
     private var upLevels: LevelMap := uninitialized
 
-    private[core] def init(previous: TyperState | Null, constraint: Constraint): {self} =
+    private[core] open def init(previous: TyperState | Null, constraint: Constraint): {self} =
         """ Initializes all fields except reporter, isCommittable, which need to be
             set separately.
         """
@@ -98,29 +98,29 @@ class TyperState():
         self.isCommitted := False
         self
 
-    def fresh(reporter: Reporter = StoreReporter(self.reporter, fromTyperState = True), committable: Boolean = self.isCommittable): TyperState =
+    open def fresh(reporter: Reporter = StoreReporter(self.reporter, fromTyperState = True), committable: Boolean = self.isCommittable): TyperState =
         """ A fresh typer state with the same constraint as this one."""
         util.Stats.record("TyperState.fresh")
         ts = TyperState().init(self, self.constraint).setReporter(reporter).setCommittable(committable)
         ts.upLevels := upLevels
         ts
 
-    def uninstVars: collection.Seq[TypeVar] = constraint.uninstVars
+    open def uninstVars: collection.Seq[TypeVar] = constraint.uninstVars
     """ The uninstantiated variables"""
 
-    def nestingLevel(tv: TypeVar): Int =
+    open def nestingLevel(tv: TypeVar): Int =
         """ The nestingLevel of `tv` in this typer state"""
         own = upLevels(tv)
         if own == None: tv.initNestingLevel else: own.intValue()
 
-    def setNestingLevel(tv: TypeVar, level: Int) =
+    open def setNestingLevel(tv: TypeVar, level: Int) =
         """ Set the nestingLevel of `tv` in this typer state
             @pre this level must be smaller than `tv.initNestingLevel`
         """
         assert(level < tv.initNestingLevel)
         upLevels := upLevels.updated(tv, level)
 
-    def uncommittedAncestor: TyperState =
+    open def uncommittedAncestor: TyperState =
         """ The closest ancestor of this typer state (including possibly this typer state itself)
             which is not yet committed, or which does not have a parent.
         """
@@ -129,7 +129,7 @@ class TyperState():
         case p if isCommitted: p.uncommittedAncestor
         case _: self
 
-    def commit()(using Context): Unit =
+    open def commit()(using Context): Unit =
         """ Commit `this` typer state by copying information into the current typer state,
             where "current" means contextual, so meaning `ctx.typerState`.
             In addition (1) the owning state of undetermined or temporarily instantiated
@@ -190,7 +190,7 @@ class TyperState():
         isCommitted := True
         ownedVars := SimpleIdentitySet.empty
 
-    def ensureNotConflicting(other: Constraint)(using Context): Unit =
+    open def ensureNotConflicting(other: Constraint)(using Context): Unit =
         """ Ensure that this constraint does not associate different TypeVars for the
             same type lambda than the `other` constraint. Do this by renaming type lambdas
             in this constraint and its predecessors where necessary.
@@ -205,7 +205,7 @@ class TyperState():
                 ts.constraint := ts.constraint.subst(tl, tl1)
                 ts := ts.previous.nn
 
-    def mergeConstraintWith(that: TyperState)(using Context): {self} =
+    open def mergeConstraintWith(that: TyperState)(using Context): {self} =
         """ Integrate the constraints from `that` into this TyperState.
 
             @pre If `this` and `that` are committable, `that` must not contain any type variable which
@@ -272,7 +272,7 @@ class TyperState():
             case None: False
             case tp: isOwnedAnywhere(tp, tvar)
 
-    def gc()(using Context): Unit =
+    open def gc()(using Context): Unit =
         """ Make type variable instances permanent by assigning to `inst` field if
             type variable instantiation cannot be retracted anymore. Then, remove
             no-longer needed constraint entries.
@@ -297,7 +297,7 @@ class TyperState():
                     if constraint.isRemovable(tl): toCollect += tl
             for tl in toCollect: constraint := constraint.remove(tl)
 
-    override def toString: String =
+    override open def toString: String =
         def ids(state: TyperState): List[String] =
             s"{state.id}{if (state.isCommittable): "" else: "X"}" :: state.previous.matchWith:
                 case None: Nil
@@ -305,4 +305,4 @@ class TyperState():
 
         s"TS[{ids(self).mkString(", ")}]"
 
-    def stateChainStr: String = s"{self}{match previous: case None: "" case p: p.stateChainStr}"
+    open def stateChainStr: String = s"{self}{match previous: case None: "" case p: p.stateChainStr}"

@@ -1,23 +1,23 @@
 # package dotty.tools
 # package dotc
 # package fromtasty
-from core import *
-from Decorators import *
-from Contexts import *
-from Symbols import Symbol, ClassSymbol
-from SymDenotations import ClassDenotation
-from Denotations import staticRef
-from NameOps import *
-from ast.Trees import Tree
-from Phases import Phase
-from core.tasty import Attributes
+from .core import *
+from .Decorators import *
+from .Contexts import *
+from .Symbols import Symbol, ClassSymbol
+from .SymDenotations import ClassDenotation
+from .Denotations import staticRef
+from .NameOps import *
+from .ast.Trees import Tree
+from .Phases import Phase
+from .core.tasty import Attributes
 
-class ReadTasty extends Phase:
+open class ReadTasty extends Phase:
     """ Load trees from TASTY files"""
-    def phaseName: String = "readTasty"
-    override def isRunnable(using Context): Boolean = ctx.settings.fromTasty.value
+    open def phaseName: String = "readTasty"
+    override open def isRunnable(using Context): Boolean = ctx.settings.fromTasty.value
 
-    override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         withMode(Mode.ReadPositions):
             nextUnits = collection.mutable.ListBuffer.empty[CompilationUnit]
             unitContexts = units.view.map(ctx.fresh.setCompilationUnit)
@@ -25,10 +25,10 @@ class ReadTasty extends Phase:
                 if addTasty(nextUnits += _)(using unitContext): ()
             nextUnits.toList
 
-    def addTasty(fn: CompilationUnit => Unit)(using Context): Boolean =
+    open def addTasty(fn: CompilationUnit => Unit)(using Context): Boolean =
         monitor(phaseName)(readTASTY(ctx.compilationUnit).foreach(fn))
 
-    def readTASTY(unit: CompilationUnit)(using Context): Option[CompilationUnit] =
+    open def readTASTY(unit: CompilationUnit)(using Context): Option[CompilationUnit] =
         match unit:
         case (unit: TASTYCompilationUnit):
             className = unit.className.toTypeName
@@ -79,4 +79,4 @@ class ReadTasty extends Phase:
                 case denot: cannotUnpickle(s"no class file was found for denot: {denot}")
         case unit: Some(unit)
 
-    #[protected]# def run(using Context): Unit = unsupported("run")
+    #[protected]# open def run(using Context): Unit = unsupported("run")

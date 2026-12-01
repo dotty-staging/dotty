@@ -17,7 +17,7 @@ class EqHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends 
                                  However, a table of size up to DenseLimit will be re-sized only
                                  once the number of elements reaches the table's size.
     """
-    from GenericHashSet import DenseLimit
+    from .GenericHashSet import DenseLimit
 
     def hash(key: T): Int =
         """ System's identity hashcode left shifted by 1"""

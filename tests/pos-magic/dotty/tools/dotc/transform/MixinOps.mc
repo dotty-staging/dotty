@@ -1,29 +1,29 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Decorators import *
-from Symbols import *
-from Types import *
-from Contexts import *
-from DenotTransformers import *
-from Flags import *
-from NameKinds import *
-from util.Spans import *
-from util.chaining import *
-from StdNames import *
-from NameOps import *
-from typer import Nullables
+from .core import *
+from .Decorators import *
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .DenotTransformers import *
+from .Flags import *
+from .NameKinds import *
+from .util.Spans import *
+from .util.chaining import *
+from .StdNames import *
+from .NameOps import *
+from .typer import Nullables
 
-class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
-    from ast.tpd import *
-    val superCls: Symbol = cls.superClass
-    val mixins: List[ClassSymbol] = cls.mixins
+open class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
+    from .ast.tpd import *
+    open val superCls: Symbol = cls.superClass
+    open val mixins: List[ClassSymbol] = cls.mixins
 
-    lazy val JUnit4Annotations: List[Symbol] =
+    open lazy val JUnit4Annotations: List[Symbol] =
         List("Test", "Ignore", "Before", "After", "BeforeClass", "AfterClass").map(n => getClassIfDefined("org.junit." + n)).filter:
             _.exists
 
-    def mkForwarderSym(member: TermSymbol, extraFlags: FlagSet = EmptyFlags): TermSymbol =
+    open def mkForwarderSym(member: TermSymbol, extraFlags: FlagSet = EmptyFlags): TermSymbol =
         member.copy(owner = cls, name = member.name.stripScala2LocalSuffix, flags = member.flags &~ Deferred &~ Module | Synthetic | extraFlags, info = cls.thisType.memberInfo(member)).enteredAfter(thisPhase).asTerm.tap: forwarder =>
             forwarder.addAnnotations(member.annotations.filter(_.symbol != defn.TailrecAnnot))
             paramSymss = forwarder.paramSymss  # compute once; different from rawParamss
@@ -32,7 +32,7 @@ class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
                 for (src, dst) in member.paramSymss.flatten.filter(not _.isType).zip(paramSymss.flatten):
                     dst.addAnnotations(src.annotations)
 
-    def superRef(target: Symbol, span: Span = cls.span): Tree =
+    open def superRef(target: Symbol, span: Span = cls.span): Tree =
         sup =
             if (target.isConstructor and not target.owner.`is`(Trait)): Super(This(cls), tpnme.EMPTY)
             else: Super(This(cls), target.owner.name.asTypeName, target.owner)
@@ -41,13 +41,13 @@ class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
         ast.untpd.Select(sup.withSpan(span), target.name).withType(NamedType(sup.tpe, target))
         #sup.select(target)
 
-    def isInImplementingClass(sym: Symbol): Boolean =
+    open def isInImplementingClass(sym: Symbol): Boolean =
         """ Is `sym` a member of implementing class `cls`?
             The test is performed at phase `thisPhase`.
         """
         atPhase(thisPhase)(cls.info.nonPrivateMember(sym.name).hasAltWith(_.symbol == sym))
 
-    def needsMixinForwarder(mixin: ClassSymbol, meth: Symbol): Boolean =
+    open def needsMixinForwarder(mixin: ClassSymbol, meth: Symbol): Boolean =
         """`meth` needs a forwarder in class `cls` if
            - A non-trait base class defines matching method. Example:
              class C {def f: Int}; trait T extends C {def f = 1}; class D extends T
@@ -90,7 +90,7 @@ class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
     private val PrivateOrAccessor: FlagSet = Private | Accessor
     private val PrivateOrAccessorOrDeferred: FlagSet = Private | Accessor | Deferred
 
-    def forwarderRhsFn(target: Symbol): List[List[Tree]] => Tree =
+    open def forwarderRhsFn(target: Symbol): List[List[Tree]] => Tree =
         prefss =>
             val (targs, vargss) = splitArgs(prefss)
             tapp = superRef(target).appliedToTypeTrees(targs)

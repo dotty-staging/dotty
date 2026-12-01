@@ -1,9 +1,9 @@
 # package dotty.tools.dotc
 # package transform
 # package sjs
-from core import *
-from NameKinds import DefaultGetterName
-from Names import *
+from .core import *
+from .NameKinds import DefaultGetterName
+from .Names import *
 
 object JSExportUtils:
     """ Utilities for JS exports handling."""

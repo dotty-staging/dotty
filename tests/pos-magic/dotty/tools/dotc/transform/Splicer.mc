@@ -2,30 +2,30 @@
 # package transform
 from java.io import PrintWriter, StringWriter
 from java.lang.reflect import InvocationTargetException, Method as JLRMethod
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.NameKinds import FlatName
-from dotty.tools.dotc.core.Names import Name
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Denotations import staticRef
-from dotty.tools.dotc.core import TypeErasure
-from dotty.tools.dotc.core.Constants import Constant
-from dotty.tools.dotc.quoted import Interpreter
-from dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.NameKinds import FlatName
+from .dotty.tools.dotc.core.Names import Name
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Denotations import staticRef
+from .dotty.tools.dotc.core import TypeErasure
+from .dotty.tools.dotc.core.Constants import Constant
+from .dotty.tools.dotc.quoted import Interpreter
+from .dotty.tools.dotc.util import SrcPos
 from scala.reflect import ClassTag
-from dotty.tools.dotc.quoted import PickledQuotes, QuoteUtils
+from .dotty.tools.dotc.quoted import PickledQuotes, QuoteUtils
 from scala.quoted import Quotes
 from scala.quoted.runtime.impl import *
-from dotty.tools.dotc.core import NameKinds
+from .dotty.tools.dotc.core import NameKinds
 
 object Splicer:
     """ Utility class to splice quoted expressions"""
-    from tpd import *
-    from Interpreter import *
+    from .tpd import *
+    from .Interpreter import *
 
     def splice(tree: Tree, splicePos: SrcPos, spliceExpansionPos: SrcPos, classLoader: ClassLoader)(using Context): Tree =
         """ Splice the Tree for a Quoted expression. `${'{xyz}}` becomes `xyz`
@@ -233,7 +233,7 @@ object Splicer:
         """ Tree interpreter that evaluates the tree.
             Interpreter is assumed to start at quotation level -1.
         """
-        override #[protected]# def interpretTree(tree: Tree)(#[implicit]# env: Env): Object =
+        override #[protected]# def interpretTree(tree: Tree)(using env: Env): Object =
             match tree:
             # Interpret level -1 quoted code `'{...}` (assumed without level 0 splices)
             case Apply(Select(Quote(body, _), nme.apply), _):

@@ -1,7 +1,7 @@
 # package dotty.tools.dotc.util
 from java.net import URLClassLoader
 from java.nio.file import Paths
-from dotty.tools.io import AbstractFileClassLoader
+from .dotty.tools.io import AbstractFileClassLoader
 
 object ClasspathFromClassloader:
     def apply(cl: ClassLoader): String =

@@ -117,38 +117,39 @@ object Test:
         println(xs15.to(List))
 
     def stringOps(xs: String) =
-        x1 = xs.foldLeft("")(_ + _)
+        ops = StringOps(xs)
+        x1 = ops.foldLeft("")(_ + _)
         val y1: String = x1
-        x2 = xs.foldRight("")(_ + _)
+        x2 = ops.foldRight("")(_ + _)
         val y2: String = x2
-        x3 = xs.indexWhere(_ % 2 == 0)
+        x3 = ops.indexWhere(_ % 2 == 0)
         val y3: Int = x3
-        x4 = xs.head
+        x4 = ops.head
         val y4: Int = x4
-        x5 = xs.to(List)
+        x5 = ops.to(List)
         val y5: List[Char] = x5
-        val (xs6, xs7) = xs.partition(_ % 2 == 0)
+        val (xs6, xs7) = ops.partition(_ % 2 == 0)
         val ys6: String = xs6
         val ys7: String = xs7
-        xs8 = xs.drop(2)
+        xs8 = ops.drop(2)
         val ys8: String = xs8
-        xs9 = xs.map(_ + 1)
+        xs9 = ops.map(_ + 1)
         val ys9: Seq[Int] = xs9
-        xs9a = xs.map(_.toUpper)
+        xs9a = ops.map(_.toUpper)
         val ys9a: String = xs9a
-        xs10 = xs.flatMap((x: Char) => s"{x},{x}")
+        xs10 = ops.flatMap((x: Char) => s"{x},{x}")
         val ys10: String = xs10
-        xs11 = xs ++ xs
+        xs11 = ops ++ xs
         val ys11: String = xs11
-        xs11a = xs ++ List[Char]("x", "y")  # Cons('x', Cons('y', Nil))
+        xs11a = ops ++ List[Char]("x", "y")  # Cons('x', Cons('y', Nil))
         val ys11a: String = xs11a
-        xs12 = xs ++ Nil
+        xs12 = ops ++ Nil
         val ys12: String = xs12
-        xs13 = Nil ++ xs.iterator
+        xs13 = Nil ++ ops.iterator
         val ys13: List[Char] = xs13
-        xs14 = xs ++ Cons("xyz", Nil)
+        xs14 = ops ++ Cons("xyz", Nil)
         val ys14: Seq[Any] = xs14
-        xs15 = xs.zip(xs9)
+        xs15 = ops.zip(xs9)
         val ys15: Seq[(Char, Int)] = xs15
         println("-------")
         println(x1)

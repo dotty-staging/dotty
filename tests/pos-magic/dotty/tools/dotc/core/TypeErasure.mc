@@ -1,26 +1,26 @@
 # package dotty.tools
 # package dotc
 # package core
-from Symbols import *
-from Types import *
-from Contexts import *
-from Flags import *
-from Names import *
-from StdNames import *
-from Phases import *
-from Flags import JavaDefined
-from Uniques import unique
-from backend.sjs import JSDefinitions
-from transform.ExplicitOuter import *
-from transform import Specialization
-from transform.ValueClasses import *
-from transform.ContextFunctionResults import *
-from unpickleScala2 import Scala2Erasure
-from Decorators import *
-from Definitions import MaxImplementedFunctionArity
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .Names import *
+from .StdNames import *
+from .Phases import *
+from .Flags import JavaDefined
+from .Uniques import unique
+from .backend.sjs import JSDefinitions
+from .transform.ExplicitOuter import *
+from .transform import Specialization
+from .transform.ValueClasses import *
+from .transform.ContextFunctionResults import *
+from .unpickleScala2 import Scala2Erasure
+from .Decorators import *
+from .Definitions import MaxImplementedFunctionArity
 from scala.annotation import tailrec
-from dotty.tools.dotc.transform import DesugarSpecializedTraits
-from dotty.tools.dotc.util import Property
+from .dotty.tools.dotc.transform import DesugarSpecializedTraits
+from .dotty.tools.dotc.util import Property
 
 enum SourceLanguage:
     """ The language in which the definition being erased was written."""
@@ -645,9 +645,9 @@ object TypeErasure:
     end samExpansionNotNeeded
 end TypeErasure
 
-from TypeErasure import *
+from .TypeErasure import *
 
-class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConstructor: Boolean, isSymbol: Boolean, inSigName: Boolean):
+open class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConstructor: Boolean, isSymbol: Boolean, inSigName: Boolean):
     """ @param sourceLanguage Adapt our erasure rules to mimic what the given language
                               would do.
         @param semiEraseVCs   If true, value classes are semi-erased to ErasedValueType
@@ -900,7 +900,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
         else if arity <= Definitions.MaxTupleArity: defn.TupleType(arity).nn
         else: defn.TupleXXLClass.typeRef
 
-    def eraseInfo(tp: Type, sym: Symbol)(using Context): Type =
+    open def eraseInfo(tp: Type, sym: Symbol)(using Context): Type =
         """ The erasure of a symbol's info. This is different from `apply` in the way `ExprType`s and
             `PolyType`s are treated. `eraseInfo` maps them to method types, whereas `apply` maps them
             to the underlying type.
@@ -966,7 +966,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
         cls = tref.symbol.asClass
         (if (cls.owner.`is`(Package)): normalizeClass(cls) else: cls).typeRef
 
-    def eraseResult(tp: Type)(using Context): Type =
+    open def eraseResult(tp: Type)(using Context): Type =
         """ The erasure of a function result type."""
         # For a value class V, "new V(x)" should have type V for type adaptation to work
         # correctly (see SIP-15 and [[Erasure.Boxing.adaptToType]]), so the result type of a

@@ -2,29 +2,29 @@
 # package sbt
 from java.nio.file import Path
 from java.util import EnumSet
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import *
-from dotty.tools.dotc.core.Flags import *
-from dotty.tools.dotc.core.NameOps import *
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc.core.StdNames import nme, str
-from dotty.tools.dotc.core.Phases import *
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.core.Denotations import StaleSymbol
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.typer.Applications import *
-from dotty.tools.dotc.util import NoSourcePosition, SrcPos
-from dotty.tools import io, printOnAssertionError
-from dotty.tools.io import AbstractFile
-from xsbti import UseScope
-from xsbti.api import DependencyContext
-from xsbti.api.DependencyContext import *
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import *
+from .dotty.tools.dotc.core.Flags import *
+from .dotty.tools.dotc.core.NameOps import *
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc.core.StdNames import nme, str
+from .dotty.tools.dotc.core.Phases import *
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.core.Denotations import StaleSymbol
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.typer.Applications import *
+from .dotty.tools.dotc.util import NoSourcePosition, SrcPos
+from .dotty.tools import io, printOnAssertionError
+from .dotty.tools.io import AbstractFile
+from .xsbti import UseScope
+from .xsbti.api import DependencyContext
+from .xsbti.api.DependencyContext import *
 from scala.jdk.CollectionConverters import *
 from scala.collection import mutable
 from scala.io import Codec
 
-class ExtractDependencies extends Phase:
+open class ExtractDependencies extends Phase:
     """ This phase collects information on classes' dependencies for sbt.
         For Scala sources, they are sent in `Inlining`, after the dependencies of inlined code are added.
 
@@ -44,21 +44,21 @@ class ExtractDependencies extends Phase:
 
         @see ExtractAPI
     """
-    from ExtractDependencies import *
-    override def phaseName: String = ExtractDependencies.name
-    override def description: String = ExtractDependencies.description
-    override def isRunnable(using Context): Boolean = super.isRunnable and ctx.runZincPhases
+    from .ExtractDependencies import *
+    override open def phaseName: String = ExtractDependencies.name
+    override open def description: String = ExtractDependencies.description
+    override open def isRunnable(using Context): Boolean = super.isRunnable and ctx.runZincPhases
     # Check no needed. Does not transform trees
-    override def isCheckable: Boolean = False
+    override open def isCheckable: Boolean = False
     # when `-Xjava-tasty` is set we actually want to run this phase on Java sources
-    override def skipIfJava(using Context): Boolean = False
+    override open def skipIfJava(using Context): Boolean = False
 
     # This phase should be run directly after `Frontend`, if it is run after
     # `PostTyper`, some dependencies will be lost because trees get simplified.
     # See the scripted test `constants` for an example where this matters.
     # TODO: Add a `Phase#runsBefore` method ?
 
-    #[protected]# def run(using Context): Unit =
+    #[protected]# open def run(using Context): Unit =
         unit = ctx.compilationUnit
         rec = unit.depRecorder
         collector = ExtractDependenciesCollector(rec)
@@ -112,7 +112,7 @@ private class ExtractDependenciesCollector(rec: DependencyRecorder) extends Abst
         specially, see the subsection "Dependencies introduced by member reference and
         inheritance" in the "Name hashing algorithm" section.
     """
-    from tpd import *
+    from .tpd import *
 
     override def traverse(tree: Tree)(using Context): Unit =
         """ Traverse the tree of a source file and record the dependencies and used names which
@@ -147,7 +147,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
         inheritance" in the "Name hashing algorithm" section.
     """
     private val thisTreeTraverser: {self} = self
-    from tpd import *
+    from .tpd import *
 
     private def addMemberRefDependency(sym: Symbol)(using Context): Unit =
         if (not ignoreDependency(sym)):
@@ -172,7 +172,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
     # Only reference DependencyByMacroExpansion if it an be found on the classpath,
     # as it was added later to the zinc.apiinfo DependencyContext enum
     # e.g. pre 1.10.x sbt would throw java.lang.NoSuchFieldError errors here
-    lazy val allowsDependencyByMacroExpansion =
+    open lazy val allowsDependencyByMacroExpansion =
         classOf[DependencyContext].getFields().exists(_.getName() == "DependencyByMacroExpansion")
 
     private def addMacroDependency(trees: List[Tree])(using Context): Unit =
@@ -199,12 +199,12 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
             # can happen for constructor proxies. Test case is pos-macros/i13532.
             True
 
-    #[protected]# def recordInlineCallArgs(tree: Tree)(using Context) =
+    #[protected]# open def recordInlineCallArgs(tree: Tree)(using Context) =
         match tree:
         case TypeApply(fun, args) if fun.symbol.`is`(Inline): addMacroDependency(args)
         case _: ()
 
-    #[protected]# def recordTree(tree: Tree)(using Context): Unit =
+    #[protected]# open def recordTree(tree: Tree)(using Context): Unit =
         match tree:
         case Match(selector, _): addPatMatDependency(selector.tpe)
         case Import(expr, selectors):
@@ -327,14 +327,14 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
                 case (tp: ParamRef): traverse(tp.underlying)
                 case _: traverseChildren(tp)
 
-    def addTypeDependency(tpe: Type)(using Context): Unit =
+    open def addTypeDependency(tpe: Type)(using Context): Unit =
         traverser =
             new TypeDependencyTraverser:
                 def addDependency(symbol: Symbol) = addMemberRefDependency(symbol)
 
         traverser.traverse(tpe)
 
-    def addPatMatDependency(tpe: Type)(using Context): Unit =
+    open def addPatMatDependency(tpe: Type)(using Context): Unit =
         traverser =
             new TypeDependencyTraverser:
                 def addDependency(symbol: Symbol) =
@@ -343,7 +343,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
 
         traverser.traverse(tpe)
 
-class DependencyRecorder:
+open class DependencyRecorder:
     """ Record dependencies using `addUsedName`/`addClassDependency` and inform Zinc using `sendToZinc()`.
 
         Note: As an alternative design choice, we could directly call the appropriate
@@ -352,14 +352,14 @@ class DependencyRecorder:
         efficient since it would mean calling `classNameAsString` on each call
         to `addUsedName` rather than once per class.
     """
-    from ExtractDependencies import *
+    from .ExtractDependencies import *
 
-    def foundDeps: util.ReadOnlyMap[Symbol, FoundDepsInClass] = _foundDeps
+    open def foundDeps: util.ReadOnlyMap[Symbol, FoundDepsInClass] = _foundDeps
     """ A map from a non-local class to the names and classes it uses, this does not include
         names which are only defined and not referenced.
     """
 
-    def addUsedName(sym: Symbol, includeSealedChildren: Boolean = False)(using Context): Unit =
+    open def addUsedName(sym: Symbol, includeSealedChildren: Boolean = False)(using Context): Unit =
         """ Record a reference to the name of `sym` from the current non-local
             enclosing class.
 
@@ -367,7 +367,7 @@ class DependencyRecorder:
         """
         addUsedRawName(sym.zincMangledName, includeSealedChildren)
 
-    def addUsedRawName(name: Name, includeSealedChildren: Boolean = False)(using Context): Unit =
+    open def addUsedRawName(name: Name, includeSealedChildren: Boolean = False)(using Context): Unit =
         """ Record a reference to `name` from the current non-local enclosing class (aka, "from class").
 
             Most of the time, prefer to use `addUsedName` which takes
@@ -444,7 +444,7 @@ class DependencyRecorder:
                     builder.append(", ")
             builder.toString()
 
-    def addClassDependency(toClass: Symbol, context: DependencyContext)(using Context): Unit =
+    open def addClassDependency(toClass: Symbol, context: DependencyContext)(using Context): Unit =
         """ Record a dependency to the class `to` in a given `context`
             from the current non-local enclosing class.
         """
@@ -453,7 +453,7 @@ class DependencyRecorder:
 
     private val _foundDeps = new util.EqHashMap[Symbol, FoundDepsInClass]
 
-    def sendToZinc()(using Context): Unit =
+    open def sendToZinc()(using Context): Unit =
         """ Send the collected dependency information to Zinc and clear the local caches."""
         if ctx.settings.YdumpSbtInc.value: dumpInc()
         ctx.withIncCallback: cb =>
@@ -489,7 +489,7 @@ class DependencyRecorder:
                     case (clazz, found): pw.println(s"{clazz}: {found.namesString}")
             finally: pw.close()
 
-    def clear(): Unit =
+    open def clear(): Unit =
         """ Clear all state."""
         _foundDeps.clear()
         lastOwner := NoSymbol
@@ -593,7 +593,7 @@ class DependencyRecorder:
         """ Top level import dependencies are registered as coming from a first top level
             class/trait/object declared in the compilation unit. If none exists, issue a warning and return NoSymbol.
         """
-        from tpd import *
+        from .tpd import *
 
         def firstClassOrModule(tree: Tree) =
             acc =

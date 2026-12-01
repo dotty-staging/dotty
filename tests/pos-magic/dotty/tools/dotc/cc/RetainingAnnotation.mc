@@ -1,22 +1,20 @@
 # package dotty.tools
 # package dotc
 # package cc
-from core import *
-from Types import *
-from Symbols import *
-from Contexts import *
-from Annotations import Annotation, CompactAnnotation, EmptyAnnotation
-from ast.tpd import TypeTree
-from config import Feature
+from .core import *
+from .Types import *
+from .Symbols import *
+from .Contexts import *
+from .Annotations import Annotation, CompactAnnotation, EmptyAnnotation
+from .ast.tpd import TypeTree
+from .config import Feature
 
-class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
+open class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
     """ A class for annotations @retains, @retainsByName and @retainsCap
         We make sure that all annotations with these classes are represented
         as RetainingAnnotations.
     """
-    {{<def this(cls: ClassSymbol, args: Type*)(using Context) = this(cls.typeRef.appliedTo(args.toList))>}}
-
-    override #[protected]# def sanitize(tp: Type)(using Context): Type =
+    override #[protected]# open def sanitize(tp: Type)(using Context): Type =
         """ Sanitize @retains arguments to approximate illegal types that could cause a compilation
             time blowup before they are dropped ot detected. This means mapping all all skolems
             (?n: T) to (?n: Any), and mapping all recursive captures that are not on CapSet to `^`.
@@ -31,21 +29,26 @@ class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
         case OrType(tp1, tp2) as tp: tp.derivedOrType(sanitize(tp1), sanitize(tp2))
         case _: tp
 
-    override def mapWith(tm: TypeMap)(using Context): Annotation =
+    override open def mapWith(tm: TypeMap)(using Context): Annotation =
         if Feature.ccEnabledSomewhere: mapWithCtd(tm) else: EmptyAnnotation
 
-    def isStrict(using Context): Boolean = symbol.isRetains
+    open def isStrict(using Context): Boolean = symbol.isRetains
 
-    def retainedType(using Context): Type =
+    open def retainedType(using Context): Type =
         if symbol == defn.RetainsCapAnnot: defn.Caps_any.termRef else: argumentType(0)
 
     private var myCaptureSet: CaptureSet | Null := None
 
-    def toCaptureSet(using Context): CaptureSet =
+    open def toCaptureSet(using Context): CaptureSet =
         if myCaptureSet == None: myCaptureSet := CaptureSet(*retainedType.retainedElements)
         myCaptureSet.nn
 
 object RetainingAnnotation:
+    def apply(tpe: Type): RetainingAnnotation = new RetainingAnnotation(tpe)
+
+    def apply(cls: ClassSymbol, args: *Type)(using Context): RetainingAnnotation =
+        new RetainingAnnotation(cls.typeRef.appliedTo(args.toList))
+
     def fromAnnotation(ann: Annotation)(using Context): RetainingAnnotation =
         """ Convert annotation with retains as symbol to a RetainingAnnotation"""
         match ann:

@@ -1,22 +1,22 @@
 # package dotty.tools
 # package dotc
 # package semanticdb
-from core.Contexts import *
-from core.Symbols import *
-from core.Flags import *
-from core import MissingType
-from core.NameOps import *
-from core.Names import *
-from core.StdNames import tpnme
-from Scala3 import *, witness *
+from .core.Contexts import *
+from .core.Symbols import *
+from .core.Flags import *
+from .core import MissingType
+from .core.NameOps import *
+from .core.Names import *
+from .core.StdNames import tpnme
+from .Scala3 import *, witness *
 from scala.annotation import tailrec
 from scala.collection import mutable
 
 # The API here is a little tricky because it's used both as a stateful builder with local symbols,
 # and for non-local symbols that do not need any state through the companion object.
 
-private[semanticdb] class SemanticSymbolBuilder:
-    from SemanticSymbolBuilder import *
+private[semanticdb] open class SemanticSymbolBuilder:
+    from .SemanticSymbolBuilder import *
     private var nextLocalIdx: Int := 0
 
     private val locals = mutable.Map.empty[Symbol, Int]
@@ -25,12 +25,12 @@ private[semanticdb] class SemanticSymbolBuilder:
     private val symsAtOffset = mutable.Map.empty[Int, Set[Symbol]].withDefault(_ => Set.empty[Symbol])
     """ The local symbol(s) starting at given offset"""
 
-    def symbolName(sym: Symbol)(using Context): String =
+    open def symbolName(sym: Symbol)(using Context): String =
         b = StringBuilder(20)
         addSymName(b, sym, Some(self))
         b.toString
 
-    def symbolName(sym: FakeSymbol)(using Context): String =
+    open def symbolName(sym: FakeSymbol)(using Context): String =
         b = StringBuilder(20)
         match sym:
         case (sym: WildcardTypeSymbol):
@@ -51,7 +51,7 @@ private[semanticdb] class SemanticSymbolBuilder:
         case (sym: RefinementSymbol): addLocalSymName(b)
         b.toString
 
-    def funParamSymbol(sym: Symbol)(using Context): Name => Option[String] =
+    open def funParamSymbol(sym: Symbol)(using Context): Name => Option[String] =
         if sym.isGlobal:
             funSymbol = symbolName(sym)
             name => Some(s"{funSymbol}({name})")
@@ -95,9 +95,9 @@ private[semanticdb] class SemanticSymbolBuilder:
 private[semanticdb] object SemanticSymbolBuilder:
     def inverseSymbol(sym: String)(using ctx: Context): List[Symbol] =
         def stripBackticks(s: String): String = s.stripPrefix("`").stripSuffix("`")
-        from Scala3.StringOps import *
+        from .Scala3.StringOps import *
         defns = ctx.definitions
-        from defns import *
+        from .defns import *
 
         def loop(s: String): List[Symbol] =
             if not s.isSymbol or s.isRootPackage: RootPackage :: Nil

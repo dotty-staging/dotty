@@ -1,31 +1,31 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from ast import *
-from ast.Trees import *
-from StdNames import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from SymDenotations import *
-from Names import *
-from NameOps import *
-from Flags import *
-from Decorators import *
-from ProtoTypes import *
-from ContextOps import *
-from util.Spans import *
-from util import SrcPos
-from collection.mutable import ListBuffer
-from ErrorReporting import errorTree
-from config import Feature
+from .core import *
+from .ast import *
+from .ast.Trees import *
+from .StdNames import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .SymDenotations import *
+from .Names import *
+from .NameOps import *
+from .Flags import *
+from .Decorators import *
+from .ProtoTypes import *
+from .ContextOps import *
+from .util.Spans import *
+from .util import SrcPos
+from .collection.mutable import ListBuffer
+from .ErrorReporting import errorTree
+from .config import Feature
 
 trait Deriving:
     """ A typer mixin that implements type class derivation functionality"""
     val self: Typer
 
-    class Deriver(cls: ClassSymbol, codePos: SrcPos)(using Context):
+    open class Deriver(cls: ClassSymbol, codePos: SrcPos)(using Context):
         """ A helper class to derive type class instances for one class or object
             @param  cls      The class symbol of the class or object with a `derives` clause
             @param  codePos  The default position that should be given to generic
@@ -299,16 +299,16 @@ trait Deriving:
                     )
             else: cannotBeUnified
 
-        def enterDerived(derived: List[untpd.Tree]) =
+        open def enterDerived(derived: List[untpd.Tree]) =
             """ Create symbols for derived instances and infrastructure,
                 append them to `synthetics` buffer, and enter them into class scope.
                 Also, add generic instances if needed.
             """
             derived.foreach(processDerivedInstance(_))
 
-        def syntheticDefs: List[tpd.Tree] =
+        open def syntheticDefs: List[tpd.Tree] =
             """ The synthesized type class instance definitions"""
-            from tpd import *
+            from .tpd import *
 
             def typeclassInstance(sym: Symbol)(using Context): List[List[tpd.Tree]] => tpd.Tree =
                 """ The type class instance definition with symbol `sym`"""
@@ -363,12 +363,12 @@ trait Deriving:
 
             synthetics.map((t, s) => syntheticDef(s).withAttachment(Deriving.OriginalTypeClass, t)).toList
 
-        def finalize(stat: tpd.TypeDef): tpd.Tree =
+        open def finalize(stat: tpd.TypeDef): tpd.Tree =
             val Template(_, _, _, _) as templ = (stat.rhs: @unchecked)
             tpd.cpy.TypeDef(stat)(rhs = tpd.cpy.Template(templ)(body = templ.body ++ syntheticDefs))
 
 object Deriving:
-    from dotty.tools.dotc.util import Property
+    from .dotty.tools.dotc.util import Property
 
     val OriginalTypeClass = Property.StickyKey[tpd.Tree]
     """ Attachment holding the name of a type class as written by the user."""

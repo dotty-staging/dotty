@@ -1,34 +1,34 @@
 # package dotty.tools.dotc
 # package transform
 # package init
-from core import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from Denotations import Denotation
-from StdNames import *
-from Names import TermName
-from NameKinds import OuterSelectName
-from NameKinds import SuperAccessorName
-from Decorators import *
-from ast.tpd import *
-from util import SourcePosition, NoSourcePosition
-import config.Printers.init as printer
-from reporting import StoreReporter
-import reporting.trace as log
-import reporting.trace.force as forcelog
-from typer.Applications import *
-from Errors import *
-from Trace import *
-from Util import *
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Denotations import Denotation
+from .StdNames import *
+from .Names import TermName
+from .NameKinds import OuterSelectName
+from .NameKinds import SuperAccessorName
+from .Decorators import *
+from .ast.tpd import *
+from .util import SourcePosition, NoSourcePosition
+from .config.Printers import init as printer
+from .reporting import StoreReporter
+from .reporting import trace as log
+from .reporting.trace import force as forcelog
+from .typer.Applications import *
+from .Errors import *
+from .Trace import *
+from .Util import *
 from scala.collection.immutable import ListSet
 from scala.collection import mutable
 from scala.annotation import tailrec
 from scala.annotation import constructorOnly
-from dotty.tools.dotc.core.Flags import AbstractOrTrait
-from dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.core.Flags import AbstractOrTrait
+from .dotty.tools.dotc.util import SrcPos
 
-class Objects(using Context @constructorOnly):
+open class Objects(using Context @constructorOnly):
     """ Check initialization safety of static objects
 
         The problem is illustrated by the example below:
@@ -58,28 +58,28 @@ class Objects(using Context @constructorOnly):
         3. The check is modular in the sense that each object is checked separately and there is no
            whole-program analysis. However, the check is not modular in terms of project boundaries.
     """
-    val immutableHashSetNode: Symbol = requiredClass("scala.collection.immutable.SetNode")
+    open val immutableHashSetNode: Symbol = requiredClass("scala.collection.immutable.SetNode")
 
     # TODO: this should really be an annotation on the rhs of the field initializer rather than the field itself.
-    val SetNode_EmptySetNode: Symbol =
+    open val SetNode_EmptySetNode: Symbol =
         Denotations.staticRef("scala.collection.immutable.SetNode.EmptySetNode".toTermName).symbol
 
-    val immutableHashSet: Symbol = requiredModule("scala.collection.immutable.HashSet")
+    open val immutableHashSet: Symbol = requiredModule("scala.collection.immutable.HashSet")
 
-    val HashSet_EmptySet: Symbol =
+    open val HashSet_EmptySet: Symbol =
         Denotations.staticRef("scala.collection.immutable.HashSet.EmptySet".toTermName).symbol
 
-    val immutableVector: Symbol = requiredModule("scala.collection.immutable.Vector")
-    val Vector_EmptyIterator: Symbol = immutableVector.requiredValue("emptyIterator")
-    val immutableMapNode: Symbol = requiredModule("scala.collection.immutable.MapNode")
-    val MapNode_EmptyMapNode: Symbol = immutableMapNode.requiredValue("EmptyMapNode")
-    val immutableHashMap: Symbol = requiredModule("scala.collection.immutable.HashMap")
-    val HashMap_EmptyMap: Symbol = immutableHashMap.requiredValue("EmptyMap")
-    val ManifestFactory_ObjectTYPE = defn.ManifestFactoryModule.requiredValue("ObjectTYPE")
-    val ManifestFactory_NothingTYPE = defn.ManifestFactoryModule.requiredValue("NothingTYPE")
-    val ManifestFactory_NullTYPE = defn.ManifestFactoryModule.requiredValue("NullTYPE")
+    open val immutableVector: Symbol = requiredModule("scala.collection.immutable.Vector")
+    open val Vector_EmptyIterator: Symbol = immutableVector.requiredValue("emptyIterator")
+    open val immutableMapNode: Symbol = requiredModule("scala.collection.immutable.MapNode")
+    open val MapNode_EmptyMapNode: Symbol = immutableMapNode.requiredValue("EmptyMapNode")
+    open val immutableHashMap: Symbol = requiredModule("scala.collection.immutable.HashMap")
+    open val HashMap_EmptyMap: Symbol = immutableHashMap.requiredValue("EmptyMap")
+    open val ManifestFactory_ObjectTYPE = defn.ManifestFactoryModule.requiredValue("ObjectTYPE")
+    open val ManifestFactory_NothingTYPE = defn.ManifestFactoryModule.requiredValue("NothingTYPE")
+    open val ManifestFactory_NullTYPE = defn.ManifestFactoryModule.requiredValue("NullTYPE")
 
-    val allowList: Set[Symbol] =
+    open val allowList: Set[Symbol] =
         Set(
             SetNode_EmptySetNode,
             HashSet_EmptySet,
@@ -91,7 +91,7 @@ class Objects(using Context @constructorOnly):
             ManifestFactory_NullTYPE
         )
 
-    val BestEffort: Boolean = True
+    open val BestEffort: Boolean = True
     """Whether the analysis work in best-effort mode in contrast to aggressive mode.
 
        - In best-effort mode, the analysis tries to be fast, useful and unobtrusive.
@@ -103,10 +103,10 @@ class Objects(using Context @constructorOnly):
        We use a patch to set `BestEffort` to `false` in testing community projects.
     """
 
-    class OutOfQuotaException(count: Int) extends Exception
+    open class OutOfQuotaException(count: Int) extends Exception
     """ The analysis has run out of quota"""
 
-    def checkCost(count: Int): Unit =
+    open def checkCost(count: Int): Unit =
         if count > 500 and BestEffort or count > 2000 and not BestEffort:
             raise new OutOfQuotaException(count)
 
@@ -315,14 +315,14 @@ class Objects(using Context @constructorOnly):
         def show(using Context) = values.map(_.show).mkString("[", ",", "]")
         def isRefSet = self.isInstanceOf[RefSet]
 
-    class RefSet(val refs: Set[Ref]) extends ValueSet(refs.asInstanceOf[Set[ValueElement]]):
+    open class RefSet(open val refs: Set[Ref]) extends ValueSet(refs.asInstanceOf[Set[ValueElement]]):
         """Represents a set of Refs. The `equals` method inherits from `ValueSet`,
            so no more fields should be added to `RefSet`
         """
-        def joinOuters(sym: ClassSymbol)(using Heap.MutableData): ThisValue =
+        open def joinOuters(sym: ClassSymbol)(using Heap.MutableData): ThisValue =
             refs.map(_.outerValue(sym)).join.asInstanceOf[ThisValue]
 
-        def joinOuterEnvs(using Heap.MutableData): Env.EnvSet = refs.map(_.outerEnv).join
+        open def joinOuterEnvs(using Heap.MutableData): Env.EnvSet = refs.map(_.outerEnv).join
 
     case class Package(packageModuleClass: ClassSymbol) extends Value:  # TODO: try to remove packages
         def show(using Context): String = "Package(" + packageModuleClass.show + ")"
@@ -332,14 +332,14 @@ class Objects(using Context @constructorOnly):
             assert(packageSym.`is`(Flags.Package), "Invalid symbol to create Package!")
             Package(packageSym.moduleClass.asClass)
 
-    val Bottom = new RefSet(Set.empty)
+    open val Bottom = new RefSet(Set.empty)
 
     type ThisValue = Ref | RefSet
     """ Possible types for 'this'"""
 
     object State:
         """ Checking state"""
-        class Data:
+        open class Data:
             # objects under check
             private[State] val checkingObjects = new mutable.ArrayBuffer[ObjectRef]
             private[State] val checkedObjects = new mutable.ArrayBuffer[ObjectRef]
@@ -350,17 +350,17 @@ class Objects(using Context @constructorOnly):
 
             private[State] val quotaExhaustedObjects = new mutable.ArrayBuffer[ObjectRef]
 
-            def addChecking(obj: ObjectRef): Unit =
+            open def addChecking(obj: ObjectRef): Unit =
                 self.checkingObjects += obj
                 self.checkingCosts += 0
 
-            def popChecking(): Unit =
+            open def popChecking(): Unit =
                 index = self.checkingObjects.size - 1
                 checkingObjects.remove(index)
                 checkingCosts.remove(index)
 
-            def addChecked(obj: ObjectRef): Unit = self.checkedObjects += obj
-            def addQuotaExhausted(obj: ObjectRef): Unit = self.quotaExhaustedObjects += obj
+            open def addChecked(obj: ObjectRef): Unit = self.checkedObjects += obj
+            open def addQuotaExhausted(obj: ObjectRef): Unit = self.quotaExhaustedObjects += obj
         end Data
 
         def currentObject(using data: Data): ClassSymbol = data.checkingObjects.last.klass
@@ -650,7 +650,7 @@ class Objects(using Context @constructorOnly):
             TODO: speed up equality check for heap.
         """
 
-        class MutableData(private[Heap] var heap: Data):
+        open class MutableData(private[Heap] var heap: Data):
             """ Store the heap as a mutable field to avoid threading it through the program."""
             private[Heap] def writeJoinVal(ref: Ref, valSymbol: Symbol, value: Value): Unit =
                 match heap.get(ref):
@@ -738,7 +738,7 @@ class Objects(using Context @constructorOnly):
             We need to use structural equivalence so that in different iterations the cache can be effective.
         """
 
-        class EnvMapMutableData(private[EnvMap] var envMap: Data):
+        open class EnvMapMutableData(private[EnvMap] var envMap: Data):
             """ Store the heap as a mutable field to avoid threading it through the program."""
             private[EnvMap] def writeJoinVal(env: Env.EnvRef, valSymbol: Symbol, value: Value): Unit =
                 match envMap.get(env):
@@ -815,12 +815,12 @@ class Objects(using Context @constructorOnly):
         case class Config(thisV: Value, scope: Scope, heap: Heap.Data, envMap: EnvMap.Data)
         case class Res(value: Value, heap: Heap.Data, envMap: EnvMap.Data)
 
-        class Data extends Cache[Config, Res]:
-            def get(thisV: Value, expr: Tree)(using Heap.MutableData, Scope, EnvMap.EnvMapMutableData): Option[Value] =
+        open class Data extends Cache[Config, Res]:
+            open def get(thisV: Value, expr: Tree)(using Heap.MutableData, Scope, EnvMap.EnvMapMutableData): Option[Value] =
                 config = Config(thisV, summon[Scope], Heap.getHeapData(), EnvMap.getEnvMapData())
                 super.get(config, expr).map(_.value)
 
-            def cachedEval(thisV: ThisValue, expr: Tree, cacheResult: Boolean)(fun: Tree => Value)(using Heap.MutableData, Scope, EnvMap.EnvMapMutableData): Value =
+            open def cachedEval(thisV: ThisValue, expr: Tree, cacheResult: Boolean)(fun: Tree => Value)(using Heap.MutableData, Scope, EnvMap.EnvMapMutableData): Value =
                 config = Config(thisV, summon[Scope], Heap.getHeapData(), EnvMap.getEnvMapData())
 
                 result =
@@ -901,7 +901,7 @@ class Objects(using Context @constructorOnly):
                 case _: Bottom
 
     extension (a: Value):
-        def remove(b: Value): Value =
+        open def remove(b: Value): Value =
             match (a, b):
             case (ValueSet(values1), b: ValueElement): ValueSet(values1 - b)
             case (ValueSet(values1), ValueSet(values2)): ValueSet(values1.removedAll(values2))
@@ -910,7 +910,7 @@ class Objects(using Context @constructorOnly):
             case (a: Package, b: Package) if a == b: Bottom
             case _: a
 
-        def filterType(tpe: Type)(using Context): Value =
+        open def filterType(tpe: Type)(using Context): Value =
             match tpe:
             case SAMType(_, _) as t if a.isInstanceOf[Fun]: a  # if tpe is SAMType and a is Fun, allow it
             case _:
@@ -919,7 +919,7 @@ class Objects(using Context @constructorOnly):
 
         # Filter the value according to a class symbol, and only leaves the sub-values
         # which could represent an object of the given class
-        def filterClass(sym: Symbol)(using Context): Value =
+        open def filterClass(sym: Symbol)(using Context): Value =
             if not sym.isClass: a
             else:
                 klass = sym.asClass
@@ -940,7 +940,7 @@ class Objects(using Context @constructorOnly):
                     else: Bottom
 
     extension (thisV: ThisValue):
-        def toValueSet: ValueSet =
+        open def toValueSet: ValueSet =
             match thisV:
             case (ref: Ref): ValueSet(Set(ref))
             case (vs: ValueSet): vs
@@ -948,20 +948,23 @@ class Objects(using Context @constructorOnly):
     witness object given_Join_EnvSet extends Join[Env.EnvSet]:
         extension (a: Env.EnvSet) def join(b: Env.EnvSet): Env.EnvSet = Env.EnvSet(a.envs ++ b.envs)
 
-    extension (values: Iterable[Value]) def join: Value = if values.isEmpty: Bottom else: values.reduce((v1, v2) => v1.join(v2))
-    extension (scopes: Iterable[Env.EnvSet]) def join: Env.EnvSet = if scopes.isEmpty: Env.NoEnv else: scopes.reduce((s1, s2) => s1.join(s2))
+    extension (values: Iterable[Value]) open def join: Value = if values.isEmpty: Bottom else: values.reduce((v1, v2) => v1.join(v2))
+
+    extension (scopes: Iterable[Env.EnvSet]):
+        open def join: Env.EnvSet =
+            if scopes.isEmpty: Env.NoEnv else: scopes.reduce((s1, s2) => s1.join(s2))
 
     extension [V: Join](map: Map[Symbol, V]):
-        def join(sym: Symbol, value: V): Map[Symbol, V] =
+        open def join(sym: Symbol, value: V): Map[Symbol, V] =
             if not map.contains(sym): map.updated(sym, value) else: map.updated(sym, map(sym).join(value))
 
-    def reportWarningForUnknownValue(msg: => String, pos: SrcPos)(using Context): Value =
+    open def reportWarningForUnknownValue(msg: => String, pos: SrcPos)(using Context): Value =
         if BestEffort: Bottom
         else:
             report.warning(msg, pos)
             UnknownValue
 
-    def call(value: Value, meth: Symbol, args: List[ArgInfo], receiver: Type, superType: Type, needResolve: Boolean = True): Contextual[Value] =
+    open def call(value: Value, meth: Symbol, args: List[ArgInfo], receiver: Type, superType: Type, needResolve: Boolean = True): Contextual[Value] =
         """ Handle method calls `e.m(args)`.
 
            @param value        The value for the receiver.
@@ -1108,7 +1111,7 @@ class Objects(using Context @constructorOnly):
                         Bottom
             case ValueSet(vs): vs.map(v => call(v, meth, args, receiver, superType)).join
 
-    def callConstructor(value: Value, ctor: Symbol, args: List[ArgInfo]): Contextual[Value] =
+    open def callConstructor(value: Value, ctor: Symbol, args: List[ArgInfo]): Contextual[Value] =
         """ Handle constructor calls `<init>(args)`.
 
            @param value        The value for the receiver.
@@ -1147,7 +1150,7 @@ class Objects(using Context @constructorOnly):
                 )
                 Bottom
 
-    def select(value: Value, field: Symbol, receiver: Type, needResolve: Boolean = True): Contextual[Value] =
+    open def select(value: Value, field: Symbol, receiver: Type, needResolve: Boolean = True): Contextual[Value] =
         """ Handle selection `e.f`.
 
            @param value        The value for the receiver.
@@ -1233,7 +1236,7 @@ class Objects(using Context @constructorOnly):
             case Bottom: Bottom
             case ValueSet(values): values.map(ref => select(ref, field, receiver)).join
 
-    def assign(lhs: Value, field: Symbol, rhs: Value, rhsTyp: Type): Contextual[Value] =
+    open def assign(lhs: Value, field: Symbol, rhs: Value, rhsTyp: Type): Contextual[Value] =
         """ Handle assignment `lhs.f = rhs`.
 
            @param lhs         The value of the object to be mutated.
@@ -1274,7 +1277,7 @@ class Objects(using Context @constructorOnly):
                     )
             Bottom
 
-    def instantiate(outer: Value, klass: ClassSymbol, ctor: Symbol, args: List[ArgInfo]): Contextual[Value] =
+    open def instantiate(outer: Value, klass: ClassSymbol, ctor: Symbol, args: List[ArgInfo]): Contextual[Value] =
         """Handle new expression `new p.C(args)`.
            The actual instance might be cached without running the constructor.
            See tests/init-global/pos/cache-constructor.scala
@@ -1326,7 +1329,7 @@ class Objects(using Context @constructorOnly):
                     callConstructor(instance, ctor, args)
             case ValueSet(values): values.map(ref => instantiate(ref, klass, ctor, args)).join
 
-    def initLocal(sym: Symbol, value: Value): Contextual[Unit] =
+    open def initLocal(sym: Symbol, value: Value): Contextual[Unit] =
         """ Handle local variable definition, `val x = e` or `var x = e`.
 
            @param sym          The symbol of the variable.
@@ -1335,7 +1338,7 @@ class Objects(using Context @constructorOnly):
         log("initialize local " + sym.show + " with " + value.show, printer):
             if sym.`is`(Flags.Mutable): Env.setLocalVar(sym, value) else: Env.setLocalVal(sym, value)
 
-    def readLocal(thisV: ThisValue, sym: Symbol): Contextual[Value] =
+    open def readLocal(thisV: ThisValue, sym: Symbol): Contextual[Value] =
         """ Read local variable `x`.
 
            @param thisV        The value for `this` where the variable is used.
@@ -1392,7 +1395,7 @@ class Objects(using Context @constructorOnly):
                     Bottom
                 else: UnknownValue
 
-    def writeLocal(thisV: ThisValue, sym: Symbol, value: Value): Contextual[Value] =
+    open def writeLocal(thisV: ThisValue, sym: Symbol, value: Value): Contextual[Value] =
         """ Handle local variable assignmenbt, `x = e`.
 
            @param thisV        The value for `this` where the assignment locates.
@@ -1430,7 +1433,7 @@ class Objects(using Context @constructorOnly):
                 obj.setAfterSuperCall()
                 obj
 
-    def checkClasses(classes: List[ClassSymbol])(using Context): Unit =
+    open def checkClasses(classes: List[ClassSymbol])(using Context): Unit =
         witness val given_Data: State.Data = new State.Data
         witness val given_Trace: Trace = Trace.empty
         witness val given_MutableData: Heap.MutableData = Heap.empty  # TODO: do garbage collection on the heap
@@ -1438,7 +1441,7 @@ class Objects(using Context @constructorOnly):
         for classSym in classes:
             if classSym.isStaticObject: accessObject(classSym)
 
-    def eval(expr: Tree, thisV: ThisValue, klass: ClassSymbol, cacheResult: Boolean = False): Contextual[Value] =
+    open def eval(expr: Tree, thisV: ThisValue, klass: ClassSymbol, cacheResult: Boolean = False): Contextual[Value] =
         """ Evaluate an expression with the given value for `this` in a given class `klass`
 
             Note that `klass` might be a super class of the object referred by `thisV`.
@@ -1462,11 +1465,11 @@ class Objects(using Context @constructorOnly):
         log("evaluating " + expr.show + ", this = " + thisV.show + ", regions = " + Regions.show + " in " + klass.show, printer, (_: Value).show):
             cache.cachedEval(thisV, expr, cacheResult)(expr => cases(expr, thisV, klass))
 
-    def evalExprs(exprs: List[Tree], thisV: ThisValue, klass: ClassSymbol): Contextual[List[Value]] =
+    open def evalExprs(exprs: List[Tree], thisV: ThisValue, klass: ClassSymbol): Contextual[List[Value]] =
         """ Evaluate a list of expressions"""
         exprs.map(expr => eval(expr, thisV, klass))
 
-    def cases(expr: Tree, thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
+    open def cases(expr: Tree, thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
         """ Handles the evaluation of different expressions
 
             Note: Recursive call should go to `eval` instead of `cases`.
@@ -1576,7 +1579,7 @@ class Objects(using Context @constructorOnly):
             case Match(scrutinee, cases):
                 scrutineeValue = eval(scrutinee, thisV, klass)
                 patternMatch(scrutineeValue, cases, thisV, klass)
-            case Return(expr, `from`):
+            case Return(expr, _ as `from`):
                 Returns.handle(`from`.symbol, eval(expr, thisV, klass))
                 Bottom
             case WhileDo(cond, body):
@@ -1627,7 +1630,7 @@ class Objects(using Context @constructorOnly):
                 report.warning("[Internal error] unexpected tree: " + expr + "\n" + Trace.show, expr)
                 Bottom
 
-    def patternMatch(scrutinee: Value, cases: List[CaseDef], thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
+    open def patternMatch(scrutinee: Value, cases: List[CaseDef], thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
         """ Evaluate the cases against the scrutinee value.
 
             It returns the scrutinee in most cases. The main effect of the function is for its side effects of adding bindings
@@ -1856,7 +1859,7 @@ class Objects(using Context @constructorOnly):
         caseResults.join
     end patternMatch
 
-    def evalType(tp: Type, thisV: ThisValue, klass: ClassSymbol, elideObjectAccess: Boolean = False): Contextual[Value] =
+    open def evalType(tp: Type, thisV: ThisValue, klass: ClassSymbol, elideObjectAccess: Boolean = False): Contextual[Value] =
         """ Handle semantics of leaf nodes
 
            For leaf nodes, their semantics is determined by their types.
@@ -1900,7 +1903,7 @@ class Objects(using Context @constructorOnly):
                 else: resolveThis(tref.classSymbol.asClass, thisV, klass)
             case _: raise new Exception("unexpected type: " + tp + ", Trace:\n" + Trace.show)
 
-    def evalArgs(args: List[Arg], thisV: ThisValue, klass: ClassSymbol): Contextual[List[ArgInfo]] =
+    open def evalArgs(args: List[Arg], thisV: ThisValue, klass: ClassSymbol): Contextual[List[ArgInfo]] =
         """ Evaluate arguments of methods and constructors"""
         argInfos = new mutable.ArrayBuffer[ArgInfo]
         args.foreach: arg =>
@@ -1908,7 +1911,7 @@ class Objects(using Context @constructorOnly):
             argInfos += ArgInfo(res, trace.add(arg.tree), arg.tree)
         argInfos.toList
 
-    def init(tpl: Template, thisV: Ref, klass: ClassSymbol): Contextual[Ref] =
+    open def init(tpl: Template, thisV: Ref, klass: ClassSymbol): Contextual[Ref] =
         """ Initialize part of an abstract object in `klass` of the inheritance chain
 
            @param tpl       The class body to be evaluated.
@@ -2012,7 +2015,7 @@ class Objects(using Context @constructorOnly):
                 case tree: eval(tree, thisV, klass)
             thisV
 
-    def resolveThis(target: ClassSymbol, thisV: ThisValue, klass: ClassSymbol, elideObjectAccess: Boolean = False): Contextual[ThisValue] =
+    open def resolveThis(target: ClassSymbol, thisV: ThisValue, klass: ClassSymbol, elideObjectAccess: Boolean = False): Contextual[ThisValue] =
         """ Resolve C.this that appear in `D.this`
 
            @param target  The class symbol for `C` for which `C.this` is to be resolved.
@@ -2044,7 +2047,7 @@ class Objects(using Context @constructorOnly):
                 outerCls = klass.owner.enclosingClass.asClass
                 resolveThis(target, outerThis.asInstanceOf[ThisValue], outerCls, elideObjectAccess)
 
-    def outerValue(tref: TypeRef, thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
+    open def outerValue(tref: TypeRef, thisV: ThisValue, klass: ClassSymbol): Contextual[Value] =
         """ Compute the outer value that corresponds to `tref.prefix`
 
            @param tref    The type whose prefix is to be evaluated.
@@ -2060,14 +2063,14 @@ class Objects(using Context @constructorOnly):
             else if cls.isAllOf(Flags.JavaInterface): Bottom
             else: evalType(tref.prefix, thisV, klass, elideObjectAccess = cls.isStatic)
 
-    def printTraceWhenMultiple(trace: Trace)(using Context): String =
+    open def printTraceWhenMultiple(trace: Trace)(using Context): String =
         if trace.toVector.size > 1:
             Trace.buildStacktrace(trace, "The mutable state is created through: " + System.lineSeparator())
         else: ""
 
-    val mutateErrorSet: mutable.Set[(ClassSymbol, ClassSymbol)] = mutable.Set.empty
+    open val mutateErrorSet: mutable.Set[(ClassSymbol, ClassSymbol)] = mutable.Set.empty
 
-    def errorMutateOtherStaticObject(currentObj: ClassSymbol, scope: Scope)(using Trace, Context) =
+    open def errorMutateOtherStaticObject(currentObj: ClassSymbol, scope: Scope)(using Trace, Context) =
         otherObj = scope.owner
         scope_trace = scope.getTrace
         if mutateErrorSet.add((currentObj, otherObj)):
@@ -2076,9 +2079,9 @@ class Objects(using Context @constructorOnly):
 
             report.warning(msg, Trace.position)
 
-    val readErrorSet: mutable.Set[(ClassSymbol, ClassSymbol)] = mutable.Set.empty
+    open val readErrorSet: mutable.Set[(ClassSymbol, ClassSymbol)] = mutable.Set.empty
 
-    def errorReadOtherStaticObject(currentObj: ClassSymbol, scope: Scope)(using Trace, Context) =
+    open def errorReadOtherStaticObject(currentObj: ClassSymbol, scope: Scope)(using Trace, Context) =
         otherObj = scope.owner
         scope_trace = scope.getTrace
         if readErrorSet.add((currentObj, otherObj)):
@@ -2087,7 +2090,7 @@ class Objects(using Context @constructorOnly):
 
             report.warning(msg, Trace.position)
 
-    def errorReadUninitializedField(obj: ObjectRef, field: Symbol)(using State.Data, Trace, Context): Unit =
+    open def errorReadUninitializedField(obj: ObjectRef, field: Symbol)(using State.Data, Trace, Context): Unit =
         if State.isQuotaExhausted(obj):
             if not BestEffort:
                 report.warning(

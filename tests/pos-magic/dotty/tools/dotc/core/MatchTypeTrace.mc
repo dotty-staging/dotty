@@ -1,12 +1,12 @@
 # package dotty.tools
 # package dotc
 # package core
-from Types import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from util import Property
-from Names import Name
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .util import Property
+from .Names import Name
 
 object MatchTypeTrace:
     """ A utility module to produce match type reduction traces in error messages."""
@@ -17,7 +17,7 @@ object MatchTypeTrace:
         case NoInstance(scrut: Type, stuckCase: MatchTypeCaseSpec, fails: List[(Name, TypeBounds)])
         case EmptyScrutinee(scrut: Type)
 
-    from TraceEntry import *
+    from .TraceEntry import *
 
     private class MatchTrace:
         var entries: List[TraceEntry] := Nil

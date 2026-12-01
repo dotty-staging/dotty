@@ -1,20 +1,20 @@
 # package dotty.tools
 # package dotc
 # package config
-from core import *
-from Contexts import *
-from Symbols import *
-from Names import *
-from StdNames import nme
-from Decorators import *
-from util import SrcPos, NoSourcePosition
-from SourceVersion import *
-from reporting import Message
-from NameKinds import QualifiedName
-from Annotations import ExperimentalAnnotation
-from Annotations import PreviewAnnotation
-from Settings.Setting import ChoiceWithHelp
-from ast import untpd
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Names import *
+from .StdNames import nme
+from .Decorators import *
+from .util import SrcPos, NoSourcePosition
+from .SourceVersion import *
+from .reporting import Message
+from .NameKinds import QualifiedName
+from .Annotations import ExperimentalAnnotation
+from .Annotations import PreviewAnnotation
+from .Settings.Setting import ChoiceWithHelp
+from .ast import untpd
 
 object Feature:
     def experimental(str: PreName): TermName = QualifiedName(nme.experimental, str.toTermName)
@@ -190,6 +190,13 @@ object Feature:
         """ Is capture checking enabled for this compilation unit?"""
         ccEnabledBySetting or ctx.originalCompilationUnit.needsCaptureChecking
 
+    def adhocExtensionsEnabled(using Context) =
+        """ Is `adhocExtensions` enabled by a setting or by a language import in the
+            current compilation unit? Used for checks after typer, where imports are
+            no longer known.
+        """
+        enabledBySetting(nme.adhocExtensions) or ctx.originalCompilationUnit.adhocExtensions
+
     def sepChecksEnabled(using Context) =
         """ Is separation checking enabled for this compilation unit?"""
         enabledBySetting(separationChecking) or ctx.originalCompilationUnit.needsSeparationChecking
@@ -282,14 +289,20 @@ object Feature:
             and also require propagation to rootCtx in the REPL and hoisting in the
             snippet compiler so they take effect across inputs (i16250).
         """
-        Set(pureFunctions, captureChecking, separationChecking, safe, inlineTraits)
+        Set(pureFunctions, captureChecking, separationChecking, safe, inlineTraits, nme.adhocExtensions)
+
+    def featureName(prefix: TermName, imported: Name): TermName =
+        """ The name of the feature imported by `import language.<prefix>.<imported>`
+            where `prefix` may be empty.
+        """
+        if prefix.isEmpty: imported.asTermName else: QualifiedName(prefix, imported.asTermName)
 
     def handleGlobalLanguageImport(prefix: TermName, imported: Name)(using Context): Boolean =
         """ Handle a global language import `import language.<prefix>.<imported>`.
             Sets the compilation unit's and current run's fields accordingly.
             @return true iff the import was handled
         """
-        match QualifiedName(prefix, imported.asTermName):
+        match featureName(prefix, imported):
         case `pureFunctions`:
             ctx.compilationUnit.knowsPureFuns := True
             if ctx.run != None: ctx.run.nn.pureFunsImportEncountered := True
@@ -314,6 +327,9 @@ object Feature:
         case `inlineTraits`:
             ctx.compilationUnit.knowsInlineTraits := True
             if ctx.run != None: ctx.run.nn.inlineTraitsImportEncountered := True
+            True
+        case nme.adhocExtensions:
+            ctx.compilationUnit.adhocExtensions := True
             True
         case _: False
 

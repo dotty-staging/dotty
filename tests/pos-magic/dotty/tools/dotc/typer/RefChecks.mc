@@ -1,43 +1,44 @@
 # package dotty.tools
 # package dotc
 # package typer
-from transform import *
-from core import *
-from Symbols import *
-from Types import *
-from Contexts import *
-from Flags import *
-from Names import *
-from NameOps import *
-from NameKinds import *
-from StdNames import *
-from Denotations import *
-from Phases import *
-from SymDenotations import *
-from NameKinds import DefaultGetterName
-from util.Spans import *
+from .transform import *
+from .core import *
+from .Symbols import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .Names import *
+from .NameOps import *
+from .NameKinds import *
+from .StdNames import *
+from .Denotations import *
+from .Phases import *
+from .SymDenotations import *
+from .NameKinds import DefaultGetterName
+from .util.Spans import *
 from scala.collection import mutable, immutable
-from ast import *
-from MegaPhase import *
-from inlines import Inlines
-from config.Printers import checks, noPrinter, capt
-from Decorators import *
-from NullOpsDecorator import *
-from OverridingPairs import isOverridingPair
-from typer.ErrorReporting import *
-from config.Feature import warnOnMigration, migrateTo3, sourceVersion
-from config.SourceVersion import `3.0`
-from config import MigrationVersion
-from config.Printers import refcheck
-from reporting import *
-from Annotations import Annotation
-from Constants import Constant
-from cc import stripCapturing, CCState
-from cc.Mutability import isUpdateMethod
-from dotty.tools.dotc.util.Chars import isLineBreakChar, isWhitespace
+from .ast import *
+from .MegaPhase import *
+from .inlines import Inlines
+from .config.Printers import checks, noPrinter, capt
+from .Decorators import *
+from .NullOpsDecorator import *
+from .OverridingPairs import isOverridingPair
+from .typer.ErrorReporting import *
+from .config import Feature
+from .config.Feature import warnOnMigration, migrateTo3, sourceVersion
+from .config.SourceVersion import `3.0`
+from .config import MigrationVersion
+from .config.Printers import refcheck
+from .reporting import *
+from .Annotations import Annotation
+from .Constants import Constant
+from .cc import stripCapturing, CCState
+from .cc.Mutability import isUpdateMethod
+from .dotty.tools.dotc.util.Chars import isLineBreakChar, isWhitespace
 
 object RefChecks:
-    from tpd import *
+    from .tpd import *
     val name: String = "refchecks"
     val description: String = "checks related to abstract members and overriding"
 
@@ -193,9 +194,10 @@ object RefChecks:
 
     # Override checking ------------------------------------------------------------
 
-    class OverridingPairsChecker(clazz: ClassSymbol, _self_ : Type)(using Context) extends OverridingPairs.Cursor(clazz):
+    open class OverridingPairsChecker(clazz: ClassSymbol, _self_ : Type)(using Context) extends OverridingPairs.Cursor(clazz):
         """ A class for checking all overriding pairs of `class` with a given check function"""
-        override def matches(sym1: Symbol, sym2: Symbol): Boolean = isOverridingPair(sym1, sym2, _self_)
+        override open def matches(sym1: Symbol, sym2: Symbol): Boolean =
+            isOverridingPair(sym1, sym2, _self_)
 
         private def inLinearizationOrder(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
             owner1 = sym1.owner
@@ -211,7 +213,7 @@ object RefChecks:
 
             precedesIn(parent.asClass.baseClasses)
 
-        override def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
+        override open def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
             """ We can exclude pairs safely from checking only under three additional conditions
                  - their signatures also match in the parent class.
                    See neg/i12828.scala for an example where this matters.
@@ -228,12 +230,12 @@ object RefChecks:
             isOverridingPair(sym1, sym2, parent.thisType).showing(i"already handled {sym1.showLocated}: {sym1.asSeenFrom(parent.thisType).signature}, {sym2.showLocated}: {sym2.asSeenFrom(parent.thisType).signature} = {result}", refcheck) and (inLinearizationOrder(sym1, sym2, parent) or parent.`is`(JavaDefined))
             and not sym2.`is`(AbsOverride)
 
-        def needsCheck(overriding: Symbol, overridden: Symbol)(using Context): Boolean = True
+        open def needsCheck(overriding: Symbol, overridden: Symbol)(using Context): Boolean = True
         """ A hook that allows to omit override checks between `overriding` and `overridden`.
             Overridden in capture checking to handle non-capture checked classes leniently.
         """
 
-        def adaptOverridePair(member: Symbol, memberTp: Type, otherTp: Type)(using Context): Option[(Type, Type)] =
+        open def adaptOverridePair(member: Symbol, memberTp: Type, otherTp: Type)(using Context): Option[(Type, Type)] =
             `None`
         """ Adapt member type and other type so that they can be compared with `frozen_<:<`.
             @return  optionally, if adaptation is necessary, the pair of adapted types (memberTp', otherTp')
@@ -241,9 +243,10 @@ object RefChecks:
             where no adaptation is necessary.
         """
 
-        #[protected]# def additionalChecks(overriding: Symbol, overridden: Symbol)(using Context): Unit = ()
+        #[protected]# open def additionalChecks(overriding: Symbol, overridden: Symbol)(using Context): Unit =
+            ()
 
-        def checkAll(checkOverride: (Symbol, Symbol) => Unit) =
+        open def checkAll(checkOverride: (Symbol, Symbol) => Unit) =
             while hasNext:
                 if needsCheck(overriding, overridden):
                     checkOverride(overriding, overridden)
@@ -262,7 +265,7 @@ object RefChecks:
         end checkAll
 
         # Disabled for capture checking since traits can get different parameter refinements
-        def checkInheritedTraitParameters: Boolean = True
+        open def checkInheritedTraitParameters: Boolean = True
     end OverridingPairsChecker
 
     def implementationOf(clazz: ClassSymbol, mbr: Symbol)(using Context): PreDenotation =
@@ -548,6 +551,9 @@ object RefChecks:
                 overrideError("cannot be used here - classes can only override abstract types")
             else if (other.isEffectivelyFinal and not isInlinedFromInlineTrait):
                 #[ (1.2) ]# overrideError(i"cannot override final member {other.showLocated}")
+            else if (other.isEffectivelySealed and not isInlinedFromInlineTrait) and member.owner.associatedFile != other.owner.associatedFile and not Feature.adhocExtensionsEnabled:
+                overrideError:
+                    i"cannot override {other.showLocated} in separate source file because\n             |it is not declared open.\n             |\n             |(This restriction may be lifted by enabling the language import\n             |`adhocExtensions` in the source file of the overriding definition)"
             else if (member.`is`(ExtensionMethod) and not other.`is`(ExtensionMethod)):
                 #[ (1.3) ]# overrideError("is an extension method, cannot override a normal method")
             else if (other.`is`(ExtensionMethod) and not member.`is`(ExtensionMethod)):
@@ -650,7 +656,7 @@ object RefChecks:
                     local:
                         if (clazz.isAnonymousClass or clazz.`is`(Module)): "object creation impossible"
                         else if clazz.`is`(Synthetic): "instance cannot be created"
-                        else: s"{clazz} needs to be abstract"
+                        else: s"{clazz} needs to be {if ctx.compilationUnit.isMagic: "a trait" else: "abstract"}"
                     + ", since"
 
                 if (abstractErrors.isEmpty): abstractErrors ++= List(prelude, msg) else: abstractErrors += msg
@@ -1222,7 +1228,7 @@ object RefChecks:
             As with [[createAddMissingMethodsAction]], if the class has no node in
             the untyped AST (e.g. macro-generated) we skip silently.
         """
-        from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
+        from .dotty.tools.dotc.rewrites.Rewrites import ActionPatch
 
         ineligible =
             clazz.`is`(Module) or clazz.isAnonymousClass or clazz.`is`(Case) or clazz.`is`(Final)
@@ -1238,7 +1244,7 @@ object RefChecks:
             case _: Nil
 
     private def addMissingMethodsActionPatch(clazz: ClassSymbol, methods: List[String], untypedTree: untpd.Tree)(using Context): List[CodeAction] =
-        from dotty.tools.dotc.rewrites.Rewrites import ActionPatch
+        from .dotty.tools.dotc.rewrites.Rewrites import ActionPatch
         classSrcPos = clazz.srcPos
         content = classSrcPos.sourcePos.source.textContent()
         span = classSrcPos.endPos.span
@@ -1284,9 +1290,9 @@ object RefChecks:
             patch = ActionPatch(insertAfterHeader, patchText)
             List(CodeAction("Add missing methods", `None`, List(patch)))
 
-from RefChecks import *
+from .RefChecks import *
 
-class RefChecks extends MiniPhase:
+open class RefChecks extends MiniPhase:
     """ Post-attribution checking and transformation, which fulfills the following roles
 
         1. This phase performs the following checks.
@@ -1318,14 +1324,14 @@ class RefChecks extends MiniPhase:
         todo: move untrivial logic to their own mini-phases
     """
     private val thisPhase: {self} = self
-    from tpd import *
-    override def phaseName: String = RefChecks.name
-    override def description: String = RefChecks.description
-    override def runsAfter: Set[String] = Set(ElimRepeated.name)
+    from .tpd import *
+    override open def phaseName: String = RefChecks.name
+    override open def description: String = RefChecks.description
+    override open def runsAfter: Set[String] = Set(ElimRepeated.name)
 
     # Needs to run after ElimRepeated for override checks involving varargs methods
 
-    override def transformValDef(tree: ValDef)(using Context): ValDef =
+    override open def transformValDef(tree: ValDef)(using Context): ValDef =
         sym = tree.symbol
         if sym.exists:
             checkNoPrivateOverrides(sym)
@@ -1337,7 +1343,7 @@ class RefChecks extends MiniPhase:
                 case _: ()
         tree
 
-    override def transformDefDef(tree: DefDef)(using Context): DefDef =
+    override open def transformDefDef(tree: DefDef)(using Context): DefDef =
         sym = tree.symbol
         checkNoPrivateOverrides(sym)
         checkImplicitNotFoundAnnotation.defDef(sym.denot)
@@ -1346,14 +1352,14 @@ class RefChecks extends MiniPhase:
         checkPublicFlexibleTypes(sym)
         tree
 
-    override def transformTypeDef(tree: TypeDef)(using Context): {tree} =
+    override open def transformTypeDef(tree: TypeDef)(using Context): {tree} =
         if tree.isClassDef:
             sym = tree.symbol
             owner = sym.owner
             if sym.`is`(Override) and owner.`is`(Package): report.error(OverridesNothing(sym), sym.srcPos)
         tree
 
-    override def transformTemplate(tree: Template)(using Context): Tree =
+    override open def transformTemplate(tree: Template)(using Context): Tree =
         try:
             cls = ctx.owner.asClass
             checkOverloadedRestrictions(cls)
@@ -1367,11 +1373,11 @@ class RefChecks extends MiniPhase:
             report.error(ex, tree.srcPos)
             tree
 
-    override def transformIdent(tree: Ident)(using Context): Tree =
+    override open def transformIdent(tree: Ident)(using Context): Tree =
         checkAnyRefMethodCall(tree)
         tree
 
-    override def transformSelect(tree: tpd.Select)(using Context): tpd.Tree =
+    override open def transformSelect(tree: tpd.Select)(using Context): tpd.Tree =
         def shouldNotBeSynchronized(sym: Symbol): Boolean =
             sym.unforcedAnnotation(defn.JdkInternalValueBasedAnnot).nonEmpty or sym == defn.BoxedUnitClass
         # other boxed classes have the annotation; this one is defined by the Scala stdlib

@@ -1,38 +1,38 @@
 # package dotty.tools
 # package dotc
 # package typer
-from core import *
-from Run import SubPhase
-from Phases import *
-from Contexts import *
-from Symbols import *
-from ImportInfo import withRootImports
-import parsing.Parser as ParserPhase
-from config.Printers import typr
-from inlines import PrepareInlineable
-from util.Stats import *
-from dotty.tools.dotc.config import Feature
-from dotty.tools.dotc.config import SourceVersion
-from magic import MagicTyper
+from .core import *
+from .Run import SubPhase
+from .Phases import *
+from .Contexts import *
+from .Symbols import *
+from .ImportInfo import withRootImports
+from .parsing import Parser as ParserPhase
+from .config.Printers import typr
+from .inlines import PrepareInlineable
+from .util.Stats import *
+from .dotty.tools.dotc.config import Feature
+from .dotty.tools.dotc.config import SourceVersion
+from .magic import MagicTyper
 
-class TyperPhase(addRootImports: Boolean = True) extends Phase:
+open class TyperPhase(addRootImports: Boolean = True) extends Phase:
     """@param addRootImports Set to false in the REPL. Calling [[ImportInfo.withRootImports]] on the `Context`
                              for each [[CompilationUnit]] causes dotty.tools.repl.ScriptedTests to fail.
     """
-    override def phaseName: String = TyperPhase.name
-    override def description: String = TyperPhase.description
-    override def isTyper: Boolean = True
-    override def allowsImplicitSearch: Boolean = True
+    override open def phaseName: String = TyperPhase.name
+    override open def description: String = TyperPhase.description
+    override open def isTyper: Boolean = True
+    override open def allowsImplicitSearch: Boolean = True
     # Run regardless of parsing errors
-    override def isRunnable(#[implicit]# ctx: Context): Boolean = True
+    override open def isRunnable(using ctx: Context): Boolean = True
 
-    def enterSyms(using Context)(using subphase: SubPhase): Boolean =
+    open def enterSyms(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
             unit = ctx.compilationUnit
             ctx.typer.index(unit.untpdTree)
             typr.println("entered: " + unit.source)
 
-    def typeCheck(using Context)(using subphase: SubPhase): Boolean =
+    open def typeCheck(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
             unit = ctx.compilationUnit
             try:
@@ -45,18 +45,18 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
                         ctx.run.nn.suppressions.reportSuspendedMessages(unit.source)
             except CompilationUnit.SuspendException: ()
 
-    def javaCheck(using Context)(using subphase: SubPhase): Boolean =
+    open def javaCheck(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
             unit = ctx.compilationUnit
             if unit.isJava: JavaChecks.check(unit.tpdTree)
 
-    #[protected]# def discardAfterTyper(unit: CompilationUnit)(using Context): Boolean =
+    #[protected]# open def discardAfterTyper(unit: CompilationUnit)(using Context): Boolean =
         (unit.isJava and not ctx.settings.XjavaTasty.value) or unit.suspended
 
-    override val subPhases: List[SubPhase] =
+    override open val subPhases: List[SubPhase] =
         List(SubPhase("indexing"), SubPhase("typechecking"), SubPhase("checkingJava"))
 
-    override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         val List(_ as Indexing, _ as Typechecking, _ as CheckingJava) = (subPhases: @unchecked)
 
         unitContexts =
@@ -94,7 +94,7 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
         ctx.run.nn.checkSuspendedUnits(newUnits)
         newUnits
 
-    #[protected]# def run(using Context): Unit = unsupported("run")
+    #[protected]# open def run(using Context): Unit = unsupported("run")
 
 object TyperPhase:
     val name: String = "typer"

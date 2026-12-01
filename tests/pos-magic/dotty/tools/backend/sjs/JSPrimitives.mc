@@ -1,14 +1,14 @@
 # package dotty.tools.backend.sjs
-from dotty.tools.dotc.core import *
-from Names import TermName
-from Types import *
-from Contexts import *
-from Symbols import *
-from Decorators import em
-from dotty.tools.backend import ScalaPrimitives
-from dotty.tools.dotc.ast.tpd import *
-from dotty.tools.dotc import report
-from dotty.tools.dotc.util import ReadOnlyMap
+from .dotty.tools.dotc.core import *
+from .Names import TermName
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import em
+from .dotty.tools.backend import ScalaPrimitives
+from .dotty.tools.dotc.ast.tpd import *
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.util import ReadOnlyMap
 from scala.annotation import constructorOnly
 
 object JSPrimitives:
@@ -48,11 +48,11 @@ object JSPrimitives:
     inline val LastJSPrimitiveCode = REFLECT_SELECTABLE_APPLYDYN
     def isJSPrimitive(code: Int): Boolean = code >= FirstJSPrimitiveCode and code <= LastJSPrimitiveCode
 
-class JSPrimitives()(using @constructorOnly initCtx: Context) extends ScalaPrimitives:
-    from JSPrimitives import *
+open class JSPrimitives()(using @constructorOnly initCtx: Context) extends ScalaPrimitives:
+    from .JSPrimitives import *
     private val jsPrimitives: ReadOnlyMap[Symbol, Int] = initJSPrimitives
 
-    override def getPrimitive(sym: Symbol)(using Context): Option[Int] =
+    override open def getPrimitive(sym: Symbol)(using Context): Option[Int] =
         jsPrimitives.get(sym).orElse(super.getPrimitive(sym))
 
     private def initJSPrimitives(using Context): ReadOnlyMap[Symbol, Int] =

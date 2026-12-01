@@ -1,21 +1,21 @@
 # package dotty.tools.dotc.interactive
-from dotty.tools.dotc.ast import untpd
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.StdNames import nme
-from dotty.tools.dotc.parsing import JavaParsers
-from dotty.tools.dotc.parsing import Parsers
-from dotty.tools.dotc.util import SourceFile
-from dotty.tools.io import AbstractFile
-from dotty.tools.io import FileExtension
-from dotty.tools.io import Path
-from dotty.tools.dotc.classpath import ClassPath
+from .dotty.tools.dotc.ast import untpd
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.StdNames import nme
+from .dotty.tools.dotc.parsing import JavaParsers
+from .dotty.tools.dotc.parsing import Parsers
+from .dotty.tools.dotc.util import SourceFile
+from .dotty.tools.io import AbstractFile
+from .dotty.tools.io import FileExtension
+from .dotty.tools.io import Path
+from .dotty.tools.dotc.classpath import ClassPath
 from scala.io import Codec
 
-class LogicalPackagesProvider(sourcePath: String):
+open class LogicalPackagesProvider(sourcePath: String):
     """A compiler component that adds support for parsing Scala and Java source files and finding out
        the logical package structure of the whole source path.
     """
-    def root(using Context): LogicalPackage =
+    open def root(using Context): LogicalPackage =
         """Parse all source files in the sourcepath and build the logical package structure."""
         val pkg: ParsedLogicalPackage = newPackage()
 

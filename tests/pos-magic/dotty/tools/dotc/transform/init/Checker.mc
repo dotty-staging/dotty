@@ -1,34 +1,34 @@
 # package dotty.tools.dotc
 # package transform
 # package init
-from dotty.tools.dotc import *
-from ast import tpd
-from tpd import *
-from dotty.tools.dotc.core import *
-from Contexts import *
-from Types import *
-from Symbols import *
-from StdNames import *
-from dotty.tools.dotc.transform import *
-from Phases import *
+from .dotty.tools.dotc import *
+from .ast import tpd
+from .tpd import *
+from .dotty.tools.dotc.core import *
+from .Contexts import *
+from .Types import *
+from .Symbols import *
+from .StdNames import *
+from .dotty.tools.dotc.transform import *
+from .Phases import *
 from scala.collection import mutable
-from Semantic import *
-from dotty.tools import unsupported
+from .Semantic import *
+from .dotty.tools import unsupported
 
-class Checker extends Phase:
-    override def phaseName: String = Checker.name
-    override def description: String = Checker.description
-    override val runsAfter = Set(Pickler.name)
+open class Checker extends Phase:
+    override open def phaseName: String = Checker.name
+    override open def description: String = Checker.description
+    override open val runsAfter = Set(Pickler.name)
 
-    override def isEnabled(using Context): Boolean =
+    override open def isEnabled(using Context): Boolean =
         super.isEnabled and (ctx.settings.Whas.safeInit or ctx.settings.YsafeInitGlobal.value)
 
-    def traverse(traverser: InitTreeTraverser)(using Context): Boolean =
+    open def traverse(traverser: InitTreeTraverser)(using Context): Boolean =
         monitor(phaseName):
             unit = ctx.compilationUnit
             traverser.traverse(unit.tpdTree)
 
-    override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    override open def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
         checkCtx = ctx.fresh.setPhase(self)
         traverser = new InitTreeTraverser
 
@@ -44,13 +44,13 @@ class Checker extends Phase:
         units0
     end runOn
 
-    override #[protected]# def run(using Context): Unit = unsupported("run")
+    override #[protected]# open def run(using Context): Unit = unsupported("run")
 
-    class InitTreeTraverser extends TreeTraverser:
+    open class InitTreeTraverser extends TreeTraverser:
         private val classes: mutable.ArrayBuffer[ClassSymbol] = new mutable.ArrayBuffer
-        def getClasses(): List[ClassSymbol] = classes.toList
+        open def getClasses(): List[ClassSymbol] = classes.toList
 
-        override def traverse(tree: Tree)(using Context): Unit =
+        override open def traverse(tree: Tree)(using Context): Unit =
             traverseChildren(tree)
             match tree:
             case (mdef: MemberDef):

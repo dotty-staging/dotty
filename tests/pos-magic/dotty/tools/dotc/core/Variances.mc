@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package core
-from Types import *
-from Contexts import *
-from Flags import *
-from Symbols import *
-from Annotations import *
-from TypeApplications import TypeParamInfo
-from Decorators import *
+from .Types import *
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .Annotations import *
+from .TypeApplications import TypeParamInfo
+from .Decorators import *
 
 object Variances:
     type Variance = FlagSet

@@ -2,32 +2,32 @@
 # package dotc
 # package transform
 # package patmat
-from core import *
-from Constants import *
-from Contexts import *
-from Decorators import *
-from Flags import *
-from NullOpsDecorator import *
-from Symbols import *
-from Types import *
-from Names import *
-from NameOps import *
-from StdNames import *
-from ast import *
-from tpd import *
-from config.Printers import exhaustivity
-from printing import Printer, *
-from Texts import *
-from reporting import *
-from typer import *
-from Applications import *
-from Inferencing import *
-from ProtoTypes import *
-from util import *
+from .core import *
+from .Constants import *
+from .Contexts import *
+from .Decorators import *
+from .Flags import *
+from .NullOpsDecorator import *
+from .Symbols import *
+from .Types import *
+from .Names import *
+from .NameOps import *
+from .StdNames import *
+from .ast import *
+from .tpd import *
+from .config.Printers import exhaustivity
+from .printing import Printer, *
+from .Texts import *
+from .reporting import *
+from .typer import *
+from .Applications import *
+from .Inferencing import *
+from .ProtoTypes import *
+from .util import *
 from scala.annotation.internal import sharable
 from scala.annotation import tailrec
 from scala.collection import mutable
-from SpaceEngine import *
+from .SpaceEngine import *
 
 #[ Space logic for checking exhaustivity and unreachability of pattern matching
  *
@@ -745,8 +745,8 @@ object SpaceEngine:
         def unapply(tp: Type)(using Context): Result =
             Result(if tp.classSymbol.children.isEmpty: tp else: NoType)
 
-        class Result(val get: Type) extends AnyVal:
-            def isEmpty: Boolean = not get.exists
+        open class Result(open val get: Type) extends AnyVal:
+            open def isEmpty: Boolean = not get.exists
 
     private class LocalPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
         """ Show friendly type name with current scope in mind

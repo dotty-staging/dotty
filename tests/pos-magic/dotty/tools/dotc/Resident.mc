@@ -1,11 +1,11 @@
 # package dotty.tools
 # package dotc
-from core.Contexts import *
-from reporting import Reporter
+from .core.Contexts import *
+from .reporting import Reporter
 from java.io import EOFException
 from scala.annotation import tailrec
 
-class Resident extends Driver:
+open class Resident extends Driver:
     """ A compiler which stays resident between runs. This is more of a PoC than
         something that's expected to be used often
 
@@ -24,7 +24,7 @@ class Resident extends Driver:
         dotc> :q     // quit
     """
     object residentCompiler extends Compiler
-    override def sourcesRequired: Boolean = False
+    override open def sourcesRequired: Boolean = False
     private val quit = ":q"
     private val reset = ":reset"
     private val prompt = "dotc> "

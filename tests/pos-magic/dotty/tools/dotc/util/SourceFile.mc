@@ -1,16 +1,16 @@
 # package dotty.tools
 # package dotc
 # package util
-from dotty.tools.io import *
-from Spans import *
-from core.Contexts import *
-from core.Decorators import *
+from .dotty.tools.io import *
+from .Spans import *
+from .core.Contexts import *
+from .core.Decorators import *
 from scala.io import Codec
-from Chars import *
+from .Chars import *
 from scala.annotation.internal import sharable
 from scala.collection.mutable import ArrayBuilder
 from scala.compiletime import uninitialized
-from dotty.tools.dotc.util.chaining import *
+from .dotty.tools.dotc.util.chaining import *
 from java.io.File import separator
 from java.net import URI
 from java.nio.charset import StandardCharsets
@@ -23,7 +23,7 @@ object WrappedSourceFile:
         case HasHeader(offset: Int, originalFile: SourceFile)
         case NoHeader
 
-    from MagicHeaderInfo import *
+    from .MagicHeaderInfo import *
 
     def sourcePos(sourceFile: SourceFile, span: Span)(using Context): SourcePosition =
         """ Convert a (source, span) pair into a SourcePosition, remapping through the
@@ -55,16 +55,16 @@ object WrappedSourceFile:
                 case `None`: NoHeader
         )
 
-class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec: Codec) extends interfaces.SourceFile:
+open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFile, codec: Codec) extends interfaces.SourceFile:
     private var myContent: String | Null := None
     private var _maybeIncomplete: Boolean := False
-    def maybeIncomplete: Boolean = _maybeIncomplete
+    open def maybeIncomplete: Boolean = _maybeIncomplete
     private var cachedCharArrayContent: Array[Char] | Null := None
 
-    @deprecated("Use `textContent` to not require a copy of the data.") override def content(): Array[Char] =
+    @deprecated("Use `textContent` to not require a copy of the data.") override open def content(): Array[Char] =
         initialize(cachedCharArrayContent, cachedCharArrayContent := _, textContent().toCharArray)
 
-    override def textContent(): String =
+    override open def textContent(): String =
         """ The contents of the original source file. Note that this can be empty, for example when
            the source is read from Tasty.
         """
@@ -75,11 +75,11 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
                 except FileSystemException: ""
             )
 
-    override def name: String = if file `eq` None: "" else: file.name
-    val ext: FileExtension = if file `eq` None: FileExtension.Empty else: file.ext
-    override def path: String = if file `eq` None: "" else: file.path
+    override open def name: String = if file `eq` None: "" else: file.name
+    open val ext: FileExtension = if file `eq` None: FileExtension.Empty else: file.ext
+    override open def path: String = if file `eq` None: "" else: file.path
 
-    @threadUnsafe lazy val pathRelativeToSourceRoot: String =
+    @threadUnsafe open lazy val pathRelativeToSourceRoot: String =
         if file `eq` None:
             # While this should not happen, it currently does due to known definitions being loaded without a source file
             ""
@@ -102,28 +102,28 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
                 refPath.relativize(sourcePath).toString.replace(java.io.File.separatorChar, "/")
             else: file.path
 
-    override def jfile: Optional[JFile] = if file `eq` None: Optional.empty() else: file.jfile
+    override open def jfile: Optional[JFile] = if file `eq` None: Optional.empty() else: file.jfile
 
-    override def equals(that: Any): Boolean =
+    override open def equals(that: Any): Boolean =
         (self `eq` that.asInstanceOf[AnyRef]) or:
             match that:
             case (that: SourceFile): file == that.file
             case _: False
 
-    override def hashCode: Int = if file `eq` None: 0 else: file.hashCode
-    def apply(idx: Int): Char = textContent().charAt(idx)
+    override open def hashCode: Int = if file `eq` None: 0 else: file.hashCode
+    open def apply(idx: Int): Char = textContent().charAt(idx)
 
-    def length: Int =
+    open def length: Int =
         """ length of the original source file
            Note that when the source is from Tasty, textContent() could be empty even though length > 0.
            Use textContent().length to determine the length of content().
         """
         if lineIndicesCache `ne` None: lineIndicesCache.last else: textContent().length
 
-    def exists: Boolean = True
+    open def exists: Boolean = True
     """ true for all source files except `NoSource`"""
 
-    def atSpan(span: Span): SourcePosition =
+    open def atSpan(span: Span): SourcePosition =
         if (span.exists): SourcePosition(self, span) else: NoSourcePosition
 
     private def calculateLineIndicesFromContents() =
@@ -149,9 +149,9 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
         if lineIndicesCache `eq` None: lineIndicesCache := calculateLineIndicesFromContents()
         lineIndicesCache
 
-    def initialized: Boolean = lineIndicesCache != None
+    open def initialized: Boolean = lineIndicesCache != None
 
-    def setLineIndicesFromLineSizes(sizes: Array[Int]): Unit =
+    open def setLineIndicesFromLineSizes(sizes: Array[Int]): Unit =
         lines = sizes.length
         indices = new Array[Int](lines + 1)
         var i := 0
@@ -162,17 +162,17 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
         indices(lines) := indices(penultimate) + sizes(penultimate)  # last line does not end with '\n'
         lineIndicesCache := indices
 
-    def lineToOffset(index: Int): Int = lineIndices(index)
+    open def lineToOffset(index: Int): Int = lineIndices(index)
     """ Map line to offset of first character in line"""
 
-    def lineToOffsetOpt(index: Int): Option[Int] =
+    open def lineToOffsetOpt(index: Int): Option[Int] =
         """ Like `lineToOffset`, but doesn't crash if the index is out of bounds."""
         if (index < 0 or index >= lineIndices.length): `None` else: Some(lineToOffset(index))
 
     private var lastLine := 0
     """ A cache to speed up offsetToLine searches to similar lines"""
 
-    def offsetToLine(offset: Int): Int =
+    open def offsetToLine(offset: Int): Int =
         """ Convert offset to line in this source file
             Lines are numbered from 0
         """
@@ -180,25 +180,25 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
         if (offset >= length): lastLine -= 1  # compensate for the sentinel
         lastLine
 
-    def startOfLine(offset: Int): Int =
+    open def startOfLine(offset: Int): Int =
         """ The index of the first character of the line containing position `offset`"""
         require(offset >= 0)
         lineToOffset(offsetToLine(offset))
 
-    def nextLine(offset: Int): Int =
+    open def nextLine(offset: Int): Int =
         """ The start index of the line following the one containing position `offset`"""
         lineToOffset(offsetToLine(offset) + 1 `min` lineIndices.length - 1)
 
-    def lineContent(offset: Int): String =
+    open def lineContent(offset: Int): String =
         """ The content of the line containing position `offset`"""
         if textContent.isEmpty: "" else: textContent.substring(startOfLine(offset), nextLine(offset))
 
-    def column(offset: Int): Int =
+    open def column(offset: Int): Int =
         """ The column corresponding to `offset`, starting at 0"""
         idx = startOfLine(offset)
         offset - idx
 
-    def startColumnPadding(offset: Int): String =
+    open def startColumnPadding(offset: Int): String =
         """ The padding of the column corresponding to `offset`, includes tabs"""
         var idx := startOfLine(offset)
         pad = new StringBuilder
@@ -208,10 +208,10 @@ class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec:
             idx += 1
         pad.result()
 
-    override def toString: String = if file `eq` None: "<no file>" else: file.toString
+    override open def toString: String = if file `eq` None: "<no file>" else: file.toString
 
 object SourceFile:
-    #[implicit]# def fromContext(using Context): SourceFile = ctx.source
+    witness def fromContext(using Context): SourceFile = ctx.source
 
     def virtual(name: String, content: String, maybeIncomplete: Boolean = False) =
         """ A source file with an underlying virtual file. The path is taken as a file system path

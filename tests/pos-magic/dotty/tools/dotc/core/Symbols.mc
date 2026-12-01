@@ -1,44 +1,45 @@
 # package dotty.tools
 # package dotc
 # package core
-from Periods import *
-from Names import *
-from Scopes import *
-from Flags import *
-from Decorators import *
-from Contexts import *
-from Phases import *
-from SymDenotations import *
-from Denotations import *
-from printing.Texts import *
-from printing import Printer
-from Types import *
-from util.Spans import *
-from DenotTransformers import *
-from StdNames import *
-from NameOps import *
-from NameKinds import LazyImplicitName
-from ast import *
-from tpd import *
-from Constants import Constant
-from Variances import Variance
-from reporting import Message
-from collection import mutable
-from io import AbstractFile
-from util import SourceFile, NoSource, Property, SourcePosition, SrcPos, EqHashMap, WrappedSourceFile
+from .Periods import *
+from .Names import *
+from .Scopes import *
+from .Flags import *
+from .Decorators import *
+from .Contexts import *
+from .Phases import *
+from .SymDenotations import *
+from .Denotations import *
+from .printing.Texts import *
+from .printing import Printer
+from .Types import *
+from .util.Spans import *
+from .DenotTransformers import *
+from .StdNames import *
+from .NameOps import *
+from .NameKinds import LazyImplicitName, QualifiedNameKind
+from .Annotations import Annotation
+from .ast import *
+from .tpd import *
+from .Constants import Constant
+from .Variances import Variance
+from .reporting import Message
+from .collection import mutable
+from .io import AbstractFile
+from .util import SourceFile, NoSource, Property, SourcePosition, SrcPos, EqHashMap, WrappedSourceFile
 from scala.annotation.internal import sharable
-from config.Printers import typr
+from .config.Printers import typr
 from scala.compiletime import uninitialized
-from dotty.tools.tasty import TastyVersion
+from .dotty.tools.tasty import TastyVersion
 from scala.reflect import ClassTag
 
 object Symbols extends SymUtils:
-    #[implicit]# def eqSymbol: CanEqual[Symbol, Symbol] = CanEqual.derived
+    witness def eqSymbol: CanEqual[Symbol, Symbol] = CanEqual.derived
 
     val Ids: Property.Key[Array[String]] = new Property.Key
     """ Tree attachment containing the identifiers in a tree as a sorted array"""
 
-    class Symbol #[private[Symbols]]# (private var myCoord: Coord, val id: Int, val nestingLevel: Int) extends ParamInfo, SrcPos, printing.Showable:
+    open class Symbol #[private[Symbols]]# (private var myCoord: Coord, open val id: Int, open val nestingLevel: Int) extends ParamInfo, SrcPos, printing.Showable:
         """ A Symbol represents a Scala definition/declaration or a package.
             @param myCoord The coordinates of the symbol (a position or an index)
             @param id     A unique identifier of the symbol (unique per ContextBase)
@@ -46,9 +47,9 @@ object Symbols extends SymUtils:
         type ThisName <: Name
         #assert(id != 723)
 
-        def coord: Coord = myCoord
+        open def coord: Coord = myCoord
 
-        private[core] def coord_=(c: Coord): Unit =
+        private[core] open def coord_=(c: Coord): Unit =
             """ Set the coordinate of this class, this is only useful when the coordinate is
                 not known at symbol creation. This is the case for root symbols
                 unpickled from TASTY.
@@ -62,15 +63,15 @@ object Symbols extends SymUtils:
 
         private var myDefTree: Tree | Null := None
 
-        def defTree: Tree =
+        open def defTree: Tree =
             """ The tree defining the symbol at pickler time, EmptyTree if none was retained"""
             if (myDefTree == None): tpd.EmptyTree else: myDefTree.nn
 
-        def defTree_=(tree: Tree)(using Context): Unit =
+        open def defTree_=(tree: Tree)(using Context): Unit =
             """ Set defining tree if this symbol retains its definition tree"""
             if (retainsDefTree): myDefTree := tree
 
-        def retainsDefTree(using Context): Boolean =
+        open def retainsDefTree(using Context): Boolean =
             """ Does this symbol retain its definition tree?
                 A good policy for this needs to balance costs and benefits, where
                 costs are mainly memory leaks, in particular across runs.
@@ -82,9 +83,9 @@ object Symbols extends SymUtils:
         """ The last denotation of this symbol"""
 
         private var checkedPeriod: Period := Nowhere
-        private[core] def invalidateDenotCache(): Unit = checkedPeriod := Nowhere
+        private[core] open def invalidateDenotCache(): Unit = checkedPeriod := Nowhere
 
-        private[core] def denot_=(d: SymDenotation): Unit =
+        private[core] open def denot_=(d: SymDenotation): Unit =
             """ Set the denotation of this symbol
                 `denot` should always be initialized when a new Symbol is created.
             """
@@ -105,7 +106,7 @@ object Symbols extends SymUtils:
             checkedPeriod := now
             if lastd.validFor.contains(now): lastd else: recomputeDenot(lastd)
 
-        #[protected]# def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation =
+        #[protected]# open def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation =
             """ Overridden in NoSymbol"""
             util.Stats.record("Symbol.recomputeDenot")
             newd = lastd.current.asInstanceOf[SymDenotation]
@@ -128,7 +129,7 @@ object Symbols extends SymUtils:
             """ The last known denotation of this symbol, without going through `current`"""
             lastDenot
 
-        private[dotc] def defRunId: RunId = lastDenot.validFor.runId
+        private[dotc] open def defRunId: RunId = lastDenot.validFor.runId
 
         private inline def associatedFileMatches(inline filter: AbstractFile => Boolean)(using Context): Boolean =
             try:
@@ -195,7 +196,7 @@ object Symbols extends SymUtils:
                 if (self.`is`(Module)): self.owner.asClass.enter(self.moduleClass)
             self
 
-        def enteredAfter(phase: DenotTransformer)(using Context): {self} =
+        open def enteredAfter(phase: DenotTransformer)(using Context): {self} =
             """ Enter this symbol in its class owner after given `phase`. Create a fresh
                 denotation for its owner class if the class does not already have one
                 that starts being valid after `phase`.
@@ -221,7 +222,7 @@ object Symbols extends SymUtils:
             self.owner.asClass.delete(self)
             if (self.`is`(Module)): self.owner.asClass.delete(self.moduleClass)
 
-        def dropAfter(phase: DenotTransformer)(using Context): Unit =
+        open def dropAfter(phase: DenotTransformer)(using Context): Unit =
             """ Remove symbol from scope of owning class after given `phase`. Create a fresh
                 denotation for its owner class if the class does not already have one that starts being valid after `phase`.
                 @pre  Symbol is a class member
@@ -240,13 +241,13 @@ object Symbols extends SymUtils:
             """ This symbol, if it exists, otherwise the result of evaluating `that`"""
             if (self.exists): self else: that
 
-        def filter(p: Symbol => Boolean): Symbol = if (p(self)): self else: NoSymbol
+        open def filter(p: Symbol => Boolean): Symbol = if (p(self)): self else: NoSymbol
         """ If this symbol satisfies predicate `p` this symbol, otherwise `NoSymbol`"""
 
         def name(using Context): ThisName = denot.name.asInstanceOf[ThisName]
         """ The current name of this symbol"""
 
-        def associatedFile(using Context): AbstractFile | Null =
+        open def associatedFile(using Context): AbstractFile | Null =
             """ The source or class file from which this class or
                 the class containing this symbol was generated, null if not applicable.
                 Note that the returned classfile might be from the top-level class
@@ -255,7 +256,7 @@ object Symbols extends SymUtils:
             compUnitInfo = compilationUnitInfo
             if compUnitInfo == None: None else: compUnitInfo.associatedFile
 
-        def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
+        open def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
             """ The compilation unit info (associated file, tasty versions, ...).
                 Note that the returned CompilationUnitInfo might be from the top-level class
                 containing this symbol instead of the directly enclosing class.
@@ -263,7 +264,7 @@ object Symbols extends SymUtils:
             """
             lastDenot.topLevelClass.compilationUnitInfo
 
-        def tastyInfo(using Context): Option[TastyInfo] =
+        open def tastyInfo(using Context): Option[TastyInfo] =
             """ The info of the TASTy from which this symbol was loaded, None if not applicable."""
             compUnitInfo = compilationUnitInfo
             if compUnitInfo == None: `None` else: compUnitInfo.tastyInfo
@@ -273,7 +274,7 @@ object Symbols extends SymUtils:
             file = associatedFile
             if file != None and file.ext.isScalaBinary: file else: None
 
-        def symbol(#[implicit]# ev: DontUseSymbolOnSymbol): Nothing = unsupported("symbol")
+        def symbol(using ev: DontUseSymbolOnSymbol): Nothing = unsupported("symbol")
         """ A trap to avoid calling x.symbol on something that is already a symbol.
             This would be expanded to `toDenot(x).symbol` which is guaraneteed to be
             the same as `x`.
@@ -350,15 +351,15 @@ object Symbols extends SymUtils:
         """
 
         # ParamInfo types and methods
-        def isTypeParam(using Context): Boolean = denot.`is`(TypeParam)
-        def paramName(using Context): ThisName = name.asInstanceOf[ThisName]
-        def paramInfo(using Context): Type = denot.info
-        def paramInfoAsSeenFrom(pre: Type)(using Context): Type = pre.memberInfo(self)
-        def paramInfoOrCompleter(using Context): Type = denot.infoOrCompleter
-        def paramVariance(using Context): Variance = denot.variance
-        def paramRef(using Context): TypeRef = denot.typeRef
+        open def isTypeParam(using Context): Boolean = denot.`is`(TypeParam)
+        open def paramName(using Context): ThisName = name.asInstanceOf[ThisName]
+        open def paramInfo(using Context): Type = denot.info
+        open def paramInfoAsSeenFrom(pre: Type)(using Context): Type = pre.memberInfo(self)
+        open def paramInfoOrCompleter(using Context): Type = denot.infoOrCompleter
+        open def paramVariance(using Context): Variance = denot.variance
+        open def paramRef(using Context): TypeRef = denot.typeRef
 
-        def copy(using Context)(owner: Symbol = self.owner, name: ThisName = name, flags: FlagSet = self.flags, info: Type = self.info, privateWithin: Symbol = self.privateWithin, coord: Coord = NoCoord, #[ Can be `= owner.coord` once we have new default args ]# compUnitInfo: CompilationUnitInfo | Null = None): Symbol =  # Can be `= owner.compilationUnitInfo` once we have new default args
+        open def copy(using Context)(owner: Symbol = self.owner, name: ThisName = name, flags: FlagSet = self.flags, info: Type = self.info, privateWithin: Symbol = self.privateWithin, coord: Coord = NoCoord, #[ Can be `= owner.coord` once we have new default args ]# compUnitInfo: CompilationUnitInfo | Null = None): Symbol =  # Can be `= owner.compilationUnitInfo` once we have new default args
             """ Copy a symbol, overriding selective fields.
                 Note that `coord` and `compilationUnitInfo` will be set from the fields in `owner`, not
                 the fields in `sym`.
@@ -379,34 +380,363 @@ object Symbols extends SymUtils:
 
         # -------- Printing --------------------------------------------------------
 
-        #[protected]# def prefixString: String = "Symbol"
+        #[protected]# open def prefixString: String = "Symbol"
         """ The prefix string to be used when displaying this symbol without denotation"""
 
-        override def toString: String = lastDenot.toString  # + "#" + id // !!! DEBUG
-        def toText(printer: Printer): Text = printer.toText(self)
-        def showLocated(using Context): String = ctx.printer.locatedText(self).show
-        def showExtendedLocation(using Context): String = ctx.printer.extendedLocationText(self).show
-        def showDcl(using Context): String = ctx.printer.dclText(self).show
-        def showKind(using Context): String = ctx.printer.kindString(self)
-        def showName(using Context): String = ctx.printer.nameString(self)
-        def showFullName(using Context): String = ctx.printer.fullNameString(self)
-        override def hashCode(): Int = id  # for debugging.
+        override open def toString: String = lastDenot.toString  # + "#" + id // !!! DEBUG
+        open def toText(printer: Printer): Text = printer.toText(self)
+        open def showLocated(using Context): String = ctx.printer.locatedText(self).show
+        open def showExtendedLocation(using Context): String = ctx.printer.extendedLocationText(self).show
+        open def showDcl(using Context): String = ctx.printer.dclText(self).show
+        open def showKind(using Context): String = ctx.printer.kindString(self)
+        open def showName(using Context): String = ctx.printer.nameString(self)
+        open def showFullName(using Context): String = ctx.printer.fullNameString(self)
+        override open def hashCode(): Int = id  # for debugging.
+
+    object Symbol:
+        """ Forwarders that make the operations of a symbol's denotation available on the symbol.
+            They replace an implicit conversion from symbols to denotations.
+        """
+        extension (sym: Symbol):
+            def accessBoundary(base: Symbol)(using Context): Symbol = sym.denot.accessBoundary(base)
+            def accessedFieldOrGetter(using Context): Symbol = sym.denot.accessedFieldOrGetter
+            def addAnnotation(annot: Annotation)(using Context): Unit = sym.denot.addAnnotation(annot)
+            def addAnnotation(cls: ClassSymbol)(using Context): Unit = sym.denot.addAnnotation(cls)
+
+            def addAnnotations(annots: IterableOnce[Annotation])(using Context): Unit =
+                sym.denot.addAnnotations(annots)
+
+            def allOverriddenSymbols(using Context): Iterator[Symbol] = sym.denot.allOverriddenSymbols
+            def alternatives(using Context): List[SingleDenotation] = sym.denot.alternatives
+            def annotations(using Context): List[Annotation] = sym.denot.annotations
+            def annotations_=(using Context)(annots: List[Annotation]): Unit = sym.denot.annotations := annots
+
+            def annotationsCarrying(meta: Set[Symbol], orNoneOf: Set[Symbol] = Set.empty, andAlso: Set[Symbol] = Set.empty)(using Context): List[Annotation] =
+                sym.denot.annotationsCarrying(meta, orNoneOf, andAlso)
+
+            def annotationsUNSAFE(using Context): List[Annotation] = sym.denot.annotationsUNSAFE
+            def appliedRef(using Context): Type = sym.denot.appliedRef
+            def asSeenFrom(pre: Type)(using Context): SingleDenotation = sym.denot.asSeenFrom(pre)
+            def asSingleDenotation(using Context): SingleDenotation = sym.denot.asSingleDenotation
+            def binaryClassName(using Context): String = sym.denot.binaryClassName
+            def canMatchInheritedSymbols(using Context): Boolean = sym.denot.canMatchInheritedSymbols
+            def children(using Context): List[Symbol] = sym.denot.children
+            def companionClass(using Context): Symbol = sym.denot.companionClass
+            def companionModule(using Context): Symbol = sym.denot.companionModule
+            def completer(using Context): LazyType = sym.denot.completer
+            def containsOpaques(using Context): Boolean = sym.denot.containsOpaques
+
+            def copySymDenotation(using Context)(symbol: Symbol = sym, owner: Symbol = sym.denot.owner, name: Name = sym.denot.name, initFlags: FlagSet = UndefinedFlags, info: Type | Null = None, privateWithin: Symbol | Null = None, annotations: List[Annotation] | Null = None, rawParamss: List[List[Symbol]] | Null = None): SymDenotation =
+                sym.denot.copySymDenotation(
+                    symbol,
+                    owner,
+                    name,
+                    initFlags,
+                    info,
+                    privateWithin,
+                    annotations,
+                    rawParamss
+                )
+
+            def current(using Context): SingleDenotation = sym.denot.current
+            def currentPackageDecls(using Context): MutableScope = sym.denot.currentPackageDecls
+            def debugString(using Context): String = sym.denot.debugString
+            def definedPeriodsString(using Context): String = sym.denot.definedPeriodsString
+
+            def derivedSingleDenotation(using Context)(symbol: Symbol, info: Type, pre: Type = sym.denot.prefix, isRefinedMethod: Boolean = sym.denot.isRefinedMethod): SingleDenotation =
+                sym.denot.derivedSingleDenotation(symbol, info, pre, isRefinedMethod)
+
+            def derivesFrom(base: Symbol)(using Context): Boolean = sym.denot.derivesFrom(base)
+
+            def derivesFrom(base: Symbol, defaultIfUnknown: Boolean)(using Context): Boolean =
+                sym.denot.derivesFrom(base, defaultIfUnknown)
+
+            def effectiveName(using Context): Name = sym.denot.effectiveName
+            def effectiveOwner(using Context): Symbol = sym.denot.effectiveOwner
+            def enclosingClass(using Context): Symbol = sym.denot.enclosingClass
+            def enclosingClassNamed(name: Name)(using Context): Symbol = sym.denot.enclosingClassNamed(name)
+            def enclosingExtensionMethod(using Context): Symbol = sym.denot.enclosingExtensionMethod
+            def enclosingMethod(using Context): Symbol = sym.denot.enclosingMethod
+            def enclosingMethodOrStatic(using Context): Symbol = sym.denot.enclosingMethodOrStatic
+            def enclosingPackageClass(using Context): Symbol = sym.denot.enclosingPackageClass
+            def enclosingSubClass(using Context): Symbol = sym.denot.enclosingSubClass
+            def ensureCompleted()(using Context): Unit = sym.denot.ensureCompleted()
+            def ensureNotPrivate(using Context): SymDenotation = sym.denot.ensureNotPrivate
+            def exists(using Context): Boolean = sym.denot.exists
+            def extendedOverriddenSymbols(using Context): Iterator[Symbol] = sym.denot.extendedOverriddenSymbols
+            def extensionParam(using Context): Symbol = sym.denot.extensionParam
+
+            def findMember(name: Name, pre: Type, required: FlagSet, excluded: FlagSet)(using Context): Denotation =
+                sym.denot.findMember(name, pre, required, excluded)
+
+            def flags(using Context): FlagSet = sym.denot.flags
+            def flags_=(using Context)(flags: FlagSet): Unit = sym.denot.flags := flags
+            def flagsString(using Context): String = sym.denot.flagsString
+            def flagsUNSAFE(using Context): FlagSet = sym.denot.flagsUNSAFE
+            def flatName(using Context): Name = sym.denot.flatName
+            def fullName(using Context): Name = sym.denot.fullName
+
+            def fullNameSeparated(kind: QualifiedNameKind)(using Context): Name =
+                sym.denot.fullNameSeparated(kind)
+
+            def fullNameSeparated(prefixKind: QualifiedNameKind, kind: QualifiedNameKind, name: Name)(using Context): Name =
+                sym.denot.fullNameSeparated(prefixKind, kind, name)
+
+            def getAnnotation(cls: Symbol)(using Context): Option[Annotation] = sym.denot.getAnnotation(cls)
+            def hasAnnotation(cls: Symbol)(using Context): Boolean = sym.denot.hasAnnotation(cls)
+            def hasDefaultParams(using Context): Boolean = sym.denot.hasDefaultParams
+            def hasPublicInBinary(using Context): Boolean = sym.denot.hasPublicInBinary
+            def hasTargetName(name: Name)(using Context): Boolean = sym.denot.hasTargetName(name)
+            def info(using Context): Type = sym.denot.info
+            private[dotc] def info_=(using Context)(tp: Type): Unit = sym.denot.info := tp
+            def infoOrCompleter(using Context): Type = sym.denot.infoOrCompleter
+            def initial(using Context): SymDenotation = sym.denot.initial
+            def `is`(flag: Flag)(using Context): Boolean = sym.denot.`is`(flag)
+            def `is`(flag: Flag, butNot: FlagSet)(using Context): Boolean = sym.denot.`is`(flag, butNot)
+            def isAbsent(canForce: Boolean = True)(using Context): Boolean = sym.denot.isAbsent(canForce)
+            def isAbstractOrAliasType(using Context): Boolean = sym.denot.isAbstractOrAliasType
+            def isAbstractOrParamType(using Context): Boolean = sym.denot.isAbstractOrParamType
+
+            def isAccessPrivilegedThisType(pre: Type)(using Context): Boolean =
+                sym.denot.isAccessPrivilegedThisType(pre)
+
+            def isAccessibleFrom(pre: Type, superAccess: Boolean = False)(using Context): Boolean =
+                sym.denot.isAccessibleFrom(pre, superAccess)
+
+            def isAliasType(using Context): Boolean = sym.denot.isAliasType
+            def isAllOf(fs: FlagSet)(using Context): Boolean = sym.denot.isAllOf(fs)
+            def isAllOf(fs: FlagSet, butNot: FlagSet)(using Context): Boolean = sym.denot.isAllOf(fs, butNot)
+            def isAnnotation(using Context): Boolean = sym.denot.isAnnotation
+            def isAnonymousClass(using Context): Boolean = sym.denot.isAnonymousClass
+            def isAnonymousFunction(using Context): Boolean = sym.denot.isAnonymousFunction
+            def isAnonymousModuleVal(using Context): Boolean = sym.denot.isAnonymousModuleVal
+            def isAsConcrete(that: Symbol)(using Context): Boolean = sym.denot.isAsConcrete(that)
+            def isClassConstructor(using Context): Boolean = sym.denot.isClassConstructor
+            def isCoDefinedGiven(cls: Symbol)(using Context): Boolean = sym.denot.isCoDefinedGiven(cls)
+            def isCoDefinedWith(other: Symbol)(using Context): Boolean = sym.denot.isCoDefinedWith(other)
+            def isCompleted(using Context): Boolean = sym.denot.isCompleted
+            def isCompleting(using Context): Boolean = sym.denot.isCompleting
+            def isConstructor(using Context): Boolean = sym.denot.isConstructor
+            def isContainedIn(boundary: Symbol)(using Context): Boolean = sym.denot.isContainedIn(boundary)
+            def isEffectiveRoot(using Context): Boolean = sym.denot.isEffectiveRoot
+            def isEffectivelyErased(using Context): Boolean = sym.denot.isEffectivelyErased
+            def isEffectivelyFinal(using Context): Boolean = sym.denot.isEffectivelyFinal
+            def isEffectivelySealed(using Context): Boolean = sym.denot.isEffectivelySealed
+            def isEmptyPackage(using Context): Boolean = sym.denot.isEmptyPackage
+            def isErased(using Context): Boolean = sym.denot.isErased
+            def isError(using Context): Boolean = sym.denot.isError
+            def isExtensibleClass(using Context): Boolean = sym.denot.isExtensibleClass
+            def isGetter(using Context): Boolean = sym.denot.isGetter
+            def isImport(using Context): Boolean = sym.denot.isImport
+            def isIncompleteIn(base: Symbol)(using Context): Boolean = sym.denot.isIncompleteIn(base)
+            def isInlineMethod(using Context): Boolean = sym.denot.isInlineMethod
+            def isInlineTrait(using Context): Boolean = sym.denot.isInlineTrait
+
+            def isJavaStaticAccessedInTrait(cls: Symbol)(using Context): Boolean =
+                sym.denot.isJavaStaticAccessedInTrait(cls)
+
+            def isJavaStaticsClass(using Context): Boolean = sym.denot.isJavaStaticsClass
+            def isLinkedWith(other: Symbol)(using Context): Boolean = sym.denot.isLinkedWith(other)
+            def isLocalDummy(using Context): Boolean = sym.denot.isLocalDummy
+            def isLocalToCompilationUnit(using Context): Boolean = sym.denot.isLocalToCompilationUnit
+            def isMutableVar(using Context): Boolean = sym.denot.isMutableVar
+            def isMutableVarOrAccessor(using Context): Boolean = sym.denot.isMutableVarOrAccessor
+            def isNoInitsRealClass(using Context): Boolean = sym.denot.isNoInitsRealClass
+            def isNotRuntimeClass(using Context): Boolean = sym.denot.isNotRuntimeClass
+            def isNullableClass(using Context): Boolean = sym.denot.isNullableClass
+            def isNullableClassAfterErasure(using Context): Boolean = sym.denot.isNullableClassAfterErasure
+            def isNumericValueClass(using Context): Boolean = sym.denot.isNumericValueClass
+            def isOneOf(fs: FlagSet)(using Context): Boolean = sym.denot.isOneOf(fs)
+            def isOneOf(fs: FlagSet, butNot: FlagSet)(using Context): Boolean = sym.denot.isOneOf(fs, butNot)
+            def isOpaqueAlias(using Context): Boolean = sym.denot.isOpaqueAlias
+            def isPackageObject(using Context): Boolean = sym.denot.isPackageObject
+            def isPrimaryConstructor(using Context): Boolean = sym.denot.isPrimaryConstructor
+            def isPrimitiveValueClass(using Context): Boolean = sym.denot.isPrimitiveValueClass
+
+            def isProperlyContainedIn(boundary: Symbol)(using Context): Boolean =
+                sym.denot.isProperlyContainedIn(boundary)
+
+            def isProvisional(using Context): Boolean = sym.denot.isProvisional
+            def isPublic(using Context): Boolean = sym.denot.isPublic
+
+            def isRawSpecializedTraitImplementationClass(using Context): Boolean =
+                sym.denot.isRawSpecializedTraitImplementationClass
+
+            def isRealClass(using Context): Boolean = sym.denot.isRealClass
+            def isRealMethod(using Context): Boolean = sym.denot.isRealMethod
+            def isRefinementClass(using Context): Boolean = sym.denot.isRefinementClass
+            def isRetainedInlineMethod(using Context): Boolean = sym.denot.isRetainedInlineMethod
+            def isRoot(using Context): Boolean = sym.denot.isRoot
+            def isScala2Macro(using Context): Boolean = sym.denot.isScala2Macro
+            def isScala2MacroInScala3(using Context): Boolean = sym.denot.isScala2MacroInScala3
+            def isSecondaryConstructor(using Context): Boolean = sym.denot.isSecondaryConstructor
+            def isSelfSym(using Context): Boolean = sym.denot.isSelfSym
+            def isSerializable(using Context): Boolean = sym.denot.isSerializable
+            def isSetter(using Context): Boolean = sym.denot.isSetter
+            def isSignaturePolymorphic(using Context): Boolean = sym.denot.isSignaturePolymorphic
+            def isSkolem(using Context): Boolean = sym.denot.isSkolem
+            def isSpecializedMethod(using Context): Boolean = sym.denot.isSpecializedMethod
+            def isSpecializedTrait(using Context): Boolean = sym.denot.isSpecializedTrait
+
+            def isSpecializedTraitImplementationClass(using Context): Boolean =
+                sym.denot.isSpecializedTraitImplementationClass
+
+            def isSpecializedTraitInterface(using Context): Boolean = sym.denot.isSpecializedTraitInterface
+            def isStableMember(using Context): Boolean = sym.denot.isStableMember
+            def isStaticConstructor(using Context): Boolean = sym.denot.isStaticConstructor
+            def isStaticOwner(using Context): Boolean = sym.denot.isStaticOwner
+            def isSubClass(base: Symbol)(using Context): Boolean = sym.denot.isSubClass(base)
+            def isTopLevelClass(using Context): Boolean = sym.denot.isTopLevelClass
+            def isTopLevelDefinitionsObject(using Context): Boolean = sym.denot.isTopLevelDefinitionsObject
+            def isTransparentClass(using Context): Boolean = sym.denot.isTransparentClass
+            def isValueClass(using Context): Boolean = sym.denot.isValueClass
+            def isValueClassConvertMethod(using Context): Boolean = sym.denot.isValueClassConvertMethod
+            def isWeakOwner(using Context): Boolean = sym.denot.isWeakOwner
+            def isWrappedToplevelDef(using Context): Boolean = sym.denot.isWrappedToplevelDef
+            def javaBinaryName(using Context): String = sym.denot.javaBinaryName
+            def javaClassName(using Context): String = sym.denot.javaClassName
+            def javaSimpleName(using Context): String = sym.denot.javaSimpleName
+            def javaTypeRef(using Context): TypeRef = sym.denot.javaTypeRef
+
+            def keepAnnotationsCarrying(phase: DenotTransformer, meta: Set[Symbol], orNoneOf: Set[Symbol] = Set.empty, andAlso: Set[Symbol] = Set.empty)(using Context): Unit =
+                sym.denot.keepAnnotationsCarrying(phase, meta, orNoneOf, andAlso)
+
+            def kindString(using Context): String = sym.denot.kindString
+            def lexicallyEnclosingClass(using Context): Symbol = sym.denot.lexicallyEnclosingClass
+            def linkedClass(using Context): Symbol = sym.denot.linkedClass
+            def mapInfo(f: Type => Type)(using Context): SingleDenotation = sym.denot.mapInfo(f)
+            def markAbsent()(using Context): Unit = sym.denot.markAbsent()
+            def matchNullaryLoosely(using Context): Boolean = sym.denot.matchNullaryLoosely
+            def matches(other: SingleDenotation)(using Context): Boolean = sym.denot.matches(other)
+
+            def matchingDecl(using Context)(inClass: Symbol, site: Type, name: Name = sym.denot.name): Symbol =
+                sym.denot.matchingDecl(inClass, site, name)
+
+            def matchingMember(site: Type)(using Context): Symbol = sym.denot.matchingMember(site)
+            def mayDeriveFrom(base: Symbol)(using Context): Boolean = sym.denot.mayDeriveFrom(base)
+            def maybeOwner(using Context): Symbol = sym.denot.maybeOwner
+
+            def memberCanMatchInheritedSymbols(using Context): Boolean =
+                sym.denot.memberCanMatchInheritedSymbols
+
+            def membersNeedAsSeenFrom(pre: Type)(using Context): Boolean = sym.denot.membersNeedAsSeenFrom(pre)
+            def moduleClass(using Context): Symbol = sym.denot.moduleClass
+            def namedType(using Context): NamedType = sym.denot.namedType
+            def nextOverriddenSymbol(using Context): Symbol = sym.denot.nextOverriddenSymbol
+            def opaqueAlias(using Context): Type = sym.denot.opaqueAlias
+
+            def opaqueToBounds(info: Type, rhs: tpd.Tree, tparams: List[TypeSymbol])(using Context): Type =
+                sym.denot.opaqueToBounds(info, rhs, tparams)
+
+            def originalName(using Context): Name = sym.denot.originalName
+            def originalOwner(using Context): Symbol = sym.denot.originalOwner
+            def originalSignaturePolymorphic(using Context): Denotation = sym.denot.originalSignaturePolymorphic
+
+            def overriddenSymbol(using Context)(inClass: ClassSymbol, siteClass: ClassSymbol = sym.denot.owner.asClass): Symbol =
+                sym.denot.overriddenSymbol(inClass, siteClass)
+
+            def overridingSymbol(inClass: ClassSymbol)(using Context): Symbol =
+                sym.denot.overridingSymbol(inClass)
+
+            def owner(using Context): Symbol = sym.denot.owner
+            def ownersIterator(using Context): Iterator[Symbol] = sym.denot.ownersIterator
+            def paramSymss(using Context): List[List[Symbol]] = sym.denot.paramSymss
+            def primaryConstructor(using Context): Symbol = sym.denot.primaryConstructor
+            def privateWithin(using Context): Symbol = sym.denot.privateWithin
+            def protectedOwner(using Context): Symbol = sym.denot.protectedOwner
+            def rawParamss(using Context): List[List[Symbol]] = sym.denot.rawParamss
+            def rawParamss_=(using Context)(pss: List[List[Symbol]]): Unit = sym.denot.rawParamss := pss
+            def reachablePrefix(using Context): Type = sym.denot.reachablePrefix
+            def reachableRawTypeRef(using Context): Type = sym.denot.reachableRawTypeRef
+            def reachableTermRef(using Context): Type = sym.denot.reachableTermRef
+            def reachableThisType(using Context): Type = sym.denot.reachableThisType
+            def registerCompanion(target: Symbol)(using Context): Unit = sym.denot.registerCompanion(target)
+            def registeredCompanion(using Context): Symbol = sym.denot.registeredCompanion
+            def registeredCompanion_=(using Context)(c: Symbol): Unit = sym.denot.registeredCompanion := c
+            def removeAnnotation(cls: Symbol)(using Context): Unit = sym.denot.removeAnnotation(cls)
+            def requiredClass(pname: PreName)(using Context): ClassSymbol = sym.denot.requiredClass(pname)
+            def requiredMethod(pname: PreName)(using Context): TermSymbol = sym.denot.requiredMethod(pname)
+
+            def requiredMethod(pname: PreName, argTypes: List[Type])(using Context): TermSymbol =
+                sym.denot.requiredMethod(pname, argTypes)
+
+            def requiredMethodRef(name: PreName)(using Context): TermRef = sym.denot.requiredMethodRef(name)
+
+            def requiredMethodRef(name: PreName, argTypes: List[Type])(using Context): TermRef =
+                sym.denot.requiredMethodRef(name, argTypes)
+
+            def requiredType(pname: PreName)(using Context): TypeSymbol = sym.denot.requiredType(pname)
+            def requiredValue(pname: PreName)(using Context): TermSymbol = sym.denot.requiredValue(pname)
+            def requiredValueRef(name: PreName)(using Context): TermRef = sym.denot.requiredValueRef(name)
+            def resetFlag(flags: FlagSet)(using Context): Unit = sym.denot.resetFlag(flags)
+            def scalacLinkedClass(using Context): Symbol = sym.denot.scalacLinkedClass
+            def sealedDescendants(using Context): List[Symbol] = sym.denot.sealedDescendants
+            def seesOpaques(using Context): Boolean = sym.denot.seesOpaques
+            def setFlag(flags: FlagSet)(using Context): Unit = sym.denot.setFlag(flags)
+
+            def setFlagFrom(phase: DenotTransformer, flags: FlagSet)(using Context): Unit =
+                sym.denot.setFlagFrom(phase, flags)
+
+            def setNoInitsFlags(parentFlags: FlagSet, bodyFlags: FlagSet)(using Context): Unit =
+                sym.denot.setNoInitsFlags(parentFlags, bodyFlags)
+
+            def setParamss(paramss: List[List[Symbol]])(using Context): Unit = sym.denot.setParamss(paramss)
+
+            def setParamssFromDefs(paramss: List[tpd.ParamClause])(using Context): Unit =
+                sym.denot.setParamssFromDefs(paramss)
+
+            def setPrivateWithin(pw: Symbol)(using Context): Unit = sym.denot.setPrivateWithin(pw)
+            def setStableConstructor()(using Context): Unit = sym.denot.setStableConstructor()
+            def setTargetName(name: Name)(using Context): Unit = sym.denot.setTargetName(name)
+            def skipLocalDummy(using Context): Symbol = sym.denot.skipLocalDummy
+            def skipLocalOwners(using Context): Symbol = sym.denot.skipLocalOwners
+            def skipStrictValDef(using Context): Symbol = sym.denot.skipStrictValDef
+            def skipWeakOwner(using Context): Symbol = sym.denot.skipWeakOwner
+            def sourceModule(using Context): Symbol = sym.denot.sourceModule
+            def suchThat(p: Symbol => Boolean)(using Context): SingleDenotation = sym.denot.suchThat(p)
+            def targetName(using Context): Name = sym.denot.targetName
+            def termRef(using Context): TermRef = sym.denot.termRef
+            def thisType(using Context): Type = sym.denot.thisType
+            def topLevelClass(using Context): Symbol = sym.denot.topLevelClass
+
+            def transformAnnotations(f: Annotation => Annotation)(using Context): Unit =
+                sym.denot.transformAnnotations(f)
+
+            def typeParamCreationFlags(using Context): FlagSet = sym.denot.typeParamCreationFlags
+            def typeParams(using Context): List[TypeSymbol] = sym.denot.typeParams
+            def typeRef(using Context): TypeRef = sym.denot.typeRef
+            def underlyingSymbol(using Context): Symbol = sym.denot.underlyingSymbol
+
+            def unforcedAnnotation(cls: Symbol)(using Context): Option[Annotation] =
+                sym.denot.unforcedAnnotation(cls)
+
+            def unforcedDecls(using Context): Scope = sym.denot.unforcedDecls
+            def unforcedInfo(using Context): Option[Type] = sym.denot.unforcedInfo
+            def updateAnnotation(annot: Annotation)(using Context): Unit = sym.denot.updateAnnotation(annot)
+
+            def updateAnnotationsAfter(phase: DenotTransformer, annots: List[Annotation])(using Context): Unit =
+                sym.denot.updateAnnotationsAfter(phase, annots)
+
+            def validFor(using Context): Period = sym.denot.validFor
+            def validFor_=(using Context)(p: Period): Unit = sym.denot.validFor := p
+            def variance(using Context): Variance = sym.denot.variance
+    end Symbol
 
     type TermSymbol = {_: Symbol with type ThisName = TermName}
     type TypeSymbol = {_: Symbol with type ThisName = TypeName}
 
-    class ClassSymbol #[private[Symbols]]# (coord: Coord, val compUnitInfo: CompilationUnitInfo | Null, id: Int, nestingLevel: Int) extends Symbol(coord, id, nestingLevel):
+    open class ClassSymbol #[private[Symbols]]# (coord: Coord, open val compUnitInfo: CompilationUnitInfo | Null, id: Int, nestingLevel: Int) extends Symbol(coord, id, nestingLevel):
         type ThisName = TypeName
         type TreeOrProvider = tpd.TreeProvider | tpd.Tree
         private var myTree: TreeOrProvider := tpd.EmptyTree
 
-        def rootTree(using Context): Tree = rootTreeContaining("")
+        open def rootTree(using Context): Tree = rootTreeContaining("")
         """ If this is a top-level class and `-Yretain-trees` (or `-from-tasty`) is set.
            Returns the TypeDef tree (possibly wrapped inside PackageDefs) for this class, otherwise EmptyTree.
            This will force the info of the class.
         """
 
-        def rootTreeContaining(id: String)(using Context): Tree =
+        open def rootTreeContaining(id: String)(using Context): Tree =
             """ Same as `tree` but load tree only if `id == ""` or the tree might contain `id`.
                 For Tasty trees this means consulting whether the name table defines `id`.
                 For already loaded trees, we maintain the referenced ids in an attachment.
@@ -423,8 +753,8 @@ object Symbols extends SymUtils:
                 else: tpd.EmptyTree
             case (tree: Tree @unchecked): if (id.isEmpty or mightContain(tree, id)): tree else: tpd.EmptyTree
 
-        def rootTreeOrProvider: TreeOrProvider = myTree
-        private[dotc] def rootTreeOrProvider_=(t: TreeOrProvider)(using Context): Unit = myTree := t
+        open def rootTreeOrProvider: TreeOrProvider = myTree
+        private[dotc] open def rootTreeOrProvider_=(t: TreeOrProvider)(using Context): Unit = myTree := t
 
         private def mightContain(tree: Tree, id: String)(using Context): Boolean =
             ids =
@@ -442,7 +772,7 @@ object Symbols extends SymUtils:
 
             ids.binarySearch(id) >= 0
 
-        override def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
+        override open def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
             """ The source or class file from which this class was generated, null if not applicable."""
             if compUnitInfo != None or self.`is`(Package) or self.owner.`is`(Package): compUnitInfo
             else: super.compilationUnitInfo
@@ -472,7 +802,58 @@ object Symbols extends SymUtils:
                 mySource
 
         def classDenot(using Context): ClassDenotation = denot.asInstanceOf[ClassDenotation]
-        override #[protected]# def prefixString: String = "ClassSymbol"
+        override #[protected]# open def prefixString: String = "ClassSymbol"
+
+    object ClassSymbol:
+        """ Forwarders that make the operations of a class symbol's class denotation available
+            on the symbol. They replace an implicit conversion from class symbols to class denotations.
+        """
+        extension (cls: ClassSymbol):
+            def baseClasses(using onBehalf: BaseData, ctx: Context): List[ClassSymbol] =
+                cls.classDenot.baseClasses
+
+            def baseClassesLength(using onBehalf: BaseData, ctx: Context): Int =
+                cls.classDenot.baseClassesLength
+
+            def baseTypeOf(tp: Type)(using Context): Type = cls.classDenot.baseTypeOf(tp)
+            def classInfo(using Context): ClassInfo = cls.classDenot.classInfo
+            def delete(sym: Symbol)(using Context): Unit = cls.classDenot.delete(sym)
+
+            def ensureFreshScopeAfter(phase: DenotTransformer)(using Context): Unit =
+                cls.classDenot.ensureFreshScopeAfter(phase)
+
+            def enter(sym: Symbol, scope: Scope = EmptyScope)(using Context): Unit =
+                cls.classDenot.enter(sym, scope)
+
+            def findMemberNoShadowingBasedOnFlags(name: Name, pre: Type, required: FlagSet = EmptyFlags, excluded: FlagSet = EmptyFlags)(using Context): Denotation =
+                cls.classDenot.findMemberNoShadowingBasedOnFlags(name, pre, required, excluded)
+
+            def givenSelfType(using Context): Type = cls.classDenot.givenSelfType
+            def invalidateBaseTypeCache()(using Context): Unit = cls.classDenot.invalidateBaseTypeCache()
+            def invalidateMemberCaches()(using Context): Unit = cls.classDenot.invalidateMemberCaches()
+
+            def mayHaveCommonChild(that: ClassSymbol)(using Context): Boolean =
+                cls.classDenot.mayHaveCommonChild(that)
+
+            def memberNames(keepOnly: NameFilter)(using onBehalf: MemberNames, ctx: Context): Set[Name] =
+                cls.classDenot.memberNames(keepOnly)
+
+            def membersNamed(name: Name)(using Context): PreDenotation = cls.classDenot.membersNamed(name)
+
+            def nonPrivateMembersNamed(name: Name)(using Context): PreDenotation =
+                cls.classDenot.nonPrivateMembersNamed(name)
+
+            def paramAccessors(using Context): List[Symbol] = cls.classDenot.paramAccessors
+            def paramGetters(using Context): List[Symbol] = cls.classDenot.paramGetters
+            def parentSyms(using Context): List[Symbol] = cls.classDenot.parentSyms
+            def parentTypes(using Context): List[Type] = cls.classDenot.parentTypes
+
+            def replace(prev: Symbol, replacement: Symbol)(using Context): Unit =
+                cls.classDenot.replace(prev, replacement)
+
+            def superClass(using Context): Symbol = cls.classDenot.superClass
+            def unforcedRegisteredCompanion(using Context): Symbol = cls.classDenot.unforcedRegisteredCompanion
+    end ClassSymbol
 
     @sharable object NoSymbol extends Symbol(NoCoord, 0, 0):
         override def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
@@ -482,11 +863,13 @@ object Symbols extends SymUtils:
 
     NoDenotation  # force it in order to set `denot` field of NoSymbol
 
-    #[implicit]# def toDenot(sym: Symbol)(using Context): SymDenotation = sym.denot
-    """ Makes all denotation operations available on symbols"""
+    witness object toDenot extends ImplicitConversion:
+        """ Makes all denotation operations available on symbols"""
+        def apply(sym: Symbol)(using Context): SymDenotation = sym.denot
 
-    #[implicit]# def toClassDenot(cls: ClassSymbol)(using Context): ClassDenotation = cls.classDenot
-    """ Makes all class denotation operations available on class symbols"""
+    witness object toClassDenot extends ImplicitConversion:
+        """ Makes all class denotation operations available on class symbols"""
+        def apply(cls: ClassSymbol)(using Context): ClassDenotation = cls.classDenot
 
     def defn(using Context): Definitions = ctx.definitions
     """ The Definitions object"""

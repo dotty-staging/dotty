@@ -3,7 +3,7 @@
 # package dotty.tools.dotc.util
 from java.lang.ref import ReferenceQueue, WeakReference
 from scala.annotation import constructorOnly, tailrec
-from dotty.tools import *
+from .dotty.tools import *
 
 trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.5) extends MutableSet[A]:
     """A HashSet where the elements are stored weakly. Elements in this set are eligible for GC if no other
@@ -15,10 +15,10 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
        This set implementation is not in general thread safe without external concurrency control. However it behaves
        properly when GC concurrently collects elements in this set.
     """
-    from WeakHashSet import *
+    from .WeakHashSet import *
     type This = WeakHashSet[A]
 
-    #[protected]# val queue = new ReferenceQueue[A]
+    #[protected]# open val queue = new ReferenceQueue[A]
     """queue of Entries that hold elements scheduled for GC
        the removeStaleEntries() method works through the queue to remove
        stale entries from the table
@@ -45,9 +45,9 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
 
     private def computeThreshold: Int = (table.size * loadFactor).ceil.toInt
     #[protected]# def hash(key: A): Int
-    #[protected]# def isEqual(x: A, y: A): Boolean = x.equals(y)
+    #[protected]# open def isEqual(x: A, y: A): Boolean = x.equals(y)
 
-    #[protected]# def index(x: Int): Int = x & (table.length - 1)
+    #[protected]# open def index(x: Int): Int = x & (table.length - 1)
     """ Turn hashcode `x` into a table index"""
 
     private def remove(bucket: Int, prevEntry: Entry[A] | Null, entry: Entry[A]): Unit =
@@ -58,7 +58,7 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
         case _: prevEntry.tail := entry.tail
         count -= 1
 
-    #[protected]# def removeStaleEntries(): Unit =
+    #[protected]# open def removeStaleEntries(): Unit =
         """remove entries associated with elements that have been gc'ed"""
         def poll(): Entry[A] | Null = queue.poll().asInstanceOf
 
@@ -76,7 +76,7 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
 
         queueLoop()
 
-    #[protected]# def resize(): Unit =
+    #[protected]# open def resize(): Unit =
         """Double the size of the internal table"""
         Stats.record(statsItem("resize"))
         oldTable = table
@@ -100,7 +100,7 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
 
         tableLoop(0)
 
-    def lookup(elem: A): A | Null =
+    open def lookup(elem: A): A | Null =
         Stats.record(statsItem("lookup"))
         removeStaleEntries()
         h = hash(elem)
@@ -117,14 +117,14 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
 
         linkedListLoop(table(bucket))
 
-    #[protected]# def addEntryAt(bucket: Int, elem: A, elemHash: Int, oldHead: Entry[A] | Null): A =
+    #[protected]# open def addEntryAt(bucket: Int, elem: A, elemHash: Int, oldHead: Entry[A] | Null): A =
         Stats.record(statsItem("addEntryAt"))
         table(bucket) := new Entry(elem, elemHash, oldHead, queue)
         count += 1
         if (count > threshold): resize()
         elem
 
-    def put(elem: A): A =
+    open def put(elem: A): A =
         Stats.record(statsItem("put"))
         removeStaleEntries()
         h = hash(elem)
@@ -142,9 +142,9 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
 
         linkedListLoop(oldHead)
 
-    def +=(elem: A): Unit = put(elem)
+    open def +=(elem: A): Unit = put(elem)
 
-    def -=(elem: A): Unit =
+    open def -=(elem: A): Unit =
         Stats.record(statsItem("-="))
         removeStaleEntries()
         h = hash(elem)
@@ -160,7 +160,7 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
 
         linkedListLoop(None, table(bucket))
 
-    def clear(resetToInitial: Boolean): Unit =
+    open def clear(resetToInitial: Boolean): Unit =
         table := new Array[Entry[A] | Null](table.size)
         threshold := computeThreshold
         count := 0
@@ -168,12 +168,12 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
         @tailrec def queueLoop(): Unit = if (queue.poll() != None): queueLoop()
         queueLoop()
 
-    def size: Int =
+    open def size: Int =
         removeStaleEntries()
         count
 
     # Iterator over all the elements in this set in no particular order
-    override def iterator: Iterator[A] =
+    override open def iterator: Iterator[A] =
         removeStaleEntries()
         new collection.AbstractIterator[A]:
             private var currentBucket: Int := table.size
@@ -207,16 +207,16 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
                     entry := entry.nn.tail
                     result
 
-    #[protected]# def statsItem(op: String): String =
+    #[protected]# open def statsItem(op: String): String =
         prefix = "WeakHashSet."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"
 
-    private[util] class Diagnostics:
+    private[util] open class Diagnostics:
         """Diagnostic information about the internals of this set. Not normally
            needed by ordinary code, but may be useful for diagnosing performance problems
         """
-        def fullyValidate(): Unit =
+        open def fullyValidate(): Unit =
             """Verify that the internal structure of this hash set is fully consistent.
                Throws an assertion error on any problem. In order for it to be reliable
                the entries must be stable. If any are garbage collected during validation
@@ -250,25 +250,25 @@ trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.
                 s"The computed count was {computedCount} but should have been {count}"
             )
 
-        def dump: String = java.util.Arrays.toString(table.asInstanceOf[Array[AnyRef | Null]])
+        open def dump: String = java.util.Arrays.toString(table.asInstanceOf[Array[AnyRef | Null]])
         """ Produces a diagnostic dump of the table that underlies this hash set."""
 
-        def collisionBucketsCount: Int =
+        open def collisionBucketsCount: Int =
             """Number of buckets that hold collisions. Useful for diagnosing performance issues."""
             (table `count` (entry => entry != None and entry.tail != None))
 
-        def fullBucketsCount: Int =
+        open def fullBucketsCount: Int =
             """Number of buckets that are occupied in this hash table."""
             (table `count` (entry => entry != None))
 
-        def bucketsCount: Int = table.size
+        open def bucketsCount: Int = table.size
         """ Number of buckets in the table"""
 
-    private[util] def diagnostics: Diagnostics = new Diagnostics
+    private[util] open def diagnostics: Diagnostics = new Diagnostics
 
 object WeakHashSet:
     """Companion object for WeakHashSet"""
-    class Entry[A](@constructorOnly element: A, val hash: Int, var tail: Entry[A] | Null, @constructorOnly queue: ReferenceQueue[A]) extends WeakReference[A](element, queue)
+    open class Entry[A](@constructorOnly element: A, open val hash: Int, var tail: Entry[A] | Null, @constructorOnly queue: ReferenceQueue[A]) extends WeakReference[A](element, queue)
     """A single entry in a WeakHashSet. It's a WeakReference plus a cached hash code and
        a link to the next Entry in the same bucket
     """

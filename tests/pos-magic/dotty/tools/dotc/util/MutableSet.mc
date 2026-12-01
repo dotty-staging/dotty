@@ -10,7 +10,7 @@ trait MutableSet[T]:
     def +=(x: T): Unit
     """ Add element `x` to the set"""
 
-    def add(x: T): Boolean =
+    open def add(x: T): Boolean =
         """ attempts to put `x` in the Set, if it was not entered before, return true, else return false.
             Overridden in GenericHashSet.
         """
@@ -33,9 +33,9 @@ trait MutableSet[T]:
                               reallocating tables.
     """
 
-    def ++=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self += _)
-    def --=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self -= _)
-    def contains(x: T): Boolean = lookup(x) != None
-    def foreach[U](f: T => U): Unit = iterator.foreach(f)
-    def toList: List[T] = iterator.toList
-    def isEmpty = size == 0
+    open def ++=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self += _)
+    open def --=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self -= _)
+    open def contains(x: T): Boolean = lookup(x) != None
+    open def foreach[U](f: T => U): Unit = iterator.foreach(f)
+    open def toList: List[T] = iterator.toList
+    open def isEmpty = size == 0

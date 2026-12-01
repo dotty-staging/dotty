@@ -3,7 +3,7 @@
 # package sbt
 from scala.annotation import tailrec
 from scala.collection.mutable import ListBuffer
-from xsbti import api
+from .xsbti import api
 
 private[sbt] trait ThunkHolder:
     """ Create and hold thunks. A thunk is a (potentially) unevaluated value
@@ -20,7 +20,7 @@ private[sbt] trait ThunkHolder:
             # Forcing thunks may create new thunks
             forceThunks()
 
-    def lzy[T <: AnyRef](t: => T): api.Lazy[T] =
+    open def lzy[T <: AnyRef](t: => T): api.Lazy[T] =
         """ Store the by-name parameter `s` in a `Lazy` container without evaluating it.
             It will be forced by the next call to `forceThunks()`
         """

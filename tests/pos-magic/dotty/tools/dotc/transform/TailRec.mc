@@ -1,21 +1,21 @@
 # package dotty.tools.dotc
 # package transform
-from ast import TreeTypeMap, tpd
-from config.Printers import tailrec
-from core import *
-from Contexts import *
-from Flags import *
-from Symbols import *
-from Decorators import *
-from Constants import Constant
-from NameKinds import DefaultGetterName, TailLabelName, TailLocalName, TailTempName
-from StdNames import nme
-from reporting import *
-from transform.MegaPhase import MiniPhase
+from .ast import TreeTypeMap, tpd
+from .config.Printers import tailrec
+from .core import *
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .Decorators import *
+from .Constants import Constant
+from .NameKinds import DefaultGetterName, TailLabelName, TailLocalName, TailTempName
+from .StdNames import nme
+from .reporting import *
+from .transform.MegaPhase import MiniPhase
 from scala.collection import immutable
-from dotty.tools import initialize
+from .dotty.tools import initialize
 
-class TailRec extends MiniPhase:
+open class TailRec extends MiniPhase:
     """ A Tail Rec Transformer.
 
         What it does:
@@ -107,12 +107,12 @@ class TailRec extends MiniPhase:
           ported and heavily modified for dotty by Dmitry Petrashko
           moved after erasure and adapted to emit `Labeled` blocks by Sébastien Doeraene
     """
-    from tpd import *
-    override def phaseName: String = TailRec.name
-    override def description: String = TailRec.description
-    override def runsAfter: Set[String] = Set(Erasure.name)  # tailrec assumes erased types
+    from .tpd import *
+    override open def phaseName: String = TailRec.name
+    override open def description: String = TailRec.description
+    override open def runsAfter: Set[String] = Set(Erasure.name)  # tailrec assumes erased types
 
-    override def transformDefDef(tree: DefDef)(using Context): Tree =
+    override open def transformDefDef(tree: DefDef)(using Context): Tree =
         method = tree.symbol
         mandatory = method.hasAnnotation(defn.TailrecAnnot)
 
@@ -214,14 +214,14 @@ class TailRec extends MiniPhase:
             else: noTailTransform(failureReported = transformer.failureReported)
         else: noTailTransform(failureReported = False)
 
-    class TailRecElimination(method: Symbol, enclosingClass: ClassSymbol, paramSyms: List[Symbol], isMandatory: Boolean) extends TreeMap:
+    open class TailRecElimination(method: Symbol, enclosingClass: ClassSymbol, paramSyms: List[Symbol], isMandatory: Boolean) extends TreeMap:
         var rewrote: Boolean := False
         var failureReported: Boolean := False
 
         private var myContinueLabel: Symbol | Null := None
         """ The `tailLabelN` label symbol, used to encode a `continue` from the infinite `while` loop."""
 
-        def continueLabel(using Context): Symbol =
+        open def continueLabel(using Context): Symbol =
             initialize(
                 myContinueLabel,
                 myContinueLabel := _,
@@ -262,7 +262,7 @@ class TailRec extends MiniPhase:
 
         private var inTailPosition := True
 
-        def transform(tree: Tree, tailPosition: Boolean)(using Context): Tree =
+        open def transform(tree: Tree, tailPosition: Boolean)(using Context): Tree =
             """ Rewrite this tree to contain no tail recursive calls"""
             if (inTailPosition == tailPosition): transform(tree)
             else:
@@ -271,13 +271,13 @@ class TailRec extends MiniPhase:
                 try: transform(tree)
                 finally: inTailPosition := saved
 
-        def yesTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = True)
-        def noTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = False)
+        open def yesTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = True)
+        open def noTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = False)
 
-        def noTailTransforms[Tr <: Tree](trees: List[Tr])(using Context): List[Tr] =
+        open def noTailTransforms[Tr <: Tree](trees: List[Tr])(using Context): List[Tr] =
             trees.mapConserve(noTailTransform).asInstanceOf[List[Tr]]
 
-        override def transform(tree: Tree)(using Context): Tree =
+        override open def transform(tree: Tree)(using Context): Tree =
             #[ Rewrite an Apply to be considered for tail call transformation. ]#
             def rewriteApply(tree: Apply): Tree =
                 arguments = noTailTransforms(tree.args)
@@ -422,14 +422,14 @@ class TailRec extends MiniPhase:
                 if (inTailPosition): tailPositionLabeledSyms += bind.symbol
                 try: cpy.Labeled(tree)(bind, transform(expr))
                 finally: if (inTailPosition): tailPositionLabeledSyms -= bind.symbol
-            case Return(expr, `from`):
+            case Return(expr, _ as `from`):
                 fromSym = `from`.symbol
                 inTailPosition = tailPositionLabeledSyms.contains(fromSym) or (fromSym `eq` method)  # Label returns are only tail if the label is in tail position  # Method returns are only tail if we are looking at the original method
                 cpy.Return(tree)(transform(expr, inTailPosition), `from`)
             case _: super.transform(tree)
 
-    class NestedTailRecAlerter(method: Symbol, inner: Symbol) extends TreeTraverser:
-        override def traverse(tree: tpd.Tree)(using Context): Unit =
+    open class NestedTailRecAlerter(method: Symbol, inner: Symbol) extends TreeTraverser:
+        override open def traverse(tree: tpd.Tree)(using Context): Unit =
             match tree:
             case (a: Apply):
                 if (a.fun.symbol `eq` method): report.warning(new TailrecNestedCall(method, inner), a.srcPos)

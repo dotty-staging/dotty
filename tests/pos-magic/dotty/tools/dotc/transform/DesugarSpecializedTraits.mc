@@ -1,65 +1,65 @@
 # package dotty.tools.dotc.transform
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.transform.MegaPhase import MiniPhase
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Decorators import i
-from dotty.tools.dotc.core.Decorators import className
-from dotty.tools.dotc.core.Symbols import Symbol, ClassSymbol, newNormalizedClassSymbol
-from dotty.tools.dotc import CompilationUnit
-from dotty.tools.dotc.core.StdNames import *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core import Flags
-from dotty.tools.dotc.core.Symbols import newClassSymbol
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import i
+from .dotty.tools.dotc.core.Decorators import className
+from .dotty.tools.dotc.core.Symbols import Symbol, ClassSymbol, newNormalizedClassSymbol
+from .dotty.tools.dotc import CompilationUnit
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core import Flags
+from .dotty.tools.dotc.core.Symbols import newClassSymbol
 from scala.Function import const
-from dotty.tools.dotc.core.Names import TypeName
-from dotty.tools.dotc.core.Symbols import TypeSymbol
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.ast import untpd
-from dotty.tools.dotc.core.Symbols import defn
-from dotty.tools.dotc.core.Flags import EmptyFlags
-from dotty.tools.dotc.ast import TreeTypeMap
-from dotty.tools.dotc.core.Scopes import EmptyScope
-from dotty.tools.dotc.core.StdNames.str import SPECIALIZED_TRAIT_SUFFIX
-from dotty.tools.dotc.core.Names import Name
-from tpd import *
+from .dotty.tools.dotc.core.Names import TypeName
+from .dotty.tools.dotc.core.Symbols import TypeSymbol
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.ast import untpd
+from .dotty.tools.dotc.core.Symbols import defn
+from .dotty.tools.dotc.core.Flags import EmptyFlags
+from .dotty.tools.dotc.ast import TreeTypeMap
+from .dotty.tools.dotc.core.Scopes import EmptyScope
+from .dotty.tools.dotc.core.StdNames.str import SPECIALIZED_TRAIT_SUFFIX
+from .dotty.tools.dotc.core.Names import Name
+from .tpd import *
 from scala.collection import mutable
 from scala.annotation import unspecialized
-from dotty.tools.dotc.typer import Synthesizer
-from dotty.tools.dotc.core import NameKinds
-from dotty.tools.dotc.core.Flags import GivenOrImplicit
-from dotty.tools.dotc.core.NameKinds import ContextBoundParamName
-from dotty.tools.dotc.core.NameKinds import FlatName
-from dotty.tools.dotc.inlines import Inlines
-from dotty.tools.dotc.util.Spans import Span
-from dotty.tools.dotc import report
-from dotty.tools.dotc.core.Flags import InlineTrait
-from dotty.tools.dotc.core.Annotations import Annotation
-from dotty.tools.dotc.core.Constants import Constant
-from dotty.tools.dotc.util import SrcPos
-from dotty.tools.dotc.core.Decorators import nestedMap
-from dotty.tools.dotc.core.NameOps import expandedName
-from dotty.tools.dotc.core.DenotTransformers import DenotTransformer
-from dotty.tools.dotc.core.Denotations import SingleDenotation
-from dotty.tools.dotc.core.Flags import InlineMethod
-from dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
-from dotty.tools.dotc.core.Names import TermName
-from dotty.tools.dotc.util.Spans import spanCoord
-from dotty.tools.dotc.util.Spans import NoSpan
-from dotty.tools.dotc.transform.DesugarSpecializedTraits import specializationOf
-from dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClass
-from dotty.tools.dotc.reporting import VarianceInSpecializedTraitsLimitation
-from dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNothing
-from dotty.tools.dotc.inlines.Inlines import InlineTraitState
-from dotty.tools.dotc.core.Decorators import em
+from .dotty.tools.dotc.typer import Synthesizer
+from .dotty.tools.dotc.core import NameKinds
+from .dotty.tools.dotc.core.Flags import GivenOrImplicit
+from .dotty.tools.dotc.core.NameKinds import ContextBoundParamName
+from .dotty.tools.dotc.core.NameKinds import FlatName
+from .dotty.tools.dotc.inlines import Inlines
+from .dotty.tools.dotc.util.Spans import Span
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.core.Flags import InlineTrait
+from .dotty.tools.dotc.core.Annotations import Annotation
+from .dotty.tools.dotc.core.Constants import Constant
+from .dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.core.Decorators import nestedMap
+from .dotty.tools.dotc.core.NameOps import expandedName
+from .dotty.tools.dotc.core.DenotTransformers import DenotTransformer
+from .dotty.tools.dotc.core.Denotations import SingleDenotation
+from .dotty.tools.dotc.core.Flags import InlineMethod
+from .dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
+from .dotty.tools.dotc.core.Names import TermName
+from .dotty.tools.dotc.util.Spans import spanCoord
+from .dotty.tools.dotc.util.Spans import NoSpan
+from .dotty.tools.dotc.transform.DesugarSpecializedTraits import specializationOf
+from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClass
+from .dotty.tools.dotc.reporting import VarianceInSpecializedTraitsLimitation
+from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNothing
+from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
+from .dotty.tools.dotc.core.Decorators import em
 
-class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
-    from SpecializationCache import CacheKind
-    override def phaseName: String = DesugarSpecializedTraits.name
-    override def description: String = DesugarSpecializedTraits.description
-    override def changesMembers: Boolean = False
-    override def changesParents: Boolean = True
-    override def runsAfter: Set[String] = Set("checkInlineTraits")
-    override def allowsImplicitSearch: Boolean = True
+open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
+    from .SpecializationCache import CacheKind
+    override open def phaseName: String = DesugarSpecializedTraits.name
+    override open def description: String = DesugarSpecializedTraits.description
+    override open def changesMembers: Boolean = False
+    override open def changesParents: Boolean = True
+    override open def runsAfter: Set[String] = Set("checkInlineTraits")
+    override open def allowsImplicitSearch: Boolean = True
 
     private def newInterfaceTrait(specialization: Specialization, cache: SpecializationCache)(using Context): ClassSymbol =
         tm = specialization.getTypeMap
@@ -369,7 +369,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
     # then we just spit out the final classes in this transformUnit function.
     # As long as we remember to call transformFollowing on the synthetic classes (which we do) then
     # we should be composable in the way that we want to be.
-    override def transformUnit(tree: Tree)(using Context): Tree =
+    override open def transformUnit(tree: Tree)(using Context): Tree =
         if not ctx.compilationUnit.hasSpecializations: tree
         else:
             match tree:
@@ -383,12 +383,12 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                     defn.EmptyPackageVal.namedType
             case t: t
 
-    def addInterface(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
+    open def addInterface(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
         if not cache.contains(CacheKind.Interface, spec):
             sym = newInterfaceTrait(spec, cache)
             cache.add(CacheKind.Interface, spec, sym)
 
-    def addErasedImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
+    open def addErasedImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
         erased =
             Specialization(
                 spec.symbol,
@@ -400,7 +400,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
             cls = newImplementationClass(erased, cache.get((CacheKind.Interface, erased)))
             cache.add(CacheKind.Implementation, erased, cls)
 
-    def addInterfaceAndImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
+    open def addInterfaceAndImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
         if not cache.contains(CacheKind.Implementation, spec):
             addInterface(spec, cache)
             cls = newImplementationClass(spec, cache.get(CacheKind.Interface, spec))
@@ -544,68 +544,70 @@ object SpecializationCache:
     type Key = (CacheKind, Specialization)
     type SymbolMap = Map[Key, ClassSymbol]
 
-class SpecializationCache(private val parent: Option[SpecializationCache] = `None`):
-    from SpecializationCache import *
-    from CacheKind import *
+open class SpecializationCache(private val parent: Option[SpecializationCache] = `None`):
+    from .SpecializationCache import *
+    from .CacheKind import *
     private var symbols: SpecializationCache.SymbolMap := Map.empty
 
-    def getInterfaceSymbols: List[(Specialization, ClassSymbol)] =
+    open def getInterfaceSymbols: List[(Specialization, ClassSymbol)] =
         symbols.toList.flatMap:
             case ((Interface, s), cls): Some((s, cls))
             case _: `None`
 
-    def getImplementationSymbols: List[(Specialization, Option[ClassSymbol], ClassSymbol)] =
+    open def getImplementationSymbols: List[(Specialization, Option[ClassSymbol], ClassSymbol)] =
         symbols.flatMap:
             case ((Implementation, k), v): Some((k, get(Interface, k), v))
             case _: `None`
         .toList
 
-    def get(kind: CacheKind, spec: Specialization): Option[ClassSymbol] = get((kind, spec))
-    def get(key: Key): Option[ClassSymbol] = symbols.get(key).orElse(parent.flatMap(_.get(key)))
-    def add(kind: CacheKind, spec: Specialization, cls: ClassSymbol): Unit = add((kind, spec), cls)
-    def add(key: Key, cls: ClassSymbol): Unit = symbols += (key, cls)
-    def contains(kind: CacheKind, spec: Specialization): Boolean = contains((kind, spec))
-    def contains(key: Key): Boolean = symbols.contains(key) or parent.exists(_.contains(key))
-    def mergeFrom(child: SpecializationCache) = symbols := symbols ++ child.symbols
+    open def get(kind: CacheKind, spec: Specialization): Option[ClassSymbol] = get((kind, spec))
+    open def get(key: Key): Option[ClassSymbol] = symbols.get(key).orElse(parent.flatMap(_.get(key)))
+    open def add(kind: CacheKind, spec: Specialization, cls: ClassSymbol): Unit = add((kind, spec), cls)
+    open def add(key: Key, cls: ClassSymbol): Unit = symbols += (key, cls)
+    open def contains(kind: CacheKind, spec: Specialization): Boolean = contains((kind, spec))
+    open def contains(key: Key): Boolean = symbols.contains(key) or parent.exists(_.contains(key))
+    open def mergeFrom(child: SpecializationCache) = symbols := symbols ++ child.symbols
 end SpecializationCache
 
 #[ Represents an application traitSymbol[typeArguments] ]#
-class Specialization(val symbol: Symbol, val args: List[Type], val span: Span)(using Context):
+open class Specialization(open val symbol: Symbol, open val args: List[Type], open val span: Span)(using Context):
     private val paramToArgList = symbol.typeParams.map(_.typeRef).zip(args)
     # Type parameters marked with Specialized
-    val specializedTypeParams: List[Type] = Specialization.classSpecializedTypeParams(symbol)
+    open val specializedTypeParams: List[Type] = Specialization.classSpecializedTypeParams(symbol)
 
     # Type parameters not marked with Specialized
-    val unspecializedTypeParams: List[Type] =
+    open val unspecializedTypeParams: List[Type] =
         paramToArgList.filterNot((tParam, tArg) => specializedTypeParams.exists(_ =:= tParam)).map(_._1)
 
     # Type arguments provided to parameters that are marked with Specialized at their definition
-    val specializedTypeArgs: List[Type] =
+    open val specializedTypeArgs: List[Type] =
         paramToArgList.filter((tParam, tArg) => specializedTypeParams.exists(_ =:= tParam)).map(_._2)
 
     # Type arguments provided to parameters that are not marked with Specialized at their definition
-    val unspecializedTypeArgs: List[Type] =
+    open val unspecializedTypeArgs: List[Type] =
         paramToArgList.filterNot((tParam, tArg) => specializedTypeParams.exists(_ =:= tParam)).map(_._2)
 
-    val specializedTypeParamsToTypeArgumentsMap: Map[Type, Type] =
+    open val specializedTypeParamsToTypeArgumentsMap: Map[Type, Type] =
         paramToArgList.toMap.filter((k, v) => specializedTypeParams.exists(_ =:= k)).map:
             case (param, arg): (param, specializationOf(arg))
 
-    val specialization: List[Type] =
+    open val specialization: List[Type] =
         symbol.typeParams.map(_.typeRef).map: param =>
             specializedTypeParamsToTypeArgumentsMap.applyOrElse(param, _ => param)
 
-    val hasSpecializedParams: Boolean = specializedTypeParams.nonEmpty
-    def constructorTypeParams: List[Type] = symbol.primaryConstructor.rawParamss.head.map(_.typeRef)
+    open val hasSpecializedParams: Boolean = specializedTypeParams.nonEmpty
 
-    def unspecializedConstructorParams: List[Symbol] =
+    open def constructorTypeParams: List[Type] =
+        symbol.primaryConstructor.rawParamss.head.map(_.typeRef)
+
+    open def unspecializedConstructorParams: List[Symbol] =
         symbol.primaryConstructor.rawParamss.head.zip(symbol.typeParams).filterNot((constrParam, typeParam) => specializedTypeParams.exists(_ =:= typeParam.typeRef)).map: (constrParam, typeParam) =>
             constrParam
 
-    def specializedConstructorParamToArgumentTypeMap: Map[Type, Type] =
+    open def specializedConstructorParamToArgumentTypeMap: Map[Type, Type] =
         symbol.primaryConstructor.rawParamss.head.map(_.typeRef).zip(paramToArgList).filter((constrParam, paramArg) => specializedTypeParams.exists(_ =:= paramArg._1)).map((constrParam, paramArg) => (constrParam, specializationOf(paramArg._2))).toMap
 
-    def mapTypeArguments(specialize: Type => Type, nonspecialized: List[Type]): List[Type] =
+    open def mapTypeArguments(specialize: Type => Type, nonspecialized: List[Type]): List[Type] =
         val (result, _) =
             paramToArgList.foldLeft(Vector.empty[Type], nonspecialized):
                 case ((accumulator, defaults), (param, arg)):
@@ -618,15 +620,15 @@ class Specialization(val symbol: Symbol, val args: List[Type], val span: Span)(u
 
     #[ If inline trait Foo[T: Specialized] has a method taking another Foo[T] there's no point specializing the reference
        since the resulting sp$T$ would be the same as the starting trait. Also A[Object] specializes to A. ]#
-    def isSpecialized: Boolean =
+    open def isSpecialized: Boolean =
         hasSpecializedParams
         and specializedTypeArgs.forall(tpe => not isTopClassOrNothing(specializationOf(tpe).classSymbol))
 
     # Only works before erasure.
-    def isFullySpecialized: Boolean =
+    open def isFullySpecialized: Boolean =
         not specializedTypeArgs.exists(_.existsPart(part => (part.typeSymbol.isTypeParam)))
 
-    def isFullySpecializedToTopClassesOrNothing: Boolean =
+    open def isFullySpecializedToTopClassesOrNothing: Boolean =
         hasSpecializedParams and isFullySpecialized
         and specializedTypeArgs.forall(tpe => isTopClassOrNothing(specializationOf(tpe).classSymbol))
 
@@ -639,17 +641,17 @@ class Specialization(val symbol: Symbol, val args: List[Type], val span: Span)(u
     # That is probably worth doing from a compression standpoint.
     # Alternatively to avoid the conflict we can create our own  NameKind for scala 3 specialized names and
     # then use the presence of that to determine if a symbol comes from scala 3 specialization.
-    def canonicalName(tp: Type)(using Context): String =
+    open def canonicalName(tp: Type)(using Context): String =
         match tp.dealias:
         case AppliedType(tycon, args): canonicalName(tycon) + args.map(canonicalName).mkString("$_$")
         case other: other.typeSymbol.fullName.toString.replace(".", "$")
 
-    def getTypeMap(using Context) =
+    open def getTypeMap(using Context) =
         new TypeMap:
             override def apply(tp: Type): Type =
                 specializedTypeParamsToTypeArgumentsMap.applyOrElse(tp, mapOver)
 
-    def generateName(suffix: String)(using Context) =
+    open def generateName(suffix: String)(using Context) =
         className = (symbol.name ++ suffix ++ "$").asTypeName
 
         args =
@@ -660,33 +662,34 @@ class Specialization(val symbol: Symbol, val args: List[Type], val span: Span)(u
         if symbol.owner.`is`(Flags.Package): name
         else: FlatName(symbol.owner.flatName.toTermName, name.toTermName).toSimpleName.toTypeName
 
-    def newImplementationClassName(using Context): TypeName =
+    open def newImplementationClassName(using Context): TypeName =
         if isFullySpecializedToTopClassesOrNothing:
             (symbol.name ++ str.SPECIALIZED_TRAIT_IMPL_SUFFIX).asTypeName
         else: generateName(str.SPECIALIZED_TRAIT_IMPL_SUFFIX)
 
-    def newSpecializedTraitName(using Context): TypeName = generateName(str.SPECIALIZED_TRAIT_SUFFIX)
+    open def newSpecializedTraitName(using Context): TypeName =
+        generateName(str.SPECIALIZED_TRAIT_SUFFIX)
 
     # We only care about the specialized arguments for equality;
     # a specialization of Vec[A: Specialized, B] with B = Int and one with B = String
     # can be considered to be the same as they use the same specialized trait
-    override def equals(obj: Any): Boolean =
+    override open def equals(obj: Any): Boolean =
         match obj:
         case (obj: Specialization):
             obj.symbol == symbol
             and specializedTypeArgs.zip(obj.specializedTypeArgs).forall((a1, a2) => specializationOf(a1) == specializationOf(a2))
         case _: False
 
-    override def hashCode(): Int =
+    override open def hashCode(): Int =
         (symbol, specializedTypeArgs.map(tpe => specializationOf(tpe))).hashCode()
 
-    override def toString(): String = s"Specialization({symbol}, {args}, {span})"
+    override open def toString(): String = s"Specialization({symbol}, {args}, {span})"
 end Specialization
 
 #[ Represents an application methodSymbol[typeArguments](termArgs1)(termArgs2) etc ]#
-class MethodSpecialization(val methodSymbol: Symbol, val typeArgss: List[List[Tree]])(using Context):
+open class MethodSpecialization(open val methodSymbol: Symbol, open val typeArgss: List[List[Tree]])(using Context):
     # Type parameters marked with Specialized
-    val specializedTypeParams: List[Type] =
+    open val specializedTypeParams: List[Type] =
         methodSymbol.paramSymss.flatten.collect: denot =>
             match denot.info:
             case SpecializedEvidence(typeVar): typeVar
@@ -695,19 +698,19 @@ class MethodSpecialization(val methodSymbol: Symbol, val typeArgss: List[List[Tr
         methodSymbol.paramSymss.filter(l => l.nonEmpty and l.head.`is`(Flags.TypeParam)).zip(typeArgss).flatMap: (params, args) =>
             params.map(_.typeRef.asInstanceOf[Type]).zip(args)
 
-    val specializedTypeArgs: List[Tree] =
+    open val specializedTypeArgs: List[Tree] =
         paramToArgList.filter((tParam, tArg) => specializedTypeParams.exists(_ =:= tParam)).map(_._2)
 
-    val hasSpecializedParams: Boolean = specializedTypeParams.nonEmpty
+    open val hasSpecializedParams: Boolean = specializedTypeParams.nonEmpty
 
-    def isSpecialized: Boolean =
+    open def isSpecialized: Boolean =
         methodSymbol.isSpecializedMethod and hasSpecializedParams
         and specializedTypeArgs.exists(tree => not isTopClass(specializationOf(tree.tpe).classSymbol))
 
-    def isFullySpecialized: Boolean =
+    open def isFullySpecialized: Boolean =
         not specializedTypeArgs.exists(_.tpe.existsPart(part => (part.typeSymbol.isTypeParam)))
 
-    def isFullySpecializedToTopClassesOrNothing: Boolean =
+    open def isFullySpecializedToTopClassesOrNothing: Boolean =
         methodSymbol.isSpecializedMethod and hasSpecializedParams and isFullySpecialized
         and specializedTypeArgs.forall(tr => isTopClassOrNothing(specializationOf(tr.tpe).classSymbol))
 end MethodSpecialization
@@ -778,7 +781,7 @@ object MethodSpecialization:
         case _: `None`
 end MethodSpecialization
 
-class AnonymousClassInstance(val srcPos: SrcPos, val symbol: Symbol, val body: List[Tree], val parentCalls: List[Tree], val ctor: Name, val typeTree: TypeTree)
+open class AnonymousClassInstance(open val srcPos: SrcPos, open val symbol: Symbol, open val body: List[Tree], open val parentCalls: List[Tree], open val ctor: Name, open val typeTree: TypeTree)
 
 object AnonymousClassInstance:
     def unapply(tree: Tree)(using Context) =

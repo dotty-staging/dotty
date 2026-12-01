@@ -1,22 +1,22 @@
 # package dotty.tools
 # package dotc
 # package transform
-from core import *
-from Contexts import *
-from Symbols import *
-from Types import *
-from Constants import *
-from StdNames import *
-from Decorators import *
-from ast import untpd
-from Erasure.Boxing import *
-from TypeErasure import *
-from core.Flags import *
-from util.Spans import *
-from reporting import *
-import config.Printers.transforms as debug
-from patmat import Typ
-from dotty.tools.dotc.util import SrcPos
+from .core import *
+from .Contexts import *
+from .Symbols import *
+from .Types import *
+from .Constants import *
+from .StdNames import *
+from .Decorators import *
+from .ast import untpd
+from .Erasure.Boxing import *
+from .TypeErasure import *
+from .core.Flags import *
+from .util.Spans import *
+from .reporting import *
+from .config.Printers import transforms as debug
+from .patmat import Typ
+from .dotty.tools.dotc.util import SrcPos
 
 object TypeTestsCasts:
     """ This transform normalizes type tests and type casts,
@@ -29,9 +29,9 @@ object TypeTestsCasts:
        Unfortunately this phase ended up being not Y-checkable unless types are erased. A cast to an ConstantType(3) or x.type
        cannot be rewritten before erasure. That's why TypeTestsCasts is called from Erasure.
     """
-    from ast.tpd import *
-    from typer.Inferencing import maximizeType
-    from typer.ProtoTypes import constrained
+    from .ast.tpd import *
+    from .typer.Inferencing import maximizeType
+    from .typer.ProtoTypes import constrained
 
     def whyUncheckable(X: Type, P: Type, span: Span, trustTypeApplication: Boolean)(using Context): String =
         " Tests whether `(x: X).isInstanceOf[P]` is uncheckable at runtime, returning the reason,\n or the empty string if it is checkable.\n\n First do the following substitution:\n (a) replace `T @unchecked` and pattern binder types (e.g., `_$1`) in P with WildcardType\n\n Then check:\n\n 1. if `X <:< P`, \"\"\n 2. if `P` is a singleton type, \"\"\n 3. if `P` refers to an abstract type member or type parameter, \"it refers to an abstract type member or type parameter\"\n 4. if `P = Array[T]`, checkable(E, T) where `E` is the element type of `X`, defaults to `Any`.\n 5. if `P` is `pre.F[Ts]` and `pre.F` refers to a class which is not `Array`:\n    (a) replace `Ts` with fresh type variables `Xs`\n    (b) constrain `Xs` with `pre.F[Xs] <:< X`\n    (c) maximize `pre.F[Xs]`\n    (d) if !`pre.F[Xs] <:< P`, \"its type arguments can't be determined from \\$X\"\n 6. if `P = T1 | T2` or `P = T1 & T2`, checkable(X, T1) && checkable(X, T2).\n 7. if `P` is a refinement type, \"it's a refinement type\"\n 8. if `P` is a local class which is not statically reachable from the scope where `X` is defined, \"it's a local class\"\n 9. if `X` is `T1 | T2`, checkable(T1, P) && checkable(T2, P).\n 10. otherwise, \"\""

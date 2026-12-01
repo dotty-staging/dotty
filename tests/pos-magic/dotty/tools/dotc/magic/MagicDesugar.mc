@@ -1,52 +1,57 @@
 # package dotty.tools
 # package dotc
 # package magic
-from core import *
-from ast import *
-from util.Spans import *
-from Types import *
-from Contexts import *
-from Constants import *
-from Names import *
-from NameOps import *
-from Flags import *
-from Symbols import *
-from StdNames import *
-from Trees import *
-from ContextOps import *
-from Decorators import *
-from Annotations import Annotation
-from NameKinds import UniqueName, ContextBoundParamName, ContextFunctionParamName, DefaultGetterName, WildcardParamName, TempResultName, ExceptionBinderName
-from typer import Namer, Checking
-from util import Chars, NoSourcePosition, Property, SourceFile, SourcePosition, SrcPos
-from config import Feature, Config
-from config.Feature import sourceVersion, migrateTo3, enabled
-from config.SourceVersion import *
-from collection import mutable
-from mutable import ListBuffer
-from reporting import *
-from printing.Formatting import hl
-from config import Printers
-from parsing import Parsers
-from magic.Tokens import symbolicCompareOperatorNames
-from util.chaining import *
-from collection.immutable import BitSet
+from .core import *
+from .ast import *
+from .util.Spans import *
+from .Types import *
+from .Contexts import *
+from .Constants import *
+from .Names import *
+from .NameOps import *
+from .Flags import *
+from .Symbols import *
+from .StdNames import *
+from .Trees import *
+from .ContextOps import *
+from .Decorators import *
+from .Annotations import Annotation
+from .NameKinds import UniqueName, ContextBoundParamName, ContextFunctionParamName, DefaultGetterName, WildcardParamName, TempResultName, ExceptionBinderName
+from .typer import Namer, Checking
+from .util import Chars, NoSourcePosition, Property, SourceFile, SourcePosition, SrcPos
+from .config import Feature, Config
+from .config.Feature import sourceVersion, migrateTo3, enabled
+from .config.SourceVersion import *
+from .collection import mutable
+from .mutable import ListBuffer
+from .reporting import *
+from .printing.Formatting import hl
+from .config import Printers
+from .parsing import Parsers
+from .magic.Tokens import symbolicCompareOperatorNames
+from .util.chaining import *
+from .collection.immutable import BitSet
+from .desugar import *
 
-object MagicDesugar extends MagicDesugar
-""" The desugarer for Magic units. There is a single instance, since the
-    property keys defined in `desugar` must be the same in all typers.
-"""
-
-class MagicDesugar extends desugar:
-    from untpd import *
+object MagicDesugar:
+    """ The desugarer for Magic units."""
+    from .untpd import *
 
     def desugarExcept(tree: Except)(using Context): CaseDef =
         """ `except T as x: rhs`  ==>  `case x: T => rhs`
-            `except T: rhs`       ==>  `case _: T => rhs`
-            `except: rhs`         ==>  `case _ => rhs`
+            `except T: rhs`       ==>  `case ex$N: T => rhs`
+            `except: rhs`         ==>  `case ex$N @ _ => rhs`
+            where `ex$N` is a fresh name, which a bare `raise` in `rhs` rethrows.
         """
         id = if tree.id.name == nme.WILDCARD: cpy.Ident(tree.id)(ExceptionBinderName.fresh()) else: tree.id
-        pat = if tree.tpt.isEmpty: id else: Typed(id, tree.tpt)
+
+        pat =
+            if tree.tpt.isEmpty:
+                # An explicit Bind, since the fresh binder name is not a variable
+                # pattern for `isVarPattern`, which accepts only simple names.
+                Bind(id.name, Ident(nme.WILDCARD).withSpan(id.span)).withSpan(id.span)
+            else: Typed(id, tree.tpt)
+
         CaseDef(pat, EmptyTree, tree.rhs).withSpan(tree.span)
 
     def letBind(tree: Tree)(within: Tree => Tree)(using Context) =
@@ -93,50 +98,79 @@ class MagicDesugar extends desugar:
         case exprs:
             collModule =
                 pt.classSymbol.companionModule.suchThat(modul => modul.info.member(nme.apply).hasAltWith(app => app.info.isVarArgsMethod)).orElse:
-                    if tree.seq: defn.IArrayModule
+                    if tree.seq: if ctx.mode.`is`(Mode.Pattern): defn.SeqModule else: defn.IArrayModule
                     else if isDict(tree): defn.MapClass.companionModule
                     else: defn.SetClass.companionModule
 
-            untpd.Apply(untpd.Select(untpd.ref(collModule.symbol), nme.apply), tree.exprs.map(toPair))
+            coll = untpd.ref(collModule.symbol)
+            # In a pattern, `C.apply(...)` would look for an extractor in `C.apply`
+            untpd.Apply(
+                if ctx.mode.`is`(Mode.Pattern): coll else: untpd.Select(coll, nme.apply),
+                tree.exprs.map(toPair)
+            )
 
-    override def classDef(cdef: TypeDef)(using Context): Tree =
+    def preprocessTemplate(impl: Template)(using Context): Template =
         """ Move self def, derive clauses, and uses clauses in template
-            body to template fields, and then proceed as in Scala.
+            body to template fields. Drop `pass` statements, which are needed
+            only for anonymous classes with otherwise empty bodies.
         """
-        val (impl: Template) = cdef.rhs.runtimeChecked
-        var selfDef := impl._self_
-        derives = ListBuffer[Tree]()
-        usages = ListBuffer[UseRef]()
+        if ctx.compilationUnit.isMagic:
+            var selfDef := impl._self_
+            derives = ListBuffer[Tree]()
+            usages = ListBuffer[UseRef]()
 
-        body1 =
-            impl.body.filter:
-                case ValDef(nme._self_, tpt, _):
-                    selfDef := makeSelfDef(nme.WILDCARD, tpt)
-                    False
-                case Derive(qualids):
-                    derives ++= qualids
-                    False
-                case (use: UseRef):
-                    usages += use
-                    False
-                case _: True
+            body1 =
+                impl.body.filter:
+                    case ValDef(nme._self_, tpt, _):
+                        selfDef := makeSelfDef(nme.WILDCARD, tpt)
+                        False
+                    case Derive(qualids):
+                        derives ++= qualids
+                        False
+                    case (use: UseRef):
+                        usages += use
+                        False
+                    case Ident(nme.pass): False
+                    case _: True
 
-        super.classDef:
-            cpy.TypeDef(cdef)(rhs = cpy.Template(impl)(derived = derives.toList ++ usages.toList, _self_ = selfDef, body = body1))
+            cpy.Template(impl)(
+                derived = impl.derived ++ derives.toList ++ usages.toList,
+                _self_ = selfDef,
+                body = body1
+            )
+        else: impl
 
-    override def apply(tree: Tree, pt: Type = NoType)(using Context): Tree =
+    def asToBind(tree: As)(using Context): Tree =
+        """ The pattern `pat as id` as a bind of `id`"""
+        val As(pat, id) = tree
+        match pat:
+        case Bind(nme.WILDCARD, pat1: Typed) as pat if pat.mods.`is`(Given):
+            Bind(id.name, pat1).withMods(pat.mods).withSpan(tree.span)
+        case pat: Bind(id.name, pat).withSpan(tree.span)
+
+    def bindAsPatterns(pat: Tree)(using Context): Tree =
+        """ `pat` with all `p as id` patterns replaced by binds. Needed for the patterns
+            of pattern definitions, since `desugar.makePatDef` finds their variables
+            among the binds before the patterns are typed.
+        """
+        mapper =
+            new UntypedTreeMap():
+                override def transform(tree: Tree)(using Context): Tree =
+                    match tree:
+                    case (tree: As): asToBind(magicCpy.As(tree)(transform(tree.expr), tree.id).asInstanceOf[As])
+                    case _: super.transform(tree)
+
+        mapper.transform(pat)
+
+    def apply(tree: Tree, pt: Type = NoType)(using Context): Tree =
         """ Main desugaring method"""
         match tree:
         case Break(): Apply(ref(defn.magicBreak), Nil).withSpan(tree.span)
         case Continue(): Apply(ref(defn.magicContinue), Nil).withSpan(tree.span)
-        case As(pat, id):
-            match pat:
-            case Bind(nme.WILDCARD, pat1: Typed) as pat if pat.mods.`is`(Given):
-                Bind(id.name, pat1).withMods(pat.mods).withSpan(tree.span)
-            case pat: Bind(id.name, pat).withSpan(tree.span)
+        case (tree: As): asToBind(tree)
         case TryExcept(expr, excepts, fin): Try(expr, excepts.map(desugarExcept), fin).withSpan(tree.span)
         case PostfixIf(expr, cond, elsep): If(cond, expr, elsep).withSpan(tree.span)
-        case PostfixFor(expr: Tree, enums): super.apply(ForYield(enums, expr).withSpan(tree.span))
+        case PostfixFor(expr: Tree, enums): desugar.apply(ForYield(enums, expr).withSpan(tree.span))
         case (coll: CollectionLiteral): collectionLiteral(coll, pt)
         case SetTypeTree(elems):
             if elems.isEmpty:
@@ -152,7 +186,7 @@ class MagicDesugar extends desugar:
         case PrefixOp(op: Ident, t):
             match op.name:
             case nme.raw.STAR: #[ spread `*xs` in an argument or `*ps` in a pattern  ==>  `xs: _*`, `ps: _*` ]# Typed(t, Ident(tpnme.WILDCARD_STAR).withSpan(op.span)).withSpan(tree.span)
-            case tpnme.raw.STAR: #[ repeated parameter type `*T`  ==>  `T*` ]# super.apply(PostfixOp(t, op).withSpan(tree.span), pt)
+            case tpnme.raw.STAR: #[ repeated parameter type `*T`  ==>  `T*` ]# desugar.apply(PostfixOp(t, op).withSpan(tree.span), pt)
             case nme.`not`: Apply(ref(defn.Magic_not).withSpan(op.span), t).withSpan(tree.span)
-            case _: super.apply(tree, pt)
-        case _: super.apply(tree, pt)
+            case _: desugar.apply(tree, pt)
+        case _: desugar.apply(tree, pt)

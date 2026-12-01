@@ -1,9 +1,9 @@
 # package dotty.tools.scripting
 from java.io import File
 from java.nio.file import Path, Paths
-from dotty.tools.dotc.config.Properties import isWin
-from dotty.tools.dotc.core.Contexts import Context
-from dotty.tools.io import FileWriters, JarArchive
+from .dotty.tools.dotc.config.Properties import isWin
+from .dotty.tools.dotc.core.Contexts import Context
+from .dotty.tools.io import FileWriters, JarArchive
 from java.util.jar.Attributes import Name
 
 object Main:

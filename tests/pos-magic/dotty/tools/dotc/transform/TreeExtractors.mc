@@ -1,16 +1,16 @@
 # package dotty.tools.dotc
 # package transform
-from ast import Trees, tpd
-from core import *
-from Contexts import *
-from Trees import *
-from Types import *
-from StdNames import *
-from Symbols import *
-from ValueClasses import *
+from .ast import Trees, tpd
+from .core import *
+from .Contexts import *
+from .Trees import *
+from .Types import *
+from .StdNames import *
+from .Symbols import *
+from .ValueClasses import *
 
 object TreeExtractors:
-    from tpd import *
+    from .tpd import *
 
     object BinaryOp:
         """ Match arg1.op(arg2) and extract (arg1, op.symbol, arg2)"""

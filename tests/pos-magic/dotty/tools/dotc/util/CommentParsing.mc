@@ -14,7 +14,7 @@ object CommentParsing:
        `@define` annotations. The rest of the comment is untouched and later
        handled by scaladoc.
     """
-    from Chars import *
+    from .Chars import *
 
     def skipWhitespace(str: String, start: Int): Int =
         """ Returns index of string `str` following `start` skipping

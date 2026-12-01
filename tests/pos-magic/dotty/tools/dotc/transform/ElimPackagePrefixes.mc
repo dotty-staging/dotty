@@ -1,26 +1,26 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Decorators import *
-from Flags import *
-from Types import *
-from Contexts import *
-from Symbols import *
-from ast.tpd import *
-from Flags import *
-from MegaPhase import MiniPhase
+from .core import *
+from .Decorators import *
+from .Flags import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .ast.tpd import *
+from .Flags import *
+from .MegaPhase import MiniPhase
 
-class ElimPackagePrefixes extends MiniPhase:
+open class ElimPackagePrefixes extends MiniPhase:
     """ Eliminates syntactic references to package terms as prefixes of classes, so that there's no chance
         they accidentally end up in the backend.
     """
-    override def phaseName: String = ElimPackagePrefixes.name
-    override def description: String = ElimPackagePrefixes.description
+    override open def phaseName: String = ElimPackagePrefixes.name
+    override open def description: String = ElimPackagePrefixes.description
 
-    override def transformSelect(tree: Select)(using Context): Tree =
+    override open def transformSelect(tree: Select)(using Context): Tree =
         if (isPackageClassRef(tree)): Ident(tree.tpe.asInstanceOf[TypeRef]) else: tree
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case (tree: Select):
             assert(not isPackageClassRef(tree), i"Unexpected reference to package in {tree}")

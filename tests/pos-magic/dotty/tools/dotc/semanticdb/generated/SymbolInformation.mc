@@ -5,34 +5,41 @@
 # Protofile syntax: PROTO3
 
 # package dotty.tools.dotc.semanticdb
-from dotty.tools.dotc.semanticdb.internal import *
+from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID(0) case class SymbolInformation(symbol: _root_.scala.Predef.String = "", language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE, kind: dotty.tools.dotc.semanticdb.SymbolInformation.Kind = dotty.tools.dotc.semanticdb.SymbolInformation.Kind.UNKNOWN_KIND, properties: _root_.scala.Int = 0, displayName: _root_.scala.Predef.String = "", signature: dotty.tools.dotc.semanticdb.Signature = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toCustom(dotty.tools.dotc.semanticdb.SignatureMessage.defaultInstance), annotations: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Annotation] = _root_.scala.Seq.empty, access: dotty.tools.dotc.semanticdb.Access = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toCustom(dotty.tools.dotc.semanticdb.AccessMessage.defaultInstance), overriddenSymbols: _root_.scala.Seq[_root_.scala.Predef.String] = _root_.scala.Seq.empty, documentation: _root_.scala.Option[dotty.tools.dotc.semanticdb.Documentation] = _root_.scala.`None`) extends SemanticdbGeneratedMessage:
+@SerialVersionUID((0: Long)) case class SymbolInformation(symbol: _root_.scala.Predef.String = "", language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE, kind: dotty.tools.dotc.semanticdb.SymbolInformation.Kind = dotty.tools.dotc.semanticdb.SymbolInformation.Kind.UNKNOWN_KIND, properties: _root_.scala.Int = 0, displayName: _root_.scala.Predef.String = "", signature: dotty.tools.dotc.semanticdb.Signature = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toCustom(dotty.tools.dotc.semanticdb.SignatureMessage.defaultInstance), annotations: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Annotation] = _root_.scala.Seq.empty, access: dotty.tools.dotc.semanticdb.Access = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toCustom(dotty.tools.dotc.semanticdb.AccessMessage.defaultInstance), overriddenSymbols: _root_.scala.Seq[_root_.scala.Predef.String] = _root_.scala.Seq.empty, documentation: _root_.scala.Option[dotty.tools.dotc.semanticdb.Documentation] = _root_.scala.`None`) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
     private def __computeSerializedSize(): _root_.scala.Int =
         var __size := 0
-        __value = symbol
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
-        __value = language.value
-        if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(16, __value)
-        __value = kind.value
-        if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(3, __value)
-        __value = properties
-        if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(4, __value)
-        __value = displayName
-        if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(5, __value)
-        __value = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toBase(signature)
-        if (__value.serializedSize != 0):
-            __size += 2 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
+        local:
+            __value = symbol
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(1, __value)
+        local:
+            __value = language.value
+            if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(16, __value)
+        local:
+            __value = kind.value
+            if (__value != 0): __size += SemanticdbOutputStream.computeEnumSize(3, __value)
+        local:
+            __value = properties
+            if (__value != 0): __size += SemanticdbOutputStream.computeInt32Size(4, __value)
+        local:
+            __value = displayName
+            if (not __value.isEmpty): __size += SemanticdbOutputStream.computeStringSize(5, __value)
+        local:
+            __value = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toBase(signature)
+            if (__value.serializedSize != 0):
+                __size += 2 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         annotations.foreach: __item =>
             __value = __item
             __size += 1 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
-        __value = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toBase(access)
-        if (__value.serializedSize != 0):
-            __size += 2 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
+        local:
+            __value = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toBase(access)
+            if (__value.serializedSize != 0):
+                __size += 2 + SemanticdbOutputStream.computeUInt32SizeNoTag(__value.serializedSize) + __value.serializedSize
         overriddenSymbols.foreach: __item =>
             __value = __item
             __size += SemanticdbOutputStream.computeStringSize(19, __value)
@@ -49,31 +56,38 @@ from scala.annotation.internal import sharable
         __size - 1
 
     def writeTo(`_output__`: SemanticdbOutputStream): _root_.scala.Unit =
-        __v = symbol
-        if (not __v.isEmpty): _output__.writeString(1, __v)
-        __v = kind.value
-        if (__v != 0): _output__.writeEnum(3, __v)
-        __v = properties
-        if (__v != 0): _output__.writeInt32(4, __v)
-        __v = displayName
-        if (not __v.isEmpty): _output__.writeString(5, __v)
+        local:
+            __v = symbol
+            if (not __v.isEmpty): _output__.writeString(1, __v)
+        local:
+            __v = kind.value
+            if (__v != 0): _output__.writeEnum(3, __v)
+        local:
+            __v = properties
+            if (__v != 0): _output__.writeInt32(4, __v)
+        local:
+            __v = displayName
+            if (not __v.isEmpty): _output__.writeString(5, __v)
         annotations.foreach: __v =>
             __m = __v
             _output__.writeTag(13, 2)
             _output__.writeUInt32NoTag(__m.serializedSize)
             __m.writeTo(_output__)
-        __v = language.value
-        if (__v != 0): _output__.writeEnum(16, __v)
-        __v = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toBase(signature)
-        if (__v.serializedSize != 0):
-            _output__.writeTag(17, 2)
-            _output__.writeUInt32NoTag(__v.serializedSize)
-            __v.writeTo(_output__)
-        __v = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toBase(access)
-        if (__v.serializedSize != 0):
-            _output__.writeTag(18, 2)
-            _output__.writeUInt32NoTag(__v.serializedSize)
-            __v.writeTo(_output__)
+        local:
+            __v = language.value
+            if (__v != 0): _output__.writeEnum(16, __v)
+        local:
+            __v = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_signature.toBase(signature)
+            if (__v.serializedSize != 0):
+                _output__.writeTag(17, 2)
+                _output__.writeUInt32NoTag(__v.serializedSize)
+                __v.writeTo(_output__)
+        local:
+            __v = dotty.tools.dotc.semanticdb.SymbolInformation._typemapper_access.toBase(access)
+            if (__v.serializedSize != 0):
+                _output__.writeTag(18, 2)
+                _output__.writeUInt32NoTag(__v.serializedSize)
+                __v.writeTo(_output__)
         overriddenSymbols.foreach: __v =>
             __m = __v
             _output__.writeString(19, __m)
@@ -130,7 +144,7 @@ from scala.annotation.internal import sharable
     # @@protoc_insertion_point(GeneratedMessage[dotty.tools.dotc.semanticdb.SymbolInformation])
 
 object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SymbolInformation]:
-    #[implicit]# def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SymbolInformation] =
+    witness def messageCompanion: SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.semanticdb.SymbolInformation] =
         self
 
     def parseFrom(`_input__`: SemanticdbInputStream): dotty.tools.dotc.semanticdb.SymbolInformation =
@@ -242,87 +256,87 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
     object Kind:
         sealed trait Recognized extends Kind
 
-        @SerialVersionUID(0) case object UNKNOWN_KIND extends Kind(0), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object UNKNOWN_KIND extends Kind(0), Kind.Recognized:
             val index = 0
             val name = "UNKNOWN_KIND"
             override def isUnknownKind: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object LOCAL extends Kind(19), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object LOCAL extends Kind(19), Kind.Recognized:
             val index = 1
             val name = "LOCAL"
             override def isLocal: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object FIELD extends Kind(20), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object FIELD extends Kind(20), Kind.Recognized:
             val index = 2
             val name = "FIELD"
             override def isField: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object METHOD extends Kind(3), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object METHOD extends Kind(3), Kind.Recognized:
             val index = 3
             val name = "METHOD"
             override def isMethod: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object CONSTRUCTOR extends Kind(21), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object CONSTRUCTOR extends Kind(21), Kind.Recognized:
             val index = 4
             val name = "CONSTRUCTOR"
             override def isConstructor: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object MACRO extends Kind(6), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object MACRO extends Kind(6), Kind.Recognized:
             val index = 5
             val name = "MACRO"
             override def isMacro: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object TYPE extends Kind(7), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object TYPE extends Kind(7), Kind.Recognized:
             val index = 6
             val name = "TYPE"
             override def isType: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object PARAMETER extends Kind(8), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object PARAMETER extends Kind(8), Kind.Recognized:
             val index = 7
             val name = "PARAMETER"
             override def isParameter: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object SELF_PARAMETER extends Kind(17), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object SELF_PARAMETER extends Kind(17), Kind.Recognized:
             val index = 8
             val name = "SELF_PARAMETER"
             override def isSelfParameter: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object TYPE_PARAMETER extends Kind(9), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object TYPE_PARAMETER extends Kind(9), Kind.Recognized:
             val index = 9
             val name = "TYPE_PARAMETER"
             override def isTypeParameter: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object OBJECT extends Kind(10), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object OBJECT extends Kind(10), Kind.Recognized:
             val index = 10
             val name = "OBJECT"
             override def isObject: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object PACKAGE extends Kind(11), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object PACKAGE extends Kind(11), Kind.Recognized:
             val index = 11
             val name = "PACKAGE"
             override def isPackage: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object PACKAGE_OBJECT extends Kind(12), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object PACKAGE_OBJECT extends Kind(12), Kind.Recognized:
             val index = 12
             val name = "PACKAGE_OBJECT"
             override def isPackageObject: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object CLASS extends Kind(13), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object CLASS extends Kind(13), Kind.Recognized:
             val index = 13
             val name = "CLASS"
             override def isClass: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object TRAIT extends Kind(14), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object TRAIT extends Kind(14), Kind.Recognized:
             val index = 14
             val name = "TRAIT"
             override def isTrait: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object INTERFACE extends Kind(18), Kind.Recognized:
+        @SerialVersionUID((0: Long)) case object INTERFACE extends Kind(18), Kind.Recognized:
             val index = 15
             val name = "INTERFACE"
             override def isInterface: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Kind(unrecognizedValue), SemanticdbUnrecognizedEnum
+        @SerialVersionUID((0: Long)) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Kind(unrecognizedValue), SemanticdbUnrecognizedEnum
 
         lazy val values =
             scala.collection.immutable.Seq(
@@ -398,112 +412,112 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
     object Property:
         sealed trait Recognized extends Property
 
-        @SerialVersionUID(0) case object UNKNOWN_PROPERTY extends Property(0), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object UNKNOWN_PROPERTY extends Property(0), Property.Recognized:
             val index = 0
             val name = "UNKNOWN_PROPERTY"
             override def isUnknownProperty: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object ABSTRACT extends Property(4), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object ABSTRACT extends Property(4), Property.Recognized:
             val index = 1
             val name = "ABSTRACT"
             override def isAbstract: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object FINAL extends Property(8), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object FINAL extends Property(8), Property.Recognized:
             val index = 2
             val name = "FINAL"
             override def isFinal: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object SEALED extends Property(16), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object SEALED extends Property(16), Property.Recognized:
             val index = 3
             val name = "SEALED"
             override def isSealed: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object IMPLICIT extends Property(32), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object IMPLICIT extends Property(32), Property.Recognized:
             val index = 4
             val name = "IMPLICIT"
             override def isImplicit: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object LAZY extends Property(64), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object LAZY extends Property(64), Property.Recognized:
             val index = 5
             val name = "LAZY"
             override def isLazy: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object CASE extends Property(128), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object CASE extends Property(128), Property.Recognized:
             val index = 6
             val name = "CASE"
             override def isCase: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object COVARIANT extends Property(256), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object COVARIANT extends Property(256), Property.Recognized:
             val index = 7
             val name = "COVARIANT"
             override def isCovariant: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object CONTRAVARIANT extends Property(512), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object CONTRAVARIANT extends Property(512), Property.Recognized:
             val index = 8
             val name = "CONTRAVARIANT"
             override def isContravariant: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object VAL extends Property(1024), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object VAL extends Property(1024), Property.Recognized:
             val index = 9
             val name = "VAL"
             override def isVal: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object VAR extends Property(2048), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object VAR extends Property(2048), Property.Recognized:
             val index = 10
             val name = "VAR"
             override def isVar: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object STATIC extends Property(4096), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object STATIC extends Property(4096), Property.Recognized:
             val index = 11
             val name = "STATIC"
             override def isStatic: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object PRIMARY extends Property(8192), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object PRIMARY extends Property(8192), Property.Recognized:
             val index = 12
             val name = "PRIMARY"
             override def isPrimary: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object ENUM extends Property(16384), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object ENUM extends Property(16384), Property.Recognized:
             val index = 13
             val name = "ENUM"
             override def isEnum: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object DEFAULT extends Property(32768), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object DEFAULT extends Property(32768), Property.Recognized:
             val index = 14
             val name = "DEFAULT"
             override def isDefault: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object GIVEN extends Property(65536), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object GIVEN extends Property(65536), Property.Recognized:
             val index = 15
             val name = "GIVEN"
             override def isGiven: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object INLINE extends Property(131072), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object INLINE extends Property(131072), Property.Recognized:
             val index = 16
             val name = "INLINE"
             override def isInline: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object OPEN extends Property(262144), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object OPEN extends Property(262144), Property.Recognized:
             val index = 17
             val name = "OPEN"
             override def isOpen: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object TRANSPARENT extends Property(524288), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object TRANSPARENT extends Property(524288), Property.Recognized:
             val index = 18
             val name = "TRANSPARENT"
             override def isTransparent: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object INFIX extends Property(1048576), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object INFIX extends Property(1048576), Property.Recognized:
             val index = 19
             val name = "INFIX"
             override def isInfix: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case object OPAQUE extends Property(2097152), Property.Recognized:
+        @SerialVersionUID((0: Long)) case object OPAQUE extends Property(2097152), Property.Recognized:
             val index = 20
             val name = "OPAQUE"
             override def isOpaque: _root_.scala.Boolean = True
 
-        @SerialVersionUID(0) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Property(unrecognizedValue), SemanticdbUnrecognizedEnum
+        @SerialVersionUID((0: Long)) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Property(unrecognizedValue), SemanticdbUnrecognizedEnum
 
         lazy val values =
             scala.collection.immutable.Seq(
@@ -555,16 +569,16 @@ object SymbolInformation extends SemanticdbGeneratedMessageCompanion[dotty.tools
             case 2097152: OPAQUE
             case __other: Unrecognized(__other)
 
-    val SYMBOL_FIELD_NUMBER = 1
-    val LANGUAGE_FIELD_NUMBER = 16
-    val KIND_FIELD_NUMBER = 3
-    val PROPERTIES_FIELD_NUMBER = 4
-    val DISPLAY_NAME_FIELD_NUMBER = 5
-    val SIGNATURE_FIELD_NUMBER = 17
-    val ANNOTATIONS_FIELD_NUMBER = 13
-    val ACCESS_FIELD_NUMBER = 18
-    val OVERRIDDEN_SYMBOLS_FIELD_NUMBER = 19
-    val DOCUMENTATION_FIELD_NUMBER = 20
+    inline val SYMBOL_FIELD_NUMBER = 1
+    inline val LANGUAGE_FIELD_NUMBER = 16
+    inline val KIND_FIELD_NUMBER = 3
+    inline val PROPERTIES_FIELD_NUMBER = 4
+    inline val DISPLAY_NAME_FIELD_NUMBER = 5
+    inline val SIGNATURE_FIELD_NUMBER = 17
+    inline val ANNOTATIONS_FIELD_NUMBER = 13
+    inline val ACCESS_FIELD_NUMBER = 18
+    inline val OVERRIDDEN_SYMBOLS_FIELD_NUMBER = 19
+    inline val DOCUMENTATION_FIELD_NUMBER = 20
 
     @transient @sharable private[semanticdb] val _typemapper_signature: SemanticdbTypeMapper[dotty.tools.dotc.semanticdb.SignatureMessage, dotty.tools.dotc.semanticdb.Signature] =
         implicitly[SemanticdbTypeMapper[dotty.tools.dotc.semanticdb.SignatureMessage, dotty.tools.dotc.semanticdb.Signature]]

@@ -2,20 +2,20 @@
 # package dotc
 # package core
 # package tasty
-from dotty.tools.tasty import TastyBuffer
-from TastyBuffer import *
-from collection import mutable
-from Names import Name, SimpleName, DerivedName, TypeName
-from NameKinds import *
-from NameOps import *
+from .dotty.tools.tasty import TastyBuffer
+from .TastyBuffer import *
+from .collection import mutable
+from .Names import Name, SimpleName, DerivedName, TypeName
+from .NameKinds import *
+from .NameOps import *
 from scala.io import Codec
-from NameTags import SIGNED, TARGETSIGNED
+from .NameTags import SIGNED, TARGETSIGNED
 
-class NameBuffer extends TastyBuffer(10000):
-    from NameBuffer import *
+open class NameBuffer extends TastyBuffer(10000):
+    from .NameBuffer import *
     private val nameRefs = new mutable.LinkedHashMap[Name, NameRef]
 
-    def nameIndex(name: Name): NameRef =
+    open def nameIndex(name: Name): NameRef =
         name1 = name.toTermName
         match nameRefs.get(name1):
         case Some(ref): ref
@@ -40,8 +40,8 @@ class NameBuffer extends TastyBuffer(10000):
             nameRefs(name1) := ref
             ref
 
-    def utf8Index(value: String): NameRef =
-        from Decorators import toTermName
+    open def utf8Index(value: String): NameRef =
+        from .Decorators import toTermName
         nameIndex(value.toTermName)
 
     private inline def withLength(inline op: Unit, lengthWidth: Int = 1): Unit =
@@ -54,10 +54,10 @@ class NameBuffer extends TastyBuffer(10000):
         length = currentAddr.index - lengthAddr.index - lengthWidth
         putNat(lengthAddr, length, lengthWidth)
 
-    def writeNameRef(ref: NameRef): Unit = writeNat(ref.index)
-    def writeNameRef(name: Name): Unit = writeNameRef(nameRefs(name.toTermName))
+    open def writeNameRef(ref: NameRef): Unit = writeNat(ref.index)
+    open def writeNameRef(name: Name): Unit = writeNameRef(nameRefs(name.toTermName))
 
-    def writeParamSig(paramSig: Signature.ParamSig): Unit =
+    open def writeParamSig(paramSig: Signature.ParamSig): Unit =
         encodedValue =
             match paramSig:
             case (paramSig: TypeName): nameRefs(paramSig.toTermName).index
@@ -65,7 +65,7 @@ class NameBuffer extends TastyBuffer(10000):
 
         writeInt(encodedValue)
 
-    def pickleNameContents(name: Name): Unit =
+    open def pickleNameContents(name: Name): Unit =
         tag = name.toTermName.info.kind.tag
         match name.toTermName:
         case (name: SimpleName):
@@ -102,7 +102,7 @@ class NameBuffer extends TastyBuffer(10000):
             writeByte(tag)
             withLength(writeNameRef(original))
 
-    override def assemble(): Unit =
+    override open def assemble(): Unit =
         var i := 0
         for (name, ref) in nameRefs:
             ref = nameRefs(name)

@@ -3,27 +3,27 @@
 # package jvm
 from scala.annotation import switch, tailrec
 from scala.collection.mutable import SortedMap
-from org.objectweb import asm
-from org.objectweb.asm import Handle, Opcodes
-from BCodeHelpers import InvokeStyle
-from dotty.tools.dotc.ast import tpd
-from dotty.tools.dotc.core.Constants import *
-from dotty.tools.dotc.core.Flags import Label as LabelFlag, *
-from dotty.tools.dotc.core.Types import *
-from dotty.tools.dotc.core.StdNames import nme, str
-from dotty.tools.dotc.core.Symbols import *
-from dotty.tools.dotc.transform import Erasure
-from dotty.tools.dotc.util.Spans import *
-from dotty.tools.dotc.core.Contexts import *
-from dotty.tools.dotc.core.Phases import *
-from dotty.tools.dotc.core.Decorators import em
-from dotty.tools.dotc.core.Names import *
-from dotty.tools.dotc import report
-from dotty.tools.dotc.ast.Trees import SyntheticUnit
-from dotty.tools.dotc.ast import Positioned
-from tpd import *
-from SymbolUtils import witness *
-from dotty.tools.dotc.util import SrcPos
+from .org.objectweb import asm
+from .org.objectweb.asm import Handle, Opcodes
+from .BCodeHelpers import InvokeStyle
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.core.Constants import *
+from .dotty.tools.dotc.core.Flags import Label as LabelFlag, *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.StdNames import nme, str
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.transform import Erasure
+from .dotty.tools.dotc.util.Spans import *
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Phases import *
+from .dotty.tools.dotc.core.Decorators import em
+from .dotty.tools.dotc.core.Names import *
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.ast.Trees import SyntheticUnit
+from .dotty.tools.dotc.ast import Positioned
+from .tpd import *
+from .SymbolUtils import witness *
+from .dotty.tools.dotc.util import SrcPos
 
 #[
  *
@@ -31,7 +31,7 @@ from dotty.tools.dotc.util import SrcPos
  *  @version 1.0
  *
 ]#
-trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder:
+trait BCodeBodyBuilder(open val primitives: ScalaPrimitives) extends BCodeSkelBuilder:
     #[
      * Functionality to build the body of ASM MethodNode, except for `synchronized` and `try` expressions.
     ]#
@@ -57,9 +57,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
         #[ ---------------- helper utils for generating methods and code ---------------- ]#
 
-        def emit(opc: Int): Unit = mnode.visitInsn(opc)
+        open def emit(opc: Int): Unit = mnode.visitInsn(opc)
 
-        def emitZeroOf(tk: BType): Unit =
+        open def emitZeroOf(tk: BType): Unit =
             match tk:
             case BOOL: bc.boolconst(False)
             case BYTE | SHORT | CHAR | INT: bc.iconst(0)
@@ -74,7 +74,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
          * Two main cases: `tree` is an assignment,
          * otherwise an `adapt()` to UNIT is performed if needed.
         ]#
-        def genStat(tree: Tree)(using Context): Unit =
+        open def genStat(tree: Tree)(using Context): Unit =
             lineNumber(tree)
             match tree:
             case Assign(DesugaredSelect(qual, _) as lhs, rhs):
@@ -106,7 +106,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             case _: genLoad(tree, UNIT)
 
         #[ Generate code for primitive arithmetic operations. ]#
-        def genArithmeticOp(tree: Tree, code: Int)(using Context): BType =
+        open def genArithmeticOp(tree: Tree, code: Int)(using Context): BType =
             match tree:
             case Apply(DesugaredSelect(larg, _) as fun, args):
                 var resKind := tpeTK(larg)
@@ -114,7 +114,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     resKind.isNumericType or (resKind == BOOL),
                     s"{resKind} is not a numeric or boolean type [operation: {fun.symbol}]"
                 )
-                from ScalaPrimitivesOps import *
+                from .ScalaPrimitivesOps import *
                 match args:
                 # unary operation
                 case Nil:
@@ -151,10 +151,10 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 resKind
 
         #[ Generate primitive array operations. ]#
-        def genArrayOp(tree: Tree, code: Int, expectedType: BType)(using Context): BType =
+        open def genArrayOp(tree: Tree, code: Int, expectedType: BType)(using Context): BType =
             match tree:
             case Apply(DesugaredSelect(arrayObj, _), args):
-                from ScalaPrimitivesOps import *
+                from .ScalaPrimitivesOps import *
                 k = tpeTK(arrayObj)
                 genLoad(arrayObj, k)
                 elementType = k.asArrayBType.componentType
@@ -182,7 +182,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 lineNumber(tree)
                 generatedType
 
-        def genLoadIfTo(tree: If, expectedType: BType, dest: LoadDestination)(using Context): BType =
+        open def genLoadIfTo(tree: If, expectedType: BType, dest: LoadDestination)(using Context): BType =
             match tree:
             case If(condp, thenp, elsep):
                 success = new asm.Label
@@ -215,11 +215,11 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         genAdaptAndSendToDest(UNIT, expectedType, dest)
                     expectedType
 
-        def genPrimitiveOp(tree: Apply, expectedType: BType, code: Int)(using Context): BType =
+        open def genPrimitiveOp(tree: Apply, expectedType: BType, code: Int)(using Context): BType =
             match (tree: @unchecked):
             case Apply(DesugaredSelect(receiver, _) as fun, _):
                 sym = tree.symbol
-                from ScalaPrimitivesOps import *
+                from .ScalaPrimitivesOps import *
                 if (isArithmeticOp(code)): genArithmeticOp(tree, code)
                 else if (code == CONCAT): genStringConcat(tree)
                 else if (code == HASH): genScalaHash(receiver)
@@ -247,17 +247,17 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     raise:
                         new AssertionError(s"Primitive operation not handled yet: {sym.showFullName}({fun.symbol.name}) at: {tree.span}")
 
-        def genLoad(tree: Tree)(using Context): BType =
+        open def genLoad(tree: Tree)(using Context): BType =
             generatedType = tpeTK(tree)
             genLoad(tree, generatedType)
             generatedType
 
         #[ Generate code for trees that produce values on the stack ]#
-        def genLoad(tree: Tree, expectedType: BType)(using Context): Unit =
+        open def genLoad(tree: Tree, expectedType: BType)(using Context): Unit =
             genLoadTo(tree, expectedType, LoadDestination.FallThrough)
 
         #[ Generate code for trees that produce values, sent to a given `LoadDestination`. ]#
-        def genLoadTo(tree: Tree, expectedType: BType, dest: LoadDestination)(using Context): Unit =
+        open def genLoadTo(tree: Tree, expectedType: BType, dest: LoadDestination)(using Context): Unit =
             var generatedType: BType | Null := expectedType
             var generatedDest := LoadDestination.FallThrough
             lineNumber(tree)
@@ -293,7 +293,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 generatedDest := LoadDestination.Throw
             case New(tpt):
                 raise:
-                    new AssertionError(s"Unexpected New({tpt.tpe.showSummary()}/{tpt}) reached GenBCode.\n" + "  Call was genLoad" + ((tree, expectedType)))
+                    new AssertionError(s"Unexpected New({tpt.tpe.showSummary()}/{tpt}) reached GenBCode.\n" + "  Call was genLoad" + (tree, expectedType))
             case Closure(env, call, tpt) as t:
                 val functionalInterface: Symbol = if not tpt.isEmpty: tpt.tpe.classSymbol else: t.tpe.classSymbol
                 val (fun, args) =
@@ -399,7 +399,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 genAdaptAndSendToDest(generatedType, expectedType, dest)
         end genLoadTo
 
-        def genAdaptAndSendToDest(generatedType: BType | Null, expectedType: BType, dest: LoadDestination)(using Context): Unit =
+        open def genAdaptAndSendToDest(generatedType: BType | Null, expectedType: BType, dest: LoadDestination)(using Context): Unit =
             if generatedType != expectedType: adapt(generatedType, expectedType)
             match dest:
             case LoadDestination.FallThrough: ()
@@ -429,13 +429,13 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         #[
          * must-single-thread
         ]#
-        def fieldLoad(field: Symbol, hostClass: Symbol | Null = None)(using Context): Unit =
+        open def fieldLoad(field: Symbol, hostClass: Symbol | Null = None)(using Context): Unit =
             fieldOp(field, isLoad = True, hostClass)
 
         #[
          * must-single-thread
         ]#
-        def fieldStore(field: Symbol, hostClass: Symbol | Null = None)(using Context): Unit =
+        open def fieldStore(field: Symbol, hostClass: Symbol | Null = None)(using Context): Unit =
             fieldOp(field, isLoad = False, hostClass)
 
         #[
@@ -545,7 +545,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 genLoadTo(expr, exprExpectedType, exprDest)
         # end of genReturn()
 
-        def genWhileDo(tree: WhileDo)(using Context): LoadDestination =
+        open def genWhileDo(tree: WhileDo)(using Context): LoadDestination =
             match tree:
             case WhileDo(cond, body):
                 isInfinite = cond == tpd.EmptyTree
@@ -571,7 +571,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         markProgramPoint(failure)
                     LoadDestination.FallThrough
 
-        def genTypeApply(t: TypeApply)(using Context): BType =
+        open def genTypeApply(t: TypeApply)(using Context): BType =
             match (t: @unchecked):
             case TypeApply(DesugaredSelect(obj, _) as fun, targs):
                 sym = fun.symbol
@@ -859,15 +859,15 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     for CaseDef(pat, guard, body) as caze in cases:
                         assert(guard == tpd.EmptyTree, guard)
                         switchBlockPoint = new asm.Label
-                        switchBlocks ::= (switchBlockPoint, body)
+                        switchBlocks.::=(switchBlockPoint, body)
                         match pat:
-                        case Literal(value): flatKeysAndTargets ::= (value.intValue, switchBlockPoint)
+                        case Literal(value): flatKeysAndTargets.::=(value.intValue, switchBlockPoint)
                         case Ident(nme.WILDCARD):
                             assert(default == None, s"multiple default targets in a Match node, at {tree.span}")
                             default := switchBlockPoint
                         case Alternative(alts):
                             alts.foreach:
-                                case Literal(value): flatKeysAndTargets ::= (value.intValue, switchBlockPoint)
+                                case Literal(value): flatKeysAndTargets.::=(value.intValue, switchBlockPoint)
                                 case _:
                                     raise:
                                         new AssertionError(s"Invalid alternative in alternative pattern in Match node: {tree} at: {tree.span}")
@@ -907,11 +907,11 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         case Ident(nme.WILDCARD):
                             assert(default == None, s"multiple default targets in a Match node, at {tree.span}")
                             default := new asm.Label
-                            indirectBlocks ::= (default.nn, body)
+                            indirectBlocks.::=(default.nn, body)
                         case Alternative(alts):
                             # We need an extra basic block since multiple strings can lead to this code
                             indirectCaseGroupLabel = new asm.Label
-                            indirectBlocks ::= (indirectCaseGroupLabel, body)
+                            indirectBlocks.::=(indirectCaseGroupLabel, body)
                             alts.foreach:
                                 case Literal(value):
                                     strValue = value.stringValue
@@ -927,12 +927,12 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     var hashBlocks: List[(asm.Label, List[(String, Either[asm.Label, Tree])])] := Nil
                     for (hashValue, hashCases) in casesByHash:
                         switchBlockPoint = new asm.Label
-                        hashBlocks ::= (switchBlockPoint, hashCases)
-                        flatKeysAndTargets ::= (hashValue, switchBlockPoint)
+                        hashBlocks.::=(switchBlockPoint, hashCases)
+                        flatKeysAndTargets.::=(hashValue, switchBlockPoint)
                     hasDefault = default != None
                     if not hasDefault:
                         default := new asm.Label
-                        indirectBlocks ::= (default.nn, None)
+                        indirectBlocks.::=(default.nn, None)
                     # Push the hashCode of the string (or `0` it is `null`) onto the stack and switch on it
                     genLoadIfTo(
                         If(tree.selector.select(defn.Any_==).appliedTo(nullLiteral), Literal(Constant(0)), tree.selector.select(defn.Any_hashCode).appliedToNone),
@@ -964,7 +964,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 if postMatch != None: markProgramPoint(postMatch)
                 generatedType
 
-        def genBlockTo(tree: Block, expectedType: BType, dest: LoadDestination)(using Context): Unit =
+        open def genBlockTo(tree: Block, expectedType: BType, dest: LoadDestination)(using Context): Unit =
             match tree:
             case Block(stats, expr):
                 savedScope = varsInScope
@@ -974,7 +974,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 emitLocalVarScopes()
                 varsInScope := savedScope
 
-        def emitLocalVarScopes(): Unit =
+        open def emitLocalVarScopes(): Unit =
             """ Add entries to the `LocalVariableTable` JVM attribute for all the vars in
                 `varsInScope`, ending at the current program point.
             """
@@ -983,7 +983,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 for (sym, start) in varsInScope.nn.reverse: emitLocalVarScope(sym, start, end)
         end emitLocalVarScopes
 
-        def adapt(`from`: BType | Null, to: BType)(using Context): Unit =
+        open def adapt(`from`: BType | Null, to: BType)(using Context): Unit =
             if (`from` == None or `from`.isNull):
                 #[ After loading an expression of type `scala.runtime.Null$`, introduce POP; ACONST_NULL.
                  * This is required to pass the verifier: in Scala's type system, Null conforms to any
@@ -1052,7 +1052,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 case _: bc.emitT2T(`from`, to)
 
         #[ Emit code to Load the qualifier of `tree` on top of the stack. ]#
-        def genLoadQualifier(tree: Tree)(using Context): BType =
+        open def genLoadQualifier(tree: Tree)(using Context): BType =
             lineNumber(tree)
             match tree:
             case DesugaredSelect(qualifier, _): genLoad(qualifier)
@@ -1064,7 +1064,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     UNIT
             case _: raise new AssertionError(s"Unknown qualifier {tree}")
 
-        def genLoadArguments(args: List[Tree], btpes: List[BType])(using Context): Unit =
+        open def genLoadArguments(args: List[Tree], btpes: List[BType])(using Context): Unit =
             @tailrec def loop(args: List[Tree], btpes: List[BType]): Unit =
                 match args:
                 case arg :: args1:
@@ -1086,7 +1086,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             stack.restoreSize(savedStackSize)
         end genLoadArguments
 
-        def genLoadModule(tree: Tree)(using Context): BType =
+        open def genLoadModule(tree: Tree)(using Context): BType =
             sym = tree.symbol
 
             module =
@@ -1101,7 +1101,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             genLoadModule(module)
             symInfoTK(module)
 
-        def genLoadModule(module: Symbol)(using Context): Unit =
+        open def genLoadModule(module: Symbol)(using Context): Unit =
             def inStaticMethod = methSymbol != None and methSymbol.isStaticMember
             if (claszSymbol == module.moduleClass and mnode.name != "readResolve" and not inStaticMethod):
                 mnode.visitVarInsn(asm.Opcodes.ALOAD, 0)
@@ -1114,17 +1114,18 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     mbt.descriptor
                 )
 
-        def genConversion(`from`: BType, to: BType, cast: Boolean): Unit =
+        open def genConversion(`from`: BType, to: BType, cast: Boolean): Unit =
             if (cast): bc.emitT2T(`from`, to)
             else:
                 bc.drop(`from`)
                 bc.boolconst(`from` == to)
 
-        def genCast(to: RefBType, cast: Boolean): Unit = if cast: bc.checkCast(to) else: bc.isInstance(to)
+        open def genCast(to: RefBType, cast: Boolean): Unit =
+            if cast: bc.checkCast(to) else: bc.isInstance(to)
 
         #[ Generate coercion denoted by "code" ]#
-        def genCoercion(code: Int): BType =
-            from ScalaPrimitivesOps import *
+        open def genCoercion(code: Int): BType =
+            from .ScalaPrimitivesOps import *
 
             def coercionFrom(code: Int): BType =
                 match (code: @switch):
@@ -1155,7 +1156,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
          *
          * use `invokedynamic` with `StringConcatFactory`
         ]#
-        def genStringConcat(tree: Tree)(using Context): BType =
+        open def genStringConcat(tree: Tree)(using Context): BType =
             lineNumber(tree)
             match liftStringConcat(tree):
             # Optimization for expressions of the form "" + x
@@ -1238,7 +1239,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             bmType = bTypeLoader.methodBTypeFromSymbol(method)
             mdescr = bmType.descriptor
             isInterface = isEmittedInterface(receiverClass)
-            from InvokeStyle import *
+            from .InvokeStyle import *
             if (style == Super):
                 ownerBType = bTypeLoader.bTypeFromType(method.owner.info)
                 if (isInterface and not method.`is`(JavaDefined)):
@@ -1260,7 +1261,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
         # end of genCallMethod()
 
         #[ Generate the scala ## method. ]#
-        def genScalaHash(tree: Tree)(using Context): BType =
+        open def genScalaHash(tree: Tree)(using Context): BType =
             genLoad(tree, bTypes.ObjectRef)
             genCallMethod(NoSymbol, InvokeStyle.Static)  # used to dispatch ## on primitives to ScalaRuntime.hash. Should be implemented by a miniphase
 
@@ -1268,7 +1269,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
          * Returns a list of trees that each should be concatenated, from left to right.
          * It turns a chained call like "a".+("b").+("c") into a list of arguments.
         ]#
-        def liftStringConcat(tree: Tree)(using Context): List[Tree] =
+        open def liftStringConcat(tree: Tree)(using Context): List[Tree] =
             match tree:
             case Apply(DesugaredSelect(larg, _), rarg) as tree:
                 if primitives.getPrimitive(tree).contains(ScalaPrimitivesOps.CONCAT):
@@ -1321,7 +1322,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     bc.emitIF(op, success)
                 if (targetIfNoJump != failure): bc.goTo(failure)
 
-        def testOpForPrimitive(primitiveCode: Int) =
+        open def testOpForPrimitive(primitiveCode: Int) =
             match (primitiveCode: @switch):
             case ScalaPrimitivesOps.ID: TestOp.EQ
             case ScalaPrimitivesOps.NI: TestOp.NE
@@ -1370,7 +1371,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             lineNumber(tree)
             match tree:
             case Apply(fun, args) as tree:
-                from ScalaPrimitivesOps import ZNOT, ZAND, ZOR, EQ
+                from .ScalaPrimitivesOps import ZNOT, ZAND, ZOR, EQ
                 # lhs and rhs of test
                 lazy val DesugaredSelect(lhs, _) = (fun: @unchecked)
                 rhs = if (args.isEmpty): tpd.EmptyTree else: args.head  # args.isEmpty only for ZNOT
@@ -1421,7 +1422,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
          * @param l       left-hand-side  of the '=='
          * @param r       right-hand-side of the '=='
         ]#
-        def genEqEqPrimitive(l: Tree, r: Tree, success: asm.Label, failure: asm.Label, targetIfNoJump: asm.Label)(using Context): Unit =
+        open def genEqEqPrimitive(l: Tree, r: Tree, success: asm.Label, failure: asm.Label, targetIfNoJump: asm.Label)(using Context): Unit =
             #[ True if the equality comparison is between values that require the use of the rich equality
              * comparator (scala.runtime.Comparator.equals). This is the case when either side of the
              * comparison might have a run-time type subtype of java.lang.Number or java.lang.Character.
@@ -1488,7 +1489,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
         def genLoadTry(tree: Try)(using Context): BType
 
-        def genInvokeDynamicLambda(lambdaTarget: Symbol, environmentSize: Int, functionalInterface: Symbol)(using Context): BType =
+        open def genInvokeDynamicLambda(lambdaTarget: Symbol, environmentSize: Int, functionalInterface: Symbol)(using Context): BType =
             from java.lang.invoke.LambdaMetafactory import FLAG_BRIDGES, FLAG_SERIALIZABLE
             generatedType = bTypeLoader.classBTypeFromSymbol(functionalInterface)
 

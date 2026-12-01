@@ -20,20 +20,20 @@ from scala.collection import mutable
 
 private[profile] object ChromeTrace:
     private object EventType:
-        val Start = "B"
-        val Instant = "I"
-        val End = "E"
-        val Complete = "X"
-        val Counter = "C"
-        val AsyncStart = "b"
-        val AsyncInstant = "n"
-        val AsyncEnd = "e"
+        inline val Start = "B"
+        inline val Instant = "I"
+        inline val End = "E"
+        inline val Complete = "X"
+        inline val Counter = "C"
+        inline val AsyncStart = "b"
+        inline val AsyncInstant = "n"
+        inline val AsyncEnd = "e"
 
 private[profile] class ChromeTrace(f: Path) extends Closeable:
     """ Allows writing a subset of capture traces based on https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU/preview#
        Can be visualized using https://ui.perfetto.dev/, Chrome's about://tracing (outdated) or the tooling in https://www.google.com.au/search?q=catapult+tracing&oq=catapult+tracing+&aqs=chrome..69i57.3974j0j4&sourceid=chrome&ie=UTF-8
     """
-    from ChromeTrace import EventType
+    from .ChromeTrace import EventType
     private val traceWriter = FileUtils.newAsyncBufferedWriter(f)
     private val context = mutable.Stack[JsonContext](TopContext)
 

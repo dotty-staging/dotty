@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package sbt
-from core import *
-from Contexts import *
-from Flags import *
-from Symbols import *
-from NameOps import *
-from xsbti import api
-from xsbti.api.SafeLazy import strict
+from .core import *
+from .Contexts import *
+from .Flags import *
+from .Symbols import *
+from .NameOps import *
+from .xsbti import api
+from .xsbti.api.SafeLazy import strict
 
 object APIUtils:
     """ Utilities to deal with xsbti.api.
@@ -24,7 +24,7 @@ object APIUtils:
 
         val EmptyType: api.EmptyType = api.EmptyType.of()
 
-    from Constants import *
+    from .Constants import *
 
     def registerDummyClass(classSym: ClassSymbol)(using Context): Unit =
         """ Registers a dummy class for sbt's incremental compilation.

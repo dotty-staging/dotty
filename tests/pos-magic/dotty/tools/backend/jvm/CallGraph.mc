@@ -1,7 +1,7 @@
 # package dotty.tools.backend.jvm
-from dotty.tools.backend.jvm.opt import Callsite, ClosureInstantiation
-from dotty.tools.dotc.util import SourcePosition
-from org.objectweb.asm.tree import InvokeDynamicInsnNode, MethodInsnNode, MethodNode
+from .dotty.tools.backend.jvm.opt import Callsite, ClosureInstantiation
+from .dotty.tools.dotc.util import SourcePosition
+from .org.objectweb.asm.tree import InvokeDynamicInsnNode, MethodInsnNode, MethodNode
 
 trait CallGraph:
     """Basics of a call graph: only the parts needed to emit code and do local optimizations."""

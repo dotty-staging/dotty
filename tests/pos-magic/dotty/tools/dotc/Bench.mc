@@ -1,8 +1,8 @@
 # package dotty.tools
 # package dotc
-from core.Contexts import *
-from reporting import Reporter
-from io import AbstractFile
+from .core.Contexts import *
+from .reporting import Reporter
+from .io import AbstractFile
 from scala.annotation.internal import sharable
 from scala.compiletime import uninitialized
 

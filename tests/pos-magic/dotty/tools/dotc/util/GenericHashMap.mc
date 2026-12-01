@@ -24,7 +24,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
                                  However, a table of size up to DenseLimit will be re-sized only
                                  once the number of elements reaches the table's size.
     """
-    from GenericHashMap import DenseLimit
+    from .GenericHashMap import DenseLimit
     #[protected]# var used: Int := uninitialized
     #[protected]# var limit: Int := uninitialized
     #[protected]# var table: Array[AnyRef | Null] := uninitialized
@@ -39,7 +39,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
         else if Integer.bitCount(n) == 1: n
         else: 1 << (32 - Integer.numberOfLeadingZeros(n))
 
-    def clear(resetToInitial: Boolean = True): Unit =
+    open def clear(resetToInitial: Boolean = True): Unit =
         """ Remove all bindings from this map.
 
            @param resetToInitial If true, set back to initial configuration, which includes
@@ -48,10 +48,10 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
         used := 0
         if resetToInitial: allocate(roundToPower(initialCapacity)) else: java.util.Arrays.fill(table, None)
 
-    def size: Int = used
+    open def size: Int = used
     """ The number of elements in the set"""
 
-    #[protected]# def isDense = limit < DenseLimit
+    #[protected]# open def isDense = limit < DenseLimit
 
     #[protected]# def hash(x: Key): Int
     """ Hashcode, to be implemented in subclass"""
@@ -73,7 +73,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
     private def setKey(idx: Int, key: Key) = table(idx) := key.asInstanceOf[AnyRef]
     private def setValue(idx: Int, value: Value) = table(idx + 1) := value.asInstanceOf[AnyRef]
 
-    def lookup(key: Key): Value | Null =
+    open def lookup(key: Key): Value | Null =
         Stats.record(statsItem("lookup"))
         var idx := firstIndex(key)
         var k := keyAt(idx)
@@ -83,7 +83,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
             k := keyAt(idx)
         None
 
-    def update(key: Key, value: Value): Unit =
+    open def update(key: Key, value: Value): Unit =
         Stats.record(statsItem("update"))
         var idx := firstIndex(key)
         var k := keyAt(idx)
@@ -98,7 +98,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
         used += 1
         if used > limit: growTable()
 
-    def remove(key: Key): Value | Null =
+    open def remove(key: Key): Value | Null =
         Stats.record(statsItem("remove"))
         var idx := firstIndex(key)
         var k := keyAt(idx)
@@ -125,7 +125,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
             k := keyAt(idx)
         None
 
-    def getOrElseUpdate(key: Key, value: => Value): Value =
+    open def getOrElseUpdate(key: Key, value: => Value): Value =
         # created by blending lookup and update, avoid having to recompute hash and probe
         Stats.record(statsItem("lookup-or-update"))
         var idx := firstIndex(key)
@@ -151,7 +151,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
         setKey(idx, key)
         setValue(idx, value)
 
-    def copyFrom(oldTable: Array[AnyRef | Null]): Unit =
+    open def copyFrom(oldTable: Array[AnyRef | Null]): Unit =
         if isDense: Array.copy(oldTable, 0, table, 0, oldTable.length)
         else:
             var idx := 0
@@ -160,7 +160,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
                 if key != None: addOld(key.asInstanceOf[Key], oldTable(idx + 1).asInstanceOf[Value])
                 idx += 2
 
-    #[protected]# def growTable(): Unit =
+    #[protected]# open def growTable(): Unit =
         oldTable = table
 
         newLength =
@@ -182,27 +182,27 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
             try: entry(idx)
             finally: idx += 2
 
-    def iterator: Iterator[(Key, Value)] =
+    open def iterator: Iterator[(Key, Value)] =
         new EntryIterator:
             def entry(idx: Int) = (keyAt(idx), valueAt(idx))
 
-    def keysIterator: Iterator[Key] =
+    open def keysIterator: Iterator[Key] =
         new EntryIterator:
             def entry(idx: Int) = keyAt(idx)
 
-    def valuesIterator: Iterator[Value] =
+    open def valuesIterator: Iterator[Value] =
         new EntryIterator:
             def entry(idx: Int) = valueAt(idx)
 
-    override def toString: String =
+    override open def toString: String =
         iterator.map((k, v) => s"{k} -> {v}").mkString("HashMap(", ", ", ")")
 
-    #[protected]# def statsItem(op: String) =
+    #[protected]# open def statsItem(op: String) =
         prefix = if isDense: "HashMap(dense)." else: "HashMap."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"
 
-    def -=(k: Key): {self} =
+    open def -=(k: Key): {self} =
         remove(k)
         self
 end GenericHashMap

@@ -1,22 +1,22 @@
 # package dotty.tools
 # package dotc
 # package magic
-from core.Names import *
-from core.Contexts import *
-from core.Decorators import *
-from util.Spans import *
-from core.StdNames import *
-from core.Comments import *
-from util import SourceFile
-from util.Chars import *
-from util import SourcePosition
-from util.Spans import Span
-from Tokens import *
+from .core.Names import *
+from .core.Contexts import *
+from .core.Decorators import *
+from .util.Spans import *
+from .core.StdNames import *
+from .core.Comments import *
+from .util import SourceFile
+from .util.Chars import *
+from .util import SourcePosition
+from .util.Spans import Span
+from .Tokens import *
 from scala.annotation import switch, tailrec
 from scala.collection import mutable
-from config import Feature
-from reporting import *
-from Character import isUnicodeIdentifierPart, isUnicodeIdentifierStart, isValidCodePoint, toCodePoint
+from .config import Feature
+from .reporting import *
+from .Character import isUnicodeIdentifierPart, isUnicodeIdentifierStart, isValidCodePoint, toCodePoint
 
 object Scanners:
     type Offset = Int
@@ -58,7 +58,10 @@ object Scanners:
         var delimCount := 0
         """ the number of leading delimiters of a string, relevant only for STRINGLIT tokens"""
 
-        def copyFrom(td: TokenData): Unit =
+        var rawString := False
+        """ is the string being read a raw string `r"..."`, whose escapes are not processed?"""
+
+        open def copyFrom(td: TokenData): Unit =
             self.token := td.token
             self.offset := td.offset
             self.lastOffset := td.lastOffset
@@ -68,64 +71,66 @@ object Scanners:
             self.base := td.base
             self.delimChar := td.delimChar
             self.delimCount := td.delimCount
+            self.rawString := td.rawString
 
-        def isStatSep = token == NEWLINE or token == SEMI
-        def isIdent = token == IDENTIFIER or token == BACKQUOTED_IDENT
-        def isIdent(name: Name) = token == IDENTIFIER and (self.name `eq` name)
+        open def isStatSep = token == NEWLINE or token == SEMI
+        open def isIdent = token == IDENTIFIER or token == BACKQUOTED_IDENT
+        open def isIdent(name: Name) = token == IDENTIFIER and (self.name `eq` name)
 
-        def isAfterLineEnd: Boolean = lineOffset >= 0
+        open def isAfterLineEnd: Boolean = lineOffset >= 0
         """ Is current token first one after a newline?"""
 
-        def isOperator =
+        open def isOperator =
             """ op               ::=  symid
                                    |  ‘`’ { charNoBackQuoteOrNewline | escapeSeq } ‘`’
                 symid            ::=  opchar {opchar}
             """
             token == BACKQUOTED_IDENT or token == IDENTIFIER and isOperatorPart(name.nn.head)
 
-        def isArrow = arrowTokens.contains(token)
-        def isFatArrow = token == ARROW or token == CTXARROW
-        def isRegularArrow = token == ARROW or token == THINARROW
-        def isBoundName = token == IDENTIFIER or token == USCORE
+        open def isArrow = arrowTokens.contains(token)
+        open def isFatArrow = token == ARROW or token == CTXARROW
+        open def isRegularArrow = token == ARROW or token == THINARROW
+        open def isBoundName = token == IDENTIFIER or token == USCORE
 
-    class Scanner(source: SourceFile, override val startFrom: Offset = 0, limit: Offset = -1)(using Context) extends StringReader, TokenData:
-        val buf: String = source.textContent()
-        val endIdx = if limit >= 0 and limit < buf.length: limit else: buf.length
+    open class Scanner(source: SourceFile, override open val startFrom: Offset = 0, limit: Offset = -1)(using Context) extends StringReader, TokenData:
+        open val buf: String = source.textContent()
+        open val endIdx = if limit >= 0 and limit < buf.length: limit else: buf.length
 
         # Errors -----------------------------------------------------------------
 
         var errOffset: Offset := NoOffset
         """ the last error offset"""
 
-        def error(msg: Message, off: Offset = offset): Unit =
+        open def error(msg: Message, off: Offset = offset): Unit =
             """ Generate an error at the given offset"""
             errorButContinue(msg, off)
             token := ERROR
             errOffset := off
 
-        def errorButContinue(msg: Message, off: Offset = offset): Unit = report.error(msg, sourcePos(off))
+        open def errorButContinue(msg: Message, off: Offset = offset): Unit =
+            report.error(msg, sourcePos(off))
 
-        def incompleteInputError(msg: Message): Unit =
+        open def incompleteInputError(msg: Message): Unit =
             """ signal an error where the input ended in the middle of a token"""
             report.incompleteInputError(msg, sourcePos())
             token := EOF
             errOffset := offset
 
-        def sourcePos(off: Offset = offset): SourcePosition = source.atSpan(Span(off))
+        open def sourcePos(off: Offset = offset): SourcePosition = source.atSpan(Span(off))
         # Setting token data ----------------------------------------------------
 
-        #[protected]# def initialCharBufferSize = 1024
+        #[protected]# open def initialCharBufferSize = 1024
 
-        #[protected]# val litBuf = java.lang.StringBuilder(initialCharBufferSize)
+        #[protected]# open val litBuf = java.lang.StringBuilder(initialCharBufferSize)
         """ A character buffer for literals"""
 
-        #[protected]# def putChar(c: Char): Unit = litBuf.append(c)
+        #[protected]# open def putChar(c: Char): Unit = litBuf.append(c)
         """ append Unicode character to "litBuf" buffer"""
 
         inline def finishNamed(): Unit = finishNamedToken(IDENTIFIER)
         """ Finish an IDENTIFIER with `this.name`."""
 
-        def finishNamedToken(idtoken: Token): Unit =
+        open def finishNamedToken(idtoken: Token): Unit =
             """ Clear buffer and set name and token.
                 If `target` is different from `this`, don't treat identifiers as end tokens.
             """
@@ -134,42 +139,44 @@ object Scanners:
             name := idname
             token := if idtoken == IDENTIFIER: kwMap.getOrElse(idname, IDENTIFIER) else: idtoken
 
-        def setStrVal(): Unit =
+        open def setStrVal(): Unit =
             """ Clear buffer and set string"""
             strVal := litBuf.toString
             litBuf.setLength(0)
 
         inline def isNumberSeparator(c: Char): Boolean = c == "_"
-        def removeNumberSeparators(s: String): String = s.replace("_", "")
+        open def removeNumberSeparators(s: String): String = s.replace("_", "")
 
         # disallow trailing numeric separator char, but continue lexing
-        def checkNoTrailingSeparator(): Unit =
+        open def checkNoTrailingSeparator(): Unit =
             if not litBuf.isEmpty and isNumberSeparator(litBuf.charAt(litBuf.length - 1)):
                 errorButContinue(em"trailing separator is not allowed", offset + litBuf.length - 1)
 
-        val keepComments = not ctx.settings.XdropComments.value
+        open val keepComments = not ctx.settings.XdropComments.value
 
         private[Scanners] var allowLeadingInfixOperators := True
         """ A switch whether operators at the start of lines can be infix operators"""
 
         var debugTokenStream := False
-        val showLookAheadOnDebug = False
+        open val showLookAheadOnDebug = False
         #TODO Move to Parser?
         private var myLanguageImportContext: Context := ctx
-        def languageImportContext = myLanguageImportContext
+        open def languageImportContext = myLanguageImportContext
         def languageImportContext_=(c: Context) = myLanguageImportContext := c
         #[ A Buffer for comments ]#
         private val commentBuf = new mutable.ListBuffer[Comment]
 
-        def comments: List[Comment] = commentBuf.toList
+        open def comments: List[Comment] = commentBuf.toList
         """ Return a list of all the comments"""
 
         private val currentCommentBuf = java.lang.StringBuilder(initialCharBufferSize)
         """ A buffer for comments"""
 
-        def newTokenData: TokenData = new TokenData
+        open def newTokenData: TokenData =
+            new TokenData:
+                pass
 
-        val next = newTokenData
+        open val next = newTokenData
         """ We need one token lookahead and one token history"""
 
         private val prev = newTokenData
@@ -188,7 +195,7 @@ object Scanners:
 
         private var skipping := False
 
-        def skip(): Unit =
+        open def skip(): Unit =
             """ Skip on error to next safe point."""
             lastRegion = currentRegion
             skipping := True
@@ -217,7 +224,7 @@ object Scanners:
 
         # Get next token ------------------------------------------------------------
 
-        def skipToken(): Offset =
+        open def skipToken(): Offset =
             """ read next token and return last offset"""
             off = offset
             nextToken()
@@ -227,7 +234,7 @@ object Scanners:
             while not matches(currentRegion) and not currentRegion.isOutermost:
                 currentRegion := currentRegion.enclosing
 
-        def adjustRegions(lastToken: Token): Unit =
+        open def adjustRegions(lastToken: Token): Unit =
             match (lastToken: @switch):
             case LPAREN | LBRACKET: currentRegion := InParens(lastToken, currentRegion)
             case LBRACE: currentRegion := InBraces(currentRegion)
@@ -244,7 +251,7 @@ object Scanners:
                 case _: ()
             case STRINGLIT:
                 match currentRegion:
-                case InString(_, _, outer): currentRegion := outer
+                case InString(_, _, _, outer): currentRegion := outer
                 case _: ()
             case _: ()
 
@@ -260,7 +267,7 @@ object Scanners:
                 self.copyFrom(next)
                 next.token := EMPTY
 
-        def nextToken(): Unit =
+        open def nextToken(): Unit =
             """ Produce next token, filling TokenData fields of Scanner."""
             lastToken = token
             adjustRegions(lastToken)
@@ -281,14 +288,14 @@ object Scanners:
             if debugTokenStream and (showLookAheadOnDebug or not isInstanceOf[LookaheadScanner]):
                 print(s"[{show}{if isInstanceOf[LookaheadScanner]: "(LA)" else: ""}]")
 
-        def insert(token: Token, offset: Int) =
+        open def insert(token: Token, offset: Int) =
             """ Insert `token` at assumed `offset` in front of current one."""
             assert(next.token == EMPTY, next)
             next.copyFrom(self)
             self.offset := offset
             self.token := token
 
-        def isLeadingInfixOperator(nextWidth: IndentWidth = indentWidth(offset), inConditional: Boolean = True) =
+        open def isLeadingInfixOperator(nextWidth: IndentWidth = indentWidth(offset), inConditional: Boolean = True) =
             """ A leading symbolic or backquoted identifier is treated as an infix operator if
                  - it does not follow a blank line, and
                  - it is followed by at least one whitespace character and a
@@ -328,9 +335,9 @@ object Scanners:
                         case outer: outer.indentWidth < nextWidth
                 case _: True
 
-        def indentWidth(offset: Offset, buf: String = self.buf): IndentWidth =
+        open def indentWidth(offset: Offset, buf: String = self.buf): IndentWidth =
             """ The indentation width of the given offset."""
-            from IndentWidth import Run, Conc
+            from .IndentWidth import Run, Conc
 
             def recur(idx: Int, ch: Char, n: Int, k: IndentWidth => IndentWidth): IndentWidth =
                 if (idx < 0): k(Run(ch, n))
@@ -347,7 +354,7 @@ object Scanners:
             recur(offset - 1, " ", 0, identity)
         end indentWidth
 
-        def handleNewLine(lastToken: Token) =
+        open def handleNewLine(lastToken: Token) =
             """ Handle newlines, possibly inserting an INDENT, DEDENT, NEWLINE, or NEWLINES token
                 in front of the current token. This depends on whether indentation is significant or not.
 
@@ -475,10 +482,10 @@ object Scanners:
             if token != DEDENT: handleNewIndentWidth(currentRegion, _.otherIndentWidths += nextWidth)
         end handleNewLine
 
-        def spaceTabMismatchMsg(lastWidth: IndentWidth, nextWidth: IndentWidth): Message =
+        open def spaceTabMismatchMsg(lastWidth: IndentWidth, nextWidth: IndentWidth): Message =
             em"Incompatible combinations of tabs and spaces in indentation prefixes.\n          |Previous indent : {lastWidth}\n          |Latest indent   : {nextWidth}"
 
-        def observeDedented(): Unit =
+        open def observeDedented(): Unit =
             """ Insert an <DEDENT> token if next token closes an indentation region.
                 or next token is a comma and we expect a comma in an outer region.
             """
@@ -487,20 +494,20 @@ object Scanners:
                 insert(DEDENT, offset)
             case _: ()
 
-        def peekAhead() =
+        open def peekAhead() =
             prev.copyFrom(self)
             getNextToken(token)
 
-        def reset() =
+        open def reset() =
             next.copyFrom(self)
             self.copyFrom(prev)
 
-        def closeIndented() =
+        open def closeIndented() =
             match currentRegion:
             case (r: Indented) if not r.isOutermost: insert(DEDENT, offset)
             case _: ()
 
-        def skipTrailingComma() =
+        open def skipTrailingComma() =
             if closingParens.contains(currentRegion.closedBy) and currentRegion.commasExpected:
                 peekAhead()
                 if isAfterLineEnd and closingParens.contains(token):
@@ -536,6 +543,7 @@ object Scanners:
         #[protected]# def fetchToken(): Unit =
             """ read next token, filling TokenData fields of Scanner."""
             offset := charOffset - 1
+            rawString := False
             lineOffset := if (lastOffset < lineStartOffset): lineStartOffset else: -1
             match (ch: @switch):
             case " " | "\t" | CR | LF | FF:
@@ -580,7 +588,7 @@ object Scanners:
                 token := RPAREN
             case "}":
                 match currentRegion:
-                case InBraces(InString(_, count, _)) if count >= 3: nextRawChar()
+                case InBraces(InString(_, count, _, _)) if count >= 3: nextRawChar()
                 case _: nextChar()
                 token := RBRACE
             case "[":
@@ -655,7 +663,7 @@ object Scanners:
 
         # Lookahead ---------------------------------------------------------------
 
-        def lookahead: TokenData =
+        open def lookahead: TokenData =
             """ The next token after this one.
                 The token is computed via fetchToken, so complex two word
                 tokens such as CASECLASS are not recognized.
@@ -670,11 +678,11 @@ object Scanners:
                 reset()
             next
 
-        class LookaheadScanner extends Scanner(source, offset):
-            override #[protected]# def initialCharBufferSize = 8
-            override def languageImportContext = self[Scanner].languageImportContext
+        open class LookaheadScanner extends Scanner(source, offset):
+            override #[protected]# open def initialCharBufferSize = 8
+            override open def languageImportContext = self[Scanner].languageImportContext
 
-        def inModifierPosition(): Boolean =
+        open def inModifierPosition(): Boolean =
             """ Is the current token in a position where a modifier is allowed?"""
             lookahead = LookaheadScanner()
             while:
@@ -728,10 +736,10 @@ object Scanners:
         private def getIdentOrOperatorRest(): Unit =
             if isIdentifierPart(ch): getIdentRest() else: getOperatorRest()
 
-        def isSoftModifier: Boolean = token == IDENTIFIER and softModifierNames.contains(name.nn)
-        def isSoftModifierInModifierPosition: Boolean = isSoftModifier and inModifierPosition()
+        open def isSoftModifier: Boolean = token == IDENTIFIER and softModifierNames.contains(name.nn)
+        open def isSoftModifierInModifierPosition: Boolean = isSoftModifier and inModifierPosition()
 
-        def isEndMarker: Boolean =
+        open def isEndMarker: Boolean =
             """ Is current token the soft keyword `end` followed by an identifier, both
                 together on a separate line?
             """
@@ -745,7 +753,7 @@ object Scanners:
 
         # String Parsing -----------------------------------------------------------------
 
-        def isRaw = token == INTERPOLATIONID and name.nn == nme.r
+        open def isRaw = rawString
 
         private def unclosedStringLit(): Unit =
             error(em"unclosed string literal")
@@ -754,8 +762,8 @@ object Scanners:
             adjustRegions(STRINGLIT)
             token := SEMI
 
-        def multiline = delimCount >= 3
-        def nextStrChar() = if isRaw: nextRawChar() else: nextChar()
+        open def multiline = delimCount >= 3
+        open def nextStrChar() = if isRaw: nextRawChar() else: nextChar()
 
         private def getStringLit() =
             getLitChars(delimChar)
@@ -821,7 +829,7 @@ object Scanners:
         private def stringPart() =
             getStringPart()
             # don't edit the region if we recovered from a parsing error by inserting a semicolon
-            if token != SEMI: currentRegion := InString(delimChar, delimCount, currentRegion)
+            if token != SEMI: currentRegion := InString(delimChar, delimCount, rawString, currentRegion)
 
         private def emptyString() =
             if delimChar == "'": error(em"empty character literal (use '\\'' for single quote)")
@@ -829,22 +837,23 @@ object Scanners:
                 token := STRINGLIT
                 strVal := ""
 
-        def eatExtraQuotes() =
+        open def eatExtraQuotes() =
             delimCount := 3
             if delimChar == "'":
                 while ch == delimChar:
                     delimCount += 1
                     nextChar()
 
-        def isSpecString(): Boolean =
+        open def isSpecString(): Boolean =
             var i := charOffset
             while i < endIdx and buf.charAt(i) == "'": i += 1
             Feature.magicEnabled and i + 4 < endIdx and i - charOffset >= 2 and buf.charAt(i) == "s" and buf.charAt(i + 1) == "p" and buf.charAt(i + 2) == "e" and buf.charAt(i + 3) == "c"
             and (isWhitespace(buf.charAt(i + 4)) or buf.charAt(i + 4) == LF)
 
-        def fetchString() =
+        open def fetchString() =
             delimChar := ch
             delimCount := 1
+            rawString := token == INTERPOLATIONID and name.nn == nme.r
             if token == INTERPOLATIONID:
                 nextStrChar()
                 if ch == delimChar:
@@ -871,15 +880,16 @@ object Scanners:
                     else: emptyString()
                 else: getStringLit()
 
-        def fetchStringPart(r: InString) =
+        open def fetchStringPart(r: InString) =
             delimChar := r.delimChar
             delimCount := r.delimCount
+            rawString := r.raw
             offset := charOffset - 1
             getStringPart()
 
         # Literals -----------------------------------------------------------------
 
-        #[protected]# def getLitChar(): Unit =
+        #[protected]# open def getLitChar(): Unit =
             """ Copy current character into cbuf, interpreting any escape sequences,
                 and advance to next character.
             """
@@ -915,15 +925,19 @@ object Scanners:
             var cp := 0
             nextStrChar()
             var digit := digit2int(ch, 16)
-            while count > 0 and digit >= 0:
-                cp := cp << 4 | ch
+            while n > 0 and digit >= 0:
+                cp := cp << 4 | digit
                 nextStrChar()
                 digit := digit2int(ch, 16)
                 n -= 1
             if n > 0:
                 unicode = if count == 2: "" else: "unicode "
                 error(em"invalid character in {unicode}escape sequence", charOffset - 1)
-            putChar(cp.asInstanceOf[Char])
+            else if not Character.isValidCodePoint(cp):
+                error(em"invalid code point in unicode escape sequence", charOffset - 1)
+            else:
+                # a code point above 0xFFFF, from `\U`, is two UTF-16 chars
+                for c in Character.toChars(cp): putChar(c)
 
         private def getLitChars(delimiter: Char) =
             while (ch != delimiter and not isAtEnd and (ch != SU and ch != CR and ch != LF or isUnicodeEscape)):
@@ -935,7 +949,7 @@ object Scanners:
                 nextChar()
             checkNoTrailingSeparator()
 
-        #[protected]# def getFraction(): Unit =
+        #[protected]# open def getFraction(): Unit =
             """ read fractional part and exponent of floating point number
                 if one is present.
             """
@@ -950,7 +964,7 @@ object Scanners:
                 if "0" <= ch and ch <= "9": getDigits(10) else: error(em"Invalid floating point number")
                 token := EXPOLIT
 
-        def getNumber(): Unit =
+        open def getNumber(): Unit =
             """ Read a number into strVal and set base and token.
                 @pre:  ch in 0..9
             """
@@ -977,13 +991,13 @@ object Scanners:
             if (isIdentifierPart(ch) and ch >= " "): error(em"Invalid literal number")
             setStrVal()
 
-        override def toString: String =
+        override open def toString: String =
             showTokenDetailed(token) + local:
                 if identifierTokens.contains(token): s" {name}"
                 else if literalTokens.contains(token): s" {strVal}"
                 else: ""
 
-        def show: String =
+        open def show: String =
             match token:
             case IDENTIFIER | BACKQUOTED_IDENT: s"id({name})"
             case INTLIT: s"int({strVal}, base = {base})"
@@ -1001,7 +1015,7 @@ object Scanners:
         currentRegion := topLevelRegion(indentWidth(offset))
     end Scanner
 
-    trait Region(val closedBy: Token):
+    trait Region(open val closedBy: Token):
         """ A Region indicates what encloses the current token. It can be one of the following
 
              InString    a string interpolation
@@ -1012,13 +1026,13 @@ object Scanners:
         def outer: Region | Null
         """ The region enclosing this one, or `null` for the outermost region"""
 
-        def isOutermost = outer == None
+        open def isOutermost = outer == None
         """ Is this region the outermost region?"""
 
-        def enclosing: Region = outer.asInstanceOf[Region]
+        open def enclosing: Region = outer.asInstanceOf[Region]
         """ The enclosing region, which is required to exist"""
 
-        def isClosedBy(tokens: *Token): Boolean = tokens.exists(closedBy == _)
+        open def isClosedBy(tokens: *Token): Boolean = tokens.exists(closedBy == _)
         var knownWidth: IndentWidth | Null := None
 
         def indentWidth: IndentWidth =
@@ -1027,7 +1041,7 @@ object Scanners:
             if known == None: IndentWidth.Zero else: known
 
         # TODO: Make knownWidth immutable
-        def proposeKnownWidth(width: IndentWidth, lastToken: Token) =
+        open def proposeKnownWidth(width: IndentWidth, lastToken: Token) =
             if knownWidth == None:
                 match self:
                 case InParens(_, _) if lastToken != LPAREN: useOuterWidth()
@@ -1037,7 +1051,7 @@ object Scanners:
             if enclosing.knownWidth == None: enclosing.useOuterWidth()
             knownWidth := enclosing.knownWidth
 
-        def isClosedByUndentAt(width: IndentWidth): Boolean =
+        open def isClosedByUndentAt(width: IndentWidth): Boolean =
             """ Does `width` represent an undent of an enclosing indentation region?
                 This is the case if there is an indentation region that goes deeper than `width`
                 and that is enclosed in a region that contains `width` as an indentation width.
@@ -1046,7 +1060,7 @@ object Scanners:
             case (_: Indented): not isOutermost and width <= indentWidth and enclosing.coversIndent(width)
             case _: enclosing.isClosedByUndentAt(width)
 
-        #[protected]# def coversIndent(w: IndentWidth): Boolean =
+        #[protected]# open def coversIndent(w: IndentWidth): Boolean =
             """ A region "covers" an indentation with `width` if it has `width` as known
                 indentation width (either as primary, or in case of an Indent region as
                 alternate width).
@@ -1063,7 +1077,7 @@ object Scanners:
             myCommasExpected := saved
             res
 
-        def commasExpected = myCommasExpected
+        open def commasExpected = myCommasExpected
 
         inline def withColonExpected[T](inline op: => T): T =
             """ Evaluate `op` where a `:` is expected to follow, as in a condition
@@ -1075,9 +1089,9 @@ object Scanners:
             myColonExpected := saved
             res
 
-        def colonExpected = myColonExpected
+        open def colonExpected = myColonExpected
 
-        def commasExpectedInEnclosing: Boolean =
+        open def commasExpectedInEnclosing: Boolean =
             commasExpected or self.matchWith:
                 case (r: Indented): not r.isOutermost and r.outer.nn.commasExpectedInEnclosing
                 case _: False
@@ -1089,7 +1103,7 @@ object Scanners:
 
         def existsEnclosing(p: Region => Boolean): Boolean = findEnclosing(p) != None
 
-        def toList: List[Region] =
+        open def toList: List[Region] =
             outer = self.outer
             self :: (if outer == None: Nil else: outer.toList)
 
@@ -1101,15 +1115,15 @@ object Scanners:
             case (_: InBraces): "}"
             case (_: Indented): "DEDENT"
 
-        def visualize: String =
+        open def visualize: String =
             """ Show open regions as list of lines with decreasing indentations"""
             toList.map(r => s"{r.indentWidth.toPrefix}{r.delimiter}").mkString("\n")
 
-        override def toString: String =
+        override open def toString: String =
             toList.map(r => s"({r.indentWidth}, {r.delimiter})").mkString(" in ")
     end Region
 
-    case class InString(delimChar: Char, delimCount: Int, outer: Region) extends Region(RBRACE)
+    case class InString(delimChar: Char, delimCount: Int, raw: Boolean, outer: Region) extends Region(RBRACE)
     case class InParens(prefix: Token, outer: Region) extends Region(prefix + 1)
     case class InBraces(outer: Region) extends Region(RBRACE)
 

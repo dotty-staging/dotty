@@ -1,12 +1,12 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from Types import *
-from Contexts import *
-from Symbols import *
-from Decorators import *
-from StdNames import nme
-from ast import *
+from .core import *
+from .Types import *
+from .Contexts import *
+from .Symbols import *
+from .Decorators import *
+from .StdNames import nme
+from .ast import *
 
 trait FullParameterization:
     """ Provides methods to produce fully parameterized versions of instance methods,
@@ -52,7 +52,7 @@ trait FullParameterization:
 
         @see class-dependent-extension-method.scala in pending/pos.
     """
-    from tpd import *
+    from .tpd import *
 
     #[protected]# def rewiredTarget(referenced: Symbol, derived: Symbol)(using Context): Symbol
     """ If references to original symbol `referenced` from within fully parameterized method
@@ -60,7 +60,7 @@ trait FullParameterization:
         otherwise NoSymbol.
     """
 
-    #[protected]# def rewiredTarget(tree: Tree, derived: Symbol)(using Context): Symbol =
+    #[protected]# open def rewiredTarget(tree: Tree, derived: Symbol)(using Context): Symbol =
         """ If references to some original symbol from given tree node within fully parameterized method
             `derived` should be rewired to some fully parameterized method, the rewiring target symbol,
             otherwise NoSymbol. By default implemented as
@@ -71,7 +71,7 @@ trait FullParameterization:
         """
         rewiredTarget(tree.symbol, derived)
 
-    def fullyParameterizedType(info: Type, clazz: ClassSymbol, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Type =
+    open def fullyParameterizedType(info: Type, clazz: ClassSymbol, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Type =
         """ Converts the type `info` of a member of class `clazz` to a method type that
             takes the `this` of the class and any type parameters of the class
             as additional parameters. Example:
@@ -140,7 +140,7 @@ trait FullParameterization:
             originalDef.leadingTypeParams.map(_.symbol) ::: originalDef.symbol.enclosingClass.typeParams
         else: originalDef.leadingTypeParams.map(_.symbol)
 
-    def fullyParameterizedDef(derived: TermSymbol, originalDef: DefDef, abstractOverClass: Boolean = True)(using Context): Tree =
+    open def fullyParameterizedDef(derived: TermSymbol, originalDef: DefDef, abstractOverClass: Boolean = True)(using Context): Tree =
         """ Given an instance method definition `originalDef`, return a
             fully parameterized method definition derived from `originalDef`, which
             has `derived` as symbol and `fullyParameterizedType(originalDef.symbol.info)`
@@ -169,7 +169,7 @@ trait FullParameterization:
                     else: EmptyTree
 
                 match tree:
-                case Return(expr, `from`) if not `from`.isEmpty:
+                case Return(expr, _ as `from`) if not `from`.isEmpty:
                     rewired = rewiredTarget(`from`, derived)
                     if (rewired.exists): tpd.cpy.Return(tree)(expr, Ident(rewired.termRef)) else: EmptyTree
                 case Ident(_): rewireCall(thisRef)
@@ -209,7 +209,7 @@ trait FullParameterization:
             .transform(originalDef.rhs)
         )
 
-    def forwarder(derived: TermSymbol, originalDef: DefDef, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Tree =
+    open def forwarder(derived: TermSymbol, originalDef: DefDef, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Tree =
         """ A forwarder expression which calls `derived`, passing along
             - if `abstractOverClass` the type parameters and enclosing class parameters of originalDef`,
             - the `this` of the enclosing class,

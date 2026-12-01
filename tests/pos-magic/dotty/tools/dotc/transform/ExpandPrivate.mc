@@ -1,17 +1,17 @@
 # package dotty.tools.dotc
 # package transform
-from core import *
-from dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
-from Contexts import *
-from Symbols import *
-from Flags import *
-from SymDenotations import *
-from Decorators import *
-from MegaPhase import *
+from .core import *
+from .dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
+from .Contexts import *
+from .Symbols import *
+from .Flags import *
+from .SymDenotations import *
+from .Decorators import *
+from .MegaPhase import *
 from java.io.File import separatorChar
-from ValueClasses import *
+from .ValueClasses import *
 
-class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
+open class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
     """ Make private term members that are accessed from another class
         non-private by resetting the Private flag and expanding their name.
 
@@ -30,14 +30,14 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
         (See SIP-52)
     """
     private val thisPhase: {self} = self
-    from ast.tpd import *
-    override def phaseName: String = ExpandPrivate.name
-    override def description: String = ExpandPrivate.description
+    from .ast.tpd import *
+    override open def phaseName: String = ExpandPrivate.name
+    override open def description: String = ExpandPrivate.description
     # This phase moves methods around (in infotransform) so it may need to make other methods public
-    override def runsAfter: Set[String] = Set(MoveStatics.name)
-    override def changesMembers: Boolean = True  # the phase introduces new members with mangled names
+    override open def runsAfter: Set[String] = Set(MoveStatics.name)
+    override open def changesMembers: Boolean = True  # the phase introduces new members with mangled names
 
-    override def checkPostCondition(tree: Tree)(using Context): Unit =
+    override open def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:
         case (t: DefDef):
             sym = t.symbol
@@ -94,15 +94,15 @@ class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
             )
             d.ensureNotPrivate.installAfter(thisPhase)
 
-    override def transformIdent(tree: Ident)(using Context): Ident =
+    override open def transformIdent(tree: Ident)(using Context): Ident =
         ensurePrivateAccessible(tree)
         tree
 
-    override def transformSelect(tree: Select)(using Context): Select =
+    override open def transformSelect(tree: Select)(using Context): Select =
         ensurePrivateAccessible(tree)
         tree
 
-    override def transformDefDef(tree: DefDef)(using Context): DefDef =
+    override open def transformDefDef(tree: DefDef)(using Context): DefDef =
         sym = tree.symbol
         match tree.rhs:
         case _ if sym.isConstructor and sym.hasPublicInBinary: sym.ensureNotPrivate.installAfter(thisPhase)

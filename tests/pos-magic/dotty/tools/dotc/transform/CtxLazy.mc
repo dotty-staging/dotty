@@ -1,9 +1,9 @@
 # package dotty.tools.dotc
 # package transform
-from core.Contexts import *
+from .core.Contexts import *
 from scala.compiletime import uninitialized
 
-class CtxLazy[T](expr: Context ?=> T):
+open class CtxLazy[T](expr: Context ?=> T):
     """ Utility class for lazy values whose evaluation depends on a context.
         This should be used whenever the evaluation of a lazy expression
         depends on some context, but the value can be re-used afterwards
@@ -15,7 +15,7 @@ class CtxLazy[T](expr: Context ?=> T):
     private var myValue: T := uninitialized
     private var forced := False
 
-    def apply()(using Context): T =
+    open def apply()(using Context): T =
         if (not forced):
             myValue := expr
             forced := True
