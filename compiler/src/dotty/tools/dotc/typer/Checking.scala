@@ -1250,7 +1250,7 @@ trait Checking {
   def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
     val sym = tree.symbol
     if sym.name == nme.apply
-       && sym.owner.derivesFrom(defn.ConversionClass)
+       && sym.owner.isConversionClass
        && !sym.info.isErroneous
        && !expected.isConversionTargetType
     then

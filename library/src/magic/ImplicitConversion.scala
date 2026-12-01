@@ -1,0 +1,3 @@
+package magic
+
+trait ImplicitConversion

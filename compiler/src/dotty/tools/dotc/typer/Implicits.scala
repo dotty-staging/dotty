@@ -182,7 +182,7 @@ object Implicits:
                 migrateTo3
                 && tpw.derivesFrom(defn.Function1)
                 && ref.symbol != defn.Predef_conforms
-              val isImplicitConversion = tpw.derivesFrom(defn.ConversionClass)
+              val isImplicitConversion = tpw.isConversionInstance
               // An implementation of <:< counts as a view
               val isConforms = tpw.derivesFrom(defn.SubTypeClass)
               val conversionKind =
@@ -914,7 +914,7 @@ trait Implicits:
       def isOldStyleFunctionConversion(tpe: Type): Boolean =
         tpe match {
           case PolyType(_, resType) => isOldStyleFunctionConversion(resType)
-          case _ => tpe.derivesFrom(defn.FunctionSymbol(1)) && !tpe.derivesFrom(defn.ConversionClass) && !tpe.derivesFrom(defn.SubTypeClass)
+          case _ => tpe.derivesFrom(defn.FunctionSymbol(1)) && !tpe.isConversionInstance && !tpe.derivesFrom(defn.SubTypeClass)
         }
 
       try
@@ -1198,16 +1198,20 @@ trait Implicits:
           def producesConversion(info: Type): Boolean = info match
             case info: PolyType => producesConversion(info.resType)
             case info: MethodType if info.isImplicitMethod => producesConversion(info.resType)
-            case _ => info.derivesFrom(defn.ConversionClass)
+            case _ => info.isConversionInstance
           def tryConversion(using Context) = {
             val untpdConv =
               if ref.symbol.isOneOf(GivenOrImplicit) && producesConversion(ref.symbol.info) then
-                untpd.Select(
-                  untpd.TypedSplice(
+                val conv =
+                  if generated.tpe.widen.finalResultType.derivesFrom(defn.ImplicitConversionClass)
+                  then generated
+                  else
+                    // The adapt is needed if `generated` is not yet a `Conversion` instance,
+                    // for instance a polymorphic function value that yields one (see i18062.scala).
                     adapt(generated,
                       defn.ConversionClass.typeRef.appliedTo(argument.tpe, pt),
-                      locked)),
-                  nme.apply)
+                      locked)
+                untpd.Select(untpd.TypedSplice(conv), nme.apply)
               else untpdGenerated
             typed(
               untpd.Apply(untpdConv, untpd.TypedSplice(argument) :: Nil),

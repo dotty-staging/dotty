@@ -79,6 +79,10 @@ class SymUtils:
       self.is(Enum, butNot = Case) &&
       self.info.parents.exists(p => p.typeSymbol == defn.JavaEnumClass)
 
+    def isConversionClass(using Context): Boolean =
+      self.derivesFrom(defn.ConversionClass)
+      || self.derivesFrom(defn.ImplicitConversionClass)
+
     def isDerivedValueClass(using Context): Boolean = self.isClass && {
       val d = self.denot
       !d.isRefinementClass &&

@@ -543,18 +543,20 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
 
   /** Don't allow implicit conversions, unless `expected` is an into type, or the
    *  conversion is a numeric widening or comes from the standard library.
+   *  For a conversion instance, the test looks at the instance, not at its `apply`
+   *  method, since the latter can be inherited from `scala.Conversion`.
    */
   override
   def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
     val sym = tree.symbol
+    def conv =
+      if sym.is(Implicit) then sym
+      else methPart(tree) match
+        case Select(qual, _) => qual.symbol.orElse(sym.owner)
+        case _ => sym.owner
     if expected.isConversionTargetType then true
-    else if isNumericConversion(sym) || isStdlibConversion(sym) then true
+    else if isNumericConversion(conv) || isStdlibConversion(conv) then true
     else
-      def conv =
-        if sym.is(Implicit) then sym
-        else methPart(tree) match
-          case Select(qual, _) => qual.symbol.orElse(sym.owner)
-          case _ => sym.owner
       if !sym.info.isErroneous then
         report.error(
           em"""Implicit conversion to type $expected is not to an `into[...]` type.

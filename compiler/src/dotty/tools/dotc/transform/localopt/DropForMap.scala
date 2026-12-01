@@ -143,7 +143,7 @@ object DropForMap:
       case Apply(fn @ Apply(_, _), _) => unapply(fn)
       case Apply(fn, r :: Nil)
       if fn.symbol.is(Implicit)
-      || fn.symbol.name == nme.apply && fn.symbol.owner.derivesFrom(defn.ConversionClass)
+      || fn.symbol.name == nme.apply && fn.symbol.owner.isConversionClass
       => Some(r)
       case TypeApply(fn, _) => unapply(fn)
       case _ => None

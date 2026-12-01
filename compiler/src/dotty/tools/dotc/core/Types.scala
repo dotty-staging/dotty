@@ -314,6 +314,10 @@ object Types extends TypeUtils, TypeApplications {
       loop(this)
     }
 
+    def isConversionInstance(using Context): Boolean =
+      derivesFrom(defn.ConversionClass)
+      || derivesFrom(defn.ImplicitConversionClass)
+
     def isFromJavaObject(using Context): Boolean =
       isRef(defn.ObjectClass) && (typeSymbol eq defn.FromJavaObjectSymbol)
 
