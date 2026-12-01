@@ -1185,6 +1185,10 @@ trait Implicits:
       val ref = cand.ref
       val generated: Tree = tpd.ref(ref).withSpan(span.startPos)
       val locked = ctx.typerState.ownedVars
+      // Whether the result is an extension method application. A candidate that can be
+      // both an extension method container and a conversion is a conversion if only that
+      // alternative typechecks.
+      var isExtension = cand.isExtension
       val adapted =
         if argument.isEmpty then
           if defn.isContextFunctionType(pt) then
@@ -1242,6 +1246,7 @@ trait Implicits:
                   extensionResult
                 else
                   conversionCtx.typerState.commit()
+                  isExtension = false
                   conversionResult
               else if cand.isExtension then tryExtension
               else tryConversionForSelection
@@ -1268,7 +1273,7 @@ trait Implicits:
         ctx.reporter.removeBufferedMessages
         res
       else
-        SearchSuccess(adapted, ref, cand.level, cand.isExtension)(ctx.typerState, ctx.gadt)
+        SearchSuccess(adapted, ref, cand.level, isExtension)(ctx.typerState, ctx.gadt)
     }
 
   /** An implicit search; parameters as in `inferImplicit` */
@@ -1351,6 +1356,18 @@ trait Implicits:
       val isLastOldVersion = sv.stable == SourceVersion.`3.6`
       val isWarnPriorityChangeVersion = isLastOldVersion || sv == SourceVersion.`3.7-migration`
 
+      /** The reference that represents `ref` when alternatives are compared. An instance
+       *  of `ImplicitConversion` is represented by its `apply` method, unless that method
+       *  is overloaded, so that it is compared like a conversion method: one that takes an
+       *  `Int` is preferred over one that takes a `Double`.
+       */
+      def comparedRef(ref: TermRef)(using Context): TermRef =
+        if ref.widen.derivesFrom(defn.ImplicitConversionClass) then
+          val apply = ref.member(nme.apply)
+          if apply.exists && !apply.isOverloaded then ref.select(nme.apply).asInstanceOf[TermRef]
+          else ref
+        else ref
+
       /** Compare `alt1` with `alt2` to determine which one should be chosen.
        *
        *  @return  a number > 0   if `alt1` is preferred over `alt2`
@@ -1369,7 +1386,8 @@ trait Implicits:
        *                           In each case a priority change from 0 to -1 or vice versa makes no difference.
        */
       def compareAlternatives(alt1: RefAndLevel, alt2: RefAndLevel, disambiguate: Boolean = false): Int =
-        def comp(using Context) = explore(compare(alt1.ref, alt2.ref, preferGeneral = true))
+        def comp(using Context) =
+          explore(compare(comparedRef(alt1.ref), comparedRef(alt2.ref), preferGeneral = true))
         if alt1.ref eq alt2.ref then 0
         else if alt1.level != alt2.level then alt1.level - alt2.level
         else
@@ -1443,6 +1461,8 @@ trait Implicits:
                 compare(ref1, ref2, preferGeneral = true)
             else // alt1 is a conversion, prefer extension alt2 over it
               diff = -1
+          else if diff == 0 && alt1.isExtension then
+            diff = 1 // alt2 is a conversion, prefer extension alt1 over it
           if diff < 0 then alt2
           else if diff > 0 then alt1
           else SearchFailure(new AmbiguousImplicits(alt1, alt2, pt, argument), span)

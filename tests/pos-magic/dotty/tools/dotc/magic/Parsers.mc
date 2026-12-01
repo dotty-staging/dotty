@@ -2782,11 +2782,13 @@ object Parsers:
                     dir = io.Path(jpath).toAbsolute.parent
                     if isPackageDir(dir): pkgPath(dir, Nil) else: Nil
 
-            match pkgNames:
-            case Nil: PackageDef(Ident(nme.EMPTY_PACKAGE), ts)
-            case name :: names:
-                pid = names.foldLeft[RefTree](Ident(name.toTermName))((qual, name) => Select(qual, name.toTermName))
-                PackageDef(pid, ts)
+            def wrap(pkgNames: List[String]): PackageDef =
+                match pkgNames:
+                case Nil: PackageDef(Ident(nme.EMPTY_PACKAGE), ts)
+                case name :: Nil: PackageDef(Ident(name.toTermName), ts)
+                case name :: names: PackageDef(Ident(name.toTermName), wrap(names) :: Nil)
+
+            wrap(pkgNames)
         end wrapInPackage
 
         open def maybeWrapInModule(modul: Template): List[Tree] =

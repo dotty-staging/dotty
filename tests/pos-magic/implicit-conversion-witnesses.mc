@@ -72,3 +72,26 @@ val g = shown(42)
 
 # into target in a val definition
 val h: into[Meters] = 7
+
+# Overlapping witnesses are compared by their apply methods: the one taking Int wins
+class Feet(val v: Double)
+witness object intToFeet extends ImplicitConversion:
+    def apply(x: Int): Feet = Feet(x.toDouble)
+witness object doubleToFeet extends ImplicitConversion:
+    def apply(x: Double): Feet = Feet(x)
+
+def feet(f: into[Feet]): Double = f.v
+val i1 = feet(3)
+val i2 = feet(3.5)
+
+# An extension method is preferred over a witness that converts to a type with that member
+object Syms:
+    class Denot(val owner: Int)
+    class Sym:
+        def denot = Denot(1)
+    object Sym:
+        extension (sym: Sym) def owner: Int = sym.denot.owner
+    witness object toDenot extends ImplicitConversion:
+        def apply(sym: Sym): Denot = sym.denot
+
+def owner(s: Syms.Sym) = s.owner
