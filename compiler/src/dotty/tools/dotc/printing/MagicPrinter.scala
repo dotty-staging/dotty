@@ -1079,13 +1079,17 @@ extends MagicPrinterComments(sourceComments):
   /** Rewrites pattern variables whose names are keywords in Magic, such as `from`,
    *  to binds of `_`. A backquoted name in a pattern is a stable identifier, so
    *  `` case Pour(`from`, to) `` would not bind `from`, but `` case Pour(_ as `from`, to) ``
-   *  does. A typed variable `from: T` becomes `` (_: T) as `from` ``.
+   *  does. A typed variable `from: T` becomes `` (_: T) as `from` ``. An operand of an
+   *  infix pattern is parenthesized, as in `` (_ as `from`) :: rest ``.
    */
   private def bindKeywordVars(tree: Tree): Tree =
     given util.SourceFile = tree.source
     def isKeywordVar(id: Ident) =
       untpd.isVarPattern(id) && !isWildcard(id.name) && !isScalaSelf(id.name) && needsBackquotes(id.name)
     def wildcard(span: util.Spans.Span) = Ident(nme.WILDCARD).withSpan(span)
+    def operand(t: Tree) = bindKeywordVars(t) match
+      case t1: Bind if t1 ne t => Parens(t1).withSpan(t1.span)
+      case t1 => t1
     tree match
       case id: Ident if isKeywordVar(id) =>
         Bind(id.name, wildcard(id.span)).withSpan(id.span)
@@ -1096,8 +1100,9 @@ extends MagicPrinterComments(sourceComments):
       case tree @ Alternative(alts) => cpy.Alternative(tree)(alts.mapConserve(bindKeywordVars))
       case tree @ Parens(t) => cpy.Parens(tree)(bindKeywordVars(t))
       case tree @ Tuple(ts) => cpy.Tuple(tree)(ts.mapConserve(bindKeywordVars))
-      case tree @ InfixOp(l, op, r) => cpy.InfixOp(tree)(bindKeywordVars(l), op, bindKeywordVars(r))
+      case tree @ InfixOp(l, op, r) => cpy.InfixOp(tree)(operand(l), op, operand(r))
       case _ => tree
+
   private def prefixExpr(tree: Tree): Doc = singleLine(tree, noBreaks(expr(tree)))
 
   /** `qual` followed by `sel`. If `qual` is a call that spans several lines, ending in

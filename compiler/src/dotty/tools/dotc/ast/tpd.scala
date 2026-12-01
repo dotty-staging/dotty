@@ -872,7 +872,7 @@ object tpd extends Trees.Instance[Type] with TypedTreeInfo {
 
   override def skipTransform(tree: Tree)(using Context): Boolean = tree.tpe.isError
 
-  implicit class TreeOps[ThisTree <: tpd.Tree](private val tree: ThisTree) extends AnyVal {
+  extension [ThisTree <: tpd.Tree](tree: ThisTree) {
 
     def isValue(using Context): Boolean =
       tree.isTerm && tree.tpe.widen.isValueType
