@@ -862,6 +862,7 @@ class Definitions {
   @tu lazy val StringBuilderClass: ClassSymbol = requiredClass("scala.collection.mutable.StringBuilder")
   @tu lazy val MatchErrorClass   : ClassSymbol = requiredClass("scala.MatchError")
   @tu lazy val ConversionClass   : ClassSymbol = requiredClass("scala.Conversion").typeRef.symbol.asClass
+  @tu lazy val ImplicitConversionClass: ClassSymbol = requiredClass("magic.ImplicitConversion")
   @tu lazy val ConversionModule  : Symbol = ConversionClass.companionModule
   @tu lazy val ConversionModuleClass: ClassSymbol = ConversionModule.moduleClass.asClass
     @tu lazy val Conversion_into : Symbol = ConversionModuleClass.requiredType("into")

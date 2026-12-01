@@ -625,7 +625,8 @@ extends MagicPrinterComments(sourceComments):
   private def defDef(tree: DefDef): Doc =
     val DefDef(name, paramss, tpt, _) = tree
     if fromScala && tree.mods.is(Implicit) && !isWitnessDef(tree) then
-      untranslatable(tree) // an implicit conversion
+      if isConversionDef(tree) then conversionWitness(tree)
+      else untranslatable(tree)
     else
       val head = typedOpt(
         Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree),
@@ -641,6 +642,43 @@ extends MagicPrinterComments(sourceComments):
     case (vparam: ValDef) :: _ => vparam.mods.isOneOf(GivenOrImplicit)
     case Nil => false
     case _ => true // type parameters
+
+  /** Is `tree`, an implicit method that is not a witness def, an implicit conversion
+   *  that can be a witness object? Its first term parameter clause must have a single
+   *  explicit parameter, and all later term parameter clauses must be implicit.
+   *  It must not override another definition, since an object cannot override a method.
+   */
+  private def isConversionDef(tree: DefDef): Boolean =
+    tree.paramss.dropWhile(_.headOption.exists(_.isInstanceOf[TypeDef])) match
+      case ((vparam: ValDef) :: Nil) :: rest =>
+        !vparam.mods.isOneOf(GivenOrImplicit)
+        && !tree.mods.is(Override)
+        && rest.forall:
+          case (vparam: ValDef) :: _ => vparam.mods.isOneOf(GivenOrImplicit)
+          case _ => false
+      case _ => false
+
+  /** A Scala implicit conversion
+   *
+   *      implicit def c[Ts](x: A)(implicit ...): B = rhs
+   *
+   *  becomes a witness object
+   *
+   *      witness object c extends ImplicitConversion:
+   *          def apply[Ts](x: A)(using ...): B = rhs
+   *
+   *  The object keeps the access modifiers, annotations and docstring, and the
+   *  `apply` method keeps `inline` and `transparent`.
+   */
+  private def conversionWitness(tree: DefDef): Doc =
+    def isMethodMod(mod: Mod) = mod.isInstanceOf[Mod.Inline] || mod.isInstanceOf[Mod.Transparent]
+    val objMods = tree.mods.withMods(tree.mods.mods.filterNot(isMethodMod))
+    // `Final`, which is not printed, keeps the method from becoming `open` in an open class
+    val applyMods = Modifiers(tree.mods.flags & (Inline | Transparent) | Final, mods = tree.mods.mods.filter(isMethodMod))
+    val applyDef = cpy.DefDef(tree)(name = nme.apply).withMods(applyMods)
+    applyDef.removeAttachment(Trees.DocComment)
+    val head = Doc(modsStr(objMods, isWitness = true) + "object " + nameStr(tree) + " extends ImplicitConversion")
+    colon(head).block(Doc.lines(leadingDoc(tree, multiLineBody = true) :+ defDef(applyDef)))
 
   private def paramssDoc(paramss: List[ParamClause], isClass: Boolean = false, isCaseClass: Boolean = false): Doc =
     var firstTermClause = true

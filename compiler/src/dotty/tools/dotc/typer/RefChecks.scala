@@ -724,7 +724,7 @@ object RefChecks {
         def prelude = (
           if (clazz.isAnonymousClass || clazz.is(Module)) "object creation impossible"
           else if clazz.is(Synthetic) then "instance cannot be created"
-          else s"$clazz needs to be abstract"
+          else s"$clazz needs to be ${if ctx.compilationUnit.isMagic then "a trait" else "abstract"}"
           ) + ", since"
 
         if (abstractErrors.isEmpty) abstractErrors ++= List(prelude, msg)
