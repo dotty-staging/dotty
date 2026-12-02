@@ -636,7 +636,7 @@ object Contexts {
 
     private var _gadtState: GadtState = uninitialized
     final def gadtState: GadtState = _gadtState
-    
+
     private var _inlineTraitState: InlineTraitState = uninitialized
     final def inlineTraitState: InlineTraitState = _inlineTraitState
 
@@ -820,7 +820,7 @@ object Contexts {
       c._typerState = TyperState.initialState()
       c._owner = NoSymbol
       c._tree = untpd.EmptyTree
-      c._moreProperties = Map(MessageLimiter -> DefaultMessageLimiter())
+      c._moreProperties = Map(MessageLimiter -> MessageLimiter.Default())
       c._scope = EmptyScope
       c._source = NoSource
       c._store = initialStore
