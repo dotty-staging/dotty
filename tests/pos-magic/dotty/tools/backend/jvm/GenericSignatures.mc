@@ -101,17 +101,17 @@ object GenericSignatures:
                       of `AndType` in `jsig` which already supports `def foo(x: A & Object)`.
             """
             val (repr :: _, others) = (splitIntersection(bounds): @unchecked)
-            builder.append(":")
+            builder.append(c':')
             # In Java, intersections always erase to their first member, so put
             # whatever parent erases to the Scala intersection erasure first in the
             # signature.
             if repr.classSymbol.`is`(Trait):
                 # An initial ':' is needed if the intersection starts with an interface
                 # (cf https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-TypeParameter)
-                builder.append(":")
+                builder.append(c':')
             boxedSig(repr)
             others.filter(_.classSymbol.`is`(Trait)).foreach: tp =>
-                builder.append(":")
+                builder.append(c':')
                 boxedSig(tp)
 
         def flattenedIntersection(tp: AndType)(using Context): Iterable[Type] =
@@ -152,19 +152,19 @@ object GenericSignatures:
 
         def polyParamSig(tparams: Iterable[TypeParamInfo]): Unit =
             if (tparams.nonEmpty):
-                builder.append("<")
+                builder.append(c'<')
                 tparams.foreach(tparamSig)
-                builder.append(">")
+                builder.append(c'>')
 
         def typeParamSig(name: Name): Unit =
             builder.append(ClassfileConstants.TVAR_TAG)
             builder.append(sanitizeName(name))
-            builder.append(";")
+            builder.append(c';')
 
         def typeParamSigWithName(sanitizedName: String): Unit =
             builder.append(ClassfileConstants.TVAR_TAG)
             builder.append(sanitizedName)
-            builder.append(";")
+            builder.append(c';')
 
         def methodResultSig(restpe: Type): Unit =
             finalType = restpe.finalResultType
@@ -178,12 +178,12 @@ object GenericSignatures:
                 match tp.dealias:
                 case (bounds: TypeBounds):
                     if (not (defn.AnyType <:< bounds.hi)):
-                        builder.append("+")
+                        builder.append(c'+')
                         boxedSig(bounds.hi)
                     else if (not (bounds.lo <:< defn.NothingType)):
-                        builder.append("-")
+                        builder.append(c'-')
                         boxedSig(bounds.lo)
-                    else: builder.append("*")
+                    else: builder.append(c'*')
                 case (hkt: HKTypeLambda):
                     match hkt.resultType:
                     case (a: AppliedType):
@@ -222,14 +222,14 @@ object GenericSignatures:
                 builder.append(sanitizeName(sym.targetName))
             # For the rest, we time-travel so we get the full name after inner classes have been lifted to package scope
             case _:
-                name = atPhase(flattenPhase.next)(sanitizeName(sym.fullName).replace(".", "/"))
-                builder.append("L")
+                name = atPhase(flattenPhase.next)(sanitizeName(sym.fullName).replace(c'.', c'/'))
+                builder.append(c'L')
                 builder.append(name)
             if (args.nonEmpty):
-                builder.append("<")
+                builder.append(c'<')
                 args `foreach` argSig
-                builder.append(">")
-            builder.append(";")
+                builder.append(c'>')
+            builder.append(c';')
 
         enum ValueClassBoxing:
             case Box, Unbox, UnboxOnlyPrimitives
@@ -338,9 +338,9 @@ object GenericSignatures:
                             if methodTypeParamNames.contains(classTypeParamName):
                                 shadowedClassTypeParamNames += classTypeParamName
                     polyParamSig(tparams)
-                builder.append("(")
+                builder.append(c'(')
                 for vparam in vparams: jsig(vparam)
-                builder.append(")")
+                builder.append(c')')
                 methodResultSig(rte)
             case OrNull(tp1) if not tp1.derivesFrom(defn.AnyValClass):
                 # Special case for nullable union types whose underlying type is not a value class.
@@ -379,7 +379,7 @@ object GenericSignatures:
         for annot in sym0.annotations:
             match annot:
             case ThrownException(e) if sym0.`is`(Method):  # ThrowsSignature is only valid in MethodSignature
-                builder.append("^")
+                builder.append(c'^')
                 jsig(e, toplevel = True)
             case _: ()
         if builder.length == 0: None else: builder

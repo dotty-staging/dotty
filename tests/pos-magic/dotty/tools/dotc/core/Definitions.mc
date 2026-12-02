@@ -351,6 +351,8 @@ open class Definitions:
         requiredModule("scala.compiletime.ops.boolean").moduleClass
 
     @tu open lazy val ErasedClass: ClassSymbol = requiredClass("scala.compiletime.Erased")
+    @tu open lazy val MagicPackage: Symbol = requiredPackage("magic")
+    @tu open lazy val Magic_c: Symbol = MagicPackage.requiredMethod("c")
     @tu open lazy val MagicComptimePackage: Symbol = requiredPackage("magic.comptime")
 
     @tu open lazy val MagicInternalModuleClass: Symbol =

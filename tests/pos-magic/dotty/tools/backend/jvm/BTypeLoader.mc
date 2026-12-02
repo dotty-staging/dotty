@@ -228,7 +228,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
                     outerName = innerClassSym.originalOwner.originalLexicallyEnclosingClass.javaBinaryName
 
                     def dropModule(str: String): String =
-                        if (str.nonEmpty and str.last == "$"): str.take(str.length - 1) else: str
+                        if (str.nonEmpty and str.last == c'$'): str.take(str.length - 1) else: str
 
                     # Java compatibility. See the big comment in BTypes that summarizes the InnerClass spec.
                     outerNameModule =

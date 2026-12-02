@@ -201,7 +201,7 @@ open class Namer:
             else:
                 content = tree.source.textContent()
                 point = span.point
-                content.length > point and (content(point) == "`" or point > 0 and content(point - 1) == "`")
+                content.length > point and (content(point) == c'`' or point > 0 and content(point - 1) == c'`')
 
         def exempt =  # check the case param not the accessor
             isBackquoted(tree) or alreadyBackquotedInSource or tree.span.isSynthetic or flags.isOneOf(Synthetic | Accessor | CaseAccessor) or flags.`is`(Param) and ctx.owner.`is`(Synthetic)
@@ -211,7 +211,7 @@ open class Namer:
         if not flags.`is`(JavaDefined) and not exempt and (isModule or not name.toTermName.isInstanceOf[DerivedName]):
             simple = name.toSimpleName
             max = if isModule: simple.length - 1 else: simple.length
-            last = simple.lastIndexOf("$", start = max - 1)
+            last = simple.lastIndexOf(c'$', start = max - 1)
             if last >= 0:
                 start = tree.span.point
                 errPos = tree.srcPos.sourcePos.withSpan(Span(start, start + max, start))

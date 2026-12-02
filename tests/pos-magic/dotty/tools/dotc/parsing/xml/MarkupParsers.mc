@@ -97,9 +97,9 @@ object MarkupParsers:
             """
             # attentions, side-effect, used in xText
             xEmbeddedBlock :=
-                (ch == "{") and:
+                (ch == c'{{') and:
                     nextch()
-                    (ch != "{")
+                    (ch != c'{{')
             xEmbeddedBlock
 
         open def xAttributes: mutable.LinkedHashMap[String, Tree] =
@@ -119,12 +119,12 @@ object MarkupParsers:
 
                 val value: Tree =
                     match ch:
-                    case "\"" | "'":
+                    case c'"' | c"'":
                         tmp = xAttributeValue(ch_returning_nextch)
                         try: handle.parseAttribute(Span(start, curOffset, mid), tmp)
                         except RuntimeException as e:
                             errorAndResult("error parsing attribute value", parser.errorTermTree(parser.`in`.offset))
-                    case "{":
+                    case c'{{':
                         nextch()
                         xEmbeddedExpr
                     case SU: raise TruncatedXMLControl
@@ -137,7 +137,7 @@ object MarkupParsers:
                 # well-formedness constraint: unique attribute names
                 if (aMap `contains` key): reportSyntaxError("attribute %s may only be defined once" `format` key)
                 aMap(key) := value
-                if (ch != "/" and ch != ">"): xSpace()
+                if (ch != c'/' and ch != c'>'): xSpace()
             aMap
 
         open def xCharData: Tree =
@@ -170,7 +170,7 @@ object MarkupParsers:
                 txt `foreach` local:
                     c =>
                         if (not isSpace(c)): sb `append` c
-                        else if (sb.isEmpty or not isSpace(sb.last)): sb `append` " "
+                        else if (sb.isEmpty or not isSpace(sb.last)): sb `append` c' '
                 trimmed = sb.toString.trim
                 if (not trimmed.isEmpty): append(trimmed)
 
@@ -182,14 +182,14 @@ object MarkupParsers:
 
             toAppend =
                 match ch:
-                case "#":  # CharacterRef
+                case c'#':  # CharacterRef
                     nextch()
                     theChar = handle.text(tmppos, xCharRef)
-                    xToken(";")
+                    xToken(c';')
                     theChar
                 case _:  # EntityRef
                     n = xName
-                    xToken(";")
+                    xToken(c';')
                     handle.entityRef(tmppos, n)
 
             ts `append` toAppend
@@ -207,14 +207,14 @@ object MarkupParsers:
                 @param ts ...
                 @return   ...
             """
-            if (ch == "/"): return True  # end tag
+            if (ch == c'/'): return True  # end tag
 
             toAppend =
                 match ch:
-                case "!":
+                case c'!':
                     nextch()
-                    if (ch == "["): xCharData else: xComment  # CDATA or Comment
-                case "?":
+                    if (ch == c'['): xCharData else: xComment  # CDATA or Comment
+                case c'?':
                     nextch()
                     xProcInstr  # PI
                 case _: element  # child node
@@ -230,13 +230,13 @@ object MarkupParsers:
                     tmppos := Span(curOffset)
                     match ch:
                     # end tag, cdata, comment, pi or child node
-                    case "<":
+                    case c'<':
                         nextch()
                         if (content_LT(ts)): return ts
                     # either the character '{' or an embedded scala block }
-                    case "{": content_BRACE(tmppos, ts)  # }
+                    case c'{{': content_BRACE(tmppos, ts)  # }
                     # EntityRef or CharRef
-                    case "&": content_AMP(ts)
+                    case c'&': content_AMP(ts)
                     case SU: return ts
                     # text content - here xEmbeddedBlock might be true
                     case _: appendText(tmppos, ts, xText)
@@ -248,12 +248,12 @@ object MarkupParsers:
             """
             start = curOffset - 1  # include <
             val (qname, attrMap) = xTag(())
-            if (ch == "/"):  # empty element
+            if (ch == c'/'):  # empty element
                 xToken("/>")
                 handle.element(Span(start, curOffset, start), qname, attrMap, True, new ListBuffer[Tree])
             else:
                 # handle content
-                xToken(">")
+                xToken(c'>')
                 if (qname == "xml:unparsed"): return xUnparsed(start)
                 debugLastStartElement := (start, qname) :: debugLastStartElement
                 ts = content
@@ -272,10 +272,10 @@ object MarkupParsers:
             buf = new StringBuilder
             def done = buf.toString
             while (ch != SU):
-                if (ch == "}"): if (charComingAfter(nextch()) == "}"): nextch() else: errorBraces()
+                if (ch == c'}}'): if (charComingAfter(nextch()) == c'}}'): nextch() else: errorBraces()
                 buf `append` ch
                 nextch()
-                if (xCheckEmbeddedBlock or ch == "<" or ch == "&"): return done
+                if (xCheckEmbeddedBlock or ch == c'<' or ch == c'&'): return done
             done
 
         inline private def xLiteralCommon(f: () => Tree, ifTruncated: String => Unit): Tree =
@@ -316,12 +316,12 @@ object MarkupParsers:
                 tmppos := Span(curOffset)  # Iuli: added this line, as it seems content_LT uses tmppos when creating trees
                 content_LT(ts)
                 # parse more XML?
-                if (charComingAfter(xSpaceOpt()) == "<"):
+                if (charComingAfter(xSpaceOpt()) == c'<'):
                     while:
                         xSpaceOpt()
                         nextch()
                         content_LT(ts)
-                        charComingAfter(xSpaceOpt()) == "<"
+                        charComingAfter(xSpaceOpt()) == c'<'
                     : ()
                     handle.makeXMLseq(Span(start, curOffset, start), ts, toVector = False)
                 else:
@@ -379,9 +379,9 @@ object MarkupParsers:
             debugLastStartElement := (start, qname) :: debugLastStartElement
             xSpaceOpt()
             ts = new ArrayBuffer[Tree]
-            isEmptyTag = ch == "/"
+            isEmptyTag = ch == c'/'
             if (isEmptyTag): nextch()
-            xToken(">")
+            xToken(c'>')
             if (not isEmptyTag):
                 # recurses until it hits a termination condition, then returns
                 def doPattern: Boolean =
@@ -389,11 +389,11 @@ object MarkupParsers:
                     if (xEmbeddedBlock): ts ++= xScalaPatterns
                     else:
                         match ch:
-                        case "<":  # tag
+                        case c'<':  # tag
                             nextch()
-                            if (ch != "/"): ts `append` xPattern else: return False  # child  # terminate
-                        case "{":  # embedded Scala patterns
-                            while (ch == "{"):
+                            if (ch != c'/'): ts `append` xPattern else: return False  # child  # terminate
+                        case c'{{':  # embedded Scala patterns
+                            while (ch == c'{{'):
                                 nextch()
                                 ts ++= xScalaPatterns
                             assert(not xEmbeddedBlock, "problem with embedded block")

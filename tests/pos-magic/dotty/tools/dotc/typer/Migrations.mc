@@ -149,7 +149,7 @@ trait Migrations:
         ptSpan = pt.args.head.span
         ptSpan.exists and tree.span.exists and:
             content = ctx.source.textContent()
-            idx = content.indexOf("(", #[fromIndex =]# tree.span.end)
+            idx = content.indexOf(c'(', #[fromIndex =]# tree.span.end)
             0 <= idx and idx < ptSpan.start
 
     private def patchImplicitParams(tree: Tree, pt: FunProto)(using Context): Unit =
@@ -303,7 +303,7 @@ trait Migrations:
             content = src.textContent()
             appStart = appParent.span.start
             appEnd = appParent.span.end
-            def isHSpace(c: Char) = c == " " or c == "\t"
+            def isHSpace(c: Char) = c == c' ' or c == c'\t'
 
             # Leading whitespace of the source line containing `offset`.
             def lineIndent(offset: Int): String =
@@ -337,7 +337,7 @@ trait Migrations:
             # First non-horizontal-space character after `App` decides the body style.
             var afterApp := appEnd
             while afterApp < content.length and isHSpace(content(afterApp)): afterApp += 1
-            next = if afterApp < content.length: content(afterApp) else: " "
+            next = if afterApp < content.length: content(afterApp) else: c' '
             objIndent = lineIndent(cdef.span.start)
             # Bail out if another active rewrite (e.g. `-indent`/`-no-indent`) already
             # patches our region; emitting overlapping patches would crash writeBack.
@@ -350,9 +350,9 @@ trait Migrations:
                 # The whole body is empty: replace ` extends App` (and any `{}`) with an
                 # empty braceless `main`.
                 endRegion =
-                    if next == "{":
+                    if next == c'{':
                         var k := afterApp + 1
-                        while k < content.length and content(k) != "}": k += 1
+                        while k < content.length and content(k) != c'}': k += 1
                         if k < content.length: k + 1 else: appEnd
                     else: appEnd
 
@@ -378,20 +378,20 @@ trait Migrations:
                     ls = src.lineToOffset(line)
                     var k := ls
                     while k < content.length and isHSpace(content(k)): k += 1
-                    if k < content.length and content(k) != "\n": patch(Span(ls), "  ")
+                    if k < content.length and content(k) != c'\n': patch(Span(ls), "  ")
                     line += 1
 
             match next:
-            case ":":
+            case c':':
                 if conflicts(lastStmt): return Some(conflictReason)
                 patch(Span(delStart, appEnd), "")
                 patch(Span(src.startOfLine(firstStmt)), s"{bodyIndent}{mainHeader}\n  ")
                 reindentStmtTail()
                 `None`
-            case "{":
+            case c'{{':
                 # Locate the object's closing brace and require it on its own line.
                 var close := lastStmt
-                while close < content.length and content(close) != "}": close += 1
+                while close < content.length and content(close) != c'}}': close += 1
                 if close >= content.length or src.offsetToLine(close) <= lastStmtLine:
                     Some("its closing brace is not on its own line")
                 else if conflicts(close + 1): Some(conflictReason)

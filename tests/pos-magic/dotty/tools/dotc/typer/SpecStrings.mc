@@ -28,14 +28,14 @@ trait SpecStrings:
 
     open def firstQuoteSpan(str: String, startFrom: Int): Option[QuoteSpan] =
         """ The interval defining the first code in `...` or ```...```"""
-        opening = str.indexOf("`", #[fromIndex =]# startFrom)
+        opening = str.indexOf(c'`', #[fromIndex =]# startFrom)
         if opening >= 0:
             var start := opening + 1
-            while start < str.length and str(start) == "`": start += 1
+            while start < str.length and str(start) == c'`': start += 1
             nquotes = start - opening
 
             def findClosing(start: Int): Option[QuoteSpan] =
-                closing = str.indexOf("`", #[fromIndex =]# start)
+                closing = str.indexOf(c'`', #[fromIndex =]# start)
                 if closing < 0: `None`
                 else if str.startsWith("`" * nquotes, closing): Some((opening, closing, nquotes))
                 else: findClosing(closing + 1)

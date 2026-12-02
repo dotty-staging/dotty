@@ -18,7 +18,7 @@ from java.util.zip import ZipOutputStream
 
 object FileWriters:
     private def classRelativePath(className: String, suffix: String): String =
-        className.replace(".", "/") + suffix
+        className.replace(c'.', c'/') + suffix
 
     sealed trait TastyWriter:
         """The interface to writing classfiles. GeneratedClassHandler calls these methods to generate the
@@ -164,8 +164,8 @@ object FileWriters:
                 # to be the system default, (even if in the actual jar file the entry always uses '/').
                 # see https://github.com/sbt/zinc/blob/dcddc1f9cfe542d738582c43f4840e17c053ce81/internal/compiler-bridge/src/main/scala/xsbt/JarUtils.scala#L47
                 pathInJar =
-                    if java.io.File.separatorChar == "/": relativePath
-                    else: relativePath.replace("/", java.io.File.separatorChar)
+                    if java.io.File.separatorChar == c'/': relativePath
+                    else: relativePath.replace(c'/', java.io.File.separatorChar)
 
                 PlainFile.toPlainFile(Paths.get(s"{file.path}!{pathInJar}"))
 
@@ -227,7 +227,7 @@ object FileWriters:
             if (isWindows):
                 name = component.toString
                 for prefix in windowsSpecialPaths.findPrefixOf(name):
-                    if prefix.length == name.length or name(prefix.length) == ".":
+                    if prefix.length == name.length or name(prefix.length) == c'.':
                         raise new IOException(s"Path component is special Windows device: {name}")
 
     private class VirtualFileWriter(base: AbstractFile) extends FileWriter:
@@ -236,7 +236,7 @@ object FileWriters:
                 if (dir.isDirectory): dir
                 else: raise new FileConflictException(s"{base.path}/{path}: {dir.path} is not a directory")
 
-            components = path.split("/")
+            components = path.split(c'/')
             var dir := base
             for i in 0 `until` components.length - 1:
                 dir := ensureDirectory(dir).subdirectoryNamed(components(i))

@@ -83,10 +83,10 @@ object Serializer:
             var i := 0
             while i < str.length:
                 match str.charAt(i):
-                case "\\": builder ++= "\\\\"
-                case "\n": builder ++= "\\n"
-                case "\r": builder ++= "\\r"
-                case "\f": builder ++= "\\f"
+                case c'\\': builder ++= "\\\\"
+                case c'\n': builder ++= "\\n"
+                case c'\r': builder ++= "\\r"
+                case c'\f': builder ++= "\\f"
                 case c: builder += c
                 i += 1
             builder.result()
@@ -102,12 +102,12 @@ object Serializer:
                 if isEscape:
                     isEscape := False
                     match c:
-                    case "\\": builder ++= "\\"
-                    case "n": builder ++= "\n"
-                    case "r": builder ++= "\r"
-                    case "f": builder ++= "\f"
+                    case c'\\': builder ++= "\\"
+                    case c'n': builder ++= "\n"
+                    case c'r': builder ++= "\r"
+                    case c'f': builder ++= "\f"
                     case _: builder += c
-                else if c == "\\": isEscape := True
+                else if c == c'\\': isEscape := True
                 else:
                     isEscape := False
                     builder += c

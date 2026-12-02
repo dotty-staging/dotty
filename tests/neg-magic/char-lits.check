@@ -1,0 +1,20 @@
+-- Error: tests/neg-magic/char-lits.mc:3:8 -----------------------------------------------------------------------------
+3 |val y = c'AB' # error
+  |        ^^^^^
+  |        character literal must consist of a single character, but 2 characters were found
+-- Error: tests/neg-magic/char-lits.mc:4:8 -----------------------------------------------------------------------------
+4 |val z = c'{x}' # error
+  |        ^^^^^^
+  |        'c' interpolator for characters must be followed by a one-character string literal
+-- Error: tests/neg-magic/char-lits.mc:6:12 ----------------------------------------------------------------------------
+6 |val emoji = c'😀' # error
+  |            ^^^^^
+  | character literal must consist of a single character, but a code point that needs two 16-bit characters was found
+-- Error: tests/neg-magic/char-lits.mc:9:9 -----------------------------------------------------------------------------
+9 |    case c'ab': 1 # error
+  |         ^^^^^
+  |         character literal must consist of a single character, but 2 characters were found
+-- Error: tests/neg-magic/char-lits.mc:10:9 ----------------------------------------------------------------------------
+10 |    case c'{y}': 2 # error
+   |         ^^^^^^
+   |         'c' interpolator for characters must be followed by a one-character string literal

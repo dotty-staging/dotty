@@ -244,7 +244,7 @@ object Parsers:
                 A longer identifier starting with `$` is treated as a splice/id combination
                 in a quoted block '{...'
             """
-            `in`.token == IDENTIFIER and `in`.name.nn(0) == "$"
+            `in`.token == IDENTIFIER and `in`.name.nn(0) == c'$'
             and (if `in`.name.nn.length == 1: `in`.lookahead.token == LBRACE else: (staged & StageKind.Quoted) != 0)
 
         #[ ------------- ERROR HANDLING ------------------------------------------- ]#
@@ -682,14 +682,14 @@ object Parsers:
             str.isEmpty or testChar(`from`, str.head) and testChars(`from` + 1, str.tail)
 
         open def skipBlanks(idx: Int, step: Int = 1): Int =
-            if (testChar(idx, c => c == " " or c == "\t" or c == Chars.CR)): skipBlanks(idx + step, step)
+            if (testChar(idx, c => c == c' ' or c == c'\t' or c == Chars.CR)): skipBlanks(idx + step, step)
             else: idx
 
         open def indentedToBraces[T](body: => T): T =
             """ Parse indentation region `body` and rewrite it to be in braces instead"""
             enclRegion = `in`.currentRegion.enclosing  # capture on entry
             def indentWidth = enclRegion.indentWidth
-            followsColon = testChar(`in`.lastOffset - 1, ":")
+            followsColon = testChar(`in`.lastOffset - 1, c':')
 
             def isPartialIf(expr: Tree): Boolean =
                 """ Is `expr` a tree that lacks a final `else`? Put such trees in `{...}` to make
@@ -717,7 +717,7 @@ object Parsers:
                 if `in`.lineOffset >= 0 and lineStart >= `in`.lineOffset: `in`.lineOffset
                 else:
                     commentStart = skipBlanks(lineStart)
-                    if testChar(commentStart, "/") and indentWidth < `in`.indentWidth(commentStart):
+                    if testChar(commentStart, c'/') and indentWidth < `in`.indentWidth(commentStart):
                         closingOffset(source.nextLine(lineStart))
                     else: lineStart
 
@@ -731,7 +731,7 @@ object Parsers:
             # begin indentedToBraces
             startOpening =
                 if followsColon:
-                    if testChar(`in`.lastOffset - 2, " "): `in`.lastOffset - 2 else: `in`.lastOffset - 1
+                    if testChar(`in`.lastOffset - 2, c' '): `in`.lastOffset - 2 else: `in`.lastOffset - 1
                 else: `in`.lastOffset
 
             endOpening = `in`.lastOffset
@@ -757,7 +757,7 @@ object Parsers:
             if (`in`.isAfterLineEnd):  # skip the whole line
                 if (testChar(skipped, Chars.LF) and not colonRequired): (`in`.lineOffset, skipped + 1)
                 else: (`in`.offset, skipped)
-            else if (testChar(`in`.offset - 1, " ")): (`in`.offset - 1, `in`.offset + 1)
+            else if (testChar(`in`.offset - 1, c' ')): (`in`.offset - 1, `in`.offset + 1)
             else: (`in`.offset, `in`.offset + 1)
 
         open def closingElimRegion(): (Offset, Offset) =
@@ -827,7 +827,7 @@ object Parsers:
         open def dropParensOrBraces(start: Offset, endStr: String): Unit =
             """ Drop (...) or { ... }, replacing the closing element with `endStr`"""
             if (testChar(start + 1, Chars.isLineBreakChar)):
-                patch(source, Span(if (testChar(start - 1, " ")): start - 1 else: start, start + 1), "")
+                patch(source, Span(if (testChar(start - 1, c' ')): start - 1 else: start, start + 1), "")
             else:
                 patch(
                     source,
@@ -855,8 +855,8 @@ object Parsers:
             if `in`.token == THEN or `in`.token == DO:
                 var startOffset := `in`.offset
                 var endOffset := `in`.lastCharOffset
-                if (`in`.isAfterLineEnd): if (testChar(endOffset, " ")): endOffset += 1
-                else if (testChar(startOffset - 1, " ") and not overlapsPatch(source, Span(startOffset - 1, endOffset))):
+                if (`in`.isAfterLineEnd): if (testChar(endOffset, c' ')): endOffset += 1
+                else if (testChar(startOffset - 1, c' ') and not overlapsPatch(source, Span(startOffset - 1, endOffset))):
                     startOffset -= 1
                 patch(source, widenIfWholeLine(Span(startOffset, endOffset)), "")
 
@@ -1175,7 +1175,7 @@ object Parsers:
 
         extension (nameTree: NameTree):
             inline def checkPatternName: {nameTree} =
-                if not isBackquoted(nameTree) and nameTree.name.toSimpleName.contains("$"):
+                if not isBackquoted(nameTree) and nameTree.name.toSimpleName.contains(c'$'):
                     report.errorOrMigrationWarning(
                         IllegalIdentifier(nameTree.name),
                         nameTree.srcPos,
@@ -1310,7 +1310,7 @@ object Parsers:
                     case CHARLIT: lit(`in`.strVal.nn.head)
                     case STRINGLIT if not inStringInterpolation:
                         var str := `in`.strVal.nn
-                        if `in`.delimChar == "'": str := trim(str, start + `in`.delimCount)
+                        if `in`.delimChar == c"'": str := trim(str, start + `in`.delimCount)
                         lit(str)
                     case STRINGLIT | STRINGPART: lit(`in`.strVal.nn)
                     case TRUE: lit(True)
@@ -1403,7 +1403,7 @@ object Parsers:
                     nextSegment(`in`.offset + offsetCorrection)
                     offsetCorrection := 0
                 if `in`.token == STRINGLIT:
-                    dedentWidth = if `in`.delimChar == "'": trim.lastIndent(`in`.strVal.nn) else: None
+                    dedentWidth = if `in`.delimChar == c"'": trim.lastIndent(`in`.strVal.nn) else: None
                     segmentBuf += literal(`in`.offset + offsetCorrection, inPattern = inPattern, inStringInterpolation = True)
                     if dedentWidth != None:
                         for i in 0 `until` segmentBuf.length:
@@ -2796,13 +2796,13 @@ object Parsers:
             match `in`.token:
             case DOT:
                 match t:
-                case Number(n, _) if n(0) == "-":
+                case Number(n, _) if n(0) == c'-':
                     start = t.span.start
                     span = Span(start, `in`.lastOffset)
                     warning(IllegalLiteral(ambiguous = True), start)
                     unpatch(ctx.compilationUnit.source, span)
                     patch(span, s"({n})")
-                case Literal(const) if testChar(t.span.start, "-") and (const.tag == LongTag or const.tag == FloatTag or const.tag == DoubleTag):
+                case Literal(const) if testChar(t.span.start, c'-') and (const.tag == LongTag or const.tag == FloatTag or const.tag == DoubleTag):
                     start = t.span.start
                     span = Span(start, `in`.lastOffset)
                     warning(IllegalLiteral(ambiguous = True), start)
@@ -3900,7 +3900,7 @@ object Parsers:
                             patch(
                                 source,
                                 Span(`in`.offset, `in`.offset + 2),
-                                if testChar(`in`.offset - 1, " ") and testChar(`in`.offset + 2, " "): "as" else: " as "
+                                if testChar(`in`.offset - 1, c' ') and testChar(`in`.offset + 2, c' '): "as" else: " as "
                             )
                     atSpan(startOffset(`from`), `in`.skipToken()):
                         to = if `in`.token == USCORE: wildcardIdent() else: termIdent()

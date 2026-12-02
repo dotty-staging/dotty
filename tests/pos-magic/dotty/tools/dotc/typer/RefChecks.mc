@@ -1252,7 +1252,10 @@ object RefChecks:
         classHasBraces = classText.contains("{") and classText.contains("}")
         # Indentation for inserted methods
         lineStart = content.lastIndexWhere(isLineBreakChar, end = span.end - 1) + 1
-        baseIndent = content.toSeq.slice(lineStart, span.end).takeWhile(c => c == " " or c == "\t").mkString
+
+        baseIndent =
+            content.toSeq.slice(lineStart, span.end).takeWhile(c => c == c' ' or c == c'\t').mkString
+
         indent = baseIndent + "  "
         formattedMethods = methods.map(m => s"{indent}{m}").mkString("\n")
 
@@ -1263,8 +1266,8 @@ object RefChecks:
 
         if (classHasBraces):
             insertBeforeBrace = untypedTree.sourcePos.withSpan(Span(untypedTree.span.end - 1))
-            braceStart = classText.indexOf("{")
-            braceEnd = classText.lastIndexOf("}")
+            braceStart = classText.indexOf(c'{{')
+            braceEnd = classText.lastIndexOf(c'}}')
             bodyBetweenBraces = classText.slice(braceStart + 1, braceEnd)
             bodyIsEmpty = bodyBetweenBraces.forall(_.isWhitespace)
             bodyContainsNewLine = bodyBetweenBraces.exists(isLineBreakChar)

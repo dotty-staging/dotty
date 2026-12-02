@@ -7,7 +7,24 @@ from scala.annotation.internal import sharable
 object NameTransformer:
     """ Provides functions to encode and decode Scala symbolic names."""
     private val hexArray =
-        Array("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F")
+        Array(
+            c'0',
+            c'1',
+            c'2',
+            c'3',
+            c'4',
+            c'5',
+            c'6',
+            c'7',
+            c'8',
+            c'9',
+            c'A',
+            c'B',
+            c'C',
+            c'D',
+            c'E',
+            c'F'
+        )
 
     private val nops = 128
     private val ncodes = 26 * 26
@@ -17,28 +34,28 @@ object NameTransformer:
 
     private def enterOp(op: Char, code: String) =
         op2code(op.toInt) := code
-        c = (code.charAt(1) - "a") * 26 + code.charAt(2) - "a"
+        c = (code.charAt(1) - c'a') * 26 + code.charAt(2) - c'a'
         code2op(c.toInt) := new OpCodes(op, code, code2op(c))
 
     #[ Note: decoding assumes opcodes are only ever lowercase. ]#
-    enterOp("~", "$tilde")
-    enterOp("=", "$eq")
-    enterOp("<", "$less")
-    enterOp(">", "$greater")
-    enterOp("!", "$bang")
-    enterOp("#", "$hash")
-    enterOp("%", "$percent")
-    enterOp("^", "$up")
-    enterOp("&", "$amp")
-    enterOp("|", "$bar")
-    enterOp("*", "$times")
-    enterOp("/", "$div")
-    enterOp("+", "$plus")
-    enterOp("-", "$minus")
-    enterOp(":", "$colon")
-    enterOp("\\", "$bslash")
-    enterOp("?", "$qmark")
-    enterOp("@", "$at")
+    enterOp(c'~', "$tilde")
+    enterOp(c'=', "$eq")
+    enterOp(c'<', "$less")
+    enterOp(c'>', "$greater")
+    enterOp(c'!', "$bang")
+    enterOp(c'#', "$hash")
+    enterOp(c'%', "$percent")
+    enterOp(c'^', "$up")
+    enterOp(c'&', "$amp")
+    enterOp(c'|', "$bar")
+    enterOp(c'*', "$times")
+    enterOp(c'/', "$div")
+    enterOp(c'+', "$plus")
+    enterOp(c'-', "$minus")
+    enterOp(c':', "$colon")
+    enterOp(c'\\', "$bslash")
+    enterOp(c'?', "$qmark")
+    enterOp(c'@', "$at")
 
     def encode(name: SimpleName): SimpleName =
         " Replace operator symbols by corresponding expansion strings, and replace\n characters that are not valid Java identifiers by \"\\$u\" followed by the\n character's unicode expansion.\n Note that no attempt is made to escape the use of '\\$' in `name`: blindly\n escaping them might make it impossible to call some platform APIs. This\n unfortunately means that `decode(encode(name))` might not be equal to\n `name`, this is considered acceptable since '\\$' is a reserved character in\n the Scala spec as well as the Java spec."
@@ -80,12 +97,12 @@ object NameTransformer:
             var ops: OpCodes | Null := None
             var unicode := False
             c = name(i)
-            if (c == "$" and i + 2 < len):
+            if (c == c'$' and i + 2 < len):
                 ch1 = name(i + 1)
-                if ("a" <= ch1 and ch1 <= "z"):
+                if (c'a' <= ch1 and ch1 <= c'z'):
                     ch2 = name(i + 2)
-                    if ("a" <= ch2 and ch2 <= "z"):
-                        ops := code2op((ch1 - "a") * 26 + ch2 - "a")
+                    if (c'a' <= ch2 and ch2 <= c'z'):
+                        ops := code2op((ch1 - c'a') * 26 + ch2 - c'a')
                         while ((ops `ne` None) and not name.startsWith(ops.code, i)): ops := ops.next
                         if (ops `ne` None):
                             if (buf `eq` None):
@@ -95,7 +112,7 @@ object NameTransformer:
                             i += ops.code.length()
                         #[ Handle the decoding of Unicode glyphs that are
                          * not valid Java/JVM identifiers ]#
-                    else if ((len - i) >= 6 and #[ Check that there are enough characters left ]# ch1 == "u" and ((Character.isDigit(ch2)) or ("A" <= ch2 and ch2 <= "F"))):
+                    else if ((len - i) >= 6 and #[ Check that there are enough characters left ]# ch1 == c'u' and ((Character.isDigit(ch2)) or (c'A' <= ch2 and ch2 <= c'F'))):
                         #[ Skip past "$u", next four should be hexadecimal ]#
                         hex = name.sliceToString(i + 2, i + 6)
                         try:

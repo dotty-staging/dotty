@@ -247,7 +247,7 @@ private[semanticdb] object PrinterSymtab:
             override def info(symbol: String): Option[SymbolInformation] = map.get(symbol)
 
 private[semanticdb] def processRange(sb: StringBuilder, range: Range): Unit =
-    sb.append("[").append(range.startLine).append(":").append(range.startCharacter).append("..").append(range.endLine).append(":").append(range.endCharacter).append:
+    sb.append(c'[').append(range.startLine).append(c':').append(range.startCharacter).append("..").append(range.endLine).append(c':').append(range.endCharacter).append:
         "):"
 
 private[semanticdb] open class SyntheticPrinter(symtab: PrinterSymtab, source: SourceFile) extends SymbolInformationPrinter(symtab):

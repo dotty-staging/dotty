@@ -140,7 +140,7 @@ trait TokensCommon:
 
     open def buildKeywordMap(keywords: TokenSet): Map[SimpleName, Token] =
         pairs =
-            [(termName(ts.nn), kw) for kw in keywords.iterator for ts = tokenString(kw) if ts != None and not ts.contains(" ")]
+            [(termName(ts.nn), kw) for kw in keywords.iterator for ts = tokenString(kw) if ts != None and not ts.contains(c' ')]
 
         pairs.toMap
 

@@ -418,7 +418,7 @@ open class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, modul
             if not flags.`is`(StableRealizable): flags |= Mutable
         # Skip case accessor `<xyz>$access$<idx>` and keep track of their name to make `<xyz>` the case accessor
         if flags.`is`(CaseAccessor) and name.toString().contains("$access$"):
-            accessorName = name.toString().split("$").head.toTermName  # <xyz>
+            accessorName = name.toString().split(c'$').head.toTermName  # <xyz>
             symScope(owner).find(decl => decl.isAllOf(ParamAccessor) and decl.name == accessorName).setFlag:  # we assume that the `<xyz>` is listed before the accessor and hence is already entered in the scope
                 CaseAccessor
             return NoSymbol  # skip this member

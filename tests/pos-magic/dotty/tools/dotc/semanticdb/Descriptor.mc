@@ -10,8 +10,8 @@ private[semanticdb] open class DescriptorParser(s: String):
         caret = " " * i + "^"
         sys.error(s"{message}{EOL}{s}{EOL}{caret}")
 
-    open val BOF = "\u0000"
-    open val EOF = "\u001a"
+    open val BOF = c'\u0000'
+    open val EOF = c'\u001a'
     var currChar := EOF
 
     open def readChar(): Char =
@@ -27,9 +27,9 @@ private[semanticdb] open class DescriptorParser(s: String):
             currChar
 
     open def parseValue(): String =
-        if (currChar == "`"):
+        if (currChar == c'`'):
             end = i
-            while (readChar() != "`"): ()
+            while (readChar() != c'`'): ()
             readChar()
             s.substring(i + 2, end)
         else:
@@ -40,34 +40,34 @@ private[semanticdb] open class DescriptorParser(s: String):
 
     open def parseDisambiguator(): String =
         end = i + 1
-        if (currChar != ")"): fail()
-        while (readChar() != "("): ()
+        if (currChar != c')'): fail()
+        while (readChar() != c'('): ()
         readChar()
         s.substring(i + 1, end)
 
     open def parseDescriptor(): Descriptor =
-        if (currChar == "."):
+        if (currChar == c'.'):
             readChar()
-            if (currChar == ")"):
+            if (currChar == c')'):
                 disambiguator = parseDisambiguator()
                 value = parseValue()
                 d.Method(value, disambiguator)
             else: d.Term(parseValue())
-        else if (currChar == "#"):
+        else if (currChar == c'#'):
             readChar()
             d.Type(parseValue())
-        else if (currChar == "/"):
+        else if (currChar == c'/'):
             readChar()
             d.Package(parseValue())
-        else if (currChar == ")"):
+        else if (currChar == c')'):
             readChar()
             value = parseValue()
-            if (currChar != "("): fail() else: readChar()
+            if (currChar != c'('): fail() else: readChar()
             d.Parameter(value)
-        else if (currChar == "]"):
+        else if (currChar == c']'):
             readChar()
             value = parseValue()
-            if (currChar != "["): fail() else: readChar()
+            if (currChar != c'['): fail() else: readChar()
             d.TypeParameter(value)
         else: fail()
 

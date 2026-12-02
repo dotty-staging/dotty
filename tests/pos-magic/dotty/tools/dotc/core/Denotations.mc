@@ -1327,7 +1327,7 @@ object Denotations:
             case AnyQualifiedName(prefix, _) as qn: recur(prefix, n => wrap(qn.info.mkString(n).toTermName))
             case (path: SimpleName):
                 def recurSimple(len: Int, wrap: TermName => Name): Denotation =
-                    point = path.lastIndexOf(".", len - 1)
+                    point = path.lastIndexOf(c'.', len - 1)
                     selector = wrap(path.slice(point + 1, len).asTermName)
 
                     prefix =

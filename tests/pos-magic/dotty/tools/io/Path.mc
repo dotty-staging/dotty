@@ -28,12 +28,12 @@ object Path:
         ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''
     """
     def fileExtension(name: String): FileExtension =
-        i = name.lastIndexOf(".")
+        i = name.lastIndexOf(c'.')
         if (i < 0): FileExtension.Empty else: FileExtension.`from`(name.substring(i + 1))
 
     def fileName(name: String): String =
         """ strip anything after and including trailing the extension"""
-        i = name.lastIndexOf(".")
+        i = name.lastIndexOf(c'.')
         if (i < 0): name else: name.substring(0, i)
 
     def apply(path: String): Path = apply(new java.io.File(path).toPath)

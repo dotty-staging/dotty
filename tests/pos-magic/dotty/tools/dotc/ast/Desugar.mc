@@ -1819,7 +1819,7 @@ object desugar:
             be using for the package object that will wrap them.
         """
         fileName = src.name
-        sourceName = fileName.take(fileName.lastIndexOf("."))
+        sourceName = fileName.take(fileName.lastIndexOf(c'.'))
         (sourceName ++ str.TOPLEVEL_SUFFIX).toTermName
 
     def packageDef(pdef: PackageDef)(using Context): PackageDef =

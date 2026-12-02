@@ -3659,7 +3659,7 @@ open class ExplainingTypeComparer(initctx: Context, short: Boolean) extends Type
             lastForwardGoal := None
 
     override open def traceIndented[T](str: String)(op: => T): T =
-        str1 = str.replace("\n", " ")
+        str1 = str.replace(c'\n', c' ')
         if short and str1 == lastForwardGoal: op  # repeated goal, skip for clarity
         else:
             lastForwardGoal := str1

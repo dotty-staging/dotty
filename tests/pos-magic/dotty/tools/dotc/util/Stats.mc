@@ -35,7 +35,7 @@ from .collection import mutable
             finally: record(fn, ((System.nanoTime - start) / 1000).toInt, skip = False)
         else: op
 
-    inline val GroupChar = "/"
+    inline val GroupChar = c'/'
 
     private def aggregate(): Unit =
         """ Aggregate all counts of all keys with a common prefix, followed by `:`"""

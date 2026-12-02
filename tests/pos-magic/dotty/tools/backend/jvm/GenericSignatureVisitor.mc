@@ -63,27 +63,27 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
 
         def isBaseType(c: Char): Boolean =
             match c:
-            case "B" | "C" | "D" | "F" | "I" | "J" | "S" | "Z": True
+            case c'B' | c'C' | c'D' | c'F' | c'I' | c'J' | c'S' | c'Z': True
             case _: False
 
-        private val isClassNameEnd: CharBooleanFunction = (c: Char) => c == "<" or c == "." or c == ";"
+        private val isClassNameEnd: CharBooleanFunction = (c: Char) => c == c'<' or c == c'.' or c == c';'
 
         private def typeArguments(): Unit =
-            if (current == "<"):
+            if (current == c'<'):
                 skip()
-                while (current != ">"):
+                while (current != c'>'):
                     match current:
-                    case "*" | "+" | "-": skip()
+                    case c'*' | c'+' | c'-': skip()
                     case _: referenceTypeSignature()
-                accept(">")
+                accept(c'>')
 
         @tailrec private def referenceTypeSignature(): Unit =
             match getCurrentAndSkip():
-            case "L":
+            case c'L':
                 start = index
                 var seenDollar := False
                 while (not isClassNameEnd(current)):
-                    seenDollar ||= current == "$"
+                    seenDollar ||= current == c'$'
                     index += 1
                 # OPT: avoid allocations when collecting only nested classes and only a top-level class is encountered
                 topLevelIndex = index
@@ -93,33 +93,33 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
                     n.append(sig, start, topLevelIndex)
                     n
 
-                if ((current == "." or seenDollar) or not nestedOnly): visitInternalName(names.toString)
+                if ((current == c'.' or seenDollar) or not nestedOnly): visitInternalName(names.toString)
                 typeArguments()
-                while (current == "."):
+                while (current == c'.'):
                     skip()
-                    names.append("$")
+                    names.append(c'$')
                     appendUntil(names, isClassNameEnd)
                     visitInternalName(names.toString)
                     typeArguments()
-                accept(";")
-            case "T":
-                skipUntilDelimiter(";")
+                accept(c';')
+            case c'T':
+                skipUntilDelimiter(c';')
                 skip()
-            case "[": if (isBaseType(current)): skip() else: referenceTypeSignature()
+            case c'[': if (isBaseType(current)): skip() else: referenceTypeSignature()
 
         private def typeParameters(): Unit =
-            if (current == "<"):
+            if (current == c'<'):
                 skip()
-                while (current != ">"):
-                    skipUntilDelimiter(":"); skip()
+                while (current != c'>'):
+                    skipUntilDelimiter(c':'); skip()
                     c = current
                     # The ClassBound can be missing, but only if there's an InterfaceBound after.
                     # This is an assumption that's not in the spec, see https://stackoverflow.com/q/44284928
-                    if (c != ":" and c != ">"): referenceTypeSignature()
-                    while (current == ":"):
+                    if (c != c':' and c != c'>'): referenceTypeSignature()
+                    while (current == c':'):
                         skip()
                         referenceTypeSignature()
-                accept(">")
+                accept(c'>')
 
         def classSignature(): Unit =
             typeParameters()
@@ -127,12 +127,12 @@ trait GenericSignatureVisitor(nestedOnly: Boolean):
 
         def methodSignature(): Unit =
             typeParameters()
-            accept("(")
-            while (current != ")"): if (isBaseType(current)): skip() else: referenceTypeSignature()
-            accept(")")
-            if (current == "V" or isBaseType(current)): skip() else: referenceTypeSignature()
+            accept(c'(')
+            while (current != c')'): if (isBaseType(current)): skip() else: referenceTypeSignature()
+            accept(c')')
+            if (current == c'V' or isBaseType(current)): skip() else: referenceTypeSignature()
             while (index < end):
-                accept("^")
+                accept(c'^')
                 referenceTypeSignature()
 
         def fieldSignature(): Unit = if sig != None: referenceTypeSignature()
@@ -197,7 +197,7 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
         beginIndex <= ix and ix < endIndex
 
     open def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit =
-        if (internalName != None and containsChar(internalName, beginIndex, endIndex, "$")):
+        if (internalName != None and containsChar(internalName, beginIndex, endIndex, c'$')):
             for c in getClassIfNested(internalName.substring(beginIndex, endIndex)):
                 if (not declaredInnerClasses.contains(c)): referredInnerClasses += c
 
@@ -206,27 +206,27 @@ trait NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVis
     # `[Linternal/Name;`.
     open def visitInternalNameOrArrayReference(ref: String): Unit =
         if (ref != None):
-            bracket = ref.lastIndexOf("[")
+            bracket = ref.lastIndexOf(c'[')
             if (bracket == -1): visitInternalName(ref)
-            else if (ref.charAt(bracket + 1) == "L"): visitInternalName(ref, bracket + 2, ref.length - 1)
+            else if (ref.charAt(bracket + 1) == c'L'): visitInternalName(ref, bracket + 2, ref.length - 1)
 
     # we are only interested in the class references in the descriptor, so we can skip over
     # primitives and the brackets of array descriptors
     open def visitDescriptor(desc: String): Unit =
         match (desc.charAt(0): @switch):
-        case "(":
+        case c'(':
             # skips over '[', ')', primitives
             var i := 0
             while:
-                i := desc.indexOf("L", i + 1)
+                i := desc.indexOf(c'L', i + 1)
                 i != -1
             :
                 start = i + 1  # skip the L
-                end = desc.indexOf(";", start)
+                end = desc.indexOf(c';', start)
                 visitInternalName(desc, start, end)
                 i := end
-        case "L": visitInternalName(desc, 1, desc.length - 1)
-        case "[": visitInternalNameOrArrayReference(desc)
+        case c'L': visitInternalName(desc, 1, desc.length - 1)
+        case c'[': visitInternalNameOrArrayReference(desc)
         case _: ()  # skip over primitive types
 
     open def visitConstant(const: AnyRef): Unit =

@@ -6,14 +6,14 @@ private[profile] object JsonNameTransformer:
     private val nops = 128
     @sharable private val op2code = new Array[String](nops)
     private def enterOp(op: Char, code: String) = op2code(op.toInt) := code
-    enterOp("\"", "\\\"")
-    enterOp("\\", "\\\\")
+    enterOp(c'"', "\\\"")
+    enterOp(c'\\', "\\\\")
     # enterOp('/', "\\/") // optional, no need for escaping outside of html context
-    enterOp("\b", "\\b")
-    enterOp("\f", "\\f")
-    enterOp("\n", "\\n")
-    enterOp("\r", "\\r")
-    enterOp("\t", "\\t")
+    enterOp(c'\b', "\\b")
+    enterOp(c'\f', "\\f")
+    enterOp(c'\n', "\\n")
+    enterOp(c'\r', "\\r")
+    enterOp(c'\t', "\\t")
 
     def encode(name: String): String =
         var buf: java.lang.StringBuilder := None.asInstanceOf

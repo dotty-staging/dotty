@@ -42,14 +42,14 @@ object Reporter:
         if (reader != None):
             def loop(): Unit =
                 match reader.read:
-                case "a" | "A":
+                case c'a' | c'A':
                     (new Throwable).printStackTrace(writer)
                     System.exit(1)
-                case "s" | "S":
+                case c's' | c'S':
                     (new Throwable).printStackTrace(writer)
                     writer.println()
                     writer.flush()
-                case "r" | "R": ()
+                case c'r' | c'R': ()
                 case _: loop()
 
             loop()

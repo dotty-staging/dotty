@@ -222,7 +222,7 @@ object Comments:
             var copied := 0
             var tocopy := startTag(dst, dstSections `dropWhile` (not isMovable(dst, _)))
             if (copyFirstPara):
-                eop = #[ end of comment body (first para), which is delimited by blank line, or tag, or end of comment ]# (findNext(src, 0)(src.charAt(_) == "\n")) `min` startTag(src, srcSections)
+                eop = #[ end of comment body (first para), which is delimited by blank line, or tag, or end of comment ]# (findNext(src, 0)(src.charAt(_) == c'\n')) `min` startTag(src, srcSections)
                 out `append` src.substring(0, eop).trim
                 copied := 3
                 tocopy := 3
@@ -337,19 +337,19 @@ object Comments:
                 var idx := -1
                 var copied := 0
                 while:
-                    idx := indexOfEither(str, "$", "`", idx + 1)
+                    idx := indexOfEither(str, c'$', c'`', idx + 1)
                     idx != -1
                 :
                     # don't expand anything inside fenced code blocks
                     # but handle unfinished ones!
-                    if str.charAt(idx) == "`":
-                        if idx + 2 < str.length and str.charAt(idx + 1) == "`" and str.charAt(idx + 2) == "`":
+                    if str.charAt(idx) == c'`':
+                        if idx + 2 < str.length and str.charAt(idx + 1) == c'`' and str.charAt(idx + 2) == c'`':
                             idx := str.indexOf("```", idx + 1)
                             if idx == -1: idx := str.length else: idx := idx + 2  # since there are 3 chars (and the loop automatically skips one)
                         else:
-                            idx := str.indexOf("`", idx + 1)
+                            idx := str.indexOf(c'`', idx + 1)
                             if idx == -1: idx := str.length
-                    else if idx == 0 or str.charAt(idx - 1) != "\\":
+                    else if idx == 0 or str.charAt(idx - 1) != c'\\':
                         # one can escape `$` as `\$`, e.g., `\$foo`,
                         # useful to document things like `Symbol#decode`
 

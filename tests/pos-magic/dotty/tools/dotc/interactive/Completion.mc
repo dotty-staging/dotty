@@ -124,7 +124,7 @@ object Completion:
            @return Either the full prefix including the ` or an empty string
         """
         match content.lift(start):
-        case Some(char) if char == "`": content.substring(start, end)
+        case Some(char) if char == c'`': content.substring(start, end)
         case _: ""
 
     def naiveCompletionPrefix(text: String, offset: Int): String =
@@ -150,7 +150,7 @@ object Completion:
             checkBacktickPrefix(ident.source.textContent(), ident.span.start, ident.span.end)
         case (tree: untpd.RefTree) :: _ if tree.name != nme.ERROR:
             nameStart = tree.span.point
-            start = if pos.source.textContent().lift(nameStart).contains("`"): nameStart + 1 else: nameStart
+            start = if pos.source.textContent().lift(nameStart).contains(c'`'): nameStart + 1 else: nameStart
             tree.name.toString.take(pos.span.point - start)
         case _: naiveCompletionPrefix(pos.source.textContent(), pos.point)
     end completionPrefix
@@ -214,7 +214,7 @@ object Completion:
         .flatten.getOrElse(tpdPath)
 
     private def computeCompletions(pos: SourcePosition, mode: Mode, rawPrefix: String, adjustedPath: List[tpd.Tree], untpdPath: List[untpd.Tree], matches: Option[Name => Boolean], calculatedScopeContext: Option[CompletionResult])(using ctx: Context): CompletionMap =
-        hasBackTick = rawPrefix.headOption.contains("`")
+        hasBackTick = rawPrefix.headOption.contains(c'`')
         prefix = if hasBackTick: rawPrefix.drop(1) else: rawPrefix
         matches0 = matches.getOrElse(_.startsWith(prefix))
         lazy val completer = new Completer(mode, pos, untpdPath, matches0)
@@ -251,7 +251,7 @@ object Completion:
 
     def postProcessCompletions(path: List[untpd.Tree], completions: CompletionMap, rawPrefix: String)(using Context): (Int, List[Completion]) =
         describedCompletions = describeCompletions(completions)
-        hasBackTick = rawPrefix.headOption.contains("`")
+        hasBackTick = rawPrefix.headOption.contains(c'`')
 
         backtickedCompletions =
             describedCompletions.map(completion => backtickCompletions(completion, hasBackTick))

@@ -321,30 +321,30 @@ object InlinerHeuristics:
                     var index := 0
                     def current = if (index < len): p.charAt(index) else: 0.toChar
                     def next(): Unit = index += 1
-                    negated = current == "!"
+                    negated = current == c'!'
                     if (negated): next()
                     regex = new java.lang.StringBuilder
                     while (index < len):
-                        if (current == "*"):
+                        if (current == c'*'):
                             next()
-                            if (current == "*"):
+                            if (current == c'*'):
                                 next()
-                                starStarDot = current == "."
+                                starStarDot = current == c'.'
                                 if (starStarDot):
                                     next()
                                     # special case: "a.**.C" matches "a.C", and "**.C" matches "C"
                                     i = index - 4
-                                    allowEmpty = i < 0 or (i == 0 and p.charAt(i) == "!") or p.charAt(i) == "."
+                                    allowEmpty = i < 0 or (i == 0 and p.charAt(i) == c'!') or p.charAt(i) == c'.'
                                     if (allowEmpty): regex.append("(?:.*/|)") else: regex.append(".*/")
                                 else: regex.append(".*")
                             else: regex.append("[^/]*")
-                        else if (current == "."):
+                        else if (current == c'.'):
                             next()
-                            regex.append("/")
+                            regex.append(c'/')
                         else:
                             start = index
                             var needEscape := False
-                            while (index < len and current != "." and current != "*"):
+                            while (index < len and current != c'.' and current != c'*'):
                                 needEscape := needEscape or "\\.[]{}()*+-?^$|".indexOf(current) != -1
                                 next()
                             if (needEscape): regex.append("\\Q")
@@ -386,7 +386,7 @@ case class InlineRequest(callsite: KnownCallsite, reason: InlineReason, logAnyIn
                                         case ForwardedParam(_): "parameter of the callsite method"
                                         case StaticallyKnownArray: ""  # should not happen, just included to avoid potential crash
 
-                                    samInfo(i, sam.internalName.split("/").last, argKind)
+                                    samInfo(i, sam.internalName.split(c'/').last, argKind)
 
                 s"the callee is a higher-order method, {argInfos.mkString(", ")}"
             case SyntheticForwarder: "the callee is a synthetic forwarder method"

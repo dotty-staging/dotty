@@ -411,16 +411,6 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
         case (tree1: untpd.InfixOp): super.typedInfixOp(tree1, pt)
         case tree1: typedUnadapted(tree1, pt)
 
-    open def anchorQualid(tree: untpd.Tree)(using Context): untpd.Tree =
-        """ Map relative imports '.p' to 'p'
-            Map absolute imports and package clauses `p` to `_root_.p`.
-        """
-        match tree:
-        case Select(EmptyTree, name): cpy.Ident(tree)(name)
-        case Ident(name): cpy.Select(tree)(untpd.ref(defn.RootPackage), name)
-        case Select(qual, name): cpy.Select(tree)(anchorQualid(qual), name)
-        case _: tree
-
     override open def typedCase(tree: untpd.CaseDef, sel: Tree, wideSelType: Type, pt: Type)(using Context): CaseDef =
         originalCtx = ctx
         val gadtCtx: Context = ctx.fresh.setFreshGADTBounds
@@ -449,11 +439,6 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
             super.typedThrow(throw1)
         case _: super.typedThrow(tree)
 
-    override open def typedImportQualifier(imp: untpd.Import, typd: (untpd.Tree, Type) => Tree)(using Context): Tree =
-        match imp.expr:
-        case untpd.EmptyTree: super.typedImportQualifier(imp, typd)
-        case _: typd(anchorQualid(imp.expr), AnySelectionProto)
-
     override open def typedRefinedTypeTree(tree: untpd.RefinedTypeTree)(using Context): TypTree =
         val RefinedTypeTree(tpt, refinements) = tree.runtimeChecked
         refineCls = newRefinedClassSymbol(tree.span).asClass
@@ -475,8 +460,28 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
         assignType(cpy.RefinedTypeTree(tree)(tpt1, refinements1), tpt1, refinements1, refineCls)
     end typedRefinedTypeTree
 
+    override open def typedImportQualifier(imp: untpd.Import, typd: (untpd.Tree, Type) => Tree)(using Context): Tree =
+        match imp.expr:
+        case untpd.EmptyTree: super.typedImportQualifier(imp, typd)
+        case _: typd(anchorQualid(imp.expr), AnySelectionProto)
+
+    open def anchorQualid(tree: untpd.Tree)(using Context): untpd.Tree =
+        """ Map relative imports '.p' to 'p'
+            Map absolute imports and package clauses `p` to `_root_.p`.
+        """
+        match tree:
+        case Select(EmptyTree, name): cpy.Ident(tree)(name)
+        case Ident(name): cpy.Select(tree)(untpd.ref(defn.RootPackage), name)
+        case Select(qual, name): cpy.Select(tree)(anchorQualid(qual), name)
+        case _: tree
+
     override open def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
-        typedExpr(anchorQualid(tree), AnySelectionProto)
+        """ The outermost package clause is anchored at the root. A nested package clause,
+            which the parser generates for each further directory of a source's path, is
+            relative to its enclosing package.
+        """
+        anchored = if ctx.owner.isEffectiveRoot: anchorQualid(tree) else: tree
+        typedExpr(anchored, AnySelectionProto)
 
     private def isNumericConversion(conv: Symbol)(using Context): Boolean =
         numericClasses = defn.ScalaExtendedNumericClasses()
@@ -539,6 +544,43 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
             vdef.symbol.info := vdef.rhs.tpe
             tpd.cpy.ValDef(vdef)(tpt = TypeTree(vdef.rhs.tpe).withSpan(vdef.tpt.span))
         case mdef: mdef
+
+    override open def typedInterpolated(tree: untpd.InterpolatedString, pt: Type, locked: TypeVars)(using Context) =
+        """ A character literal `c'x'` or `c"x"`, which applies the `c` interpolator of
+            package `magic` to a string with a single character, is the Char constant `'x'`.
+            This holds for expressions as well as patterns.
+        """
+        if ctx.mode.`is`(Mode.Pattern) and tree.id == defn.Magic_c.name:
+            # Type the pattern as an expression, and keep the result if it is a character
+            # literal. Otherwise, type it as an extractor pattern.
+            exprCtx = ctx.fresh.setNewTyperState().retractMode(Mode.Pattern)
+            expr = typedCharLiteral(tree, pt, locked)(using exprCtx)
+            if expr.isInstanceOf[Literal] or expr.symbol == defn.Magic_c:
+                exprCtx.typerState.commit()
+                expr
+            else: super.typedInterpolated(tree, pt, locked)
+        else: typedCharLiteral(tree, pt, locked)
+
+    private def typedCharLiteral(tree: untpd.InterpolatedString, pt: Type, locked: TypeVars)(using Context): Tree =
+        match super.typedInterpolated(tree, pt, locked):
+        case (app: Apply) if app.symbol == defn.Magic_c:
+            match tree.segments:
+            case untpd.Literal(Constant(s: String)) :: Nil:
+                if s.length == 1: Literal(Constant(s(0))).withSpan(tree.span)
+                else:
+                    found =
+                        if s.codePointCount(0, s.length) == 1: "a code point that needs two 16-bit characters was found"
+                        else: s"{s.length} characters were found"
+
+                    report.error(em"character literal must consist of a single character, but {found}", tree.srcPos)
+                    app
+            case _:
+                report.error(
+                    em"'c' interpolator for characters must be followed by a one-character string literal",
+                    tree.srcPos
+                )
+                app
+        case tree1: tree1
 
     private def adaptStringToChar(tree: Tree, pt: Type)(using Context): Tree =
         match tree:

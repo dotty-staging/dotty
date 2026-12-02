@@ -118,7 +118,7 @@ open class SymUtils:
             if _self_.isConstructor: i"constructor of {_self_.owner.sanitizedDescription}"
             else if _self_.isAnonymousFunction: i"anonymous function of type {_self_.info}"
             else if _self_.`is`(ModuleClass): _self_.sourceModule.sanitizedDescription
-            else if _self_.name.toString.contains("$"): _self_.owner.sanitizedDescription
+            else if _self_.name.toString.contains(c'$'): _self_.owner.sanitizedDescription
             else: _self_.show
 
         open def isOldStyleImplicitConversion(directOnly: Boolean = False, forImplicitClassOnly: Boolean = False)(using Context): Boolean =

@@ -58,7 +58,7 @@ object Main:
             case `None`: sys.error(s"no parent directory for script file [{scriptFile}]")
             case Some(parent): parent
 
-        def scriptBasename = scriptFile.getName.takeWhile(_ != ".")
+        def scriptBasename = scriptFile.getName.takeWhile(_ != c'.')
         jarPath = s"{jarTargetDir}/{scriptBasename}.jar"
         cpPaths = classpathEntries.map(_.toString.toUrl)
         val cpString: String = cpPaths.distinct.mkString(" ")
@@ -82,7 +82,7 @@ object Main:
     extension (path: String):
         # Normalize path separator, convert relative path to absolute
         def norm: String =
-            match path.replace("\\", "/"):
+            match path.replace(c'\\', c'/'):
             case s if s.secondChar == ":": s
             case s if s.startsWith("./"): s.drop(2)
             case s: s

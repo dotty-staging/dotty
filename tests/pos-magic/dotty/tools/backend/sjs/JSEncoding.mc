@@ -163,7 +163,7 @@ object JSEncoding:
             "encodeFieldSym called with non-field symbol: " + sym
         )
         name0 = sym.javaSimpleName
-        if (name0.charAt(name0.length() - 1) != " "): name0 else: name0.substring(0, name0.length() - 1)
+        if (name0.charAt(name0.length() - 1) != c' '): name0 else: name0.substring(0, name0.length() - 1)
 
     def encodeMethodSym(sym: Symbol, reflProxy: Boolean = False)(using ctx: Context, pos: ir.Position): js.MethodIdent =
         require(sym.`is`(Flags.Method), "encodeMethodSym called with non-method symbol: " + sym)

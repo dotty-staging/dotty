@@ -524,8 +524,8 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
                 # descriptors (`Lfoo/C;`), the descriptor in a TypeInsn is an internal name (`foo/C`) or an
                 # array descriptor.
                 def sameClass(a: String, b: String) =
-                    a == b or a.length - 2 == b.length and a(0) == "L" and a.last == ";" and a.regionMatches(1, b, 0, b.length)
-                    or b.length - 2 == a.length and b(0) == "L" and b.last == ";" and b.regionMatches(1, a, 0, a.length)
+                    a == b or a.length - 2 == b.length and a(0) == c'L' and a.last == c';' and a.regionMatches(1, b, 0, b.length)
+                    or b.length - 2 == a.length and b(0) == c'L' and b.last == c';' and b.regionMatches(1, a, 0, a.length)
 
                 sameClass(aDescOrIntN, bDescOrIntN) or sameClass(bDescOrIntN, ClassBType.javaLangObjectInternalName) or:
                     aType = bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(aDescOrIntN)

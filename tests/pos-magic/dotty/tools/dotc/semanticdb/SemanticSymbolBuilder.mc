@@ -35,19 +35,19 @@ private[semanticdb] open class SemanticSymbolBuilder:
         match sym:
         case (sym: WildcardTypeSymbol):
             addSymName(b, sym.owner, Some(self))
-            b.append("[")
+            b.append(c'[')
             addName(b, sym.name)
-            b.append("]")
+            b.append(c']')
         case (sym: TermParamRefSymbol):
             addSymName(b, sym.owner, Some(self))
-            b.append("(")
+            b.append(c'(')
             addName(b, sym.name)
-            b.append(")")
+            b.append(c')')
         case (sym: TypeParamRefSymbol):
             addSymName(b, sym.owner, Some(self))
-            b.append("[")
+            b.append(c'[')
             addName(b, sym.name)
-            b.append("]")
+            b.append(c']')
         case (sym: RefinementSymbol): addLocalSymName(b)
         b.toString
 
@@ -104,7 +104,7 @@ private[semanticdb] object SemanticSymbolBuilder:
             else if s.isEmptyPackage: EmptyPackageVal :: Nil
             else if s.isPackage:
                 try:
-                    pkg = s.split("/").map(stripBackticks).mkString(".")
+                    pkg = s.split(c'/').map(stripBackticks).mkString(".")
                     requiredPackage(pkg) :: Nil
                 except Exception: Nil
             else:
@@ -174,7 +174,7 @@ private[semanticdb] object SemanticSymbolBuilder:
 
     private def addName(b: StringBuilder, name: Name): Unit =
         str = name.toString.unescapeUnicode
-        if str.isJavaIdent: b.append(str) else: b.append("`").append(str).append("`")
+        if str.isJavaIdent: b.append(str) else: b.append(c'`').append(str).append(c'`')
 
     private def addSymName(b: StringBuilder, sym: Symbol, sb: Option[SemanticSymbolBuilder])(using Context): Unit =
         """ Add semanticdb name of the given symbol to string builder"""
@@ -201,7 +201,7 @@ private[semanticdb] object SemanticSymbolBuilder:
                 match alts:
                 case notSym :: rest if not filter(notSym):
                     idx = rest.indexWhere(filter)
-                    if idx >= 0: b.append("+").append(idx + 1)
+                    if idx >= 0: b.append(c'+').append(idx + 1)
                 case _: ()
             end find
 
@@ -219,25 +219,25 @@ private[semanticdb] object SemanticSymbolBuilder:
         @tailrec def addDescriptor(sym: Symbol): Unit =
             if sym.`is`(ModuleClass): addDescriptor(sym.sourceModule)
             else if sym.`is`(TypeParam):
-                b.append("[")
+                b.append(c'[')
                 addName(b, sym.name)
-                b.append("]")
+                b.append(c']')
             else if sym.`is`(Param):
-                b.append("(")
+                b.append(c'(')
                 addName(b, sym.name)
-                b.append(")")
+                b.append(c')')
             else if sym.isRoot: b.append(Symbols.RootPackage)
             else if sym.isEmptyPackage: b.append(Symbols.EmptyPackage)
             else if sym.isScala2PackageObject: b.append(Symbols.PackageObjectDescriptor)
             else:
                 addName(b, sym.name)
-                if sym.`is`(Package): b.append("/")
-                else if sym.isType or sym.isAllOf(JavaModule): b.append("#")
+                if sym.`is`(Package): b.append(c'/')
+                else if sym.isType or sym.isAllOf(JavaModule): b.append(c'#')
                 else if sym.`is`(Method) or (sym.`is`(Mutable) and not sym.`is`(JavaDefined)) and (not sym.`is`(StableRealizable) or sym.isConstructor):
-                    b.append("(")
+                    b.append(c'(')
                     addOverloadIdx(sym)
                     b.append(").")
-                else: b.append(".")
+                else: b.append(c'.')
 
         match sb:
         case Some(sb) if sym.exists and not sym.isGlobal:

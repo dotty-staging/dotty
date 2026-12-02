@@ -162,7 +162,7 @@ open class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context
 
     open def splitPrefix(name: String): (Option[String], String) =
         """ Returns (Some(prefix) | None, rest) based on position of ':'"""
-        match name.splitWhere(_ == ":", doDropIndex = True):
+        match name.splitWhere(_ == c':', doDropIndex = True):
         case Some((pre, rest)): (Some(pre), rest)
         case _: (`None`, name)
 

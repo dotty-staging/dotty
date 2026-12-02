@@ -18,7 +18,7 @@ private class VirtualDirectoryClassPath(#[protected]# override val dir: Abstract
     def isPackage(f: AbstractFile): Boolean = f.isPackage
 
     override def findClassFile(className: String): Option[AbstractFile] =
-        dir.lookupPath(className, ".", lastSuffix = FileExtension.Class.withDot, directory = False)
+        dir.lookupPath(className, c'.', lastSuffix = FileExtension.Class.withDot, directory = False)
 
     override def classes(inPackage: String): Iterable[BinaryFileEntry] = files(inPackage)
     #[protected]# def createFileEntry(file: AbstractFile): BinaryFileEntry = BinaryFileEntry(file)

@@ -190,7 +190,7 @@ object Settings:
                     @return updated argument state
                 """
                 def checkDeprecatedAlias()(using ArgsSummary) =
-                    name = arg.takeWhile(_ != ":")
+                    name = arg.takeWhile(_ != c':')
                     aliases.find(alt => alt.name == name and alt.deprecation.isDefined).map:
                         case SettingAlias(alt, dep):
                             msg =
@@ -335,7 +335,7 @@ object Settings:
             end setMultivalue
 
             def matches: Boolean =
-                name = arg.takeWhile(_ != ":")
+                name = arg.takeWhile(_ != c':')
                 allFullNames.contains(name) or prefix.exists(arg.startsWith)
 
             if matches:
@@ -601,7 +601,7 @@ object Settings:
 
         #[protected]# open def PrefixSetting(category: SettingCategory, name0: String, descr: String, deprecation: Option[Deprecation] = `None`): Setting[List[String]] =
             name = prependName(name0)
-            prefix = name.takeWhile(_ != "<")
+            prefix = name.takeWhile(_ != c'<')
             publish:
                 Setting(category, name, descr, List.empty[String], prefix = Some(prefix), deprecation = deprecation)
 

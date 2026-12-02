@@ -1767,7 +1767,7 @@ object SymDenotations:
 
         open def javaSimpleName(using Context): String = name.mangledString
         open def javaClassName(using Context): String = fullName.mangledString
-        open def javaBinaryName(using Context): String = javaClassName.replace(".", "/")
+        open def javaBinaryName(using Context): String = javaClassName.replace(c'.', c'/')
 
     into open class ClassDenotation #[private[SymDenotations]]# (symbol: Symbol, maybeOwner: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol) extends SymDenotation(symbol, maybeOwner, name, initFlags, initInfo, initPrivateWithin):
         """ The contents of a class definition during a period"""

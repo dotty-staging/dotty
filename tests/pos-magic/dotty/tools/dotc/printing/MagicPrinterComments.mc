@@ -146,7 +146,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         """
         if firstUnclaimed < comments.length:
             c = comments(firstUnclaimed)
-            if c.span.start >= end and (limit == NoEnd or c.span.end <= limit) and not c.raw.contains("\n") and commentSource.offsetToLine(c.span.start) == commentSource.offsetToLine((end - 1) `max` 0):
+            if c.span.start >= end and (limit == NoEnd or c.span.end <= limit) and not c.raw.contains(c'\n') and commentSource.offsetToLine(c.span.start) == commentSource.offsetToLine((end - 1) `max` 0):
                 claimBefore(c.span.end).headOption
             else: `None`
         else: `None`
@@ -305,7 +305,8 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
 
     private def isInlineable(comment: Comment): Boolean =
         """ Can `comment` be printed as an inline block comment `#[...]#`?"""
-        not comment.raw.contains("\n") and not comment.raw.contains("#[") and not comment.raw.contains("]#")
+        not comment.raw.contains(c'\n') and not comment.raw.contains("#[")
+        and not comment.raw.contains("]#")
 
     private def inlineComment(comment: Comment): String =
         """ `comment` as an inline block comment `#[...]#`"""
@@ -341,7 +342,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
                 body = comment.raw.stripPrefix("/*").stripSuffix("*/")
                 column = commentSource.column(comment.span.start)
                 val first :: rest = (body.split("\n", -1).toList.map(_.stripSuffix("\r")): @unchecked)
-                lines = first :: rest.map(line => line.drop(line.takeWhile(_ == " ").length `min` column))
+                lines = first :: rest.map(line => line.drop(line.takeWhile(_ == c' ').length `min` column))
                 if body.contains("#[") or body.contains("]#"): lines.map(lineComment)
                 else:
                     opened = ("#[" + lines.head) :: lines.tail

@@ -34,23 +34,23 @@ object CommentParsing:
         """ Returns index of string `str` following `start` skipping
             sequence of identifier characters.
         """
-        if (start < str.length and (str.charAt(start)) == "@"): skipIdent(str, start + 1) else: start
+        if (start < str.length and (str.charAt(start)) == c'@'): skipIdent(str, start + 1) else: start
 
     def skipLineLead(str: String, start: Int): Int =
         " Returns index of string `str` after `start` skipping\n sequence of space and tab characters, possibly also containing\n a single `*` character or the `/``**` sequence.\n @pre  start == str.length || str(start) == `\\n`"
         if (start == str.length): start
         else:
             idx = skipWhitespace(str, start + 1)
-            if (idx < str.length and str.charAt(idx) == "*"): skipWhitespace(str, idx + 1)
-            else if (idx + 2 < str.length and str.charAt(idx) == "/" and str.charAt(idx + 1) == "*" and str.charAt(idx + 2) == "*"):
+            if (idx < str.length and str.charAt(idx) == c'*'): skipWhitespace(str, idx + 1)
+            else if (idx + 2 < str.length and str.charAt(idx) == c'/' and str.charAt(idx + 1) == c'*' and str.charAt(idx + 2) == c'*'):
                 skipWhitespace(str, idx + 3)
             else: idx
 
     def skipToEol(str: String, start: Int): Int =
         " Skips to next occurrence of `\\n` or to the position after the `/``**` sequence following index `start`."
-        if (start + 2 < str.length and str.charAt(start) == "/" and str.charAt(start + 1) == "*" and str.charAt(start + 2) == "*"):
+        if (start + 2 < str.length and str.charAt(start) == c'/' and str.charAt(start + 1) == c'*' and str.charAt(start + 2) == c'*'):
             start + 3
-        else if (start < str.length and str.charAt(start) != "\n"): skipToEol(str, start + 1)
+        else if (start < str.length and str.charAt(start) != c'\n'): skipToEol(str, start + 1)
         else: start
 
     def findNext(str: String, start: Int)(p: Int => Boolean): Int =
@@ -78,7 +78,7 @@ object CommentParsing:
             usecase or the end of the string, as they might include other sections
             of their own
         """
-        var indices := findAll(str, 0)(idx => str(idx) == "@" and p(idx))
+        var indices := findAll(str, 0)(idx => str(idx) == c'@' and p(idx))
         indices := mergeUsecaseSections(str, indices)
         indices := mergeInheritdocSections(str, indices)
         # TODO: It'd be good to drop trailing whitespace here.
@@ -142,17 +142,17 @@ object CommentParsing:
 
     def variableName(str: String): String =
         """ Extracts variable name from a string, stripping any pair of surrounding braces and whitespace inside braces."""
-        if (str.length >= 2 and str.charAt(0) == "{" and str.charAt(str.length - 1) == "}"):
+        if (str.length >= 2 and str.charAt(0) == c'{{' and str.charAt(str.length - 1) == c'}}'):
             str.substring(1, str.length - 1).trim()
         else: str
 
     def skipVariable(str: String, start: Int): Int =
         """ Returns index following variable, or start index if no variable was recognized"""
         var idx := start
-        if (idx < str.length and str.charAt(idx) == "{"):
+        if (idx < str.length and str.charAt(idx) == c'{{'):
             while:
                 idx += 1
-                idx < str.length and str.charAt(idx) != "}"
+                idx < str.length and str.charAt(idx) != c'}}'
             : ()
             if (idx < str.length): idx + 1 else: start
         else:

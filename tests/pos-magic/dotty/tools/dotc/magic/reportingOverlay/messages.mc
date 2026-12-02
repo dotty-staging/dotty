@@ -20,9 +20,9 @@ object messages:
 
     open class AmbiguousReference(original: reporting.AmbiguousReference) extends ReferenceMsg(AmbiguousReferenceID)(using original.msgContext), NoDisambiguation:
         from .original import *
-        def msg(using Context) = original.msg
+        open def msg(using Context) = original.msg
 
-        def explain(using Context) =
+        open def explain(using Context) =
             precedent =
                 if newPrec == prevPrec:
                     "two name bindings of equal precedence\n                      |were introduced in the same scope.".stripMargin

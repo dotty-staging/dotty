@@ -16,7 +16,7 @@ object Util:
         cl = AbstractFileClassLoader(classpathDirs, jarVersion, ClassLoader.getSystemClassLoader)
 
         def collectMainMethods(target: File, path: String): List[(String, Method)] =
-            nameWithoutExtension = target.getName.takeWhile(_ != ".")
+            nameWithoutExtension = target.getName.takeWhile(_ != c'.')
             targetPath = if path.nonEmpty: s"{path}.{nameWithoutExtension}" else: nameWithoutExtension
             if target.isDirectory:
                 [membersMainMethod for packageMember in target.listFiles.toList for membersMainMethod in collectMainMethods(packageMember, targetPath)]

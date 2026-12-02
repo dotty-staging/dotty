@@ -34,6 +34,6 @@ open class LogicalSourcePath(open val sourcepath: String, rootPackage: LogicalPa
         """ Return the package for the given fullName, if any"""
         if fullName == "": Option(rootPackage)
         else:
-            fullName.split(".").foldLeft(Option(rootPackage))((pkg, name) => pkg.flatMap(_.getPackage(name)))
+            fullName.split(c'.').foldLeft(Option(rootPackage))((pkg, name) => pkg.flatMap(_.getPackage(name)))
 
     override open def toString: String = rootPackage.prettyPrint()

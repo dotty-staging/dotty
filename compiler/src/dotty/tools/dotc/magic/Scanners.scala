@@ -946,11 +946,8 @@ object Scanners {
         currentRegion = InString(delimChar, delimCount, rawString, currentRegion)
 
     private def emptyString() =
-      if delimChar == '\'' then
-        error(em"empty character literal (use '\\'' for single quote)")
-      else
-        token = STRINGLIT
-        strVal = ""
+      token = STRINGLIT
+      strVal = ""
 
     def eatExtraQuotes() =
       delimCount = 3

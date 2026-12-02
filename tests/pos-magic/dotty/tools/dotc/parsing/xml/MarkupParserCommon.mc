@@ -52,7 +52,7 @@ private[dotty] trait MarkupParserCommon:
         buf = new StringBuilder
         while (ch != endCh):
             # well-formedness constraint
-            if (ch == "<"): return errorAndResult("'<' not allowed in attrib value", "")
+            if (ch == c'<'): return errorAndResult("'<' not allowed in attrib value", "")
             else if (ch == SU): truncatedError("")
             else: buf `append` ch_returning_nextch
         ch_returning_nextch
@@ -74,10 +74,10 @@ private[dotty] trait MarkupParserCommon:
 
     open def xEndTag(startName: String): Unit =
         """ [42]  '<' xmlEndTag ::=  '<' '/' Name S? '>'"""
-        xToken("/")
+        xToken(c'/')
         if (xName != startName): errorNoEnd(startName)
         xSpaceOpt()
-        xToken(">")
+        xToken(c'>')
 
     open def xName: String =
         """ actually, Name ::= (Letter | '_' | ':') (NameChar)*  but starting with ':' cannot happen
@@ -96,7 +96,7 @@ private[dotty] trait MarkupParserCommon:
             buf `append` ch_returning_nextch
             isNameChar(ch)
         : ()
-        if (buf.last == ":"):
+        if (buf.last == c':'):
             reportSyntaxError("name cannot end in ':'")
             buf.toString `dropRight` 1
         else: buf.toString
@@ -119,11 +119,11 @@ private[dotty] trait MarkupParserCommon:
         it = attval.iterator.buffered
         while (it.hasNext):
             buf `append` it.next().matchWith:
-                case " " | "\t" | "\n" | "\r": " "
-                case "&" if it.head == "#":
+                case c' ' | c'\t' | c'\n' | c'\r': " "
+                case c'&' if it.head == c'#':
                     it.next()
                     xCharRef(it)
-                case "&": attr_unescape(takeUntilChar(it, ";"))
+                case c'&': attr_unescape(takeUntilChar(it, c';'))
                 case c: c
         buf.toString
 
@@ -175,7 +175,7 @@ private[dotty] trait MarkupParserCommon:
 
     open def xEQ(): Unit =
         xSpaceOpt()
-        xToken("=")
+        xToken(c'=')
         xSpaceOpt()
     """ scan [S] '=' [S]"""
 

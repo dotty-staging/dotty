@@ -77,14 +77,14 @@ open class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
             findShortestPath(sym)
 
     override open def nameString(name: Name): String =
-        if (name.isReplAssignName): name.decode.toString.takeWhile(_ != "$") else: super.nameString(name)
+        if (name.isReplAssignName): name.decode.toString.takeWhile(_ != c'$') else: super.nameString(name)
 
     override open def toText(sym: Symbol): Text =
         if (sym.name.isReplAssignName): nameString(sym.name)
         else if (debugPrint): super.toText(sym)
         else: keyString(sym) ~~ nameString(sym.name.stripModuleClassSuffix)
 
-    inline private val qSc = "\""
+    inline private val qSc = c'"'
 
     override open def toText(const: Constant): Text =
         if (debugPrint): super.toText(const)

@@ -42,14 +42,14 @@ private object FileUtils:
     def endsSourceExtension(fileName: String): Boolean =
         ends(fileName, FileExtension.Scala.withDot) or ends(fileName, FileExtension.Java.withDot)
 
-    def dirPath(forPackage: String): String = forPackage.replace(".", JFile.separatorChar)
+    def dirPath(forPackage: String): String = forPackage.replace(c'.', JFile.separatorChar)
 
     inline private def ends(filename: String, suffix: String) =
         filename.endsWith(suffix) and filename.length > suffix.length
 
-    def stripExtension(fileName: String): String = fileName.substring(0, fileName.lastIndexOf("."))
+    def stripExtension(fileName: String): String = fileName.substring(0, fileName.lastIndexOf(c'.'))
 
     # probably it should match a pattern like [a-z_]{1}[a-z0-9_]* but it cannot be changed
     # because then some tests in partest don't pass
     def mayBeValidPackage(dirName: String): Boolean =
-        (dirName != "META-INF") and (dirName != "") and (dirName.charAt(0) != ".")
+        (dirName != "META-INF") and (dirName != "") and (dirName.charAt(0) != c'.')

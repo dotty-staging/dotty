@@ -28,12 +28,12 @@ private trait ZipArchiveFileLookup[FileEntryType] extends ClassPath:
 
     #[protected]# def file(className: String): Option[FileEntryType] =
         # no "isRequiredFileType" filter, we know exactly what we want
-        archive.lookupPath(className, ".", lastSuffix = ".class", directory = False).map(createFileEntry)
+        archive.lookupPath(className, c'.', lastSuffix = ".class", directory = False).map(createFileEntry)
 
     override def hasPackage(pkg: String) = findDirEntry(pkg).isDefined
 
     private def findDirEntry(pkg: String): Option[AbstractFile] =
-        archive.lookupPath(pkg, ".", directory = True)
+        archive.lookupPath(pkg, c'.', directory = True)
 
     #[protected]# def createFileEntry(file: AbstractFile): FileEntryType
     #[protected]# def isRequiredFileType(file: AbstractFile): Boolean

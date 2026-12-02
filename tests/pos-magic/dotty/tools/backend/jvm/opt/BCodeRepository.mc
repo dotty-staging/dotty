@@ -218,7 +218,7 @@ open class BCodeRepository(classPath: ClassPath):
                 Right(result.map(p => (p._1, p._2.name)))
 
         # In a MethodInsnNode, the `owner` field may be an array descriptor, for example when invoking `clone`. We don't have a method node to return in this case.
-        if (ownerInternalNameOrArrayDescriptor.charAt(0) == "["):
+        if (ownerInternalNameOrArrayDescriptor.charAt(0) == c'['):
             Left(MethodNotFound(name, descriptor, ownerInternalNameOrArrayDescriptor, `None`))
         else:
             def notFound(cnf: Option[ClassNotFound]) =
@@ -247,7 +247,7 @@ open class BCodeRepository(classPath: ClassPath):
 
     private def parseClass(internalName: InternalName): Either[ClassNotFound, ClassAndModuleNodes] =
         try:
-            fullName = internalName.replace("/", ".")
+            fullName = internalName.replace(c'/', c'.')
             match classPath.findClassFile(fullName):
             case Some(classFile):
                 classNode = new ClassNode1

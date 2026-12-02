@@ -68,7 +68,7 @@ trait ImportSuggestions:
             explore:
                 if root.`is`(Package): root.isTerm and root.isCompleted
                 else:
-                    not root.name.`is`(FlatName) and not root.name.lastPart.contains("$") and root.`is`(ModuleVal, butNot = JavaDefined)
+                    not root.name.`is`(FlatName) and not root.name.lastPart.contains(c'$') and root.`is`(ModuleVal, butNot = JavaDefined)
                     and not (root.name == nme.raw.BAR and ctx.settings.scalajs.value and root == JSDefinitions.jsdefn.PseudoUnionModule)
 
         def nestedRoots(site: Type, parentSymbols: Set[Symbol])(using Context): List[Symbol] =
@@ -313,7 +313,7 @@ trait ImportSuggestions:
             s"  import {imported}"
 
         suggestions =  # must be a real import with `.`  # sort first alphabetically for stability  # TermRefs might be different but generate the same strings  # take MaxSuggestions best references according to specificity
-            suggestedRefs.zip(suggestedRefs.map(importString)).filter((ref, str) => str.contains(".")).sortBy(_._2).distinctRefs.best(MaxSuggestions).map:
+            suggestedRefs.zip(suggestedRefs.map(importString)).filter((ref, str) => str.contains(c'.')).sortBy(_._2).distinctRefs.best(MaxSuggestions).map:
                 importString
 
         if suggestions.isEmpty: ""

@@ -949,7 +949,7 @@ open class MissingTypeParameterInTypeApp(tpe: Type)(using Context) extends TypeM
 
 open class MissingArgument(pname: Name, methString: String)(using Context) extends TypeMsg(MissingArgumentID):
     open def msg(using Context) =
-        if pname.firstPart.contains("$"): s"not enough arguments for {methString}"
+        if pname.firstPart.contains(c'$'): s"not enough arguments for {methString}"
         else: s"missing argument for parameter {pname} of {methString}"
 
     open def explain(using Context) = ""
@@ -1367,7 +1367,7 @@ open class UnapplyInvalidNumberOfArguments(qual: untpd.Tree, argTypes: List[Type
         i"Wrong number of argument patterns for {qual}; expected: ({argTypes}%, %)"
 
     open def explain(using Context) =
-        i"The Unapply method of {qual} was used with incorrect number of arguments.\n        |Expected usage would be something like:\n        |case {qual}({argTypes.map(_ => "_")}%, %) => ...\n        |\n        |where subsequent arguments would have following types: ({argTypes}%, %).\n        |"
+        i"The Unapply method of {qual} was used with incorrect number of arguments.\n        |Expected usage would be something like:\n        |case {qual}({argTypes.map(_ => c'_')}%, %) => ...\n        |\n        |where subsequent arguments would have following types: ({argTypes}%, %).\n        |"
 
 open class UnapplyInvalidReturnType(unapplyResult: Type, unapplyName: Name)(using Context) extends DeclarationMsg(UnapplyInvalidReturnTypeID):
     open def msg(using Context) =

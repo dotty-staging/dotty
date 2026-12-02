@@ -33,24 +33,24 @@ open class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: Class
            This method supports both descriptors and internal names.
         """
         match (descOrIntN(0): @switch):
-        case "[": bTypeForDescriptorFromClassfile(descOrIntN.substring(1)).map(ArrayBType.apply)
-        case "L" if descOrIntN.last == ";": bTypeForDescriptorFromClassfile(descOrIntN)
+        case c'[': bTypeForDescriptorFromClassfile(descOrIntN.substring(1)).map(ArrayBType.apply)
+        case c'L' if descOrIntN.last == c';': bTypeForDescriptorFromClassfile(descOrIntN)
         case _: classBTypeFromParsedClassfile(descOrIntN)
 
     open def bTypeForDescriptorFromClassfile(desc: String): Either[OptimizerWarning, BType] =
         match (desc(0): @switch):
-        case "V": Right(UNIT)
-        case "Z": Right(BOOL)
-        case "C": Right(CHAR)
-        case "B": Right(BYTE)
-        case "S": Right(SHORT)
-        case "I": Right(INT)
-        case "F": Right(FLOAT)
-        case "J": Right(LONG)
-        case "D": Right(DOUBLE)
-        case "[": bTypeForDescriptorFromClassfile(desc.substring(1)).map(ArrayBType.apply)
-        case "L":
-            if desc.last == ";": classBTypeFromParsedClassfile(desc.substring(1, desc.length - 1))
+        case c'V': Right(UNIT)
+        case c'Z': Right(BOOL)
+        case c'C': Right(CHAR)
+        case c'B': Right(BYTE)
+        case c'S': Right(SHORT)
+        case c'I': Right(INT)
+        case c'F': Right(FLOAT)
+        case c'J': Right(LONG)
+        case c'D': Right(DOUBLE)
+        case c'[': bTypeForDescriptorFromClassfile(desc.substring(1)).map(ArrayBType.apply)
+        case c'L':
+            if desc.last == c';': classBTypeFromParsedClassfile(desc.substring(1, desc.length - 1))
             else: raise new IllegalArgumentException(s"Invalid class-like descriptor: {desc}")
         case _: raise new IllegalArgumentException(s"Not a descriptor: {desc}")
 
@@ -189,7 +189,7 @@ open class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: Class
             # No module => always accessible
             isAccessible =
                 moduleNode.forall: m =>
-                    nodePackageName = classNode.name.substring(0, classNode.name.lastIndexOf("/"))
+                    nodePackageName = classNode.name.substring(0, classNode.name.lastIndexOf(c'/'))
                     m.exports.asScala.exists: e =>
                         (e.modules == None or e.modules.size == 0) and e.packaze == nodePackageName
 

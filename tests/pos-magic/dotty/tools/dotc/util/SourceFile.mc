@@ -99,7 +99,7 @@ open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFi
                 # Also, consistently use '/' as separator so any path loaded from anywhere
                 # is guaranteed to have the same separator, otherwise we'd see, e.g., "a\path",
                 # and wonder "is this a Windows 2-part path, or a non-Windows file name with a backslash in it?"
-                refPath.relativize(sourcePath).toString.replace(java.io.File.separatorChar, "/")
+                refPath.relativize(sourcePath).toString.replace(java.io.File.separatorChar, c'/')
             else: file.path
 
     override open def jfile: Optional[JFile] = if file `eq` None: Optional.empty() else: file.jfile
@@ -204,7 +204,7 @@ open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFi
         pad = new StringBuilder
         text = textContent()
         while (idx != offset):
-            pad.append(if idx < text.length and text(idx) == "\t": "\t" else: " ")
+            pad.append(if idx < text.length and text(idx) == c'\t': c'\t' else: c' ')
             idx += 1
         pad.result()
 

@@ -131,10 +131,10 @@ private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
     override def hasPackage(pkg: String): Boolean = packageToModuleBases(pkg).nonEmpty
 
     override def packages(inPackage: String): Iterable[String] =
-        if inPackage == "": allPackages.filter(p => not p.contains("."))
+        if inPackage == "": allPackages.filter(p => not p.contains(c'.'))
         else:
             start = inPackage + "."
-            allPackages.filter(p => p.startsWith(start) and p.lastIndexOf(".") == inPackage.length)
+            allPackages.filter(p => p.startsWith(start) and p.lastIndexOf(c'.') == inPackage.length)
 
     private val cachedClasses = mutable.Map.empty[String, Map[String, BinaryFileEntry]]
 
@@ -143,7 +143,7 @@ private class JrtClassPath(fs: java.nio.file.FileSystem) extends ClassPath:
         case Some(cs): cs
         case `None`:
             cs =
-                packageToModuleBases(inPackage).iterator.flatMap(pkg => listFiles(pkg.resolve(inPackage.replace(".", JFile.separatorChar)))).map(f => f.toPlainFile).filter(f => f.ext.isClass).map(f => (f.name, BinaryFileEntry(f))).toMap
+                packageToModuleBases(inPackage).iterator.flatMap(pkg => listFiles(pkg.resolve(inPackage.replace(c'.', JFile.separatorChar)))).map(f => f.toPlainFile).filter(f => f.ext.isClass).map(f => (f.name, BinaryFileEntry(f))).toMap
 
             cachedClasses(inPackage) := cs
             cs
@@ -168,7 +168,7 @@ private class CtSymClassPath(ctSym: java.nio.file.Path, release: Int) extends Cl
 
     # http://mail.openjdk.java.net/pipermail/compiler-dev/2018-March/011737.html
     private def codeFor(major: Int): String =
-        if (major < 10): major.toString else: ("A" + (major - 10)).toChar.toString
+        if (major < 10): major.toString else: (c'A' + (major - 10)).toChar.toString
 
     private val releaseCode: String = codeFor(release)
 
@@ -185,7 +185,7 @@ private class CtSymClassPath(ctSym: java.nio.file.Path, release: Int) extends Cl
         rootsForRelease.foreach: root =>
             Files.walk(root).iterator().asScala.filter(Files.isDirectory(_)).foreach: p =>
                 if (p.getNameCount > root.getNameCount + 1):
-                    packageDotted = p.subpath(1 + root.getNameCount, p.getNameCount).toString.replace("/", ".")
+                    packageDotted = p.subpath(1 + root.getNameCount, p.getNameCount).toString.replace(c'/', c'.')
                     index.getOrElseUpdate(packageDotted, new collection.mutable.ListBuffer) += p
         index
 

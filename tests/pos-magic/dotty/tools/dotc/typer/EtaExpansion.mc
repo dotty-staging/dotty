@@ -112,7 +112,7 @@ trait Lifter:
         case (mt: MethodType):
             args.lazyZip(mt.paramNames).lazyZip(mt.paramInfos).map: (arg, name, tp) =>
                 if tp.hasAnnotation(defn.InlineParamAnnot): arg
-                else: lifterFor(tp).liftArg(defs, arg, if name.firstPart.contains("$"): EmptyTermName else: name)
+                else: lifterFor(tp).liftArg(defs, arg, if name.firstPart.contains(c'$'): EmptyTermName else: name)
         case _: args.mapConserve(liftArg(defs, _))
 
     open def liftApp(defs: mutable.ListBuffer[Tree], tree: Tree)(using Context): Tree =

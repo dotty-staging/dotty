@@ -373,7 +373,7 @@ private[profile] object ConsoleProfileReporter extends ProfileReporter:
     @nowarn("cat=deprecation") private def reportCommon(tpe: EventType, profiler: RealProfiler, threadRange: ProfileRange): Unit =
         totalAlloc += threadRange.allocatedBytes
         println:
-            s"{threadRange.phase.phaseName.replace(",", " ")},run ns = {threadRange.runNs},idle ns = {threadRange.idleNs},cpu ns = {threadRange.cpuNs},user ns = {threadRange.userNs},allocated = {threadRange.allocatedBytes},heap at end = {threadRange.end.heapBytes}, total allocated = {totalAlloc} "
+            s"{threadRange.phase.phaseName.replace(c',', c' ')},run ns = {threadRange.runNs},idle ns = {threadRange.idleNs},cpu ns = {threadRange.cpuNs},user ns = {threadRange.userNs},allocated = {threadRange.allocatedBytes},heap at end = {threadRange.end.heapBytes}, total allocated = {totalAlloc} "
 
     override def close(profiler: RealProfiler): Unit = ()
 
@@ -398,7 +398,7 @@ private[profile] open class StreamProfileReporter(out: PrintWriter) extends Prof
 
     @nowarn("cat=deprecation") private def reportCommon(tpe: EventType, profiler: RealProfiler, threadRange: ProfileRange): Unit =
         out.println:
-            s"{tpe},{threadRange.start.snapTimeNanos},{threadRange.end.snapTimeNanos},{profiler.id},{threadRange.phase.id},{threadRange.phase.phaseName.replace(",", " ")},{threadRange.purpose},{threadRange.taskCount},{threadRange.thread.getId},{threadRange.thread.getName},{threadRange.runNs},{threadRange.idleNs},{threadRange.cpuNs},{threadRange.userNs},{threadRange.allocatedBytes},{threadRange.end.heapBytes} "
+            s"{tpe},{threadRange.start.snapTimeNanos},{threadRange.end.snapTimeNanos},{profiler.id},{threadRange.phase.id},{threadRange.phase.phaseName.replace(c',', c' ')},{threadRange.purpose},{threadRange.taskCount},{threadRange.thread.getId},{threadRange.thread.getName},{threadRange.runNs},{threadRange.idleNs},{threadRange.cpuNs},{threadRange.userNs},{threadRange.allocatedBytes},{threadRange.end.heapBytes} "
 
     override open def reportGc(data: GcEventData): Unit =
         duration = TimeUnit.MILLISECONDS.toNanos(data.gcEndMillis - data.gcStartMillis + 1)

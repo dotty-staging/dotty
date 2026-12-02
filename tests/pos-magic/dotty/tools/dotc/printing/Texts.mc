@@ -99,7 +99,7 @@ object Texts:
 
         private def stripTrailingSpaces(s: String): String =
             var end := s.length
-            while end > 0 and s.charAt(end - 1) == " ": end -= 1
+            while end > 0 and s.charAt(end - 1) == c' ': end -= 1
             if end == s.length: s else: s.substring(0, end)
 
         def print(sb: StringBuilder): Unit =

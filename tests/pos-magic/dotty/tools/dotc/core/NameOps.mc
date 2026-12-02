@@ -70,7 +70,7 @@ object NameOps:
         def isAnonymousClassName: Boolean = name.startsWith(str.ANON_CLASS)
         def isAnonymousFunctionName: Boolean = name.startsWith(str.ANON_FUN)
         def isUnapplyName: Boolean = name == nme.unapply or name == nme.unapplySeq
-        def isRightAssocOperatorName: Boolean = name.lastPart.last == ":"
+        def isRightAssocOperatorName: Boolean = name.lastPart.last == c':'
         def isSpecializedTraitInterfaceName: Boolean = name.toString.contains(str.SPECIALIZED_TRAIT_SUFFIX)
 
         def isSpecializedTraitImplementationName: Boolean =
@@ -95,7 +95,7 @@ object NameOps:
                 while i >= 0 and isOperatorPart(name(i)): i -= 1
                 if i == -1: return True
                 # Optionally prefixed with alpha-numeric characters followed by `_`
-                if name(i) != "_": return False
+                if name(i) != c'_': return False
                 while i >= 0 and isIdentifierPart(name(i)): i -= 1
                 i == -1
             case _: False
@@ -111,7 +111,7 @@ object NameOps:
                             isValidCodePoint(codepoint) and isLetter(codepoint) and isLowerCase(codepoint)
 
                     first = n.head
-                    (first.isLower and first.isLetter or first == "_" or isLowerLetterSupplementary) and n != false_ and n != true_
+                    (first.isLower and first.isLetter or first == c'_' or isLowerLetterSupplementary) and n != false_ and n != true_
                     and n != null_
             or name.`is`(PatMatGivenVarName)
 
@@ -119,7 +119,7 @@ object NameOps:
             match name:
             case raw.NE | raw.LE | raw.GE | EMPTY: False
             case (name: SimpleName):
-                name.length > 0 and name.last == "=" and name.head != "=" and isOperatorPart(name.firstCodePoint)
+                name.length > 0 and name.last == c'=' and name.head != c'=' and isOperatorPart(name.firstCodePoint)
             case _: False
 
         def isPackageObjectName: Boolean =

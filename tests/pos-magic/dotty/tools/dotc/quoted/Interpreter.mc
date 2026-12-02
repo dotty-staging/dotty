@@ -357,7 +357,7 @@ object Interpreter:
                     message = targetException.getMessage
                     if message `eq` None: `None`
                     else:
-                        className = message.replace("/", ".")
+                        className = message.replace(c'/', c'.')
 
                         topLevelSym =
                             if className.endsWith(str.MODULE_SUFFIX):
@@ -379,7 +379,7 @@ object Interpreter:
             """ The class whose binary name is `className`, for classes nested in other classes or objects
                 (e.g. `pkg.Outer$Inner` or `pkg.package$C`), which `staticRef` cannot resolve.
             """
-            lastDot = className.lastIndexOf(".")
+            lastDot = className.lastIndexOf(c'.')
 
             pkg =
                 if lastDot < 0: defn.EmptyPackageClass
@@ -394,7 +394,7 @@ object Interpreter:
 
             if not pkg.exists: NoSymbol
             else:
-                outerName = termName(className.drop(lastDot + 1).takeWhile(_ != "$")).decode
+                outerName = termName(className.drop(lastDot + 1).takeWhile(_ != c'$')).decode
 
                 outerClasses =
                     List(pkg.info.decl(outerName.toTypeName).symbol, pkg.info.decl(outerName).symbol.moduleClass)
