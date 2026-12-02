@@ -194,9 +194,9 @@ trait Dynamic {
 
     def handleRepeated(base: untpd.Tree, possiblyCurried: List[List[Tree]], isReflectSelectable: Boolean) = {
       val args = possiblyCurried.flatten.map { t =>
-        val clzSym = t.tpe.resultType.classSymbol.asClass
+        val clzSym = t.tpe.resultType.classSymbol
         if clzSym.isDerivedValueClass && isReflectSelectable then
-          val underlying = ValueClasses.valueClassUnbox(clzSym).asTerm
+          val underlying = ValueClasses.valueClassUnbox(clzSym.asClass).asTerm
           tpd.Select(t, underlying.name)
         else
           t
