@@ -1,0 +1,8 @@
+-- [E231] Declaration Error: tests/neg-magic/abstract-classes.mc:8:6 ---------------------------------------------------
+8 |class C extends A(1)  # error
+  |      ^
+  |      class C needs to be abstract, since def f: Int in class A in object abstract-classes is not defined
+-- [E231] Declaration Error: tests/neg-magic/abstract-classes.mc:13:6 --------------------------------------------------
+13 |class D extends AC(1)  # error
+   |      ^
+   |      class D needs to be abstract, since def h: Int in class AC in object abstract-classes is not defined

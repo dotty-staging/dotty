@@ -1,0 +1,12 @@
+-- [E006] Not Found Error: tests/neg-magic/abstract-inst.mc:5:0 --------------------------------------------------------
+5 |Foo()  # error
+  |^^^
+  |Foo is abstract, cannot be instantiated
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E006] Not Found Error: tests/neg-magic/abstract-inst.mc:7:0 --------------------------------------------------------
+7 |bar() # error
+  |^^^
+  |Not found: bar - did you mean Bar?
+  |
+  | longer explanation available when compiling with `-explain`
