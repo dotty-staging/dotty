@@ -33,7 +33,7 @@ import JSEncoding.*
 
 final class JSExportsGen(jsCodeGen: JSCodeGen)(using Context) {
   import jsCodeGen.*
-  import positionConversions.*
+  import positionConversions.{*, given}
 
   /** Info for a non-member export. */
   sealed trait ExportInfo {
@@ -335,7 +335,7 @@ final class JSExportsGen(jsCodeGen: JSCodeGen)(using Context) {
   private def genExportProperty(alts: List[Symbol], jsName: JSName, static: Boolean): js.JSPropertyDef = {
     assert(!alts.isEmpty, s"genExportProperty with empty alternatives for $jsName")
 
-    implicit val pos: Position = alts.head.span
+    implicit val pos: Position = span2irPos(alts.head.span)
 
     val namespace =
       if (static) js.MemberNamespace.PublicStatic
