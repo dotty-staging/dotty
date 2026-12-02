@@ -178,4 +178,11 @@ object Texts {
     override def productPrefix = "Closed"
 
   given Conversion[String, Text] = Str(_)
+
+  /** Concatenations of texts with a string on the left, which would otherwise need
+   *  a conversion of the string to a text in a selection
+   */
+  extension (s: String)
+    def ~ (that: Text): Text = Str(s) ~ that
+    def ~~ (that: Text): Text = Str(s) ~~ that
 }
