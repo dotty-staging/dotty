@@ -466,7 +466,7 @@ extension (tp: Type)
         else if variance <= 0 then false
         else if directly && defn.isFunctionSymbol(t.typeSymbol) then false
         else t match
-          case CapturingOrRetainsType(_, refs) if refs.elems.exists(_.core == c) =>
+          case CapturingType.OrRetains(_, refs) if refs.elems.exists(_.core == c) =>
             true
           case t @ AnnotatedType(parent, ann) =>
             // Don't traverse annotations, which includes capture sets
@@ -577,7 +577,7 @@ extension (cls: ClassSymbol) {
       defn.pureBaseClasses.contains(bc)
       || bc.is(CaptureChecked)
           && bc.givenSelfType.dealiasKeepAnnots.match
-            case CapturingOrRetainsType(_, refs) => refs.isAlwaysEmpty
+            case CapturingType.OrRetains(_, refs) => refs.isAlwaysEmpty
             case selfType =>
               isCaptureChecking  // At Setup we have not processed self types yet, so
                                  // unless a self type is explicitly given, we can't tell

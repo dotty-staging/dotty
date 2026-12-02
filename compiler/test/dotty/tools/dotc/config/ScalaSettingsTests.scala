@@ -78,7 +78,8 @@ class ScalaSettingsTests:
     assertTrue("Has the feature", set.contains("dynamics"))
 
   @Test def `WConf setting is parsed`: Unit =
-    import reporting.{Action, Diagnostic, NoExplanation}
+    import reporting.{Diagnostic, NoExplanation}
+    import reporting.WConf.Action
     val sets = ScalaSettings
     val args = List("-Wconf:cat=deprecation:s,cat=feature:e", "-Wconf:msg=a problem\\.:s")
     val sumy = ArgsSummary(sets.defaultState, args, errors = Nil, warnings = Nil)
@@ -145,7 +146,8 @@ class ScalaSettingsTests:
       assert(!fwd.isDefaultIn(conf.sstate), problem)
 
   @Test def `i18367 rightmost WConf flags take precedence over flags to the left`: Unit =
-    import reporting.{Action, Diagnostic}
+    import reporting.Diagnostic
+    import reporting.WConf.Action
     val sets = ScalaSettings
     val args = List("-Wconf:cat=deprecation:e", "-Wconf:cat=deprecation:s")
     val sumy = ArgsSummary(sets.defaultState, args, errors = Nil, warnings = Nil)
@@ -158,7 +160,7 @@ class ScalaSettingsTests:
 
 
   private def wconfSrcFilterTest(argsStr: String,
-                                 warning: reporting.Diagnostic.Warning): Either[List[String], reporting.Action] =
+                                 warning: reporting.Diagnostic.Warning): Either[List[String], reporting.WConf.Action] =
     import reporting.Diagnostic
     val settings = ScalaSettings
     val args = ArgsSummary(settings.defaultState, List(argsStr), errors = Nil, warnings = Nil)
@@ -178,7 +180,7 @@ class ScalaSettingsTests:
         )
       )
     )
-    assertEquals(result, Right(reporting.Action.Silent))
+    assertEquals(result, Right(reporting.WConf.Action.Silent))
 
   @Test def `WConf src filter doesn't silence warnings from a non-matching path`: Unit =
     val result = wconfSrcFilterTest(
@@ -191,7 +193,7 @@ class ScalaSettingsTests:
         )
       )
     )
-    assertEquals(Right(reporting.Action.Default), result)
+    assertEquals(Right(reporting.WConf.Action.Default), result)
 
   @Test def `WConf src filter silences warnings from a matching path for real file`: Unit =
     val result = Using.resource(Files.createTempFile("myfile", ".scala").nn) { file =>
@@ -206,7 +208,7 @@ class ScalaSettingsTests:
         )
       )
     }(using Files.deleteIfExists(_))
-    assertEquals(result, Right(reporting.Action.Silent))
+    assertEquals(result, Right(reporting.WConf.Action.Silent))
 
   @Test def `WConf src filter doesn't silence warnings from a non-matching path for real file`: Unit =
     val result = Using.resource(Files.createTempFile("myfile", ".scala").nn) { file =>
@@ -221,7 +223,7 @@ class ScalaSettingsTests:
         )
       )
     }(using Files.deleteIfExists(_))
-    assertEquals(Right(reporting.Action.Default), result)
+    assertEquals(Right(reporting.WConf.Action.Default), result)
 
   @Test def `WConf src filter reports an error on an invalid regex`: Unit =
     val result = wconfSrcFilterTest(
@@ -252,7 +254,7 @@ class ScalaSettingsTests:
         origin="",
       )
     )
-    assertEquals(result, Right(reporting.Action.Error))
+    assertEquals(result, Right(reporting.WConf.Action.Error))
 
   @Test def `illegal source versions are not accepted when parsing the settings`: Unit =
     for source <- SourceVersion.illegalInSettings do
