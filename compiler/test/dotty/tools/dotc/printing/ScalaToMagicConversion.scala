@@ -51,7 +51,7 @@ class ScalaToMagicConversion extends DottyTest:
         file <- Directory(dir).files.filter(_.name.endsWith(".scala")).toList.sortBy(_.name)
       yield file.jpath
     val outRoot = Paths.get("out/magic")
-    convert(paths, (path, _) => outRoot.resolve(path.toString.stripSuffix(".scala") + ".mc"))
+    convert(paths, (path, _) => outRoot.resolve(path.toString.stripSuffix(".scala") + ".mc"), crossSource = false)
     println(s"translations written to $outRoot")
 
   /** Translate the sources of the compiler in `compiler/src/dotty`, writing the
@@ -71,7 +71,7 @@ class ScalaToMagicConversion extends DottyTest:
       pkg match
         case "dotty" :: subPkg => subPkg.foldLeft(outRoot)(_.resolve(_)).resolve(name)
         case _ => outRoot.resolve(srcRoot.relativize(path).resolveSibling(name).toString)
-    convert(paths, out)
+    convert(paths, out, crossSource = true)
     addPackageFiles(outRoot)
     println(s"translations written to $outRoot")
 
@@ -97,7 +97,10 @@ class ScalaToMagicConversion extends DottyTest:
     case Skipped(msg: String)
     case Crashed(ex: Throwable)
 
-  private def translate(path: Path): Result =
+  /** A parsed Scala source `name.scala`, with the context it was parsed in */
+  private case class Parsed(name: String, tree: untpd.Tree, comments: List[Comment], pkg: List[String], parseCtx: Context)
+
+  private def parse(path: Path): Parsed | Result =
     val source = SourceFile(PlainFile(io.File(path)), PlainDirectory(Directory(".")), Codec.UTF8)
     val reporter = StoreReporter(null)
     val parseCtx = ctx.fresh.setReporter(reporter).setCompilationUnit(CompilationUnit(source))
@@ -108,12 +111,33 @@ class ScalaToMagicConversion extends DottyTest:
         if reporter.hasErrors then
           Result.Skipped(reporter.removeBufferedMessages.head.message.linesIterator.next())
         else
-          val scalaPrinter = RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
           val name = path.getFileName.toString.stripSuffix(".scala")
-          val parts =
-            for part <- ScalaSourceSplitter.split(name, tree, parser.in.comments) yield
-              part.name -> MagicPrinter(scalaPrinter, fromScala = true, part.comments).toText(part.tree).mkString()
-          Result.Translated(parts, parser.in.comments, packageOf(tree))
+          Parsed(name, tree, parser.in.comments, packageOf(tree), parseCtx)
+      catch case ex: (Exception | StackOverflowError) => Result.Crashed(ex)
+
+  /** The definitions of the sources `srcs` that end up in another object in the
+   *  translation, see `ScalaSourceSplitter.movedDefs`
+   */
+  private def movedDefinitions(srcs: List[Parsed]): ScalaSourceSplitter.Moved =
+    val moves =
+      for
+        src <- srcs
+        (defName, move) <- ScalaSourceSplitter.movedDefs(src.name, src.tree)(using src.parseCtx)
+      yield (src.pkg, defName, move)
+    moves.groupBy(_._1).view.mapValues(_.map((_, defName, move) => defName -> move).toMap).toMap
+
+  /** Translate `src`, redirecting its references to the definitions in `moved`,
+   *  where `members` gives the members of the packages and objects of all sources
+   */
+  private def translate(src: Parsed, moved: ScalaSourceSplitter.Moved, members: ScalaSourceSplitter.Members): Result =
+    inContext(src.parseCtx):
+      try
+        val tree = ScalaSourceSplitter.withMovedReferences(src.name, src.tree, moved, members)
+        val scalaPrinter = RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
+        val parts =
+          for part <- ScalaSourceSplitter.split(src.name, tree, src.comments) yield
+            part.name -> MagicPrinter(scalaPrinter, fromScala = true, part.comments).toText(part.tree).mkString()
+        Result.Translated(parts, src.comments, src.pkg)
       catch case ex: (Exception | StackOverflowError) => Result.Crashed(ex)
 
   /** The names of the package of the source with tree `tree`: the package of its
@@ -160,12 +184,25 @@ class ScalaToMagicConversion extends DottyTest:
 
   /** Translate the sources at `paths`, writing each translation to the path given by
    *  `out` for the source path and its package, and the other parts of a split source
-   *  next to it, and report the results.
+   *  next to it, and report the results. If `crossSource` is set, the sources are
+   *  parts of one program, so their references to definitions that end up in another
+   *  object in the translation of another source are redirected to that object.
    */
-  private def convert(paths: List[Path], out: (Path, List[String]) => Path): Unit =
+  private def convert(paths: List[Path], out: (Path, List[String]) => Path, crossSource: Boolean): Unit =
     var clean, untranslatable, failed, skipped, crashed, split = 0
-    for path <- paths do
-      translate(path) match
+    val parsed = paths.map(path => path -> parse(path))
+    val srcs = parsed.collect { case (_, src: Parsed) => src }
+    val moved = if crossSource then movedDefinitions(srcs) else Map.empty
+    val members =
+      if crossSource then
+        srcs.flatMap(src => ScalaSourceSplitter.membersIn(src.tree)(using src.parseCtx))
+          .groupMapReduce(_._1)(_._2)(_ ++ _)
+      else Map.empty
+    for (path, parsedOrResult) <- parsed do
+      val result = parsedOrResult match
+        case src: Parsed => translate(src, moved, members)
+        case result: Result => result
+      result match
         case Result.Skipped(msg) =>
           skipped += 1
           println(s"SKIP: $path: $msg")
