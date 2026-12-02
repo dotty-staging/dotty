@@ -242,7 +242,7 @@ open class JSCodeGen()(using genCtx: Context):
 
     private def getFileFor(cunit: CompilationUnit, className: ClassName, suffix: String): dotty.tools.io.AbstractFile =
         outputDirectory = ctx.settings.outputDir.value
-        pathParts = className.nameString.split(".")
+        pathParts = className.nameString.split(c'.')
         dir = pathParts.init.foldLeft(outputDirectory)(_.subdirectoryNamed(_))
         filename = pathParts.last
         dir.fileNamed(filename + suffix)
@@ -4054,7 +4054,7 @@ open class JSCodeGen()(using genCtx: Context):
                         Global(globalRef, globalPath :+ jsName)
                     )
         else:
-            def parsePath(pathName: String): List[String] = pathName.split(".").toList
+            def parsePath(pathName: String): List[String] = pathName.split(c'.').toList
 
             def parseGlobalPath(pathName: String): Global =
                 val globalRef :: path = (parsePath(pathName): @unchecked)

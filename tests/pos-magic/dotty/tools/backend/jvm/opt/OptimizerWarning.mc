@@ -35,7 +35,7 @@ sealed trait MissingBytecodeWarning extends OptimizerWarning:
 case class ClassNotFound(internalName: InternalName) extends MissingBytecodeWarning
 
 case class MethodNotFound(name: String, descriptor: String, ownerInternalNameOrArrayDescriptor: InternalName, missingClass: Option[ClassNotFound]) extends MissingBytecodeWarning:
-    def isArrayMethod: Boolean = ownerInternalNameOrArrayDescriptor.charAt(0) == "["
+    def isArrayMethod: Boolean = ownerInternalNameOrArrayDescriptor.charAt(0) == c'['
 
 case class FieldNotFound(name: String, descriptor: String, ownerInternalName: InternalName, missingClass: Option[ClassNotFound]) extends MissingBytecodeWarning
 

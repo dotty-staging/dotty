@@ -246,19 +246,19 @@ object SymbolLoaders:
         private[core] open val currentDecls: MutableScope = new PackageScope
 
         private def isFlatName(name: SimpleName): Boolean =
-            idx = name.lastIndexOf("$", name.length - 2)
+            idx = name.lastIndexOf(c'$', name.length - 2)
             idx >= 0
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
         open def hasFlatName(classRep: ClassRepresentation): Boolean =
             """ Name of class contains `$`, excepted names ending in `$package`"""
             name = classRep.name
-            idx = name.lastIndexOf("$", name.length - 2)
+            idx = name.lastIndexOf(c'$', name.length - 2)
             idx >= 0
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
         open def maybeModuleClass(classRep: ClassRepresentation): Boolean =
-            classRep.name.nonEmpty and classRep.name.last == "$"
+            classRep.name.nonEmpty and classRep.name.last == c'$'
 
         open def enterClasses(root: SymDenotation, packageName: String, flat: Boolean, forceAbsentCheck: Boolean = False)(using Context) =
             """ Enter classes from the classpath into the given package.
@@ -332,7 +332,7 @@ object SymbolLoaders:
         for p in jarClasspath.packages(fullPackageName):
             subPackageName =
                 if fullPackageName == ClassPath.RootPackage: p.toTermName
-                else: p.substring(p.lastIndexOf(".") + 1).toTermName
+                else: p.substring(p.lastIndexOf(c'.') + 1).toTermName
 
             # package does not exist in symbol table, create a new symbol
             subPackage =

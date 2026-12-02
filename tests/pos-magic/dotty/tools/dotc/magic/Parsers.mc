@@ -58,14 +58,14 @@ object Parsers:
             if isScalaLetter(firstCh): 1
             else:
                 match firstCh:
-                case "=" | "!": 2  # corresponds to comparisons, set low so that === behaves like ==
-                case "|": 3
-                case "^": 4
-                case "&": 5
-                case "<" | ">": 6
-                case ":": 7
-                case "+" | "-": 8
-                case "*" | "/" | "%": 9
+                case c'=' | c'!': 2  # corresponds to comparisons, set low so that === behaves like ==
+                case c'|': 3
+                case c'^': 4
+                case c'&': 5
+                case c'<' | c'>': 6
+                case c':': 7
+                case c'+' | c'-': 8
+                case c'*' | c'/' | c'%': 9
                 case _: 10
 
     def minPrec: Int = 1
@@ -1555,7 +1555,7 @@ object Parsers:
             match `in`.token:
             case DOT:
                 match t:
-                case Number(n, _) if n(0) == "-":
+                case Number(n, _) if n(0) == c'-':
                     start = startOffset(t)
                     span = Span(start, `in`.lastOffset)
                     warning(IllegalLiteral(ambiguous = True), start)
@@ -2766,10 +2766,10 @@ object Parsers:
             """
             def isPackageDir(dir: io.Directory) = (dir / "package.mc").isFile
 
-            def pkgPath(dir: io.Directory, acc: List[String]): List[String] =
+            def pkgPath(dir: io.Directory): List[String] =
                 """ The names of the directories from below the project root down to `dir`"""
                 parent = dir.parent
-                if dir.jpath.getParent != None and isPackageDir(parent): pkgPath(parent, dir.name :: acc) else: acc
+                if dir.jpath.getParent != None and isPackageDir(parent): dir.name :: pkgPath(parent) else: Nil
 
             pkgNames =
                 jpath =
@@ -2780,7 +2780,7 @@ object Parsers:
                 if jpath == None: Nil
                 else:
                     dir = io.Path(jpath).toAbsolute.parent
-                    if isPackageDir(dir): pkgPath(dir, Nil) else: Nil
+                    if isPackageDir(dir): pkgPath(dir) else: Nil
 
             def wrap(pkgNames: List[String]): PackageDef =
                 match pkgNames:
@@ -2792,7 +2792,7 @@ object Parsers:
         end wrapInPackage
 
         open def maybeWrapInModule(modul: Template): List[Tree] =
-            sourceName = ctx.compilationUnit.source.name.takeWhile(_ != ".")
+            sourceName = ctx.compilationUnit.source.name.takeWhile(_ != c'.')
 
             def matchesFileName(stat: Tree) =
                 match stat:

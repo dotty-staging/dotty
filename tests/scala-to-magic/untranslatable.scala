@@ -28,3 +28,7 @@ object OuterSuper {
   class P { def f = 1 }
   class C extends P { class D { def g = C.super.f } }
 }
+
+object CharLiteralType {
+  val c: 'a' = 'a'
+}

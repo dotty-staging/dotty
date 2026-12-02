@@ -269,7 +269,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
             )
         case cb: ()
 
-    private def dotted(name: String): String = name.replace("/", ".")
+    private def dotted(name: String): String = name.replace(c'/', c'.')
 
 private class ClassNodeMetadata(val fullName: String, val isLocal: Boolean, val position: SourcePosition, val serializedTasty: Option[Array[Byte]])
 """ Metadata required for callbacks"""

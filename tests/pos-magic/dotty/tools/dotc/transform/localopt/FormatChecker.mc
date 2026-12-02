@@ -98,7 +98,7 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
             # any remaining conversions in this part must be either literals or indexed
             while matches.hasNext:
                 cv = Conversion(matches.next(), n)
-                if n == 0 and cv.hasFlag("<"): cv.badFlag("<", "No last arg")
+                if n == 0 and cv.hasFlag(c'<'): cv.badFlag(c'<', "No last arg")
                 else if not cv.isLiteral and not cv.isIndexed: errorLeading(cv)
         end checkPart
 
@@ -166,12 +166,12 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
         # the conversion char is the head of the op string (but see DateTimeXn)
         val cc: Char =
             match kind:
-            case ErrorXn: if op.isEmpty: "?" else: op(0)
-            case DateTimeXn: if op.length <= 1: "?" else: op(1)
-            case StringXn: if op.isEmpty: "s" else: op(0)  # accommodate the default %s
+            case ErrorXn: if op.isEmpty: c'?' else: op(0)
+            case DateTimeXn: if op.length <= 1: c'?' else: op(1)
+            case StringXn: if op.isEmpty: c's' else: op(0)  # accommodate the default %s
             case _: op(0)
 
-        def isIndexed: Boolean = index.nonEmpty or hasFlag("<")
+        def isIndexed: Boolean = index.nonEmpty or hasFlag(c'<')
         def isError: Boolean = kind == ErrorXn
         def isLiteral: Boolean = kind == LiteralXn
         # descriptor is at index 0 of the part string
@@ -188,7 +188,7 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
             def only_-(msg: String) =
                 badFlags =
                     flags.filterNot:
-                        case "-" | "<": True
+                        case c'-' | c'<': True
                         case _: False
 
                 badFlags.isEmpty `or` badFlag(badFlags(0), s"Only '-' allowed for {msg}")
@@ -199,10 +199,10 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
                 badFlags.isEmpty
 
             def goodIndex =
-                if index.nonEmpty and hasFlag("<"):
+                if index.nonEmpty and hasFlag(c'<'):
                     warningAt(Index)("Argument index ignored if '<' flag is present")
                 okRange = index.map(i => i > 0 and i <= argc).getOrElse(True)
-                (okRange or hasFlag("<")) `or` errorAt(Index)("Argument index out of range")
+                (okRange or hasFlag(c'<')) `or` errorAt(Index)("Argument index out of range")
 
             # begin verify
             match kind:
@@ -211,16 +211,16 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
             case HashXn: goodies
             case CharacterXn: goodies and noPrecision and only_-("c conversion")
             case IntegralXn:
-                def `d_#` = (cc == "d" and hasFlag("#")) `and` badFlag("#", "# not allowed for d conversion")
+                def `d_#` = (cc == c'd' and hasFlag(c'#')) `and` badFlag(c'#', "# not allowed for d conversion")
 
                 def x_comma =
-                    (cc != "d" and hasFlag(",")) `and` badFlag(",", "',' only allowed for d conversion of integral types")
+                    (cc != c'd' and hasFlag(c',')) `and` badFlag(c',', "',' only allowed for d conversion of integral types")
 
                 goodies and noPrecision and not `d_#` and not x_comma
             case FloatingPointXn:
                 goodies and:
                     match cc:
-                    case "a" | "A":
+                    case c'a' | c'A':
                         badFlags = ",(".filter(hasFlag)
                         (noPrecision and badFlags.isEmpty) `or` badFlags.foreach(badf => badFlag(badf, s"'{badf}' not allowed for a, A"))
                     case _: True
@@ -250,7 +250,7 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
                 True
             case IntegralXn if arg != BigIntType:
                 match cc:
-                case "o" | "x" | "X" if hasAnyFlag("+ ("):
+                case c'o' | c'x' | c'X' if hasAnyFlag("+ ("):
                     "+ (".filter(hasFlag).foreach: bad =>
                         badFlag(bad, s"only use '{bad}' for BigInt conversions to o, x, X")
                     False
@@ -275,7 +275,7 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
         # what arg type if any does the conversion accept
         def acceptableVariants: List[Type] =
             match kind:
-            case StringXn: if hasFlag("#"): FormattableType :: Nil else: defn.AnyType :: Nil
+            case StringXn: if hasFlag(c'#'): FormattableType :: Nil else: defn.AnyType :: Nil
             case BooleanXn: defn.BooleanType :: defn.NullType :: defn.AnyType :: Nil  # warn if not boolean
             case HashXn: defn.AnyType :: Nil
             case CharacterXn: defn.CharType :: defn.ByteType :: defn.ShortType :: defn.IntType :: Nil
@@ -317,14 +317,14 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
             case Some(cc):
                 xn =
                     match cc(0):
-                    case "s" | "S": StringXn
-                    case "h" | "H": HashXn
-                    case "b" | "B": BooleanXn
-                    case "c" | "C": CharacterXn
-                    case "d" | "o" | "x" | "X": IntegralXn
-                    case "e" | "E" | "f" | "g" | "G" | "a" | "A": FloatingPointXn
-                    case "t" | "T": DateTimeXn
-                    case "%" | "n": LiteralXn
+                    case c's' | c'S': StringXn
+                    case c'h' | c'H': HashXn
+                    case c'b' | c'B': BooleanXn
+                    case c'c' | c'C': CharacterXn
+                    case c'd' | c'o' | c'x' | c'X': IntegralXn
+                    case c'e' | c'E' | c'f' | c'g' | c'G' | c'a' | c'A': FloatingPointXn
+                    case c't' | c'T': DateTimeXn
+                    case c'%' | c'n': LiteralXn
                     case _: ErrorXn
 
                 new Conversion(m, i, xn).tap(_.verify)

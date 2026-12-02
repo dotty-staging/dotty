@@ -630,7 +630,7 @@ case class ClassBType #[private]# (internalName: String) extends RefBType:
     def packageInternalName: String =
         """The prefix of the internal name until the last '/', or the empty string."""
         name = internalName
-        match name.lastIndexOf("/"):
+        match name.lastIndexOf(c'/'):
         case -1: ""
         case i: name.substring(0, i)
 
@@ -705,8 +705,8 @@ case class ClassBType #[private]# (internalName: String) extends RefBType:
         fcs
 
 object ClassBType:
-    private val runtimeNothingInternalName: String = Definitions.RuntimeNothingName.replace(".", "/")
-    private val runtimeNullInternalName: String = Definitions.RuntimeNullName.replace(".", "/")
+    private val runtimeNothingInternalName: String = Definitions.RuntimeNothingName.replace(c'.', c'/')
+    private val runtimeNullInternalName: String = Definitions.RuntimeNullName.replace(c'.', c'/')
     val javaLangObjectInternalName: String = "java/lang/Object"
     val scalaRuntimeBoxesRunTimeInternalName: String = "scala/runtime/BoxesRunTime"
 

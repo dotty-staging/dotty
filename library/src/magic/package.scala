@@ -34,6 +34,13 @@ package object magic:
 
     extension (sc: StringContext)
         inline def r(args: Any*): String = sc.raw(args*)
+        /** The character `x` in a character literal `c'x'` or `c"x"`. The compiler
+         *  replaces character literals by Char constants, so this method is called
+         *  only if `c` is used in other ways.
+         */
+        def c(args: Any*): Char =
+            if args.isEmpty && sc.parts.length == 1 && sc.parts(0).length == 1 then sc.parts(0)(0)
+            else throw IllegalArgumentException("malformed character literal")
 
     /** The scope of a `traverse` call, to which `yield` adds elements */
     final class TraverseScope[-B] private[magic] (private[magic] val buf: Growable[B])

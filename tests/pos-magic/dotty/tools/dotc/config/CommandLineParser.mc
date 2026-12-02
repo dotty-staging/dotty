@@ -7,8 +7,8 @@ from scala.jdk.CollectionConverters import *
 
 object CommandLineParser:
     """ Split a line of text using shell conventions."""
-    inline private val DQ = "\""
-    inline private val SQ = "'"
+    inline private val DQ = c'"'
+    inline private val SQ = c"'"
     inline private val EOF = -1
 
     def tokenize(line: String, errorFn: String => Unit): List[String] =
@@ -30,7 +30,7 @@ object CommandLineParser:
                 case _ if escaped:
                     escaped := False
                     False
-                case "\\":
+                case c'\\':
                     escaped := True
                     False
                 case `q` | EOF: True
@@ -53,7 +53,7 @@ object CommandLineParser:
                     escaped := False
                     bump()
                     advance()
-                case "\\":
+                case c'\\':
                     escaped := True
                     bump()
                     advance()
@@ -127,7 +127,7 @@ object CommandLineParser:
             Nil
         else:
             def stripComment(s: String) =
-                match s.indexOf("#"):
+                match s.indexOf(c'#'):
                 case -1: s
                 case i: s.substring(0, i)
 

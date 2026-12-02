@@ -36,7 +36,7 @@ private[semanticdb] object Scala3:
             content = source.textContent()
 
             nameInSource =
-                if content.lift(span.end - 1).contains("`"):
+                if content.lift(span.end - 1).contains(c'`'):
                     if span.start + 1 < span.end - 1: content.substring(span.start + 1, span.end - 1) else: ""
                 else if span.end <= content.length: content.substring(span.start, span.end)
                 else: ""
@@ -343,7 +343,7 @@ private[semanticdb] object Scala3:
     extension (char: Char):
         private inline def isGlobalTerminal =
             match (char: @switch):
-            case "/" | "." | "#" | "]" | ")": True
+            case c'/' | c'.' | c'#' | c']' | c')': True
             case _: False
 
     witness object StringOps extends AnyRef:
@@ -358,11 +358,11 @@ private[semanticdb] object Scala3:
 
             def isMulti: Boolean = symbol.startsWith(";")
             def isConstructor: Boolean = ctor.matches(symbol)
-            def isPackage: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == "/"
-            def isTerm: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == "."
-            def isType: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == "#"
-            def isTypeParameter: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == "]"
-            def isParameter: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == ")"
+            def isPackage: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == c'/'
+            def isTerm: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == c'.'
+            def isType: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == c'#'
+            def isTypeParameter: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == c']'
+            def isParameter: Boolean = not symbol.isEmpty and not symbol.isMulti and symbol.last == c')'
             def desc: Descriptor = if isGlobal: DescriptorParser(symbol)._1 else: Descriptor.`None`
 
             def unescapeUnicode =

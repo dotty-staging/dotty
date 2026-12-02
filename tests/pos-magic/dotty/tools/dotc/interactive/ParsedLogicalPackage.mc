@@ -69,7 +69,7 @@ object ParsedLogicalPackage:
             validExtensions.exists(filename.endsWith)
 
         def enterNestedPackage(pkg: String) =
-            parts = pkg.split("/")
+            parts = pkg.split(c'/')
             var current := root
             for part in parts:
                 if not part.isEmpty: current := current.enterPackage(part)

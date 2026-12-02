@@ -147,7 +147,7 @@ object Scanners:
             name = termName(litBuf.toString)
             target.name := name
             litBuf.setLength(0)
-            if name.contains("$") and Feature.safeEnabled and not SafeRefs.allowDollarIn(name):
+            if name.contains(c'$') and Feature.safeEnabled and not SafeRefs.allowDollarIn(name):
                 report.error(em"Identifier may not contain '$' in safe mode", sourcePos())
             target.token := idtoken
             if idtoken == IDENTIFIER:
@@ -162,7 +162,7 @@ object Scanners:
             strVal := litBuf.toString
             litBuf.setLength(0)
 
-        inline def isNumberSeparator(c: Char): Boolean = c == "_"
+        inline def isNumberSeparator(c: Char): Boolean = c == c'_'
         open def removeNumberSeparators(s: String): String = s.replace("_", "")
 
         # disallow trailing numeric separator char, but continue lexing
@@ -236,7 +236,7 @@ object Scanners:
 
             def nextPos: Int =
                 match (lookahead.getc(): @switch):
-                case " " | "\t" | CR | LF | FF: nextPos
+                case c' ' | c'\t' | CR | LF | FF: nextPos
                 case _: lookahead.charOffset - 1
 
             docstringMap := docstringMap + ((nextPos, comment))
@@ -402,7 +402,7 @@ object Scanners:
                    the same indentation width as the operator. See pos/i12395 for a test where this matters.
                 If a leading infix operator is found and the source version is `3.0-migration`, emit a change warning.
             """
-            allowLeadingInfixOperators and isOperator and (isWhitespace(ch) or ch == LF or Feature.ccEnabled and (isIdent(nme.PUREARROW) or isIdent(nme.PURECTXARROW)) and ch == "{") and not pastBlankLine and:
+            allowLeadingInfixOperators and isOperator and (isWhitespace(ch) or ch == LF or Feature.ccEnabled and (isIdent(nme.PUREARROW) or isIdent(nme.PURECTXARROW)) and ch == c'{{') and not pastBlankLine and:
                 # Is current lexeme  assumed to start an expression?
                 # This is the case if the lexime is one of the tokens that
                 # starts an expression or it is a COLONeol. Furthermore, if
@@ -456,14 +456,14 @@ object Scanners:
                 else:
                     nextChar = buf.charAt(idx)
                     if (nextChar == LF): k(Run(ch, n))
-                    else if (nextChar == " " or nextChar == "\t"):
+                    else if (nextChar == c' ' or nextChar == c'\t'):
                         if (nextChar == ch): recur(idx - 1, ch, n + 1, k)
                         else:
                             val k1: IndentWidth => IndentWidth = if (n == 0): k else: Conc(_, Run(ch, n))
                             recur(idx - 1, nextChar, 1, k1)
-                    else: recur(idx - 1, " ", 0, identity)
+                    else: recur(idx - 1, c' ', 0, identity)
 
-            recur(offset - 1, " ", 0, identity)
+            recur(offset - 1, c' ', 0, identity)
         end indentWidth
 
         open def handleNewLine(lastToken: Token) =
@@ -745,7 +745,7 @@ object Scanners:
                 idx < end and:
                     ch = buf.charAt(idx)
                     if (ch == LF or ch == FF): isBlank or recur(idx + 1, True)
-                    else: recur(idx + 1, isBlank and ch <= " ")
+                    else: recur(idx + 1, isBlank and ch <= c' ')
 
             recur(lastOffset, False)
 
@@ -789,7 +789,7 @@ object Scanners:
                     isValidCodePoint(codepoint) and f(codepoint)
 
         inline def recognizeInterpolationId() =
-            if (ch == "\"" or ch == "'") and token == IDENTIFIER: token := INTERPOLATIONID
+            if (ch == c'"' or ch == c"'") and token == IDENTIFIER: token := INTERPOLATIONID
 
         #[protected]# def fetchToken(): Unit =
             """ read next token, filling TokenData fields of Scanner."""
@@ -797,60 +797,60 @@ object Scanners:
             lineOffset := if (lastOffset < lineStartOffset): lineStartOffset else: -1
             name := None
             match (ch: @switch):
-            case " " | "\t" | CR | LF | FF:
+            case c' ' | c'\t' | CR | LF | FF:
                 nextChar()
                 fetchToken()
-            case "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" | "$" | "_" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z":
+            case c'A' | c'B' | c'C' | c'D' | c'E' | c'F' | c'G' | c'H' | c'I' | c'J' | c'K' | c'L' | c'M' | c'N' | c'O' | c'P' | c'Q' | c'R' | c'S' | c'T' | c'U' | c'V' | c'W' | c'X' | c'Y' | c'Z' | c'$' | c'_' | c'a' | c'b' | c'c' | c'd' | c'e' | c'f' | c'g' | c'h' | c'i' | c'j' | c'k' | c'l' | c'm' | c'n' | c'o' | c'p' | c'q' | c'r' | c's' | c't' | c'u' | c'v' | c'w' | c'x' | c'y' | c'z':
                 putChar(ch)
                 nextChar()
                 getIdentRest()
                 recognizeInterpolationId()
-            case "<":  # is XMLSTART?
+            case c'<':  # is XMLSTART?
                 def fetchLT() =
-                    last = if (charOffset >= 2): buf.charAt(charOffset - 2) else: " "
+                    last = if (charOffset >= 2): buf.charAt(charOffset - 2) else: c' '
                     nextChar()
                     match last:
-                    case " " | "\t" | "\n" | "{" | "(" | ">" if xml.Utility.isNameStart(ch) or ch == "!" or ch == "?":
+                    case c' ' | c'\t' | c'\n' | c'{{' | c'(' | c'>' if xml.Utility.isNameStart(ch) or ch == c'!' or ch == c'?':
                         token := XMLSTART
                     case _:
                         # Console.println("found '<', but last is '" + in.last +"'"); // DEBUG
-                        putChar("<")
+                        putChar(c'<')
                         getOperatorRest()
 
                 fetchLT()
-            case "~" | "!" | "@" | "#" | "%" | "^" | "*" | "+" | "-" | #['<' | ]# ">" | "?" | ":" | "=" | "&" | "|" | "\\":
+            case c'~' | c'!' | c'@' | c'#' | c'%' | c'^' | c'*' | c'+' | c'-' | #['<' | ]# c'>' | c'?' | c':' | c'=' | c'&' | c'|' | c'\\':
                 putChar(ch)
                 nextChar()
                 getOperatorRest()
-            case "/":
+            case c'/':
                 if (skipComment()): fetchToken()
                 else:
-                    putChar("/")
+                    putChar(c'/')
                     getOperatorRest()
-            case "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9": getNumber()
-            case "`": getBackquotedIdent()
-            case "\"":
-                delimChar := "\""
+            case c'0' | c'1' | c'2' | c'3' | c'4' | c'5' | c'6' | c'7' | c'8' | c'9': getNumber()
+            case c'`': getBackquotedIdent()
+            case c'"':
+                delimChar := c'"'
                 delimCount := 1
                 fetchString()
-            case "'":
+            case c"'":
                 def fetchCharLit(): Unit =
                     nextChar()
                     if isIdentifierStart(ch):
                         charLitOr:
                             getIdentRest()
                             QUOTEID
-                    else if isOperatorPart(ch) and ch != "\\":
+                    else if isOperatorPart(ch) and ch != c'\\':
                         charLitOr:
                             getOperatorRest()
                             QUOTEID
                     else:
                         match ch:
-                        case "{" | "[" | " " | "\t" if lookaheadChar() != "'": token := QUOTE
+                        case c'{{' | c'[' | c' ' | c'\t' if lookaheadChar() != c"'": token := QUOTE
                         case _ if not isAtEnd and ch != SU and ch != CR and ch != LF:
-                            isEmptyCharLit = (ch == "'")
+                            isEmptyCharLit = (ch == c"'")
                             getLitChar()
-                            if ch == "'":
+                            if ch == c"'":
                                 if isEmptyCharLit: error(em"empty character literal (use '\\'' for single quote)")
                                 else if litBuf.length != 1:
                                     error:
@@ -860,42 +860,42 @@ object Scanners:
                             else: error(em"unclosed character literal")
                         case _: error(em"unclosed character literal")
 
-                if lookaheadChar() == "'" and dedentedStringLiteralsEnabled:
-                    delimChar := "'"
+                if lookaheadChar() == c"'" and dedentedStringLiteralsEnabled:
+                    delimChar := c"'"
                     delimCount := 1
                     fetchString()
                 else: fetchCharLit()
-            case ".":
+            case c'.':
                 nextChar()
-                if ("0" <= ch and ch <= "9"):
-                    putChar(".")
+                if (c'0' <= ch and ch <= c'9'):
+                    putChar(c'.')
                     getFraction()
                     setStrVal()
                 else: token := DOT
-            case ";":
+            case c';':
                 nextChar()
                 token := SEMI
-            case ",":
+            case c',':
                 nextChar()
                 token := COMMA
-            case "(":
+            case c'(':
                 nextChar()
                 token := LPAREN
-            case "{":
+            case c'{{':
                 nextChar()
                 token := LBRACE
-            case ")":
+            case c')':
                 nextChar()
                 token := RPAREN
-            case "}":
+            case c'}}':
                 match currentRegion:
-                case InBraces(InString("\"", count, _)) if count >= 3: nextRawChar()
+                case InBraces(InString(c'"', count, _)) if count >= 3: nextRawChar()
                 case _: nextChar()
                 token := RBRACE
-            case "[":
+            case c'[':
                 nextChar()
                 token := LBRACKET
-            case "]":
+            case c']':
                 nextChar()
                 token := RBRACKET
             case SU:
@@ -905,13 +905,13 @@ object Scanners:
                     nextChar()
             case _:
                 def fetchOther() =
-                    if ch == "⇒":
+                    if ch == c'⇒':
                         nextChar(); token := ARROW
                         report.deprecationWarning(
                             em"The unicode arrow `⇒` is deprecated, use `=>` instead. If you still wish to display it as one character, consider using a font with programming ligatures such as Fira Code.",
                             sourcePos(offset)
                         )
-                    else if ch == "←":
+                    else if ch == c'←':
                         nextChar(); token := LARROW
                         report.deprecationWarning(
                             em"The unicode arrow `←` is deprecated, use `<-` instead. If you still wish to display it as one character, consider using a font with programming ligatures such as Fira Code.",
@@ -948,16 +948,16 @@ object Scanners:
                 if ((ch != CR) and (ch != LF) and (ch != SU)): skipLine()
 
             @tailrec def skipComment(): Unit =
-                if (ch == "/"):
+                if (ch == c'/'):
                     nextChar()
-                    if (ch == "*"): nestedComment()
+                    if (ch == c'*'): nestedComment()
                     skipComment()
-                else if (ch == "*"):
+                else if (ch == c'*'):
                     while:
                         nextChar()
-                        ch == "*"
+                        ch == c'*'
                     : ()
-                    if (ch == "/"): nextChar() else: skipComment()
+                    if (ch == c'/'): nextChar() else: skipComment()
                 else if (ch == SU): incompleteInputError(em"unclosed comment")
                 else:
                     nextChar()
@@ -982,10 +982,10 @@ object Scanners:
                 True
 
             nextChar()
-            if (ch == "/"):
+            if (ch == c'/'):
                 skipLine()
                 finishComment()
-            else if (ch == "*"):
+            else if (ch == c'*'):
                 nextChar()
                 skipComment()
                 finishComment()
@@ -1038,8 +1038,8 @@ object Scanners:
 
         private def getBackquotedIdent(): Unit =
             nextChar()
-            getLitChars("`")
-            if (ch == "`"):
+            getLitChars(c'`')
+            if (ch == c'`'):
                 nextChar()
                 finishNamedToken(BACKQUOTED_IDENT, target = self)
                 if (name.nn.length == 0): error(em"empty quoted identifier")
@@ -1048,11 +1048,11 @@ object Scanners:
 
         @tailrec private def getIdentRest(): Unit =
             match (ch: @switch):
-            case "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" | "$" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9":
+            case c'A' | c'B' | c'C' | c'D' | c'E' | c'F' | c'G' | c'H' | c'I' | c'J' | c'K' | c'L' | c'M' | c'N' | c'O' | c'P' | c'Q' | c'R' | c'S' | c'T' | c'U' | c'V' | c'W' | c'X' | c'Y' | c'Z' | c'$' | c'a' | c'b' | c'c' | c'd' | c'e' | c'f' | c'g' | c'h' | c'i' | c'j' | c'k' | c'l' | c'm' | c'n' | c'o' | c'p' | c'q' | c'r' | c's' | c't' | c'u' | c'v' | c'w' | c'x' | c'y' | c'z' | c'0' | c'1' | c'2' | c'3' | c'4' | c'5' | c'6' | c'7' | c'8' | c'9':
                 putChar(ch)
                 nextChar()
                 getIdentRest()
-            case "_":
+            case c'_':
                 putChar(ch)
                 nextChar()
                 getIdentOrOperatorRest()
@@ -1067,13 +1067,13 @@ object Scanners:
 
         @tailrec private def getOperatorRest(): Unit =
             match (ch: @switch):
-            case "~" | "!" | "@" | "#" | "%" | "^" | "*" | "+" | "-" | "<" | ">" | "?" | ":" | "=" | "&" | "|" | "\\":
+            case c'~' | c'!' | c'@' | c'#' | c'%' | c'^' | c'*' | c'+' | c'-' | c'<' | c'>' | c'?' | c':' | c'=' | c'&' | c'|' | c'\\':
                 putChar(ch)
                 nextChar()
                 getOperatorRest()
-            case "/":
+            case c'/':
                 nxch = lookaheadChar()
-                if nxch == "/" or nxch == "*": finishNamed()
+                if nxch == c'/' or nxch == c'*': finishNamed()
                 else:
                     putChar(ch)
                     nextChar()
@@ -1111,11 +1111,11 @@ object Scanners:
             token := SEMI
 
         open def multiline = delimCount >= 3
-        open def nextStrChar() = if delimChar == "\"": nextRawChar() else: nextChar()
+        open def nextStrChar() = if delimChar == c'"': nextRawChar() else: nextChar()
 
         private def getStringLit() =
-            getLitChars("\"")
-            if ch == "\"":
+            getLitChars(c'"')
+            if ch == c'"':
                 setStrVal()
                 nextChar()
                 token := STRINGLIT
@@ -1147,14 +1147,14 @@ object Scanners:
                     nextChar()
                     setStrVal()
                     token := STRINGLIT
-            else if ch == "\\" and not multiline:
+            else if ch == c'\\' and not multiline:
                 putChar(ch)
                 nextRawChar()
-                if ch == "\"" or ch == "\\":
+                if ch == c'"' or ch == c'\\':
                     putChar(ch)
                     nextRawChar()
                 getStringPart()
-            else if ch == "$":
+            else if ch == c'$':
                 def getInterpolatedIdentRest(hasSupplement: Boolean): Unit =
                     @tailrec def loopRest(): Unit =
                         if ch != SU and isUnicodeIdentifierPart(ch):
@@ -1177,14 +1177,14 @@ object Scanners:
                     loopRest()
 
                 nextRawChar()
-                if ch == "$" or ch == delimChar:
+                if ch == c'$' or ch == delimChar:
                     putChar(ch)
                     nextRawChar()
                     getStringPart()
-                else if ch == "{":
+                else if ch == c'{{':
                     setStrVal()
                     token := STRINGPART
-                else if isUnicodeIdentifierStart(ch) or ch == "_": getInterpolatedIdentRest(hasSupplement = False)
+                else if isUnicodeIdentifierStart(ch) or ch == c'_': getInterpolatedIdentRest(hasSupplement = False)
                 else if atSupplementary(ch, isUnicodeIdentifierStart):
                     getInterpolatedIdentRest(hasSupplement = True)
                 else:
@@ -1192,7 +1192,7 @@ object Scanners:
                         em"invalid string interpolation: `$$`, `${delimChar}`, `$`ident or `$`BlockExpr expected",
                         off = charOffset - 2
                     )
-                    putChar("$")
+                    putChar(c'$')
                     getStringPart()
             else:
                 isUnclosedLiteral = not isUnicodeEscape and (ch == SU or (not multiline and (ch == CR or ch == LF)))
@@ -1226,22 +1226,22 @@ object Scanners:
             if token != SEMI: currentRegion := InString(delimChar, delimCount, currentRegion)
 
         private def emptyString() =
-            if delimChar == "'": error(em"empty character literal (use '\\'' for single quote)")
+            if delimChar == c"'": error(em"empty character literal (use '\\'' for single quote)")
             else:
                 token := STRINGLIT
                 strVal := ""
 
         open def eatExtraQuotes() =
             delimCount := 3
-            if delimChar == "'":
+            if delimChar == c"'":
                 while ch == delimChar:
                     delimCount += 1
                     nextChar()
 
         open def isSpecString(): Boolean =
             var i := charOffset
-            while i < endIdx and buf.charAt(i) == "'": i += 1
-            Feature.magicEnabled and i + 4 < endIdx and i - charOffset >= 2 and buf.charAt(i) == "s" and buf.charAt(i + 1) == "p" and buf.charAt(i + 2) == "e" and buf.charAt(i + 3) == "c"
+            while i < endIdx and buf.charAt(i) == c"'": i += 1
+            Feature.magicEnabled and i + 4 < endIdx and i - charOffset >= 2 and buf.charAt(i) == c's' and buf.charAt(i + 1) == c'p' and buf.charAt(i + 2) == c'e' and buf.charAt(i + 3) == c'c'
             and (isWhitespace(buf.charAt(i + 4)) or buf.charAt(i + 4) == LF)
 
         open def fetchString() =
@@ -1258,7 +1258,7 @@ object Scanners:
                         nextChar()
                         emptyString()
                 else: stringPart()
-            else if delimChar == "'" and isSpecString():
+            else if delimChar == c"'" and isSpecString():
                 token := INTERPOLATIONID
                 name := nme.SPEC.asSimpleName
             else:
@@ -1285,7 +1285,7 @@ object Scanners:
                 and advance to next character. Surrogate pairs are consumed (see check
                 at fetchSingleQuote), but orphan surrogate is allowed.
             """
-            if ch == "\\":
+            if ch == c'\\':
                 nextChar()
                 charEscape()
             else if not isSupplementary(ch, _ => True, strict = False):
@@ -1295,19 +1295,19 @@ object Scanners:
         private def charEscape(): Unit =
             var bump := True
             match ch:
-            case "b": putChar("\b")
-            case "t": putChar("\t")
-            case "n": putChar("\n")
-            case "f": putChar("\f")
-            case "r": putChar("\r")
-            case "s": putChar(" ")
-            case "\"": putChar("\"")
-            case "'": putChar("'")
-            case "\\": putChar("\\")
-            case "u" | "U":
+            case c'b': putChar(c'\b')
+            case c't': putChar(c'\t')
+            case c'n': putChar(c'\n')
+            case c'f': putChar(c'\f')
+            case c'r': putChar(c'\r')
+            case c's': putChar(c' ')
+            case c'"': putChar(c'"')
+            case c"'": putChar(c"'")
+            case c'\\': putChar(c'\\')
+            case c'u' | c'U':
                 uEscape()
                 bump := False
-            case x if "0" <= x and x <= "7":
+            case x if c'0' <= x and x <= c'7':
                 octalEscape()
                 bump := False
             case _: invalidEscape()
@@ -1315,7 +1315,7 @@ object Scanners:
         end charEscape
 
         private def uEscape(): Unit =
-            while ch == "u" or ch == "U": nextChar()
+            while ch == c'u' or ch == c'U': nextChar()
             var i := 0
             var cp := 0
             while i < 4:
@@ -1336,10 +1336,10 @@ object Scanners:
             val leadch: Char = ch
             var oct: Int := digit2int(ch, 8)
             nextChar()
-            if "0" <= ch and ch <= "7":
+            if c'0' <= ch and ch <= c'7':
                 oct := oct * 8 + digit2int(ch, 8)
                 nextChar()
-                if leadch <= "3" and "0" <= ch and ch <= "7":
+                if leadch <= c'3' and c'0' <= ch and ch <= c'7':
                     oct := oct * 8 + digit2int(ch, 8)
                     nextChar()
             alt = if oct == LF: r"\n" else: toUnicode(oct.toChar)
@@ -1360,73 +1360,73 @@ object Scanners:
                 if one is present.
             """
             token := DECILIT
-            while ("0" <= ch and ch <= "9" or isNumberSeparator(ch)):
+            while (c'0' <= ch and ch <= c'9' or isNumberSeparator(ch)):
                 putChar(ch)
                 nextChar()
             checkNoTrailingSeparator()
-            if (ch == "e" or ch == "E"):
+            if (ch == c'e' or ch == c'E'):
                 lookahead = lookaheadReader()
                 lookahead.nextChar()
-                if (lookahead.ch == "+" or lookahead.ch == "-"): lookahead.nextChar()
-                if ("0" <= lookahead.ch and lookahead.ch <= "9" or isNumberSeparator(ch)):
+                if (lookahead.ch == c'+' or lookahead.ch == c'-'): lookahead.nextChar()
+                if (c'0' <= lookahead.ch and lookahead.ch <= c'9' or isNumberSeparator(ch)):
                     putChar(ch)
                     nextChar()
-                    if (ch == "+" or ch == "-"):
+                    if (ch == c'+' or ch == c'-'):
                         putChar(ch)
                         nextChar()
-                    while ("0" <= ch and ch <= "9" or isNumberSeparator(ch)):
+                    while (c'0' <= ch and ch <= c'9' or isNumberSeparator(ch)):
                         putChar(ch)
                         nextChar()
                     checkNoTrailingSeparator()
                 token := EXPOLIT
-            if (ch == "d" or ch == "D"):
+            if (ch == c'd' or ch == c'D'):
                 putChar(ch)
                 nextChar()
                 token := DOUBLELIT
-            else if (ch == "f" or ch == "F"):
+            else if (ch == c'f' or ch == c'F'):
                 putChar(ch)
                 nextChar()
                 token := FLOATLIT
             checkNoLetter()
 
         open def checkNoLetter(): Unit =
-            if (isIdentifierPart(ch) and ch >= " "): error(em"Invalid literal number")
+            if (isIdentifierPart(ch) and ch >= c' '): error(em"Invalid literal number")
 
         open def getNumber(): Unit =
             """ Read a number into strVal and set base and token."""
             def checkNumberChar() =
                 if not isNumberSeparator(ch) and digit2int(ch, base) < 0: error(em"invalid literal number")
 
-            if ch == "0":
+            if ch == c'0':
                 nextChar()
                 match ch:
-                case "x" | "X":
+                case c'x' | c'X':
                     base := 16
                     nextChar()
                     checkNumberChar()
-                case "b" | "B":
+                case c'b' | c'B':
                     base := 2
                     nextChar()
                     checkNumberChar()
                 case _:
                     base := 10
-                    putChar("0")
+                    putChar(c'0')
             else: base := 10
             while (isNumberSeparator(ch) or digit2int(ch, base) >= 0):
                 putChar(ch)
                 nextChar()
             checkNoTrailingSeparator()
             token := INTLIT
-            if (base == 10 and ch == "."):
+            if (base == 10 and ch == c'.'):
                 lch = lookaheadChar()
-                if ("0" <= lch and lch <= "9"):
-                    putChar(".")
+                if (c'0' <= lch and lch <= c'9'):
+                    putChar(c'.')
                     nextChar()
                     getFraction()
             else:
                 match (ch: @switch):
-                case "e" | "E" | "f" | "F" | "d" | "D": if (base == 10): getFraction()
-                case "l" | "L":
+                case c'e' | c'E' | c'f' | c'F' | c'd' | c'D': if (base == 10): getFraction()
+                case c'l' | c'L':
                     nextChar()
                     token := LONGLIT
                 case _: ()
@@ -1442,7 +1442,7 @@ object Scanners:
             " Parse character literal if current character is followed by \\',\n or follow with given op and return a symbol literal token"
             putChar(ch)
             nextChar()
-            if (ch == "'"): finishCharLit()
+            if (ch == c"'"): finishCharLit()
             else:
                 token := op
                 strVal := Objects.toString(name)
@@ -1630,7 +1630,7 @@ object Scanners:
             match self:
             case Run(ch1, n1):
                 match that:
-                case Run(ch2, n2): ch1 == ch2 and ch1 != "\t" and (n1 - n2).abs <= 1
+                case Run(ch2, n2): ch1 == ch2 and ch1 != c'\t' and (n1 - n2).abs <= 1
                 case Conc(l, r): False
             case Conc(l1, r1):
                 match that:
@@ -1650,8 +1650,8 @@ object Scanners:
         override def toString: String =
             def kind(ch: Char) =
                 match ch:
-                case " ": "space"
-                case "\t": "tab"
+                case c' ': "space"
+                case c'\t': "tab"
                 case _: s"'{ch}'-character"
 
             match self:
@@ -1660,15 +1660,15 @@ object Scanners:
 
     object IndentWidth:
         private inline val MaxCached = 40
-        private val spaces = Array.tabulate(MaxCached + 1)(new Run(" ", _))
-        private val tabs = Array.tabulate(MaxCached + 1)(new Run("\t", _))
+        private val spaces = Array.tabulate(MaxCached + 1)(new Run(c' ', _))
+        private val tabs = Array.tabulate(MaxCached + 1)(new Run(c'\t', _))
 
         def Run(ch: Char, n: Int): Run =
-            if (n <= MaxCached and ch == " "): spaces(n)
-            else if (n <= MaxCached and ch == "\t"): tabs(n)
+            if (n <= MaxCached and ch == c' '): spaces(n)
+            else if (n <= MaxCached and ch == c'\t'): tabs(n)
             else: new Run(ch, n)
 
-        val Zero = Run(" ", 0)
+        val Zero = Run(c' ', 0)
 
     # ------------- keyword configuration -----------------------------------
 

@@ -1180,8 +1180,8 @@ trait BCodeBodyBuilder(open val primitives: ScalaPrimitives) extends BCodeSkelBu
                  * the string concatenation is longer (unlikely), we spill into multiple calls
                 ]#
                 MaxIndySlots = 200
-                TagArg = "\u0001"  # indicates a hole (in the recipe string) for an argument
-                TagConst = "\u0002"  # indicates a hole (in the recipe string) for a constant
+                TagArg = c'\u0001'  # indicates a hole (in the recipe string) for an argument
+                TagConst = c'\u0002'  # indicates a hole (in the recipe string) for a constant
                 recipe = new StringBuilder
                 argTypes = Seq.newBuilder[asm.Type]
                 constVals = Seq.newBuilder[String]

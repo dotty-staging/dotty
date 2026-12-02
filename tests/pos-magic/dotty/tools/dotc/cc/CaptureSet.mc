@@ -1788,6 +1788,6 @@ object CaptureSet:
                             case _: ()
                     allVars = reachable.toArray.sortBy(_.id)
                     println(i"Capture set dependencies:")
-                    for cv in allVars: println(i"  {cv.show.padTo(20, " ")} :: {cv.deps.toList}%, %")
+                    for cv in allVars: println(i"  {cv.show.padTo(20, c' ')} :: {cv.deps.toList}%, %")
         else: op
 end CaptureSet

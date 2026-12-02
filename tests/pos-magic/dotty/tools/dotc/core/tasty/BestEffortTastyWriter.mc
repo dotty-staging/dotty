@@ -12,7 +12,7 @@ object BestEffortTastyWriter:
         if JFiles.exists(dir): JFiles.createDirectories(dir)
         units.foreach: unit =>
             unit.pickled.foreach: (clz, binary) =>
-                parts = clz.fullName.mangledString.split(".")
+                parts = clz.fullName.mangledString.split(c'.')
                 outPath = outputPath(parts.toList, dir)
                 outTastyFile = new File(outPath)
                 outstream = new PlainFile(outTastyFile).output

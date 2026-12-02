@@ -38,3 +38,6 @@ object OuterSuper:
     open class C extends P:
         open class D:
             open def g = {{<C.super>}}.f
+
+object CharLiteralType:
+    val c: {{{<'a'>}}} = c'a'

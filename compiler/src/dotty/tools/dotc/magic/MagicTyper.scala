@@ -599,6 +599,42 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
         tpd.cpy.ValDef(vdef)(tpt = TypeTree(vdef.rhs.tpe).withSpan(vdef.tpt.span))
       case mdef => mdef
 
+  /** A character literal `c'x'` or `c"x"`, which applies the `c` interpolator of
+   *  package `magic` to a string with a single character, is the Char constant `'x'`.
+   *  This holds for expressions as well as patterns.
+   */
+  override def typedInterpolated(tree: untpd.InterpolatedString, pt: Type, locked: TypeVars)(using Context) =
+    if ctx.mode.is(Mode.Pattern) && tree.id == defn.Magic_c.name then
+      // Type the pattern as an expression, and keep the result if it is a character
+      // literal. Otherwise, type it as an extractor pattern.
+      val exprCtx = ctx.fresh.setNewTyperState().retractMode(Mode.Pattern)
+      val expr = typedCharLiteral(tree, pt, locked)(using exprCtx)
+      if expr.isInstanceOf[Literal] || expr.symbol == defn.Magic_c then
+        exprCtx.typerState.commit()
+        expr
+      else super.typedInterpolated(tree, pt, locked)
+    else typedCharLiteral(tree, pt, locked)
+
+  private def typedCharLiteral(tree: untpd.InterpolatedString, pt: Type, locked: TypeVars)(using Context): Tree =
+    super.typedInterpolated(tree, pt, locked) match
+      case app: Apply if app.symbol == defn.Magic_c =>
+        tree.segments match
+          case untpd.Literal(Constant(s: String)) :: Nil =>
+            if s.length == 1 then Literal(Constant(s(0))).withSpan(tree.span)
+            else
+              val found =
+                if s.codePointCount(0, s.length) == 1 then
+                  "a code point that needs two 16-bit characters was found"
+                else s"${s.length} characters were found"
+              report.error(em"character literal must consist of a single character, but $found", tree.srcPos)
+              app
+          case _ =>
+            report.error(
+              em"'c' interpolator for characters must be followed by a one-character string literal",
+              tree.srcPos)
+            app
+      case tree1 => tree1
+
   private def adaptStringToChar(tree: Tree, pt: Type)(using Context): Tree = tree match
     case Literal(Constant(str: String))
     if pt.derivesFrom(defn.CharClass) && str.length == 1 =>

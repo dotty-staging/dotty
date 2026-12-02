@@ -233,7 +233,7 @@ object OptimizerUtils:
         methodSignature(classInternalName, method.name, method.desc)
 
     def siteString(owner: String, method: String): String =
-        c = owner.replace("/", ".").replaceAll("\\$+", ".").replaceAll("\\.$", "")
+        c = owner.replace(c'/', c'.').replaceAll("\\$+", ".").replaceAll("\\.$", "")
         if (method.isEmpty): c else: s"{c}.{method}"
 
     # No point in trying to load SCoverage runtime counters, we shouldn't and can't inline them,

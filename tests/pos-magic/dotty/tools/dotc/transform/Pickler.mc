@@ -611,7 +611,7 @@ open class Pickler extends Phase:
         actual1 = actual.stripLineEnd
         expect1 = expect.stripLineEnd
         # handle check file path mismatch on windows
-        actual1 == expect1 or File.separatorChar == "\\" and actual1.replace("\\", "/") == expect1
+        actual1 == expect1 or File.separatorChar == c'\\' and actual1.replace(c'\\', c'/') == expect1
 
     private def matches(actual: Seq[String], expect: Seq[String]): Boolean =
         actual.length == expect.length and actual.lazyZip(expect).forall(matches)

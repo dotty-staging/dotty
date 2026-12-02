@@ -73,7 +73,7 @@ object ClassPath:
         if (pattern == "*"): lsDir(Directory("."))
         else if (pattern.endsWith(wildSuffix) or pattern.endsWith("/*")):
             lsDir(Directory(pattern `dropRight` 2))
-        else if (pattern.contains("*")):
+        else if (pattern.contains(c'*')):
             try:
                 regexp = ("^" + pattern.replace("\\*", ".*") + "$").r
                 lsDir(Directory(pattern).parent, regexp.findFirstIn(_).isDefined)

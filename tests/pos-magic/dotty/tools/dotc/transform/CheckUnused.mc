@@ -891,7 +891,7 @@ object CheckUnused:
                                     if imp == existing.last:
                                         content = imp.srcPos.sourcePos.source.textContent()
                                         prev = existing.lastIndexWhere(i0 => keeping.exists((i, _) => i == i0))
-                                        comma = content.indexOf(",", #[fromIndex =]# existing(prev).srcPos.span.end)
+                                        comma = content.indexOf(c',', #[fromIndex =]# existing(prev).srcPos.span.end)
 
                                         commaPos =
                                             imp.srcPos.sourcePos.withSpan(Span(start = comma, end = existing(prev + 1).srcPos.span.start))
@@ -930,7 +930,7 @@ object CheckUnused:
                                         if sel == imp.selectors.last:
                                             content = sel.srcPos.sourcePos.source.textContent()
                                             prev = imp.selectors.lastIndexWhere(s0 => keeping.exists((_, s) => s == s0))
-                                            comma = content.indexOf(",", #[fromIndex =]# imp.selectors(prev).srcPos.span.end)
+                                            comma = content.indexOf(c',', #[fromIndex =]# imp.selectors(prev).srcPos.span.end)
 
                                             commaPos =
                                                 sel.srcPos.sourcePos.withSpan(Span(start = comma, end = imp.selectors(prev + 1).srcPos.span.start))

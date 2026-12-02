@@ -75,7 +75,7 @@ object WConf:
 
     def parseFilters(s: String): Either[List[String], List[MessageFilter]] =
         # TODO: don't split on escaped \&
-        val (parseErrors, filters) = s.split("&").toList.partitionMap(parseFilter)
+        val (parseErrors, filters) = s.split(c'&').toList.partitionMap(parseFilter)
         if parseErrors.nonEmpty: Left(parseErrors)
         else if filters.isEmpty: Left(List("no filters or no action defined"))
         else: Right(filters)
@@ -132,7 +132,7 @@ object WConf:
         else:
             val parsedConfs: List[Either[List[String], (List[MessageFilter], Action)]] =
                 settings.reverse.map: conf =>
-                    filtersAndAction = conf.split(":")
+                    filtersAndAction = conf.split(c':')
                     if filtersAndAction.length != 2:
                         Left(List("exactly one `:` expected (<filter>&...&<filter>:<action>)"))
                     else:

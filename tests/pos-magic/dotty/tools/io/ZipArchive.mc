@@ -28,9 +28,9 @@ private[io] object ZipArchive:
     private def baseName(path: String) = splitPath(path, front = False)
 
     private def splitPath(path0: String, front: Boolean): String =
-        isDir = path0.charAt(path0.length - 1) == "/"
+        isDir = path0.charAt(path0.length - 1) == c'/'
         path = if (isDir): path0.substring(0, path0.length - 1) else: path0
-        idx = path.lastIndexOf("/")
+        idx = path.lastIndexOf(c'/')
         if (idx < 0): if (front): "/" else: path
         else if (front): path.substring(0, idx + 1)
         else: path.substring(idx + 1)

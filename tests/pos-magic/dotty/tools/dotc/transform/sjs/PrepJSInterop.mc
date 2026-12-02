@@ -493,7 +493,7 @@ open class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                             case JSName.Computed(_): ()  # compile error above or in `checkJSNameArgument`
             else:
                 def checkGlobalRefPath(pathName: String): Unit =
-                    dotIndex = pathName.indexOf(".")
+                    dotIndex = pathName.indexOf(c'.')
                     globalRef = if (dotIndex < 0): pathName else: pathName.substring(0, dotIndex)
                     checkGlobalRefName(globalRef)
 

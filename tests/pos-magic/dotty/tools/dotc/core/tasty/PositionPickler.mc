@@ -39,14 +39,14 @@ object PositionPickler:
             var lineCount := 1
             var idx := -1
             while:
-                idx := content.indexOf("\n", idx + 1)
+                idx := content.indexOf(c'\n', idx + 1)
                 idx != -1
             : lineCount += 1
             buf.writeNat(lineCount)
-            var lastIndex := content.indexOf("\n")
+            var lastIndex := content.indexOf(c'\n')
             buf.writeNat(if lastIndex != -1: lastIndex else: content.length)  # size of first line
             while lastIndex != -1:
-                nextIndex = content.indexOf("\n", lastIndex + 1)
+                nextIndex = content.indexOf(c'\n', lastIndex + 1)
                 end = if nextIndex != -1: nextIndex else: content.length
                 buf.writeNat(end - lastIndex - 1)  # size of the next line
                 lastIndex := nextIndex

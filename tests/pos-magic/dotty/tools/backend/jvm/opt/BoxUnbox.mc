@@ -615,7 +615,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                 if (isSpecializedTupleClass(expectedTupleClass)):
                     typeOK =
                         tupleClass == expectedTupleClass
-                        or tupleClass == expectedTupleClass.substring(0, expectedTupleClass.indexOf("$"))
+                        or tupleClass == expectedTupleClass.substring(0, expectedTupleClass.indexOf(c'$'))
 
                     if (typeOK):
                         if (isSpecializedTupleGetter(mi)): return Some(StaticGetterOrInstanceRead(mi))

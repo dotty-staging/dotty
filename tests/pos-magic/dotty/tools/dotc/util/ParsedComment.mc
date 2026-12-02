@@ -77,7 +77,7 @@ open class ParsedComment(open val comment: Comment):
                 docContent = ParsedComment.prefixRegex.replaceFirstIn(rawContent, "")
                 clean(docContent)
 
-    private def clean(str: String): String = str.stripMargin("*").trim
+    private def clean(str: String): String = str.stripMargin(c'*').trim
     """Cleans `str`: remove prefixing `*` and trim the string.
 
        @param str The string to clean

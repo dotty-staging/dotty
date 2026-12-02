@@ -53,202 +53,202 @@ object JavaScanners:
             """ read next token"""
             offset := charOffset - 1
             match ch:
-            case " " | "\t" | CR | LF | FF:
+            case c' ' | c'\t' | CR | LF | FF:
                 nextChar()
                 fetchToken()
             case _:
                 match (ch: @switch):
-                case "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" | "$" | "_" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z":
+                case c'A' | c'B' | c'C' | c'D' | c'E' | c'F' | c'G' | c'H' | c'I' | c'J' | c'K' | c'L' | c'M' | c'N' | c'O' | c'P' | c'Q' | c'R' | c'S' | c'T' | c'U' | c'V' | c'W' | c'X' | c'Y' | c'Z' | c'$' | c'_' | c'a' | c'b' | c'c' | c'd' | c'e' | c'f' | c'g' | c'h' | c'i' | c'j' | c'k' | c'l' | c'm' | c'n' | c'o' | c'p' | c'q' | c'r' | c's' | c't' | c'u' | c'v' | c'w' | c'x' | c'y' | c'z':
                     putChar(ch)
                     nextChar()
                     getIdentRest()
-                case "0":
+                case c'0':
                     putChar(ch)
                     nextChar()
-                    if (ch == "x" or ch == "X"):
+                    if (ch == c'x' or ch == c'X'):
                         nextChar()
                         base := 16
                     else: base := 8
                     getNumber()
-                case "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9":
+                case c'1' | c'2' | c'3' | c'4' | c'5' | c'6' | c'7' | c'8' | c'9':
                     base := 10
                     getNumber()
-                case "\"":
+                case c'"':
                     nextChar()
-                    if ch != "\"":  # "..." non-empty string literal
-                        while ch != "\"" and (isUnicodeEscape or ch != CR and ch != LF and ch != SU): getlitch()
-                        if ch == "\"":
+                    if ch != c'"':  # "..." non-empty string literal
+                        while ch != c'"' and (isUnicodeEscape or ch != CR and ch != LF and ch != SU): getlitch()
+                        if ch == c'"':
                             token := STRINGLIT
                             setStrVal()
                             nextChar()
                         else: error(em"unclosed string literal")
                     else:
                         nextChar()
-                        if ch != "\"":  # "" empty string literal
+                        if ch != c'"':  # "" empty string literal
                             token := STRINGLIT
                             setStrVal()
                         else:
                             nextChar()
                             getTextBlock()
-                case "'":
+                case c"'":
                     nextChar()
                     getlitch()
-                    if (ch == "'"):
+                    if (ch == c"'"):
                         nextChar()
                         token := CHARLIT
                         setStrVal()
                     else: error(em"unclosed character literal")
-                case "=":
+                case c'=':
                     token := EQUALS
                     nextChar()
-                    if (ch == "="):
+                    if (ch == c'='):
                         token := EQEQ
                         nextChar()
-                case ">":
+                case c'>':
                     token := GT
                     nextChar()
-                    if (ch == "="):
+                    if (ch == c'='):
                         token := GTEQ
                         nextChar()
-                    else if (ch == ">"):
+                    else if (ch == c'>'):
                         token := GTGT
                         nextChar()
-                        if (ch == "="):
+                        if (ch == c'='):
                             token := GTGTEQ
                             nextChar()
-                        else if (ch == ">"):
+                        else if (ch == c'>'):
                             token := GTGTGT
                             nextChar()
-                            if (ch == "="):
+                            if (ch == c'='):
                                 token := GTGTGTEQ
                                 nextChar()
-                case "<":
+                case c'<':
                     token := LT
                     nextChar()
-                    if (ch == "="):
+                    if (ch == c'='):
                         token := LTEQ
                         nextChar()
-                    else if (ch == "<"):
+                    else if (ch == c'<'):
                         token := LTLT
                         nextChar()
-                        if (ch == "="):
+                        if (ch == c'='):
                             token := LTLTEQ
                             nextChar()
-                case "!":
+                case c'!':
                     token := BANG
                     nextChar()
-                    if (ch == "="):
+                    if (ch == c'='):
                         token := BANGEQ
                         nextChar()
-                case "~":
+                case c'~':
                     token := TILDE
                     nextChar()
-                case "?":
+                case c'?':
                     token := QMARK
                     nextChar()
-                case ":":
+                case c':':
                     token := COLONop
                     nextChar()
-                case "@":
+                case c'@':
                     token := AT
                     nextChar()
-                case "&":
+                case c'&':
                     token := AMP
                     nextChar()
-                    if (ch == "&"):
+                    if (ch == c'&'):
                         token := AMPAMP
                         nextChar()
-                    else if (ch == "="):
+                    else if (ch == c'='):
                         token := AMPEQ
                         nextChar()
-                case "|":
+                case c'|':
                     token := BAR
                     nextChar()
-                    if (ch == "|"):
+                    if (ch == c'|'):
                         token := BARBAR
                         nextChar()
-                    else if (ch == "="):
+                    else if (ch == c'='):
                         token := BAREQ
                         nextChar()
-                case "+":
+                case c'+':
                     token := PLUS
                     nextChar()
-                    if (ch == "+"):
+                    if (ch == c'+'):
                         token := PLUSPLUS
                         nextChar()
-                    else if (ch == "="):
+                    else if (ch == c'='):
                         token := PLUSEQ
                         nextChar()
-                case "-":
+                case c'-':
                     token := MINUS
                     nextChar()
-                    if (ch == "-"):
+                    if (ch == c'-'):
                         token := MINUSMINUS
                         nextChar()
-                    else if (ch == "="):
+                    else if (ch == c'='):
                         token := MINUSEQ
                         nextChar()
-                case "*":
+                case c'*':
                     token := ASTERISK
                     nextChar()
-                    if (ch == "="):
+                    if (ch == c'='):
                         token := ASTERISKEQ
                         nextChar()
-                case "/":
+                case c'/':
                     nextChar()
                     if (not skipComment()):
                         token := SLASH
                         nextChar()
-                        if (ch == "="):
+                        if (ch == c'='):
                             token := SLASHEQ
                             nextChar()
                     else: fetchToken()
-                case "^":
+                case c'^':
                     token := HAT
                     nextChar()
-                    if (ch == "="):
+                    if (ch == c'='):
                         token := HATEQ
                         nextChar()
-                case "%":
+                case c'%':
                     token := PERCENT
                     nextChar()
-                    if (ch == "="):
+                    if (ch == c'='):
                         token := PERCENTEQ
                         nextChar()
-                case ".":
+                case c'.':
                     token := DOT
                     nextChar()
-                    if ("0" <= ch and ch <= "9"):
-                        putChar(".")
+                    if (c'0' <= ch and ch <= c'9'):
+                        putChar(c'.')
                         getFraction()
-                    else if (ch == "."):
+                    else if (ch == c'.'):
                         nextChar()
-                        if (ch == "."):
+                        if (ch == c'.'):
                             nextChar()
                             token := DOTDOTDOT
                         else: error(em"`.` character expected")
-                case ";":
+                case c';':
                     token := SEMI
                     nextChar()
-                case ",":
+                case c',':
                     token := COMMA
                     nextChar()
-                case "(":
+                case c'(':
                     token := LPAREN
                     nextChar()
-                case "{":
+                case c'{{':
                     token := LBRACE
                     nextChar()
-                case ")":
+                case c')':
                     token := RPAREN
                     nextChar()
-                case "}":
+                case c'}}':
                     token := RBRACE
                     nextChar()
-                case "[":
+                case c'[':
                     token := LBRACKET
                     nextChar()
-                case "]":
+                case c']':
                     token := RBRACKET
                     nextChar()
                 case SU:
@@ -276,19 +276,19 @@ object JavaScanners:
             @tailrec def skipJavaComment(): Unit =
                 match ch:
                 case SU: incompleteInputError(em"unclosed comment")
-                case "*":
+                case c'*':
                     nextChar()
-                    if (ch == "/"): nextChar() else: skipJavaComment()
+                    if (ch == c'/'): nextChar() else: skipJavaComment()
                 case _:
                     nextChar()
                     skipJavaComment()
 
             match ch:
-            case "/":
+            case c'/':
                 nextChar()
                 skipLineComment()
                 True
-            case "*":
+            case c'*':
                 nextChar()
                 skipJavaComment()
                 True
@@ -299,10 +299,10 @@ object JavaScanners:
         private def getIdentRest(): Unit =
             while (True):
                 match (ch: @switch):
-                case "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" | "$" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9":
+                case c'A' | c'B' | c'C' | c'D' | c'E' | c'F' | c'G' | c'H' | c'I' | c'J' | c'K' | c'L' | c'M' | c'N' | c'O' | c'P' | c'Q' | c'R' | c'S' | c'T' | c'U' | c'V' | c'W' | c'X' | c'Y' | c'Z' | c'$' | c'a' | c'b' | c'c' | c'd' | c'e' | c'f' | c'g' | c'h' | c'i' | c'j' | c'k' | c'l' | c'm' | c'n' | c'o' | c'p' | c'q' | c'r' | c's' | c't' | c'u' | c'v' | c'w' | c'x' | c'y' | c'z' | c'0' | c'1' | c'2' | c'3' | c'4' | c'5' | c'6' | c'7' | c'8' | c'9':
                     putChar(ch)
                     nextChar()
-                case "_":
+                case c'_':
                     putChar(ch)
                     nextChar()
                     getIdentRest()
@@ -333,10 +333,10 @@ object JavaScanners:
                 val leadch: Char = ch
                 var oct: Int := digit2int(ch, 8)
                 nextChar()
-                if ("0" <= ch and ch <= "7"):
+                if (c'0' <= ch and ch <= c'7'):
                     oct := oct * 8 + digit2int(ch, 8)
                     nextChar()
-                    if (leadch <= "3" and "0" <= ch and ch <= "7"):
+                    if (leadch <= c'3' and c'0' <= ch and ch <= c'7'):
                         oct := oct * 8 + digit2int(ch, 8)
                         nextChar()
                 oct.asInstanceOf[Char]
@@ -346,19 +346,19 @@ object JavaScanners:
 
             def greatEscape: Char =
                 nextChar()
-                if "0" <= ch and ch <= "7": octal
+                if c'0' <= ch and ch <= c'7': octal
                 else:
                     x =
                         match ch:
-                        case "b": "\b"
-                        case "s": " "
-                        case "t": "\t"
-                        case "n": "\n"
-                        case "f": "\f"
-                        case "r": "\r"
-                        case "\"": "\""
-                        case "'": "'"
-                        case "\\": "\\"
+                        case c'b': c'\b'
+                        case c's': c' '
+                        case c't': c'\t'
+                        case c'n': c'\n'
+                        case c'f': c'\f'
+                        case c'r': c'\r'
+                        case c'"': c'"'
+                        case c"'": c"'"
+                        case c'\\': c'\\'
                         case CR | LF if inTextBlock:
                             if not scanOnly: nextChar()
                             skip := True
@@ -373,7 +373,7 @@ object JavaScanners:
 
             # begin getlitch
             val c: Char =
-                if ch == "\\": greatEscape
+                if ch == c'\\': greatEscape
                 else:
                     res = ch
                     nextChar()
@@ -385,7 +385,7 @@ object JavaScanners:
         private def getTextBlock(): Unit =
             """ Read a triple-quote delimited text block, starting after the first three double quotes."""
             # Open delimiter is followed by optional space, then a newline
-            while (ch == " " or ch == "\t" or ch == FF): nextChar()
+            while (ch == c' ' or ch == c'\t' or ch == FF): nextChar()
             if (ch != LF and ch != CR):  # CR-LF is already normalized into LF by `JavaCharArrayReader`
                 error(em"illegal text block open delimiter sequence, missing line terminator")
                 return
@@ -401,11 +401,11 @@ object JavaScanners:
             var lineIsOnlyWhitespace := True
             val `in` = LookaheadScanner()
             while (not blockClosed and (isUnicodeEscape or ch != SU)):  # Potential end of the block
-                if (`in`.ch == "\""):
+                if (`in`.ch == c'"'):
                     `in`.nextChar()
-                    if (`in`.ch == "\""):
+                    if (`in`.ch == c'"'):
                         `in`.nextChar()
-                        if (`in`.ch == "\""):
+                        if (`in`.ch == c'"'):
                             blockClosed := True
                             commonWhiteSpacePrefix := commonWhiteSpacePrefix `min` lineWhiteSpacePrefix
                             blockEndOffset := `in`.charOffset - 2
@@ -442,7 +442,7 @@ object JavaScanners:
                     if (Character.isWhitespace(ch)): trailingWhitespaceLength += 1 else: trailingWhitespaceLength := 0
                     # Detect if the line is about to end with `\`
                     if:
-                        ch == "\\" and cond(lookaheadChar()):
+                        ch == c'\\' and cond(lookaheadChar()):
                             case CR | LF: True
                     : escapedNewline := True
                     getlitch(scanOnly = False, inTextBlock = True)
@@ -453,7 +453,7 @@ object JavaScanners:
                 # Normalize line terminators
                 if ((ch == CR or ch == LF) and not escapedNewline):
                     nextChar()
-                    putChar("\n")
+                    putChar(c'\n')
             token := STRINGLIT
             setStrVal()
             # Trailing """
@@ -467,28 +467,28 @@ object JavaScanners:
                if one is present.
             """
             token := DOUBLELIT
-            while ("0" <= ch and ch <= "9"):
+            while (c'0' <= ch and ch <= c'9'):
                 putChar(ch)
                 nextChar()
-            if (ch == "e" or ch == "E"):
+            if (ch == c'e' or ch == c'E'):
                 lookahead = lookaheadReader()
                 lookahead.nextChar()
-                if (lookahead.ch == "+" or lookahead.ch == "-"): lookahead.nextChar()
-                if ("0" <= lookahead.ch and lookahead.ch <= "9"):
+                if (lookahead.ch == c'+' or lookahead.ch == c'-'): lookahead.nextChar()
+                if (c'0' <= lookahead.ch and lookahead.ch <= c'9'):
                     putChar(ch)
                     nextChar()
-                    if (ch == "+" or ch == "-"):
+                    if (ch == c'+' or ch == c'-'):
                         putChar(ch)
                         nextChar()
-                    while ("0" <= ch and ch <= "9"):
+                    while (c'0' <= ch and ch <= c'9'):
                         putChar(ch)
                         nextChar()
                 token := DOUBLELIT
-            if (ch == "d" or ch == "D"):
+            if (ch == c'd' or ch == c'D'):
                 putChar(ch)
                 nextChar()
                 token := DOUBLELIT
-            else if (ch == "f" or ch == "F"):
+            else if (ch == c'f' or ch == c'F'):
                 putChar(ch)
                 nextChar()
                 token := FLOATLIT
@@ -533,11 +533,11 @@ object JavaScanners:
                 putChar(ch)
                 nextChar()
             token := INTLIT
-            if (base <= 10 and ch == "."):
+            if (base <= 10 and ch == c'.'):
                 lookahead = lookaheadReader()
                 lookahead.nextChar()
                 match lookahead.ch:
-                case "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "d" | "D" | "e" | "E" | "f" | "F":
+                case c'0' | c'1' | c'2' | c'3' | c'4' | c'5' | c'6' | c'7' | c'8' | c'9' | c'd' | c'D' | c'e' | c'E' | c'f' | c'F':
                     putChar(ch)
                     nextChar()
                     return getFraction()
@@ -546,10 +546,10 @@ object JavaScanners:
                         putChar(ch)
                         nextChar()
                         return getFraction()
-            if (base <= 10 and (ch == "e" or ch == "E" or ch == "f" or ch == "F" or ch == "d" or ch == "D")):
+            if (base <= 10 and (ch == c'e' or ch == c'E' or ch == c'f' or ch == c'F' or ch == c'd' or ch == c'D')):
                 return getFraction()
             setStrVal()
-            if (ch == "l" or ch == "L"):
+            if (ch == c'l' or ch == c'L'):
                 nextChar()
                 token := LONGLIT
 

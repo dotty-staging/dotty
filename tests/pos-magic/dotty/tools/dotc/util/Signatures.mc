@@ -130,7 +130,7 @@ object Signatures:
             .dropWhile(not _.hasType).asInstanceOf[List[tpd.Tree]]
         else: Nil
 
-    private def isClosingSymbol(ch: Char) = ch == ")" or ch == "]"
+    private def isClosingSymbol(ch: Char) = ch == c')' or ch == c']'
 
     private def appliedTypeTreeCallInfo(span: Span, fun: tpd.Tree, types: List[tpd.Tree])(using Context): (Int, Int, List[Signature]) =
         """Extracts call information for applied type tree:
@@ -283,7 +283,7 @@ object Signatures:
             previousArg.span.end - 1,
             nextArg.map(_.span.start).getOrElse(span.end)
         )
-        for commaIndex = text.indexOf(",")
+        for commaIndex = text.indexOf(c',')
         if commaIndex != -1
         ]
 
@@ -467,7 +467,7 @@ object Signatures:
             tparams.map: (name, info) =>
                 match:
                     evidenceParams.find((evidenceName: TypeName, _: Type) => name == evidenceName).flatMap:
-                        case (_, tparam): tparam.show.split(".").lastOption
+                        case (_, tparam): tparam.show.split(c'.').lastOption
                 :
                 case Some(evidenceTypeName): TypeParam(s"{name.show}: {evidenceTypeName}")
                 case `None`: TypeParam(name.show + info.show)

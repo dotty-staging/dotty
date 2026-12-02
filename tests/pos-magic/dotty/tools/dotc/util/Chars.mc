@@ -7,10 +7,10 @@ from java.lang import StringBuilder
 
 object Chars:
     """ Contains constants and classifier methods for characters"""
-    inline val LF = "\n"
-    inline val FF = "\f"
-    inline val CR = "\r"
-    inline val SU = "\u001a"
+    inline val LF = c'\n'
+    inline val FF = c'\f'
+    inline val CR = c'\r'
+    inline val SU = c'\u001a'
     type CodePoint = Int
 
     def digit2int(ch: Char, base: Int): Int =
@@ -18,19 +18,19 @@ object Chars:
             -1 if no success
         """
         num =
-            if (ch <= "9"): ch - "0"
-            else if ("a" <= ch and ch <= "z"): ch - "a" + 10
-            else if ("A" <= ch and ch <= "Z"): ch - "A" + 10
+            if (ch <= c'9'): ch - c'0'
+            else if (c'a' <= ch and ch <= c'z'): ch - c'a' + 10
+            else if (c'A' <= ch and ch <= c'Z'): ch - c'A' + 10
             else: -1
 
         if (0 <= num and num < base): num else: -1
 
-    private val char2uescapeArray = Array[Char]("\\", "u", 0, 0, 0, 0)
+    private val char2uescapeArray = Array[Char](c'\\', c'u', 0, 0, 0, 0)
     " Buffer for creating '\\ u XXXX' strings."
 
     def char2uescape(c: Char): String =
         """ Convert a character to a backslash-u escape"""
-        inline def hexChar(ch: Int): Char = ((if (ch < 10): "0" else: "A" - 10) + ch).toChar
+        inline def hexChar(ch: Int): Char = ((if (ch < 10): c'0' else: c'A' - 10) + ch).toChar
         char2uescapeArray(2) := hexChar((c >> 12))
         char2uescapeArray(3) := hexChar((c >> 8) % 16)
         char2uescapeArray(4) := hexChar((c >> 4) % 16)
@@ -45,22 +45,22 @@ object Chars:
 
     inline def isWhitespace(c: Char): Boolean =
         """ Is character a whitespace character (but not a new line)?"""
-        c == " " or c == "\t" or c == CR
+        c == c' ' or c == c'\t' or c == CR
 
     def isVarPart(c: Char): Boolean =
         " Can character form part of a doc comment variable \\$xxx?"
-        "0" <= c and c <= "9" or "A" <= c and c <= "Z" or "a" <= c and c <= "z"
+        c'0' <= c and c <= c'9' or c'A' <= c and c <= c'Z' or c'a' <= c and c <= c'z'
 
-    def isIdentifierStart(c: Char): Boolean = (c == "_") or (c == "$") or isUnicodeIdentifierStart(c)
+    def isIdentifierStart(c: Char): Boolean = (c == c'_') or (c == c'$') or isUnicodeIdentifierStart(c)
     """ Can character start an alphanumeric Scala identifier?"""
 
     def isIdentifierStart(c: CodePoint): Boolean =
-        (c == "_") or (c == "$") or isUnicodeIdentifierStart(c)
+        (c == c'_') or (c == c'$') or isUnicodeIdentifierStart(c)
 
-    def isIdentifierPart(c: Char): Boolean = (c == "$") or isUnicodeIdentifierPart(c)
+    def isIdentifierPart(c: Char): Boolean = (c == c'$') or isUnicodeIdentifierPart(c)
     """ Can character form part of an alphanumeric Scala identifier?"""
 
-    def isIdentifierPart(c: CodePoint) = (c == "$") or isUnicodeIdentifierPart(c)
+    def isIdentifierPart(c: CodePoint) = (c == c'$') or isUnicodeIdentifierPart(c)
 
     def isSpecial(c: Char): Boolean =
         """ Is character a math or other symbol in Unicode?"""
@@ -71,31 +71,31 @@ object Chars:
         chtp = Character.getType(codePoint)
         chtp == MATH_SYMBOL.toInt or chtp == OTHER_SYMBOL.toInt
 
-    def isValidJVMChar(c: Char): Boolean = not (c == "." or c == ";" or c == "[" or c == "/")
+    def isValidJVMChar(c: Char): Boolean = not (c == c'.' or c == c';' or c == c'[' or c == c'/')
 
     def isValidJVMMethodChar(c: Char): Boolean =
-        not (c == "." or c == ";" or c == "[" or c == "/" or c == "<" or c == ">")
+        not (c == c'.' or c == c';' or c == c'[' or c == c'/' or c == c'<' or c == c'>')
 
     def isScalaLetter(c: Char): Boolean =
         match Character.getType(c: @switch):
         case LOWERCASE_LETTER | UPPERCASE_LETTER | OTHER_LETTER | TITLECASE_LETTER | LETTER_NUMBER: True
-        case _: c == "$" or c == "_"
+        case _: c == c'$' or c == c'_'
 
     def isScalaLetter(c: CodePoint): Boolean =
         match Character.getType(c: @switch):
         case LOWERCASE_LETTER | UPPERCASE_LETTER | OTHER_LETTER | TITLECASE_LETTER | LETTER_NUMBER: True
-        case _: c == "$" or c == "_"
+        case _: c == c'$' or c == c'_'
 
     def isOperatorPart(c: Char): Boolean =
         """ Can character form part of a Scala operator name?"""
         match (c: @switch):
-        case "~" | "!" | "@" | "#" | "%" | "^" | "*" | "+" | "-" | "<" | ">" | "?" | ":" | "=" | "&" | "|" | "/" | "\\":
+        case c'~' | c'!' | c'@' | c'#' | c'%' | c'^' | c'*' | c'+' | c'-' | c'<' | c'>' | c'?' | c':' | c'=' | c'&' | c'|' | c'/' | c'\\':
             True
         case c: isSpecial(c)
 
     def isOperatorPart(c: CodePoint): Boolean =
         match (c: @switch):
-        case "~" | "!" | "@" | "#" | "%" | "^" | "*" | "+" | "-" | "<" | ">" | "?" | ":" | "=" | "&" | "|" | "/" | "\\":
+        case c'~' | c'!' | c'@' | c'#' | c'%' | c'^' | c'*' | c'+' | c'-' | c'<' | c'>' | c'?' | c':' | c'=' | c'&' | c'|' | c'/' | c'\\':
             True
         case c: isSpecial(c)
 
@@ -104,18 +104,18 @@ object Chars:
 
     private inline def requiresFormat(c: Char): Boolean =
         match (c: @switch):
-        case "\b" | "\t" | "\n" | "\f" | "\r" | "\"" | "'" | "\\": True
+        case c'\b' | c'\t' | c'\n' | c'\f' | c'\r' | c'"' | c"'" | c'\\': True
         case c: isControl(c)
 
     def escapedString(text: String, quoted: Boolean): String =
         inline def doBuild: String =
             b = StringBuilder(text.length + 16)
-            if quoted: b.append("\"")
+            if quoted: b.append(c'"')
             var i := 0
             while i < text.length:
                 escapedChar(b, text.charAt(i))
                 i += 1
-            if quoted: b.append("\"")
+            if quoted: b.append(c'"')
             b.toString
 
         var i := 0
@@ -126,9 +126,9 @@ object Chars:
 
     def escapedChar(ch: Char): String =
         if requiresFormat(ch):
-            b = StringBuilder().append("'")
+            b = StringBuilder().append(c"'")
             escapedChar(b, ch)
-            b.append("'").toString
+            b.append(c"'").toString
         else: "'" + ch + "'"
 
     private def escapedChar(b: StringBuilder, c: Char): Unit =
@@ -136,19 +136,19 @@ object Chars:
             if i < 4:
                 quadNibble(x >> 4, i + 1)
                 n = x & 0xF
-                c = if (n < 10): "0" + n else: "a" + (n - 10)
+                c = if (n < 10): c'0' + n else: c'a' + (n - 10)
                 b.append(c.toChar)
 
         replace =
             match (c: @switch):
-            case "\b": "\\b"
-            case "\t": "\\t"
-            case "\n": "\\n"
-            case "\f": "\\f"
-            case "\r": "\\r"
-            case "\"": "\\\""
-            case "'": "\\'"
-            case "\\": "\\\\"
+            case c'\b': "\\b"
+            case c'\t': "\\t"
+            case c'\n': "\\n"
+            case c'\f': "\\f"
+            case c'\r': "\\r"
+            case c'"': "\\\""
+            case c"'": "\\'"
+            case c'\\': "\\\\"
             case c:
                 if isControl(c):
                     b.append("\\u")

@@ -600,7 +600,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         if tpw.isRef(defn.IntClass): Literal(Constant(0))
         else if tpw.isRef(defn.LongClass): Literal(Constant((0: Long)))
         else if tpw.isRef(defn.BooleanClass): Literal(Constant(False))
-        else if tpw.isRef(defn.CharClass): Literal(Constant("\u0000"))
+        else if tpw.isRef(defn.CharClass): Literal(Constant(c'\u0000'))
         else if tpw.isRef(defn.FloatClass): Literal(Constant((0.0: Float)))
         else if tpw.isRef(defn.DoubleClass): Literal(Constant(0.0))
         else if tpw.isRef(defn.ByteClass): Literal(Constant(0.toByte))

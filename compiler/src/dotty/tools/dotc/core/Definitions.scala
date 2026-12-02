@@ -288,6 +288,9 @@ class Definitions {
     @tu lazy val CompiletimeOpsBooleanModuleClass: Symbol = requiredModule("scala.compiletime.ops.boolean").moduleClass
   @tu lazy val ErasedClass: ClassSymbol = requiredClass("scala.compiletime.Erased")
 
+  @tu lazy val MagicPackage: Symbol = requiredPackage("magic")
+    @tu lazy val Magic_c: Symbol = MagicPackage.requiredMethod("c")
+
   @tu lazy val MagicComptimePackage: Symbol = requiredPackage("magic.comptime")
   @tu lazy val MagicInternalModuleClass: Symbol = requiredModule("magic.comptime.internal").moduleClass
     @tu lazy val Magic_not: Symbol = MagicInternalModuleClass.requiredMethod("not")

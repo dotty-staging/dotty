@@ -4,7 +4,7 @@ from scala.collection import mutable
 
 object DiffUtil:
     val EOF: String = new String("EOF")  # Unique string up to reference
-    val ansiColorToken: Char = "\u001b"
+    val ansiColorToken: Char = c'\u001b'
 
     @tailrec private def splitTokens(str: String, acc: List[String] = Nil): List[String] =
         if (str == ""): acc.reverse
@@ -12,7 +12,7 @@ object DiffUtil:
             head = str.charAt(0)
             val (token, rest) =  # ansi color token
                 if (head == ansiColorToken):
-                    splitIndex = str.indexOf("m") + 1
+                    splitIndex = str.indexOf(c'm') + 1
                     (str.substring(0, splitIndex), str.substring(splitIndex))
                 else if (Character.isAlphabetic(head) or Character.isDigit(head)):
                     str.span(c => Character.isAlphabetic(c) or Character.isDigit(c) and c != ansiColorToken)
@@ -162,9 +162,9 @@ object DiffUtil:
     private def bgColored(str: String, color: String): String =
         if (str.isEmpty): ""
         else:
-            val (spaces, rest) = str.span(_ == "\n")
+            val (spaces, rest) = str.span(_ == c'\n')
             if (spaces.isEmpty):
-                val (text, rest2) = str.span(_ != "\n")
+                val (text, rest2) = str.span(_ != c'\n')
                 Console.BOLD + color + text + Console.RESET + bgColored(rest2, color)
             else: spaces + bgColored(rest, color)
 

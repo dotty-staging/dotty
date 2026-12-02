@@ -81,7 +81,7 @@ open class ExtractAPI extends Phase:
 
     private def recordNonLocalClass(cls: Symbol, sourceFile: SourceFile, cb: interfaces.IncrementalCallback)(using Context): Unit =
         def registerProductNames(fullClassName: String, binaryClassName: String) =
-            pathToClassFile = s"{binaryClassName.replace(".", java.io.File.separatorChar)}.class"
+            pathToClassFile = s"{binaryClassName.replace(c'.', java.io.File.separatorChar)}.class"
             outDir = ctx.settings.outputDir.value
 
             classFile =

@@ -644,7 +644,7 @@ open class Specialization(open val symbol: Symbol, open val args: List[Type], op
     open def canonicalName(tp: Type)(using Context): String =
         match tp.dealias:
         case AppliedType(tycon, args): canonicalName(tycon) + args.map(canonicalName).mkString("$_$")
-        case other: other.typeSymbol.fullName.toString.replace(".", "$")
+        case other: other.typeSymbol.fullName.toString.replace(c'.', c'$')
 
     open def getTypeMap(using Context) =
         new TypeMap:

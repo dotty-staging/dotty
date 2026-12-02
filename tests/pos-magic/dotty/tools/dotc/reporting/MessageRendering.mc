@@ -249,7 +249,7 @@ trait MessageRendering:
         """
         # adjust a pos at EOF if preceded by newline
         def adjust(pos: SourcePosition): SourcePosition =
-            if pos.span.isSynthetic and pos.span.isZeroExtent and pos.span.exists and pos.span.start == pos.source.length and pos.span.start > 0 and pos.source(pos.span.start - 1) == "\n":
+            if pos.span.isSynthetic and pos.span.isZeroExtent and pos.span.exists and pos.span.start == pos.source.length and pos.span.start > 0 and pos.source(pos.span.start - 1) == c'\n':
                 pos.withSpan(pos.span.shift(-1))
             else: pos
 

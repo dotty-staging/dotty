@@ -28,7 +28,7 @@ open class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: Strin
         else: Option(AbstractFile.getDirectory(entry.path, jarVersion))
 
     override #[protected]# open def findClass(name: String): Class[?] =
-        searchLocations.iterator.flatMap(_.lookupPath(name, ".", lastSuffix = ".class", directory = False)).nextOption().map(file => defineClass(name, file.toByteArray)).getOrElse:
+        searchLocations.iterator.flatMap(_.lookupPath(name, c'.', lastSuffix = ".class", directory = False)).nextOption().map(file => defineClass(name, file.toByteArray)).getOrElse:
             raise new ClassNotFoundException(name)
 
     override #[protected]# open def findResource(name: String): URL | Null =
@@ -38,7 +38,7 @@ open class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: Strin
     # on JDK 20 the URL constructor we're using is deprecated,
     # but the recommended replacement, URL.of, doesn't exist on JDK 17
     @annotation.nowarn("cat=deprecation") override #[protected]# open def findResources(name: String): java.util.Enumeration[URL] =
-        searchLocations.iterator.flatMap(_.lookupPath(name, "/", directory = False)).map: file =>
+        searchLocations.iterator.flatMap(_.lookupPath(name, c'/', directory = False)).map: file =>
             new URL(None, s"memory:{file.path}", url =>
                 new URLConnection(url):
                     override def connect(): Unit = ()

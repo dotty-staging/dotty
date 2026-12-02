@@ -86,8 +86,12 @@ def elem[X](x: X): match X:
 = ???
 
 object Main:
-    val chars = List("a", "\n", "\"", "'", "\\", "\u0001")
-    val c: {"a"} = "a"
+    val chars = List(c'a', c'\n', c'"', c"'", c'\\', c'\u0001', c'{{', c'}}', c'λ')
+
+    def isA(ch: Char) =
+        match ch:
+        case c'a' | c'A': True
+        case _: False
 
     def loop(xs: List[Int]): Unit =
         for x in xs:
@@ -273,7 +277,7 @@ object Main:
         open def +(c: Cyc): Cyc = c
 
     def cyc(c: Cyc, d: Cyc) = c.`🌀=`(d + d)
-    def charCode = ord("a") + ord("\n")
+    def charCode = c'a'.toInt + c'\n'.toInt
 
     def keywordVars(p: Any) =
         match p:

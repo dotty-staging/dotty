@@ -19,14 +19,14 @@ object parsing:
             else if (operator.isOpAssignmentName): 0
             else:
                 match firstCh:
-                case "|": 2
-                case "^": 3
-                case "&": 4
-                case "=" | "!": 5
-                case "<" | ">": 6
-                case ":": 7
-                case "+" | "-": 8
-                case "*" | "/" | "%": 9
+                case c'|': 2
+                case c'^': 3
+                case c'&': 4
+                case c'=' | c'!': 5
+                case c'<' | c'>': 6
+                case c':': 7
+                case c'+' | c'-': 8
+                case c'*' | c'/' | c'%': 9
                 case _: 10
 
     def minPrec: Int = 0

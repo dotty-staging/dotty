@@ -1048,6 +1048,10 @@ trait Implicits:
                 ref = cand.ref
                 val generated: Tree = tpd.ref(ref).withSpan(span.startPos)
                 locked = ctx.typerState.ownedVars
+                # Whether the result is an extension method application. A candidate that can be
+                # both an extension method container and a conversion is a conversion if only that
+                # alternative typechecks.
+                var isExtension := cand.isExtension
 
                 adapted =
                     if argument.isEmpty:
@@ -1107,6 +1111,7 @@ trait Implicits:
                                     extensionResult
                                 else:
                                     conversionCtx.typerState.commit()
+                                    isExtension := False
                                     conversionResult
                             else if cand.isExtension: tryExtension
                             else: tryConversionForSelection
@@ -1130,7 +1135,7 @@ trait Implicits:
 
                     ctx.reporter.removeBufferedMessages
                     res
-                else: SearchSuccess(adapted, ref, cand.level, cand.isExtension)(ctx.typerState, ctx.gadt)
+                else: SearchSuccess(adapted, ref, cand.level, isExtension)(ctx.typerState, ctx.gadt)
 
     open class ImplicitSearch(#[protected]# open val pt: Type, #[protected]# open val argument: Tree, span: Span, ignored: Set[Symbol])(using Context):
         """ An implicit search; parameters as in `inferImplicit`"""
@@ -1204,6 +1209,17 @@ trait Implicits:
             isLastOldVersion = sv.stable == SourceVersion.`3.6`
             isWarnPriorityChangeVersion = isLastOldVersion or sv == SourceVersion.`3.7-migration`
 
+            def comparedRef(ref: TermRef)(using Context): TermRef =
+                """ The reference that represents `ref` when alternatives are compared. An instance
+                    of `ImplicitConversion` is represented by its `apply` method, unless that method
+                    is overloaded, so that it is compared like a conversion method: one that takes an
+                    `Int` is preferred over one that takes a `Double`.
+                """
+                if ref.widen.derivesFrom(defn.ImplicitConversionClass):
+                    apply = ref.member(nme.apply)
+                    if apply.exists and not apply.isOverloaded: ref.select(nme.apply).asInstanceOf[TermRef] else: ref
+                else: ref
+
             def compareAlternatives(alt1: RefAndLevel, alt2: RefAndLevel, disambiguate: Boolean = False): Int =
                 """ Compare `alt1` with `alt2` to determine which one should be chosen.
 
@@ -1222,7 +1238,9 @@ trait Implicits:
                                              When ranking, we are always filtering out either > 0 or <= 0 results.
                                              In each case a priority change from 0 to -1 or vice versa makes no difference.
                 """
-                def comp(using Context) = explore(compare(alt1.ref, alt2.ref, preferGeneral = True))
+                def comp(using Context) =
+                    explore(compare(comparedRef(alt1.ref), comparedRef(alt2.ref), preferGeneral = True))
+
                 if alt1.ref `eq` alt2.ref: 0
                 else if alt1.level != alt2.level: alt1.level - alt2.level
                 else:
@@ -1294,6 +1312,8 @@ trait Implicits:
                                 inContext(searchContext().withTyperState(comparisonState)):
                                     compare(ref1, ref2, preferGeneral = True)
                         else: #[ alt1 is a conversion, prefer extension alt2 over it ]# diff := -1
+                    else if diff == 0 and alt1.isExtension: diff := 1
+                    # alt2 is a conversion, prefer extension alt1 over it
                     if diff < 0: alt2
                     else if diff > 0: alt1
                     else: SearchFailure(new AmbiguousImplicits(alt1, alt2, pt, argument), span)

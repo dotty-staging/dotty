@@ -78,7 +78,7 @@ open class LogicalPackagesProvider(sourcePath: String):
 
             newCurrentPackage =
                 var current := currentPackage
-                for part in pkgName.split("."):
+                for part in pkgName.split(c'.'):
                     if part.nonEmpty: current := current.enterPackage(part)
                 current
 

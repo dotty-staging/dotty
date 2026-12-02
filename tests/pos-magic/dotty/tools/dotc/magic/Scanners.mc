@@ -144,7 +144,7 @@ object Scanners:
             strVal := litBuf.toString
             litBuf.setLength(0)
 
-        inline def isNumberSeparator(c: Char): Boolean = c == "_"
+        inline def isNumberSeparator(c: Char): Boolean = c == c'_'
         open def removeNumberSeparators(s: String): String = s.replace("_", "")
 
         # disallow trailing numeric separator char, but continue lexing
@@ -302,7 +302,7 @@ object Scanners:
                    token that can start an expression in the same line.
                    Capturing arrows ->{...} and ?->{...} also count.
             """
-            allowLeadingInfixOperators and isOperator and (isWhitespace(ch) or ch == LF or (token == THINARROW or token == THINCTXARROW) and ch == "{") and not pastBlankLine and:
+            allowLeadingInfixOperators and isOperator and (isWhitespace(ch) or ch == LF or (token == THINARROW or token == THINCTXARROW) and ch == c'{{') and not pastBlankLine and:
                 # Is current lexeme  assumed to start an expression?
                 # This is the case if the lexime is one of the tokens that
                 # starts an expression or it is a COLON. Furthermore, if
@@ -344,14 +344,14 @@ object Scanners:
                 else:
                     nextChar = buf.charAt(idx)
                     if (nextChar == LF): k(Run(ch, n))
-                    else if (nextChar == " " or nextChar == "\t"):
+                    else if (nextChar == c' ' or nextChar == c'\t'):
                         if (nextChar == ch): recur(idx - 1, ch, n + 1, k)
                         else:
                             val k1: IndentWidth => IndentWidth = if (n == 0): k else: Conc(_, Run(ch, n))
                             recur(idx - 1, nextChar, 1, k1)
-                    else: recur(idx - 1, " ", 0, identity)
+                    else: recur(idx - 1, c' ', 0, identity)
 
-            recur(offset - 1, " ", 0, identity)
+            recur(offset - 1, c' ', 0, identity)
         end indentWidth
 
         open def handleNewLine(lastToken: Token) =
@@ -528,7 +528,7 @@ object Scanners:
                 idx < end and:
                     ch = buf.charAt(idx)
                     if (ch == LF or ch == FF): isBlank or recur(idx + 1, True)
-                    else: recur(idx + 1, isBlank and ch <= " ")
+                    else: recur(idx + 1, isBlank and ch <= c' ')
 
             recur(lastOffset, False)
 
@@ -538,7 +538,7 @@ object Scanners:
             "\\u" + "0" * (4 - s.length) + s
 
         inline def recognizeInterpolationId() =
-            if (ch == "\"" or ch == "'") and token == IDENTIFIER: token := INTERPOLATIONID
+            if (ch == c'"' or ch == c"'") and token == IDENTIFIER: token := INTERPOLATIONID
 
         #[protected]# def fetchToken(): Unit =
             """ read next token, filling TokenData fields of Scanner."""
@@ -546,55 +546,55 @@ object Scanners:
             rawString := False
             lineOffset := if (lastOffset < lineStartOffset): lineStartOffset else: -1
             match (ch: @switch):
-            case " " | "\t" | CR | LF | FF:
+            case c' ' | c'\t' | CR | LF | FF:
                 nextChar()
                 fetchToken()
-            case "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" | "$" | "_" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z":
+            case c'A' | c'B' | c'C' | c'D' | c'E' | c'F' | c'G' | c'H' | c'I' | c'J' | c'K' | c'L' | c'M' | c'N' | c'O' | c'P' | c'Q' | c'R' | c'S' | c'T' | c'U' | c'V' | c'W' | c'X' | c'Y' | c'Z' | c'$' | c'_' | c'a' | c'b' | c'c' | c'd' | c'e' | c'f' | c'g' | c'h' | c'i' | c'j' | c'k' | c'l' | c'm' | c'n' | c'o' | c'p' | c'q' | c'r' | c's' | c't' | c'u' | c'v' | c'w' | c'x' | c'y' | c'z':
                 putChar(ch)
                 nextChar()
                 getIdentRest()
                 recognizeInterpolationId()
-            case "~" | "!" | "@" | "%" | "/" | "^" | "*" | "+" | "-" | #['<' | ]# "<" | ">" | "?" | ":" | "=" | "&" | "|" | "\\":
+            case c'~' | c'!' | c'@' | c'%' | c'/' | c'^' | c'*' | c'+' | c'-' | #['<' | ]# c'<' | c'>' | c'?' | c':' | c'=' | c'&' | c'|' | c'\\':
                 putChar(ch)
                 nextChar()
                 getOperatorRest()
-            case "#":
+            case c'#':
                 skipComment()
                 fetchToken()
-            case "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9": getNumber()
-            case "`": getBackquotedIdent()
-            case "\"" | "'": fetchString()
-            case ".":
+            case c'0' | c'1' | c'2' | c'3' | c'4' | c'5' | c'6' | c'7' | c'8' | c'9': getNumber()
+            case c'`': getBackquotedIdent()
+            case c'"' | c"'": fetchString()
+            case c'.':
                 nextChar()
-                if "0" <= ch and ch <= "9":
-                    putChar(".")
+                if c'0' <= ch and ch <= c'9':
+                    putChar(c'.')
                     getFraction()
                     setStrVal()
                 else: token := DOT
-            case ";":
+            case c';':
                 nextChar()
                 token := SEMI
-            case ",":
+            case c',':
                 nextChar()
                 token := COMMA
-            case "(":
+            case c'(':
                 nextChar()
                 token := LPAREN
-            case "{":
+            case c'{{':
                 nextChar()
                 token := LBRACE
-            case ")":
+            case c')':
                 nextChar()
                 token := RPAREN
-            case "}":
+            case c'}}':
                 match currentRegion:
                 case InBraces(InString(_, count, _, _)) if count >= 3: nextRawChar()
                 case _: nextChar()
                 token := RBRACE
-            case "[":
+            case c'[':
                 nextChar()
                 token := LBRACKET
-            case "]":
+            case c']':
                 nextChar()
                 token := RBRACKET
             case SU:
@@ -629,16 +629,16 @@ object Scanners:
             def skipLineComment() = while ch != CR and ch != LF and ch != SU: nextCommentChar()
 
             @tailrec def skipBlockComment(): Unit =
-                if ch == "#":
+                if ch == c'#':
                     nextCommentChar()
-                    if ch == "[": nestedComment()
+                    if ch == c'[': nestedComment()
                     skipBlockComment()
-                else if ch == "]":
+                else if ch == c']':
                     while:
                         nextCommentChar()
-                        ch == "]"
+                        ch == c']'
                     : ()
-                    if ch == "#": nextCommentChar() else: skipBlockComment()
+                    if ch == c'#': nextCommentChar() else: skipBlockComment()
                 else if (ch == SU): incompleteInputError(em"unclosed block comment #[...")
                 else:
                     nextCommentChar()
@@ -650,7 +650,7 @@ object Scanners:
 
             start = lastCharOffset
             nextCommentChar()
-            if ch == "[":
+            if ch == c'[':
                 nextCommentChar()
                 skipBlockComment()
             else: skipLineComment()
@@ -695,8 +695,8 @@ object Scanners:
 
         private def getBackquotedIdent(): Unit =
             nextChar()
-            getLitChars("`")
-            if (ch == "`"):
+            getLitChars(c'`')
+            if (ch == c'`'):
                 nextChar()
                 finishNamedToken(BACKQUOTED_IDENT)
                 if (name.nn.length == 0): error(em"empty quoted identifier")
@@ -705,11 +705,11 @@ object Scanners:
 
         @tailrec private def getIdentRest(): Unit =
             match (ch: @switch):
-            case "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" | "$" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9":
+            case c'A' | c'B' | c'C' | c'D' | c'E' | c'F' | c'G' | c'H' | c'I' | c'J' | c'K' | c'L' | c'M' | c'N' | c'O' | c'P' | c'Q' | c'R' | c'S' | c'T' | c'U' | c'V' | c'W' | c'X' | c'Y' | c'Z' | c'$' | c'a' | c'b' | c'c' | c'd' | c'e' | c'f' | c'g' | c'h' | c'i' | c'j' | c'k' | c'l' | c'm' | c'n' | c'o' | c'p' | c'q' | c'r' | c's' | c't' | c'u' | c'v' | c'w' | c'x' | c'y' | c'z' | c'0' | c'1' | c'2' | c'3' | c'4' | c'5' | c'6' | c'7' | c'8' | c'9':
                 putChar(ch)
                 nextChar()
                 getIdentRest()
-            case "_":
+            case c'_':
                 putChar(ch)
                 nextChar()
                 getIdentOrOperatorRest()
@@ -723,7 +723,7 @@ object Scanners:
 
         @tailrec private def getOperatorRest(): Unit =
             match (ch: @switch):
-            case "~" | "!" | "@" | "%" | "/" | "^" | "*" | "+" | "-" | "<" | ">" | "?" | ":" | "=" | "&" | "|" | "\\":
+            case c'~' | c'!' | c'@' | c'%' | c'/' | c'^' | c'*' | c'+' | c'-' | c'<' | c'>' | c'?' | c':' | c'=' | c'&' | c'|' | c'\\':
                 putChar(ch)
                 nextChar()
                 getOperatorRest()
@@ -792,8 +792,8 @@ object Scanners:
                     token := STRINGLIT
                 else: getStringPart()
             else if ch == SU: incompleteInputError(em"unclosed multi-line string literal")
-            else if ch == "{":
-                if lookaheadRawChar() == "{":
+            else if ch == c'{{':
+                if lookaheadRawChar() == c'{{':
                     nextChar()
                     getLitChar()
                     getStringPart()
@@ -801,7 +801,7 @@ object Scanners:
                     setStrVal()
                     token := STRINGPART
             else:
-                if ch == "}" and lookaheadRawChar() == "}": nextChar()
+                if ch == c'}}' and lookaheadRawChar() == c'}}': nextChar()
                 getLitChar()
                 getStringPart()
 
@@ -832,22 +832,22 @@ object Scanners:
             if token != SEMI: currentRegion := InString(delimChar, delimCount, rawString, currentRegion)
 
         private def emptyString() =
-            if delimChar == "'": error(em"empty character literal (use '\\'' for single quote)")
+            if delimChar == c"'": error(em"empty character literal (use '\\'' for single quote)")
             else:
                 token := STRINGLIT
                 strVal := ""
 
         open def eatExtraQuotes() =
             delimCount := 3
-            if delimChar == "'":
+            if delimChar == c"'":
                 while ch == delimChar:
                     delimCount += 1
                     nextChar()
 
         open def isSpecString(): Boolean =
             var i := charOffset
-            while i < endIdx and buf.charAt(i) == "'": i += 1
-            Feature.magicEnabled and i + 4 < endIdx and i - charOffset >= 2 and buf.charAt(i) == "s" and buf.charAt(i + 1) == "p" and buf.charAt(i + 2) == "e" and buf.charAt(i + 3) == "c"
+            while i < endIdx and buf.charAt(i) == c"'": i += 1
+            Feature.magicEnabled and i + 4 < endIdx and i - charOffset >= 2 and buf.charAt(i) == c's' and buf.charAt(i + 1) == c'p' and buf.charAt(i + 2) == c'e' and buf.charAt(i + 3) == c'c'
             and (isWhitespace(buf.charAt(i + 4)) or buf.charAt(i + 4) == LF)
 
         open def fetchString() =
@@ -866,7 +866,7 @@ object Scanners:
                         nextChar()
                         emptyString()
                 else: stringPart()
-            else if delimChar == "'" and isSpecString():
+            else if delimChar == c"'" and isSpecString():
                 token := INTERPOLATIONID
                 name := nme.SPEC.asSimpleName
             else:
@@ -893,7 +893,7 @@ object Scanners:
             """ Copy current character into cbuf, interpreting any escape sequences,
                 and advance to next character.
             """
-            if ch == "\\" and not isRaw:
+            if ch == c'\\' and not isRaw:
                 nextChar()
                 charEscape()
             else:
@@ -902,21 +902,21 @@ object Scanners:
 
         private def charEscape(): Unit =
             match ch:
-            case "x": hexEscape(2)
-            case "u": hexEscape(4)
-            case "U": hexEscape(8)
+            case c'x': hexEscape(2)
+            case c'u': hexEscape(4)
+            case c'U': hexEscape(8)
             case _:
                 match ch:
-                case "\"": putChar("\"")
-                case "'": putChar("'")
-                case "\\": putChar("\\")
-                case "a": putChar(0x07)
-                case "b": putChar("\b")
-                case "f": putChar("\f")
-                case "n": putChar("\n")
-                case "r": putChar("\r")
-                case "t": putChar("\t")
-                case "v": putChar(0x0B)
+                case c'"': putChar(c'"')
+                case c"'": putChar(c"'")
+                case c'\\': putChar(c'\\')
+                case c'a': putChar(0x07)
+                case c'b': putChar(c'\b')
+                case c'f': putChar(c'\f')
+                case c'n': putChar(c'\n')
+                case c'r': putChar(c'\r')
+                case c't': putChar(c'\t')
+                case c'v': putChar(0x0B)
                 case _: error(em"invalid escape character", charOffset - 1)
                 nextChar()
 
@@ -955,13 +955,13 @@ object Scanners:
             """
             token := DECILIT
             getDigits(10)
-            if ch == "e" or ch == "E":
+            if ch == c'e' or ch == c'E':
                 putChar(ch)
                 nextChar()
-                if ch == "+" or ch == "-":
+                if ch == c'+' or ch == c'-':
                     putChar(ch)
                     nextChar()
-                if "0" <= ch and ch <= "9": getDigits(10) else: error(em"Invalid floating point number")
+                if c'0' <= ch and ch <= c'9': getDigits(10) else: error(em"Invalid floating point number")
                 token := EXPOLIT
 
         open def getNumber(): Unit =
@@ -969,13 +969,13 @@ object Scanners:
                 @pre:  ch in 0..9
             """
             base := 10
-            if ch == "0":
+            if ch == c'0':
                 match lookaheadRawChar():
-                case "x" | "X":
+                case c'x' | c'X':
                     base := 16
                     nextChar()
                     nextChar()
-                case "b" | "B":
+                case c'b' | c'B':
                     base := 2
                     nextChar()
                     nextChar()
@@ -983,12 +983,12 @@ object Scanners:
             getDigits(base)
             if litBuf.isEmpty: error(em"invalid number literal")
             token := INTLIT
-            if ch == "." and base == 10 and digit2int(lookaheadRawChar(), 10) >= 0:
-                putChar(".")
+            if ch == c'.' and base == 10 and digit2int(lookaheadRawChar(), 10) >= 0:
+                putChar(c'.')
                 nextChar()
                 getFraction()
-            else if (ch == "e" or ch == "E") and base == 10: getFraction()
-            if (isIdentifierPart(ch) and ch >= " "): error(em"Invalid literal number")
+            else if (ch == c'e' or ch == c'E') and base == 10: getFraction()
+            if (isIdentifierPart(ch) and ch >= c' '): error(em"Invalid literal number")
             setStrVal()
 
         override open def toString: String =
@@ -1176,7 +1176,7 @@ object Scanners:
             match self:
             case Run(ch1, n1):
                 match that:
-                case Run(ch2, n2): ch1 == ch2 and ch1 != "\t" and (n1 - n2).abs <= 1
+                case Run(ch2, n2): ch1 == ch2 and ch1 != c'\t' and (n1 - n2).abs <= 1
                 case Conc(l, r): False
             case Conc(l1, r1):
                 match that:
@@ -1196,8 +1196,8 @@ object Scanners:
         override def toString: String =
             def kind(ch: Char) =
                 match ch:
-                case " ": "space"
-                case "\t": "tab"
+                case c' ': "space"
+                case c'\t': "tab"
                 case _: s"'{ch}'-character"
 
             match self:
@@ -1206,15 +1206,15 @@ object Scanners:
 
     object IndentWidth:
         private inline val MaxCached = 40
-        private val spaces = Array.tabulate(MaxCached + 1)(new Run(" ", _))
-        private val tabs = Array.tabulate(MaxCached + 1)(new Run("\t", _))
+        private val spaces = Array.tabulate(MaxCached + 1)(new Run(c' ', _))
+        private val tabs = Array.tabulate(MaxCached + 1)(new Run(c'\t', _))
 
         def Run(ch: Char, n: Int): Run =
-            if (n <= MaxCached and ch == " "): spaces(n)
-            else if (n <= MaxCached and ch == "\t"): tabs(n)
+            if (n <= MaxCached and ch == c' '): spaces(n)
+            else if (n <= MaxCached and ch == c'\t'): tabs(n)
             else: new Run(ch, n)
 
-        val Zero = Run(" ", 0)
+        val Zero = Run(c' ', 0)
 
     # ------------- keyword configuration -----------------------------------
 

@@ -42,8 +42,8 @@ trait StringReader:
         else:
             c = buf.charAt(idx)
             ch := c
-            if (c == "\\"): potentialUnicode()
-            else if (c < " "):
+            if (c == c'\\'): potentialUnicode()
+            else if (c < c' '):
                 skipCR()
                 potentialLineEnd()
 
@@ -63,13 +63,13 @@ trait StringReader:
         else:
             c = buf.charAt(idx)
             ch := c
-            if (c == "\\"): potentialUnicode()
+            if (c == c'\\'): potentialUnicode()
 
     private def potentialUnicode(): Unit =
         " Interpret \\\\uxxxx escapes"
         def evenSlashPrefix: Boolean =
             var p := charOffset - 2
-            while (p >= 0 and buf.charAt(p) == "\\"): p -= 1
+            while (p >= 0 and buf.charAt(p) == c'\\'): p -= 1
             (charOffset - p) % 2 == 0
 
         def udigit: Int =
@@ -84,10 +84,10 @@ trait StringReader:
                 if (d >= 0): charOffset += 1 else: error("error in unicode escape", charOffset)
                 d
 
-        if (charOffset < endIdx and buf.charAt(charOffset) == "u" and decodeUni and evenSlashPrefix):
+        if (charOffset < endIdx and buf.charAt(charOffset) == c'u' and decodeUni and evenSlashPrefix):
             while:
                 charOffset += 1
-                charOffset < endIdx and buf.charAt(charOffset) == "u"
+                charOffset < endIdx and buf.charAt(charOffset) == c'u'
             : ()
             code = udigit << 12 | udigit << 8 | udigit << 4 | udigit
             lastUnicodeOffset := charOffset

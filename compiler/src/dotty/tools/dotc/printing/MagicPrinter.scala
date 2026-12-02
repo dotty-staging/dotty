@@ -222,6 +222,16 @@ extends MagicPrinterComments(sourceComments):
     case _ if ch < ' ' || Character.isISOControl(ch) => f"\\u${ch.toInt}%04x"
     case _ => ch.toString
 
+  /** A character literal `c'x'`, or `c"'"` for a single quote. Braces are doubled
+   *  since `c` is an interpolator.
+   */
+  private def charLiteral(ch: Char): String = ch match
+    case '\'' => "c\"'\""
+    case '"' => "c'\"'"
+    case '{' => "c'{{'"
+    case '}' => "c'}}'"
+    case _ => s"c'${escaped(ch)}'"
+
   private def literalStr(const: Constant): String = const.tag match
     case StringTag => quoted(const.stringValue)
     case BooleanTag => if const.booleanValue then "True" else "False"
@@ -230,7 +240,7 @@ extends MagicPrinterComments(sourceComments):
     case FloatTag if fromScala => s"(${const.floatValue}: Float)" // no literal suffixes in Magic
     case LongTag if fromScala && !inPattern && const.longValue.isValidInt =>
       s"(${const.longValue}: Long)" // only variables are typed in patterns
-    case CharTag if fromScala => quoted(const.charValue.toString) // no chars in Magic, also not in types
+    case CharTag => charLiteral(const.charValue)
     case _ => const.value.toString // a Scala `123L` pattern becomes `123`, as does `4294967296L`
 
   private def numberStr(digits: String, kind: NumberKind): String = kind match
@@ -1244,8 +1254,6 @@ extends MagicPrinterComments(sourceComments):
     case _ if fromScala && isScalaOnly(tree) => scalaExpr(tree)
     case tree @ Select(qual, name) if inType && name.isTypeName && !qual.isEmpty && (fromScala || qual.isType) =>
       typeSelectDoc(tree)
-    case Select(Literal(const), nme.toInt) if fromScala && const.tag == CharTag =>
-      Doc(s"ord(${literalStr(const)})") // Magic has no chars; `"a".toInt` would parse the string
     case tree @ Select(qual, name) =>
       if qual.isEmpty then Doc("." + nameStr(tree))
       else selectDoc(qual, "." + nameStr(tree))
@@ -1917,8 +1925,8 @@ extends MagicPrinterComments(sourceComments):
     case Bind(_, _: Typed) => true
     case Literal(const) =>
       // Long and float literals are translated to `123` and `(1.5: Float)`, which are
-      // not the same in literal types.
-      inType && (const.tag == LongTag || const.tag == FloatTag)
+      // not the same in literal types. Character literals `c'x'` are not types.
+      inType && (const.tag == LongTag || const.tag == FloatTag || const.tag == CharTag)
     case PrefixOp(op, _) => op.name == nme.raw.BANG
     case Annotated(_, annot) => !inType || capturesDoc(annot).isDefined
     case _ => false

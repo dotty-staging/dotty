@@ -16,7 +16,7 @@ open class VirtualDirectory #[private[io]]# (open val name: String, maybeContain
     override open def path: String =
         match maybeContainer:
         case `None`: name
-        case Some(parent): parent.path + "/" + name
+        case Some(parent): parent.path + c'/' + name
 
     override open def container: Option[VirtualDirectory] = maybeContainer
     override open def isDirectory: Boolean = True

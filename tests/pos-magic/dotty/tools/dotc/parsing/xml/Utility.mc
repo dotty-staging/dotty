@@ -10,7 +10,9 @@ object Utility:
        @author Burak Emir
     """
     from .util.Chars import SU
-    private val unescMap = Map(("lt", "<"), ("gt", ">"), ("amp", "&"), ("quot", "\""), ("apos", "'"))
+
+    private val unescMap =
+        Map(("lt", c'<'), ("gt", c'>'), ("amp", c'&'), ("quot", c'"'), ("apos", c"'"))
 
     private def unescape(ref: String, s: StringBuilder): StringBuilder | Null =
         """Appends unescaped string to `s`, `amp` becomes `&amp;`,
@@ -28,9 +30,9 @@ object Utility:
         while (it.hasNext):
             var c := it.next()
             # entity! flush buffer into text node
-            if (c == "&"):
+            if (c == c'&'):
                 c := it.next()
-                if (c == "#"):
+                if (c == c'#'):
                     c := it.next()
 
                     theChar =
@@ -46,7 +48,7 @@ object Utility:
                     if (rfb `eq` None): rfb := new StringBuilder
                     rfb `append` c
                     c := it.next()
-                    while (c != ";"):
+                    while (c != c';'):
                         rfb.append(c)
                         c := it.next()
                     ref = rfb.toString()
@@ -69,14 +71,15 @@ object Utility:
            }}}
            See [66]
         """
-        hex = ch() == "x"
+        hex = ch() == c'x'
         if (hex): nextch()
         base = if (hex): 16 else: 10
         var i := 0
-        while (ch() != ";"):
+        while (ch() != c';'):
             match ch():
-            case "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9": i := i * base + ch().asDigit
-            case "a" | "b" | "c" | "d" | "e" | "f" | "A" | "B" | "C" | "D" | "E" | "F":
+            case c'0' | c'1' | c'2' | c'3' | c'4' | c'5' | c'6' | c'7' | c'8' | c'9':
+                i := i * base + ch().asDigit
+            case c'a' | c'b' | c'c' | c'd' | c'e' | c'f' | c'A' | c'B' | c'C' | c'D' | c'E' | c'F':
                 if (not hex):
                     reportSyntaxError("hex char not allowed in decimal char ref\n" + "Did you mean to write &#x ?")
                 else: i := i * base + ch().asDigit
@@ -91,7 +94,7 @@ object Utility:
             }}}
         """
         match ch:
-        case "\t" | "\n" | "\r" | " ": True
+        case c'\t' | c'\n' | c'\r' | c' ': True
         case _: False
 
     def isSpace(cs: Seq[Char]): Boolean = cs.nonEmpty and (cs `forall` isSpace)
@@ -129,7 +132,7 @@ object Utility:
         from java.lang.Character import *
         match getType(ch).toByte:
         case LOWERCASE_LETTER | UPPERCASE_LETTER | OTHER_LETTER | TITLECASE_LETTER | LETTER_NUMBER: True
-        case _: ch == "_"
+        case _: ch == c'_'
 
     def isName(s: String): Boolean =
         """ {{{

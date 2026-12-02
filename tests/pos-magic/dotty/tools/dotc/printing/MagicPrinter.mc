@@ -191,7 +191,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             attachment is set for all backquoted identifiers and selections.
         """
         str = name.toString
-        def isOp(ch: Char) = Chars.isOperatorPart(ch) and ch != "#"
+        def isOp(ch: Char) = Chars.isOperatorPart(ch) and ch != c'#'
 
         def isPlainId =
             val (word, ops) = str.span(Chars.isIdentifierPart)
@@ -221,19 +221,30 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
     private def quoted(str: String): String =
         sb = StringBuilder("\"")
         for ch in str: sb.append(escaped(ch))
-        sb.append("\"").toString
+        sb.append(c'"').toString
 
     private def escaped(ch: Char): String =
         match ch:
-        case "\"": "\\\""
-        case "\\": "\\\\"
-        case "\n": "\\n"
-        case "\t": "\\t"
-        case "\r": "\\r"
-        case "\b": "\\b"
-        case "\f": "\\f"
-        case _ if ch < " " or Character.isISOControl(ch): f"\\u{ch.toInt}%04x"
+        case c'"': "\\\""
+        case c'\\': "\\\\"
+        case c'\n': "\\n"
+        case c'\t': "\\t"
+        case c'\r': "\\r"
+        case c'\b': "\\b"
+        case c'\f': "\\f"
+        case _ if ch < c' ' or Character.isISOControl(ch): f"\\u{ch.toInt}%04x"
         case _: ch.toString
+
+    private def charLiteral(ch: Char): String =
+        """ A character literal `c'x'`, or `c"'"` for a single quote. Braces are doubled
+            since `c` is an interpolator.
+        """
+        match ch:
+        case c"'": "c\"'\""
+        case c'"': "c'\"'"
+        case c'{{': "c'{{'"
+        case c'}}': "c'}}'"
+        case _: s"c'{escaped(ch)}'"
 
     private def literalStr(const: Constant): String =
         match const.tag:
@@ -245,7 +256,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         case LongTag if fromScala and not inPattern and const.longValue.isValidInt:
             s"({const.longValue}: Long)"
         # only variables are typed in patterns
-        case CharTag if fromScala: quoted(const.charValue.toString)  # no chars in Magic, also not in types
+        case CharTag: charLiteral(const.charValue)
         case _: const.value.toString  # a Scala `123L` pattern becomes `123`, as does `4294967296L`
 
     private def numberStr(digits: String, kind: NumberKind): String =
@@ -263,7 +274,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         rest = rest0.reverse.dropWhile(_.isBlank).reverse  # drop the line of a closing `"""`
         text = (first :: rest).mkString("\n")
         trimmable = first.isBlank and rest.nonEmpty
-        if text.contains("\"\"\"") or text.contains("\\") or trimmable or rest.isEmpty and text.endsWith("\""):
+        if text.contains("\"\"\"") or text.contains(c'\\') or trimmable or rest.isEmpty and text.endsWith("\""):
             Doc(quoted(text))
         else if rest.isEmpty: Doc("\"\"\"" + first + "\"\"\"")
         else:
@@ -552,7 +563,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         else if not fromScala and isTripleQuoted(comment):
             margin = sourceColumn(comment.span.start) + 3
             val first :: rest = (comment.raw.split("\n", -1).toList: @unchecked)
-            (first :: rest.map(line => line.drop(line.takeWhile(_ == " ").length `min` margin))).mkString("\n")
+            (first :: rest.map(line => line.drop(line.takeWhile(_ == c' ').length `min` margin))).mkString("\n")
         else: comment.raw
 
     private def valDef(tree: ValDef): Doc =
@@ -1317,9 +1328,6 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         case _ if fromScala and isScalaOnly(tree): scalaExpr(tree)
         case Select(qual, name) as tree if inType and name.isTypeName and not qual.isEmpty and (fromScala or qual.isType):
             typeSelectDoc(tree)
-        case Select(Literal(const), nme.toInt) if fromScala and const.tag == CharTag:
-            Doc(s"ord({literalStr(const)})")
-        # Magic has no chars; `"a".toInt` would parse the string
         case Select(qual, name) as tree:
             if qual.isEmpty: Doc("." + nameStr(tree)) else: selectDoc(qual, "." + nameStr(tree))
         case This(qual): Doc(if qual.name.isEmpty: "self" else: s"self[{nameStr(qual)}]")
@@ -1812,7 +1820,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
 
     private def isMultiLineRaw(segments: List[Tree]): Boolean =
         """ Does a Scala `raw` string need to be a triple-quoted `r` string?"""
-        stringParts(segments).exists(_.exists(ch => ch == "\"" or ch == "\n"))
+        stringParts(segments).exists(_.exists(ch => ch == c'"' or ch == c'\n'))
 
     private def isTranslatableRaw(segments: List[Tree]): Boolean =
         " Can the Scala `raw` string with the given segments be printed as an `r` string?\n Its text is printed as is, so it cannot contain control characters other than\n newlines and tabs, nor `\"\"\"`. A triple-quoted `r` string must not start with a\n blank line, since Magic would then trim the indentation of its lines."
@@ -1821,10 +1829,10 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
 
         def startsWithBlankLine =
             first = parts.headOption.getOrElse("")
-            i = first.indexWhere(ch => not Chars.isWhitespace(ch) or ch == "\n")
-            i >= 0 and first(i) == "\n"
+            i = first.indexWhere(ch => not Chars.isWhitespace(ch) or ch == c'\n')
+            i >= 0 and first(i) == c'\n'
 
-        not text.exists(ch => ch != "\n" and ch != "\t" and (ch < " " or Character.isISOControl(ch))) and not text.contains("\"\"\"")
+        not text.exists(ch => ch != c'\n' and ch != c'\t' and (ch < c' ' or Character.isISOControl(ch))) and not text.contains("\"\"\"")
         and not (isMultiLineRaw(segments) and startsWithBlankLine)
 
     private def spliceDoc(e: Tree): Doc = singleLineMatch(e).getOrElse(noBreaks(expr(e)))
@@ -1858,13 +1866,13 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
                 ch = str(i)
                 sb.append:
                     match ch:
-                    case "{": "{{"
-                    case "}": "}}"
+                    case c'{{': "{{"
+                    case c'}}': "}}"
                     case _ if isRaw: ch.toString
-                    case "\\" if fromScala and i + 1 < str.length:
+                    case c'\\' if fromScala and i + 1 < str.length:
                         # Scala keeps escapes in interpolated strings unprocessed
                         i += 1
-                        if str(i) == "s": " " else: "\\" + str(i)  # Magic has no `\s` escape
+                        if str(i) == c's': " " else: "\\" + str(i)  # Magic has no `\s` escape
                     case _: escaped(ch)
                 i += 1
 
@@ -1962,7 +1970,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
                 indent = start - source.startOfLine(start)
                 text = source.textContent.substring(start, tree.span.end).nn
                 ls = text.split("\n").toList
-                ls.head :: ls.tail.map(line => line.drop(indent `min` line.takeWhile(_ == " ").length))
+                ls.head :: ls.tail.map(line => line.drop(indent `min` line.takeWhile(_ == c' ').length))
             else: scalaPrinter.toTextAsScala(tree).mkString().split("\n").toList
 
         doc =
@@ -2014,8 +2022,8 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         case Bind(_, _: Typed): True
         case Literal(const):
             # Long and float literals are translated to `123` and `(1.5: Float)`, which are
-            # not the same in literal types.
-            inType and (const.tag == LongTag or const.tag == FloatTag)
+            # not the same in literal types. Character literals `c'x'` are not types.
+            inType and (const.tag == LongTag or const.tag == FloatTag or const.tag == CharTag)
         case PrefixOp(op, _): op.name == nme.raw.BANG
         case Annotated(_, annot): not inType or capturesDoc(annot).isDefined
         case _: False

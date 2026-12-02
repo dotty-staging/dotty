@@ -79,8 +79,8 @@ def elem[X](x: X): X match {
 } = ???
 
 object Main {
-  val chars = List('a', '\n', '"', '\'', '\\', '\u0001')
-  val c: 'a' = 'a'
+  val chars = List('a', '\n', '"', '\'', '\\', '\u0001', '{', '}', 'λ')
+  def isA(ch: Char) = ch match { case 'a' | 'A' => true; case _ => false }
   def loop(xs: List[Int]): Unit =
     for (x <- xs; if x > 0; y = x * 2; z <- 1 to y) println(z)
 

@@ -54,7 +54,7 @@ case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineI
         if (inlineInfo.isAccessible): flags |= 8
         result.putByte(flags)
         for samNameDesc in inlineInfo.sam:
-            val (name, desc) = samNameDesc.span(_ != "(")
+            val (name, desc) = samNameDesc.span(_ != c'(')
             result.putShort(cw.newUTF8(name))
             result.putShort(cw.newUTF8(desc))
         # The method count fits in a short (the methods_count in a classfile is also a short)

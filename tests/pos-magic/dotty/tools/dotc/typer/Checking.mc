@@ -1565,7 +1565,7 @@ trait Checking:
                 preExisting = ctx.effectiveScope.lookup(tname)
                 if preExisting.exists or seen.contains(tname):
                     report.error(
-                        em"@targetName annotation {"\""}{tname}{"\""} clashes with other definition in same scope",
+                        em"@targetName annotation {c'"'}{tname}{c'"'} clashes with other definition in same scope",
                         stat.srcPos
                     )
                 if stat.isDef: seen += tname

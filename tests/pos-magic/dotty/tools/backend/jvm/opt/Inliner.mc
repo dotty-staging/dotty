@@ -813,7 +813,7 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                 case Left(l): Left(l)
                 case Right(True): Right(False)
                 case Right(False):
-                    if (mi.owner.charAt(0) == "["):
+                    if (mi.owner.charAt(0) == c'['):
                         # ensure the result ClassBType is cached (for stack map frame calculation)
                         if (mi.name == "getClass"): bTypesFromClassfile.bTypeForDescriptorFromClassfile("Ljava/lang/Class;")
                         # array methods are accessible
@@ -1216,7 +1216,7 @@ object InlineLog:
             case InlineLogRewrite(closureInit, invocations):
                 s"{indentString}rewrote invocations of closure allocated in {closureInit.ownerClass.internalName}.{closureInit.ownerMethod.name} with body {closureInit.lambdaMetaFactoryCall.implMethod.getName}: {invocations.map(LogUtils.textify).mkString(", ")}"
             case InlineLogFail(r, w):
-                s"{indentString}failed {calleeString(r)} ({r.logText}). {w.toString.replace("\n", " ")}"
+                s"{indentString}failed {calleeString(r)} ({r.logText}). {w.toString.replace(c'\n', c' ')}"
             case InlineLogRollback(reason): s"{indentString}rolled back: {reason}."
 
     case class InlineLogSuccess(request: InlineRequest, sizeBefore: Int, sizeAfter: Int) extends InlineLogResult

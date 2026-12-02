@@ -184,8 +184,8 @@ object Formatting:
 
         private def treatArg(arg: Shown, suffix: String)(using Context): (String, String) =
             match arg.runCtxShow:
-            case (arg: Seq[_]) if suffix.indexOf("%") == 0 and suffix.indexOf("%", 1) != -1:
-                end = suffix.indexOf("%", 1)
+            case (arg: Seq[_]) if suffix.indexOf(c'%') == 0 and suffix.indexOf(c'%', 1) != -1:
+                end = suffix.indexOf(c'%', 1)
                 sep = StringContext.processEscapes(suffix.substring(1, end).nn)
                 (arg.mkString(sep), suffix.substring(end + 1).nn)
             case (arg: Seq[_]): (arg.map(showArg).mkString("[", ", ", "]"), suffix)

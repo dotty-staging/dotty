@@ -132,7 +132,7 @@ object ClassfileParser:
             """ Return the name found at given index in the constant pool, with '/' replaced by '.'."""
             if (index <= 0 or len <= index): errorBadIndex(index)
             if (internalized(index) == None):
-                internalized(index) := new NameOrString(getName(index).value.replace("/", "."))
+                internalized(index) := new NameOrString(getName(index).value.replace(c'/', c'.'))
             internalized(index)
 
         def getClassSymbol(index: Int)(using ctx: Context, `in`: DataReader): Symbol
@@ -282,7 +282,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             # some other classfile _does_ have an InnerClass entry for `name`). In this case, we want to
             # return the actual inner symbol (C.D, with owner C), not the top-level symbol C$D. This is
             # what the logic below is for (see scala/bug#9937 / lampepfl/dotty#12086).
-            split = nameStr.lastIndexOf("$")
+            split = nameStr.lastIndexOf(c'$')
             if split < 0 or split >= nameStr.length - 1: lookupTopLevel()
             else:
                 outerNameStr = nameStr.substring(0, split)
@@ -524,7 +524,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         def sig2type(skiptvs: Boolean, isParent: Boolean = False)(using Context): Type =
             tag = sig(index); index += 1
             match (tag: @switch):
-            case "L":
+            case c'L':
                 def innerType(symbol: Symbol): Type =
                     """ A type representation where inner classes become `A#B` instead of `A.this.B` (like with `typeRef`)
 
@@ -537,39 +537,39 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 def processTypeArgs(tp: Type): Type =
                     match tp:
                     case (tp: TypeRef):
-                        if (sig(index) == "<"):
-                            accept("<")
+                        if (sig(index) == c'<'):
+                            accept(c'<')
                             argsBuf = if (skiptvs): None else: new ListBuffer[Type]
-                            while (sig(index) != ">"):
+                            while (sig(index) != c'>'):
                                 arg =
                                     match sig(index):
-                                    case ("+" | "-" | "*") as variance:
+                                    case (c'+' | c'-' | c'*') as variance:
                                         index += 1
                                         match variance:
-                                        case "+": TypeBounds.upper(sig2type(skiptvs))
-                                        case "-":
+                                        case c'+': TypeBounds.upper(sig2type(skiptvs))
+                                        case c'-':
                                             argTp = sig2type(skiptvs)
                                             # Interpret `sig2type` returning `Any` as "no bounds";
                                             # morally equivalent to TypeBounds.empty, but we're representing Java code, so use FromJavaObjectType as the upper bound
                                             if (argTp.typeSymbol == defn.AnyClass): TypeBounds.upper(defn.FromJavaObjectType)
                                             else: TypeBounds(argTp, defn.FromJavaObjectType)
-                                        case "*": TypeBounds.upper(defn.FromJavaObjectType)
+                                        case c'*': TypeBounds.upper(defn.FromJavaObjectType)
                                     case _: sig2type(skiptvs, isParent)
 
                                 if (argsBuf != None): argsBuf += arg
-                            accept(">")
+                            accept(c'>')
                             if (argsBuf == None): tp else: AppliedType(tp, argsBuf.toList)
                         else: tp
                     case tp:
-                        assert(sig(index) != "<", tp)
+                        assert(sig(index) != c'<', tp)
                         tp
 
-                classSym = classNameToSymbol(subName(c => c == ";" or c == "<"))
+                classSym = classNameToSymbol(subName(c => c == c';' or c == c'<'))
                 classTpe = if (classSym `eq` defn.ObjectClass): defn.FromJavaObjectType else: innerType(classSym)
                 var tpe := processTypeArgs(classTpe)
-                while (sig(index) == "."):
-                    accept(".")
-                    name = subName(c => c == ";" or c == "<" or c == ".").toTypeName
+                while (sig(index) == c'.'):
+                    accept(c'.')
+                    name = subName(c => c == c';' or c == c'<' or c == c'.').toTypeName
 
                     # Java allows for certain cyclic signatures, so we must too.
                     # If we are already in a class, we manually lookup instead of
@@ -590,15 +590,15 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                             tpe.select(name)
 
                     tpe := processTypeArgs(tp)
-                accept(";")
+                accept(c';')
                 tpe
             case ARRAY_TAG:
-                while ("0" <= sig(index) and sig(index) <= "9"): index += 1
+                while (c'0' <= sig(index) and sig(index) <= c'9'): index += 1
                 elemtp = sig2type(skiptvs)
                 defn.ArrayOf(elemtp.translateJavaArrayElementType)
-            case "(":
-                def isMethodEnd(i: Int) = sig(i) == ")"
-                def isArray(i: Int) = sig(i) == "["
+            case c'(':
+                def isMethodEnd(i: Int) = sig(i) == c')'
+                def isArray(i: Int) = sig(i) == c'['
 
                 def isRepeatedParam(i: Int): Boolean =
                     """ Is this a repeated parameter type?
@@ -632,8 +632,8 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 index += 1
                 restype = sig2type(skiptvs = False)
                 MethodType(paramnames.toList, paramtypes.toList, restype)
-            case "T":
-                n = subName(";".==).toTypeName
+            case c'T':
+                n = subName(c';'.==).toTypeName
                 index += 1
                 if (skiptvs): defn.AnyType
                 else:
@@ -665,9 +665,9 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
 
         def sig2typeBounds(tparams: immutable.Map[Name, Symbol], skiptvs: Boolean)(using Context): Type =
             ts = new ListBuffer[Type]
-            while (sig(index) == ":"):
+            while (sig(index) == c':'):
                 index += 1
-                if (sig(index) != ":"):  # guard against empty class bound
+                if (sig(index) != c':'):  # guard against empty class bound
                     tp = sig2type(skiptvs)
                     if (not skiptvs): ts += cook(tp)
             if (not skiptvs):
@@ -676,12 +676,12 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             else: NoType
 
         newTParams = new ListBuffer[Symbol]
-        if (sig(index) == "<"):
+        if (sig(index) == c'<'):
             assert(owner != None)
             index += 1
             start = index
-            while (sig(index) != ">"):
-                tpname = subName(":".==).toTypeName
+            while (sig(index) != c'>'):
+                tpname = subName(c':'.==).toTypeName
 
                 s =
                     newSymbol(
