@@ -105,8 +105,8 @@ uses  using  val  var  while  with
 ### Soft keywords
 
 ```
-consume  end  erased  exclude  initially  inline  into  lazy  only
-opaque  open  override  rd  sealed  transparent  update  witness
+abstract  consume  end  erased  exclude  initially  inline  into  lazy
+only  opaque  open  override  rd  sealed  transparent  update  witness
 *  +  -  ==  !=  <  >  <=  >=  ?  ^
 ```
 
@@ -289,7 +289,8 @@ Modifier          ::=  AccessModifier
                     |  ‘opaque’
                     |  ‘override’
 AccessModifier    ::=  'private' [ClassQualifier]
-LocalModifier     ::=  ‘sealed’
+LocalModifier     ::=  'abstract'
+                    |  ‘sealed’
                     |  ‘open’
                     |  ‘witness’
                     |  ‘inline’

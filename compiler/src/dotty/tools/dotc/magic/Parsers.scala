@@ -2062,6 +2062,7 @@ object Parsers {
       case PRIVATE     => Mod.Private()
       case IDENTIFIER =>
         name match
+          case nme.ABSTRACTkw => Mod.Abstract()
           case nme.LAZYkw => Mod.Lazy()
           case nme.opaque => Mod.Opaque()
           case nme.OVERRIDEkw => Mod.Override()
@@ -2117,7 +2118,8 @@ object Parsers {
      *                     |  ‘opaque’
      *                     |  ‘override’
      * AccessModifier    ::=  'private' [ClassQualifier]
-     * LocalModifier     ::=  ‘sealed’
+     * LocalModifier     ::=  'abstract'
+     *                     |  ‘sealed’
      *                     |  ‘open’
      *                     |  ‘witness’
      *                     |  ‘inline’
@@ -3064,7 +3066,7 @@ object Parsers {
 
       def wrap(pkgNames: List[String]): PackageDef = pkgNames match
         case Nil =>
-          PackageDef(Ident(nme.EMPTY_PACKAGE), ts)
+          PackageDef(Ident(nme.EMPTY_PACKAGE).withSpan(Span(0, 0)), ts)
         case name :: Nil =>
           PackageDef(Ident(name.toTermName), ts)
         case name :: names =>

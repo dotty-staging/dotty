@@ -208,7 +208,7 @@ object Tokens:
   final val syntheticTokens = BitSet(NEWLINE, INDENT, DEDENT, EOF)
 
   final val softModifierNames = Set(
-    nme.consume, nme.CASEkw, nme.erased, nme.inline, nme.into,
+    nme.ABSTRACTkw, nme.consume, nme.CASEkw, nme.erased, nme.inline, nme.into,
     nme.LAZYkw, nme.opaque, nme.open, nme.OVERRIDEkw, nme.SEALEDkw,
     nme.transparent, nme.update, nme.witness)
 
