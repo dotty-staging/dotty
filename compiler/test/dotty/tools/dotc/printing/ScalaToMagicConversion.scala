@@ -19,6 +19,9 @@ import io.{Directory, PlainDirectory, PlainFile}
  *  These are not regular tests: they run only if the system property `dotty.tomagic`
  *  selects them, which is what the sbt commands `tomagic-tests` and `tomagic-compiler` do.
  *
+ *  A source `Foo.scala` that defines a class or object `Foo` and other top-level
+ *  definitions is split into several Magic sources, see `ScalaSourceSplitter`.
+ *
  *  For every source, the report has a line for each of the following:
  *   - `CRASH`: the translation threw an exception
  *   - `UNTRANSLATABLE`: the translation has untranslatable parts in `{{<...>}}`
@@ -78,9 +81,11 @@ class ScalaToMagicConversion extends DottyTest:
       if !Files.exists(file) then
         Files.writeString(file, "# Marks this directory as a Magic package\n")
 
-  /** The outcome of translating a source */
+  /** The outcome of translating a source. A translation consists of the texts of
+   *  the parts of the source, see `ScalaSourceSplitter`, each with its name.
+   */
   private enum Result:
-    case Translated(text: String, comments: List[Comment])
+    case Translated(parts: List[(String, String)], comments: List[Comment])
     case Skipped(msg: String)
     case Crashed(ex: Throwable)
 
@@ -96,8 +101,11 @@ class ScalaToMagicConversion extends DottyTest:
           Result.Skipped(reporter.removeBufferedMessages.head.message.linesIterator.next())
         else
           val scalaPrinter = RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
-          val text = MagicPrinter(scalaPrinter, fromScala = true, parser.in.comments).toText(tree).mkString()
-          Result.Translated(text, parser.in.comments)
+          val name = path.getFileName.toString.stripSuffix(".scala")
+          val parts =
+            for part <- ScalaSourceSplitter.split(name, tree, parser.in.comments) yield
+              part.name -> MagicPrinter(scalaPrinter, fromScala = true, part.comments).toText(part.tree).mkString()
+          Result.Translated(parts, parser.in.comments)
       catch case ex: (Exception | StackOverflowError) => Result.Crashed(ex)
 
   /** The errors when parsing `text` as Magic */
@@ -123,10 +131,10 @@ class ScalaToMagicConversion extends DottyTest:
       else if inText > inSource then println(s"DUP: $path: $part")
 
   /** Translate the sources at `paths`, writing each translation to the path given by
-   *  `out`, and report the results.
+   *  `out`, and the other parts of a split source next to it, and report the results.
    */
   private def convert(paths: List[Path], out: Path => Path): Unit =
-    var clean, untranslatable, failed, skipped, crashed = 0
+    var clean, untranslatable, failed, skipped, crashed, split = 0
     for path <- paths do
       translate(path) match
         case Result.Skipped(msg) =>
@@ -135,24 +143,30 @@ class ScalaToMagicConversion extends DottyTest:
         case Result.Crashed(ex) =>
           crashed += 1
           println(s"CRASH: $path: $ex")
-        case Result.Translated(text, comments) =>
-          val name = path.getFileName.toString.stripSuffix(".scala") + ".mc"
+        case Result.Translated(parts, comments) =>
           val outPath = out(path)
           Files.createDirectories(outPath.getParent)
-          // `getBytes` replaces unpaired surrogates, which some tests contain, by `?`
-          Files.write(outPath, (text + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8))
-          if verbose then checkComments(path, text, comments)
-          if text.contains("{{<") then
-            untranslatable += 1
-            println(s"UNTRANSLATABLE: $path: ${text.linesIterator.count(_.contains("{{<"))} lines")
-          else
-            val errors = magicErrors(name, text + "\n")
-            if errors.isEmpty then clean += 1
+          if parts.length > 1 then split += 1
+          var isClean = true
+          for (partName, text) <- parts do
+            val name = partName + ".mc"
+            val partPath = outPath.resolveSibling(name)
+            // `getBytes` replaces unpaired surrogates, which some tests contain, by `?`
+            Files.write(partPath, (text + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8))
+            if text.contains("{{<") then
+              isClean = false
+              println(s"UNTRANSLATABLE: $partPath: ${text.linesIterator.count(_.contains("{{<"))} lines")
             else
-              failed += 1
-              val line = errors.head.pos.line
-              println(s"FAIL: $path: ${errors.head.message.linesIterator.next()} at line ${line + 1}")
-              println(s"    | ${text.linesIterator.drop(line).nextOption().getOrElse("")}")
+              val errors = magicErrors(name, text + "\n")
+              if errors.nonEmpty then
+                isClean = false
+                val line = errors.head.pos.line
+                println(s"FAIL: $partPath: ${errors.head.message.linesIterator.next()} at line ${line + 1}")
+                println(s"    | ${text.linesIterator.drop(line).nextOption().getOrElse("")}")
+          if verbose then checkComments(path, parts.map(_._2).mkString("\n"), comments)
+          if isClean then clean += 1
+          else if parts.exists(_._2.contains("{{<")) then untranslatable += 1
+          else failed += 1
     println(s"files ${paths.length}, clean $clean, untranslatable $untranslatable, "
-      + s"reparse failures $failed, skipped $skipped, crashes $crashed")
+      + s"reparse failures $failed, skipped $skipped, crashes $crashed, split $split")
 end ScalaToMagicConversion
