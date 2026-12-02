@@ -40,11 +40,79 @@ object ScalaSourceSplitter:
    *  The first part is the one named `name`.
    */
   def split(name: String, tree: Tree, comments: List[Comment])(using Context): List[Part] =
-    val unsplit = Part(name, tree, comments) :: Nil
+    splitter(name, tree, comments).flatMap(_.parts).getOrElse(Part(name, tree, comments) :: Nil)
+
+  /** A definition that ends up in the object `obj` in the translation, which is not
+   *  where it is in the Scala source. `isExtension` is set for an extension method.
+   */
+  case class Move(obj: String, isExtension: Boolean)
+
+  /** The definitions of the Scala source `name.scala` with tree `tree` that end up in
+   *  the object `name` in the translation, with their names. These are the definitions
+   *  that `split` moves into the companion object `name`. If the source is not split
+   *  and its definitions are not all classes and objects named `name`, Magic wraps it
+   *  in an object `name`, and so these are all its definitions.
+   */
+  def movedDefs(name: String, tree: Tree)(using Context): List[(String, Move)] =
+    splitter(name, tree, Nil) match
+      case Some(splitter) =>
+        val defs = if splitter.parts.isDefined then splitter.movedDefs else splitter.wrappedDefs
+        for (defName, isExtension) <- defs yield defName -> Move(name, isExtension)
+      case None => Nil
+
+  /** The definitions that end up in another object in the translation, as a map
+   *  from the names of their packages to maps from their names to their moves
+   */
+  type Moved = Map[List[String], Map[String, Move]]
+
+  /** The names of the members of packages and objects, as a map from their paths */
+  type Members = Map[List[String], Set[String]]
+
+  /** The names of the members of the packages and objects defined in the Scala source
+   *  with tree `tree`, as a map from their paths. Only the members of packages and of
+   *  objects that are members of packages or of such objects are included.
+   */
+  def membersIn(tree: Tree)(using Context): Members =
+    val members = collection.mutable.Map[List[String], Set[String]]()
+    def add(path: List[String], stats: List[Tree]): Unit =
+      val defs = stats.collect { case stat: MemberDef => stat }
+      members(path) = members.getOrElse(path, Set.empty) ++ defs.map(_.name.toString)
+      for case mdef: ModuleDef <- defs do add(path :+ mdef.name.toString, mdef.impl.body)
+    def recur(tree: Tree, prefix: List[String]): Unit = tree match
+      case PackageDef(pid, stats) =>
+        val pkg = prefix ++ pathNames(pid).getOrElse(Nil)
+        add(pkg, stats)
+        for case inner: PackageDef <- stats do recur(inner, pkg)
+      case _ =>
+    recur(tree, Nil)
+    members.toMap
+
+  /** `tree`, the tree of the Scala source `name.scala`, with its references to the
+   *  definitions that end up in another object in the translation redirected to that
+   *  object, its companion, where `moved` gives the moved definitions:
+   *   - A selection `p.D` of a definition `D` of package `p` that is moved into the
+   *     companion `C` becomes `p.C.D`.
+   *   - An import of `D` from `p` becomes an import from `p.C`.
+   *   - A wildcard import from `p` is followed by an import from `p.C` of the moved
+   *     definitions of `p` that the source uses without a prefix.
+   *   - The source imports the moved definitions of the packages of its package
+   *     clauses that it uses without a prefix.
+   *  An extension method counts as used if the source selects a member with its name.
+   *  A package is recognized by its name, relative to a package of a package clause
+   *  or absolute. Moved definitions that the source defines or imports by name are not
+   *  imported, and neither are those whose names a wildcard import of the source may
+   *  bind, according to `members`, since such an import takes precedence over the
+   *  definitions of a package in other sources. Nor are the definitions that the
+   *  source moves itself and uses without a prefix, which `split` imports where needed.
+   */
+  def withMovedReferences(name: String, tree: Tree, moved: Moved, members: Members)(using Context): Tree =
+    MovedReferences(name, tree, moved, members).result
+
+  private def splitter(name: String, tree: Tree, comments: List[Comment])(using Context): Option[Splitter] =
     innermostPackage(tree) match
       case Some(pkg) if !pkg.stats.exists(_.isInstanceOf[PackageDef]) =>
-        Splitter(name, tree, pkg, comments).parts.getOrElse(unsplit)
-      case _ => unsplit
+        Some(Splitter(name, tree, pkg, comments))
+      case _ => None
 
   /** The innermost of the nested package clauses of `tree`. These are the clauses of a
    *  source that starts with `package a.b; package c` or similar.
@@ -134,13 +202,35 @@ object ScalaSourceSplitter:
 
     private val moved = defs.filter(isMoved).map(packagePrivate)
 
+    /** The names of the definitions `stats`, each with a flag telling whether it is
+     *  an extension method
+     */
+    private def namedDefs(stats: List[Tree]): List[(String, Boolean)] = stats.flatMap:
+      case ext: ExtMethods => ext.methods.map(nameOf(_) -> true)
+      case stat => (nameOf(stat) -> false) :: Nil
+    .filter(_._1.nonEmpty)
+
+    /** The names of the members moved into the companion object, each with a flag
+     *  telling whether it is an extension method
+     */
+    def movedDefs: List[(String, Boolean)] = namedDefs(moved)
+
+    /** The names of the members moved into the companion object */
+    def movedNames: List[String] = movedDefs.map(_._1)
+
+    /** The names of the definitions of the source, each with a flag telling whether
+     *  it is an extension method, if Magic wraps the unsplit source in an object named
+     *  like it. It does so unless all definitions are classes or objects with that name.
+     *  A package object is wrapped in an object `package`, which is how Magic expresses
+     *  package objects, so its definitions are not included.
+     */
+    def wrappedDefs: List[(String, Boolean)] =
+      if name == "package" || defs.forall(stat => isMain(stat) && isClassLike(stat)) then Nil
+      else namedDefs(defs)
+
     /** The names of the members moved into the companion object that are used by `stats` */
     private def usedMoved(stats: List[Tree]): List[String] =
-      val movedNames = moved.flatMap:
-        case ext: ExtMethods => ext.methods.map(nameOf)
-        case stat => nameOf(stat) :: Nil
-      .toSet
-      namesIn(stats).intersect(movedNames).toList.sorted
+      namesIn(stats).intersect(movedNames.toSet).toList.sorted
 
     /** `stats`, preceded by an import of the members of the companion object it uses */
     private def withImport(stats: List[Tree], users: List[Tree]): List[Tree] =
@@ -216,4 +306,210 @@ object ScalaSourceSplitter:
         Part(name, mainPart, commentsOf(name))
         :: partNames.map(n => Part(n, otherPart(n), commentsOf(n)))
   end Splitter
+
+  /** The names of path `tree`, as in `a.b.c` */
+  private def pathNames(tree: Tree): Option[List[String]] = tree match
+    case Ident(name) => Some(name.toString :: Nil)
+    case Select(qual, name) => pathNames(qual).map(_ :+ name.toString)
+    case _ => None
+
+  /** See `withMovedReferences` */
+  private class MovedReferences(name: String, tree: Tree, moved: Moved, members: Members)(using Context):
+
+    /** The packages of the nested package clauses of the source, innermost first */
+    private val clausePackages: List[List[String]] =
+      def recur(tree: Tree, prefix: List[String]): List[List[String]] = tree match
+        case PackageDef(pid, stats) =>
+          val pkg = prefix ++ pathNames(pid).getOrElse(Nil)
+          stats.filterNot(isImport) match
+            case (inner: PackageDef) :: Nil => recur(inner, pkg) :+ pkg
+            case _ => pkg :: Nil
+        case _ => Nil
+      recur(tree, Nil)
+
+    /** The moved definitions of package `pkg` */
+    private def movedOf(pkg: List[String]): Map[String, Move] = moved.getOrElse(pkg, Map.empty)
+
+    /** The moved definitions of package `pkg`, except those that the source moves */
+    private def movedByOthers(pkg: List[String]): Map[String, Move] =
+      if clausePackages.headOption.contains(pkg) then movedOf(pkg).filter((_, move) => move.obj != name)
+      else movedOf(pkg)
+
+    /** The package with moved definitions that the path with names `names` refers to.
+     *  The path is relative to a package of a package clause, absolute, possibly with
+     *  a leading `_root_`, or starts with an alias of a package.
+     */
+    private def packageNamed(names: List[String]): Option[List[String]] = names match
+      case "_root_" :: absolute => Some(absolute).filter(moved.contains)
+      case alias :: rest if packageAliases.contains(alias) => Some(packageAliases(alias) ++ rest).filter(moved.contains)
+      case _ => (clausePackages.map(_ ++ names) :+ names).find(moved.contains)
+
+    /** The aliases of packages with moved definitions that are imported by renaming,
+     *  as in `import a.{b => c}`, together with the names of the packages
+     */
+    private lazy val packageAliases: Map[String, List[String]] =
+      val aliases = collection.mutable.Map[String, List[String]]()
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case Import(qual, sels) =>
+              for
+                prefix <- pathNames(qual).toList
+                sel <- sels
+                case Ident(alias) <- sel.renamed :: Nil
+                pkg <- (clausePackages.map(_ ++ prefix) :+ prefix).map(_ :+ sel.imported.name.toString).find(moved.contains)
+              do aliases(alias.toString) = pkg
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(tree)
+      aliases.toMap
+
+    /** The names that the source defines or imports by name */
+    private val localNames: Set[String] =
+      val names = collection.mutable.Set[String]()
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case tree: MemberDef => names += tree.name.toString
+            case Import(_, sels) =>
+              for sel <- sels if !sel.isWildcard && !sel.isGiven do
+                names += sel.imported.name.toString
+                sel.renamed match
+                  case Ident(rename) => names += rename.toString
+                  case _ =>
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(tree)
+      names.toSet
+
+    /** The names that the wildcard imports of the source may bind. An imported path
+     *  is resolved relative to the packages of the package clauses, to the paths of
+     *  preceding imports, or as an absolute path.
+     */
+    private val wildcardImportedNames: Set[String] =
+      val namedImports = collection.mutable.Map[String, List[String]]()
+      val wildcardImports = collection.mutable.ListBuffer[List[String]]()
+      def resolve(names: List[String]): Option[List[String]] = names match
+        case "_root_" :: absolute => Some(absolute)
+        case first :: rest if namedImports.contains(first) => Some(namedImports(first) ++ rest)
+        case _ => (clausePackages.map(_ ++ names) ++ wildcardImports.map(_ ++ names) :+ names).find(members.contains)
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case Import(qual, sels) =>
+              for path <- pathNames(qual).flatMap(resolve); sel <- sels do
+                if sel.isWildcard then wildcardImports += path
+                else
+                  val importedPath = path :+ sel.imported.name.toString
+                  if members.contains(importedPath) then
+                    val alias = sel.renamed match
+                      case Ident(rename) => rename.toString
+                      case _ => sel.imported.name.toString
+                    namedImports(alias) = importedPath
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(tree)
+      wildcardImports.toList.flatMap(members.getOrElse(_, Set.empty)).toSet
+
+    /** The names that the source uses without a prefix */
+    private val unqualifiedNames: Set[String] =
+      val names = collection.mutable.Set[String]()
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case Ident(name) => names += name.toString
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(tree)
+      names.toSet
+
+    /** The names of the members that the source selects */
+    private val selectedNames: Set[String] =
+      val names = collection.mutable.Set[String]()
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case Select(_, name) => names += name.toString
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(tree)
+      names.toSet
+
+    /** Is the moved definition `defName` used by the source without a prefix? */
+    private def isUsed(defName: String, move: Move): Boolean =
+      unqualifiedNames.contains(defName) || move.isExtension && selectedNames.contains(defName)
+
+    /** The names imported by the imports added after wildcard imports */
+    private val importedAfterWildcard = collection.mutable.Set[String]()
+
+    /** Imports from the companions in `movedHere` of the definitions in it that the
+     *  source uses without a prefix, where `qual` is the prefix of the companions
+     */
+    private def importsOfUsed(qual: Option[Tree], movedHere: Map[String, Move]): List[Tree] =
+      val used = movedHere.filter: (defName, move) =>
+        isUsed(defName, move) && !localNames.contains(defName) && !importedAfterWildcard.contains(defName)
+      used.keys.toList.groupBy(movedHere(_).obj).toList.sortBy(_._1).map: (companion, names) =>
+        val companionRef = qual.fold(Ident(companion.toTermName))(Select(_, companion.toTermName))
+        Import(companionRef, names.sorted.map(n => ImportSelector(Ident(n.toTermName))))
+
+    /** `stats` with imports from packages with moved definitions redirected */
+    private def redirectImports(stats: List[Tree]): List[Tree] = stats.flatMap:
+      case imp @ Import(qual, sels) =>
+        pathNames(qual).flatMap(packageNamed) match
+          case Some(pkg) if movedOf(pkg).nonEmpty =>
+            val movedHere = movedOf(pkg)
+            val (movedSels, otherSels) = sels.partition: sel =>
+              !sel.isWildcard && !sel.isGiven && movedHere.contains(sel.imported.name.toString)
+            val fromCompanions =
+              movedSels.groupBy(sel => movedHere(sel.imported.name.toString).obj).toList.sortBy(_._1)
+                .map((companion, sels) => Import(Select(qual, companion.toTermName), sels))
+            val afterWildcard =
+              if sels.exists(_.isWildcard) then
+                val imports = importsOfUsed(Some(qual), movedHere.filter((n, _) => movedByOthers(pkg).contains(n)))
+                for case Import(_, sels) <- imports; sel <- sels do
+                  importedAfterWildcard += sel.imported.name.toString
+                imports
+              else Nil
+            val kept = if otherSels.isEmpty then Nil else cpy.Import(imp)(qual, otherSels) :: Nil
+            kept ++ fromCompanions ++ afterWildcard
+          case _ => imp :: Nil
+      case stat => stat :: Nil
+
+    private object redirect extends UntypedTreeMap:
+      override def transform(tree: Tree)(using Context): Tree = tree match
+        case Select(qual, selName) =>
+          val qual1 = transform(qual)
+          pathNames(qual).flatMap(packageNamed).flatMap(movedOf(_).get(selName.toString)) match
+            case Some(move) =>
+              cpy.Select(tree)(Select(qual1, move.obj.toTermName).withSpan(qual.span), selName)
+            case None => cpy.Select(tree)(qual1, selName)
+        case tree: PackageDef =>
+          val tree1 = super.transform(tree).asInstanceOf[PackageDef]
+          cpy.PackageDef(tree1)(tree1.pid, redirectImports(tree1.stats))
+        case tree: Template =>
+          val tree1 = super.transform(tree).asInstanceOf[Template]
+          cpy.Template(tree1)(body = redirectImports(tree1.body))
+        case tree: Block =>
+          val tree1 = super.transform(tree).asInstanceOf[Block]
+          cpy.Block(tree1)(redirectImports(tree1.stats), tree1.expr)
+        case _ => super.transform(tree)
+
+    /** `tree` with `imports` added at the start of its innermost package clause. They
+     *  come before the other imports, which may refer to what they import.
+     */
+    private def withImports(tree: Tree, imports: List[Tree]): Tree = tree match
+      case tree @ PackageDef(pid, stats) =>
+        stats.filterNot(isImport) match
+          case (inner: PackageDef) :: Nil =>
+            cpy.PackageDef(tree)(pid, stats.map(stat => if stat eq inner then withImports(inner, imports) else stat))
+          case _ =>
+            cpy.PackageDef(tree)(pid, imports ++ stats)
+      case _ => tree
+
+    def result: Tree =
+      val redirected = redirect.transform(tree)
+      val clauseImports = clausePackages.flatMap: pkg =>
+        importsOfUsed(None, movedByOthers(pkg).filter((n, _) => !wildcardImportedNames.contains(n)))
+      withImports(redirected, clauseImports)
+  end MovedReferences
 end ScalaSourceSplitter
