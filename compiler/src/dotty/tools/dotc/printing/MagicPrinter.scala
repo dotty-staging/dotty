@@ -307,7 +307,7 @@ extends MagicPrinterComments(sourceComments):
         if isUsingParam && fromScala then None // the parameter clause is printed as `(using ...)`
         else if isWitness && fromScala then Some("witness")
         else Some(commented("implicit"))
-      case _: Mod.Abstract if isAbstractCaseClassOrOverride(mods) => Some(commented("abstract"))
+      case _: Mod.Abstract => Some(if mods.is(AbsOverride) then commented("abstract") else "abstract")
       case _: Mod.Infix => Some(commented("infix"))
       case _: Mod.Tracked => Some(commented("tracked"))
       case _ => None // `var` and `case` are printed with the definition keyword
@@ -777,8 +777,7 @@ extends MagicPrinterComments(sourceComments):
 
   /** Should the Scala class `tree` be printed as `open`? A Scala class can be extended
    *  in other compilation units unless it is final or sealed, whereas Magic requires
-   *  such a class to be `open` (see `Namer`). Traits and abstract classes, which are
-   *  printed as traits, need no `open`.
+   *  such a class to be `open` (see `Namer`). Traits and abstract classes need no `open`.
    */
   private def needsOpen(tree: TypeDef): Boolean =
     isExtensibleElsewhere(tree.mods) && !tree.mods.isOneOf(Trait | Open | Abstract)
@@ -803,7 +802,6 @@ extends MagicPrinterComments(sourceComments):
           if tree.mods.is(Trait) then "trait "
           else if tree.mods.is(Enum) then "enum "
           else if tree.mods.is(Case) then "case class "
-          else if fromScala && tree.mods.is(Abstract) then "trait "
           else "class "
         val openStr = if needsOpen(tree) then "open " else ""
         val constr = inExtensible(isExtensibleElsewhere(tree.mods))(constrDoc(impl.constr, tree.mods.is(Case)))
@@ -1896,12 +1894,6 @@ extends MagicPrinterComments(sourceComments):
   private def isTranslatableDef(tree: MemberDef): Boolean = tree match
     case tree: DefDef if tree.name == nme.CONSTRUCTOR => false // secondary constructor
     case _ => true
-
-  /** Is `mods` the modifiers of an `abstract case class` or of an `abstract override`?
-   *  Other abstract classes are printed as traits.
-   */
-  private def isAbstractCaseClassOrOverride(mods: Modifiers): Boolean =
-    mods.is(Case) || mods.is(AbsOverride)
 
   /** A Scala operator. `&&` and `||` become `and` and `or`, and alphanumeric
    *  operators are backquoted.

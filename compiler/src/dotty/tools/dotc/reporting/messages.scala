@@ -3976,12 +3976,10 @@ extends Message(ConcreteClassHasUnimplementedMethodsID), NoDisambiguation:
   private def showDecl(sym: Symbol)(using Context): String =
     sym.asSeenFrom(clazz.thisType).mapInfo(_.withCleanParamNames).showDcl
 
-  private def abstractStr = if ctx.compilationUnit.isMagic then "a trait" else "abstract"
-
   private def prelude(using Context): String =
     if clazz.isAnonymousClass || clazz.is(Module) then "object creation impossible"
     else if clazz.is(Synthetic) then "instance cannot be created"
-    else s"$clazz needs to be $abstractStr"
+    else s"$clazz needs to be abstract"
 
   private def renderMissingMethods(using Context): List[String] =
     val grouped = missingMethods.groupBy(_.owner).toList

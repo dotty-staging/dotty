@@ -478,7 +478,7 @@ object Flags {
   val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override | Open
   val MagicDefParamModifierFlags: FlagSet = commonFlags(Inline, Erased, MagicConsume)
   val MagicLocalModifierFlags: FlagSet =
-    commonFlags(Case, Sealed, Open, Given, Inline, Transparent, Lazy, Into, Erased, Mutable, MagicConsume)
+    commonFlags(Abstract, Case, Sealed, Open, Given, Inline, Transparent, Lazy, Into, Erased, Mutable, MagicConsume)
   val MagicModifierFlags: FlagSet = MagicLocalModifierFlags |
     commonFlags(Private, Opaque, Override)
 
