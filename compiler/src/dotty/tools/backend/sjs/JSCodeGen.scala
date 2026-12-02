@@ -63,7 +63,7 @@ class JSCodeGen()(using genCtx: Context) {
   private val primitives = new JSPrimitives()(using genCtx)
 
   val positionConversions = new JSPositions()(using genCtx)
-  import positionConversions.*
+  import positionConversions.{*, given}
 
   private val jsExportsGen = new JSExportsGen(this)
 
@@ -258,7 +258,7 @@ class JSCodeGen()(using genCtx: Context) {
     /* Finally, we emit true code for the remaining class defs. */
     for (td <- otherTypeDefs) {
       val sym = td.symbol
-      implicit val pos: Position = sym.span
+      implicit val pos: Position = span2irPos(sym.span)
 
       /* Do not actually emit code for primitive types nor scala.Array. */
       val isPrimitive =
@@ -700,7 +700,7 @@ class JSCodeGen()(using genCtx: Context) {
    */
   private def genRawJSClassData(td: TypeDef): js.ClassDef = {
     val sym = td.symbol.asClass
-    implicit val pos: Position = sym.span
+    implicit val pos: Position = span2irPos(sym.span)
 
     val classIdent = encodeClassNameIdent(sym)
     val kind = {
@@ -1200,7 +1200,7 @@ class JSCodeGen()(using genCtx: Context) {
     } yield {
       val sym = vparam.symbol
       val tpe = toIRType(sym.info)
-      js.VarDef(encodeLocalSym(sym), originalNameOfLocal(sym), tpe, mutable = true, jstpe.zeroOf(tpe))(using vparam.span)
+      js.VarDef(encodeLocalSym(sym), originalNameOfLocal(sym), tpe, mutable = true, jstpe.zeroOf(tpe))(using span2irPos(vparam.span))
     }
 
     /* organize constructors in a called-by tree
@@ -1310,7 +1310,7 @@ class JSCodeGen()(using genCtx: Context) {
           case tree @ Apply(fun @ Select(Super(This(_), _), _), args)
               if fun.symbol.isClassConstructor =>
             assert(jsSuperCall.isEmpty, s"Found 2 JS Super calls at ${dd.sourcePos}")
-            implicit val pos: Position = tree.span
+            implicit val pos: Position = span2irPos(tree.span)
             jsSuperCall = Some(js.JSSuperConstructorCall(genActualJSArgs(fun.symbol, args)))
 
           case tree if jsSuperCall.isDefined =>
@@ -1343,7 +1343,7 @@ class JSCodeGen()(using genCtx: Context) {
       js.StoreModule()(using jsSuperCall.get.pos) +=: postSuperStats
 
     new PrimaryJSCtor(sym, genParamsAndInfo(sym, dd.paramss),
-        js.JSConstructorBody(preSuperStats.result(), jsSuperCall.get, postSuperStats.result())(using dd.span))
+        js.JSConstructorBody(preSuperStats.result(), jsSuperCall.get, postSuperStats.result())(using span2irPos(dd.span)))
   }
 
   private def genSecondaryJSClassCtor(dd: DefDef): SplitSecondaryJSCtor = {
@@ -1367,7 +1367,7 @@ class JSCodeGen()(using genCtx: Context) {
           assert(thisCall.isEmpty,
               s"duplicate this() call in secondary JS constructor at ${dd.sourcePos}")
 
-          implicit val pos: Position = tree.span
+          implicit val pos: Position = span2irPos(tree.span)
           val sym = fun.symbol
           thisCall = Some((sym, genActualArgs(sym, args)))
 
@@ -2109,7 +2109,7 @@ class JSCodeGen()(using genCtx: Context) {
 
       case _ =>
         throw new FatalError("Unexpected tree in genExpr: " +
-            tree + "/" + tree.getClass + " at: " + (tree.span: Position))
+            tree + "/" + tree.getClass + " at: " + span2irPos(tree.span))
     }
   } // end of genStatOrExpr()
 
@@ -2434,7 +2434,7 @@ class JSCodeGen()(using genCtx: Context) {
   /** Gen JS code for a new of a JS class (subclass of `js.Any`). */
   private def genNewJSClass(tree: Apply): js.Tree = {
     acquireContextualJSClassValue { jsClassValue =>
-      implicit val pos: Position = tree.span
+      implicit val pos: Position = span2irPos(tree.span)
 
       val Apply(fun @ Select(New(tpt), _), args) = tree: @unchecked
       val cls = tpt.tpe.typeSymbol
@@ -2459,7 +2459,7 @@ class JSCodeGen()(using genCtx: Context) {
       } { jsClassVal =>
         // Nested JS class
         if (cls.isAnonymousClass)
-          genNewAnonJSClass(cls, jsClassVal, genArgsAsClassCaptures)(using fun.span)
+          genNewAnonJSClass(cls, jsClassVal, genArgsAsClassCaptures)(using span2irPos(fun.span))
         else if (atPhase(erasurePhase)(cls.is(ModuleClass))) // LambdaLift removes the ModuleClass flag of lifted classes
           js.JSNew(js.CreateJSClass(encodeClassName(cls), jsClassVal :: genArgsAsClassCaptures), Nil)
         else
@@ -4828,7 +4828,7 @@ class JSCodeGen()(using genCtx: Context) {
 
   /** Gen the actual capture values for a JS constructor based on its fake `new` invocation. */
   private def genCaptureValuesFromFakeNewInstance(tree: Tree): List[js.Tree] = {
-    implicit val pos: Position = tree.span
+    implicit val pos: Position = span2irPos(tree.span)
 
     val Apply(fun @ Select(New(_), _), args) = tree: @unchecked
     val sym = fun.symbol
