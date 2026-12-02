@@ -11,6 +11,7 @@ import scala.jdk.CollectionConverters.*
 import core.Contexts.*
 import core.Comments.Comment
 import util.SourceFile
+import ast.untpd
 import reporting.{Diagnostic, StoreReporter}
 import io.{Directory, PlainDirectory, PlainFile}
 
@@ -50,11 +51,13 @@ class ScalaToMagicConversion extends DottyTest:
         file <- Directory(dir).files.filter(_.name.endsWith(".scala")).toList.sortBy(_.name)
       yield file.jpath
     val outRoot = Paths.get("out/magic")
-    convert(paths, path => outRoot.resolve(path.toString.stripSuffix(".scala") + ".mc"))
+    convert(paths, (path, _) => outRoot.resolve(path.toString.stripSuffix(".scala") + ".mc"))
     println(s"translations written to $outRoot")
 
   /** Translate the sources of the compiler in `compiler/src/dotty`, writing the
-   *  translations to `tests/pos-magic/dotty`
+   *  translations to `tests/pos-magic/dotty`. Since Magic derives the package of a
+   *  source from its directory, the translation of a source goes to the directory
+   *  of its package, which for some sources differs from the directory of the source.
    */
   @Test def compiler: Unit =
     assumeTrue(selected("compiler"))
@@ -63,7 +66,12 @@ class ScalaToMagicConversion extends DottyTest:
     val paths = Files.walk(srcRoot).iterator.asScala
       .filter(_.toString.endsWith(".scala")).toList.sortBy(_.toString)
     ctx = ctx.fresh.setSetting(ctx.settings.language, Nil) // the compiler uses no language imports
-    convert(paths, path => outRoot.resolve(srcRoot.relativize(path).toString.stripSuffix(".scala") + ".mc"))
+    def out(path: Path, pkg: List[String]): Path =
+      val name = path.getFileName.toString.stripSuffix(".scala") + ".mc"
+      pkg match
+        case "dotty" :: subPkg => subPkg.foldLeft(outRoot)(_.resolve(_)).resolve(name)
+        case _ => outRoot.resolve(srcRoot.relativize(path).resolveSibling(name).toString)
+    convert(paths, out)
     addPackageFiles(outRoot)
     println(s"translations written to $outRoot")
 
@@ -85,7 +93,7 @@ class ScalaToMagicConversion extends DottyTest:
    *  the parts of the source, see `ScalaSourceSplitter`, each with its name.
    */
   private enum Result:
-    case Translated(parts: List[(String, String)], comments: List[Comment])
+    case Translated(parts: List[(String, String)], comments: List[Comment], pkg: List[String])
     case Skipped(msg: String)
     case Crashed(ex: Throwable)
 
@@ -105,8 +113,28 @@ class ScalaToMagicConversion extends DottyTest:
           val parts =
             for part <- ScalaSourceSplitter.split(name, tree, parser.in.comments) yield
               part.name -> MagicPrinter(scalaPrinter, fromScala = true, part.comments).toText(part.tree).mkString()
-          Result.Translated(parts, parser.in.comments)
+          Result.Translated(parts, parser.in.comments, packageOf(tree))
       catch case ex: (Exception | StackOverflowError) => Result.Crashed(ex)
+
+  /** The names of the package of the source with tree `tree`: the package of its
+   *  nested package clauses, as in `package a.b; package c`, or Nil if it has none.
+   *  A source with a package object `p` is in the package `p` of that object.
+   */
+  private def packageOf(tree: untpd.Tree)(using Context): List[String] =
+    def names(pid: untpd.Tree): List[String] = pid match
+      case untpd.Ident(name) => name.toString :: Nil
+      case untpd.Select(qual, name) => names(qual) :+ name.toString
+      case _ => Nil
+    tree match
+      case untpd.PackageDef(pid, stats) =>
+        val inner = stats.filterNot(_.isInstanceOf[untpd.ImportOrExport]) match
+          case (inner: untpd.PackageDef) :: Nil => packageOf(inner)
+          case defs =>
+            defs.collectFirst:
+              case mdef: untpd.ModuleDef if mdef.mods.is(core.Flags.Package) => mdef.name.toString
+            .toList
+        names(pid) ++ inner
+      case _ => Nil
 
   /** The errors when parsing `text` as Magic */
   private def magicErrors(name: String, text: String): List[Diagnostic] =
@@ -131,9 +159,10 @@ class ScalaToMagicConversion extends DottyTest:
       else if inText > inSource then println(s"DUP: $path: $part")
 
   /** Translate the sources at `paths`, writing each translation to the path given by
-   *  `out`, and the other parts of a split source next to it, and report the results.
+   *  `out` for the source path and its package, and the other parts of a split source
+   *  next to it, and report the results.
    */
-  private def convert(paths: List[Path], out: Path => Path): Unit =
+  private def convert(paths: List[Path], out: (Path, List[String]) => Path): Unit =
     var clean, untranslatable, failed, skipped, crashed, split = 0
     for path <- paths do
       translate(path) match
@@ -143,8 +172,8 @@ class ScalaToMagicConversion extends DottyTest:
         case Result.Crashed(ex) =>
           crashed += 1
           println(s"CRASH: $path: $ex")
-        case Result.Translated(parts, comments) =>
-          val outPath = out(path)
+        case Result.Translated(parts, comments, pkg) =>
+          val outPath = out(path, pkg)
           Files.createDirectories(outPath.getParent)
           if parts.length > 1 then split += 1
           var isClean = true
