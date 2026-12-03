@@ -7,6 +7,7 @@ import Contexts.*
 import Names.*
 import Flags.*
 import Decorators.*
+import StdNames.nme
 import Comments.Comment
 import ast.untpd.*
 import util.SourceFile
@@ -100,6 +101,8 @@ object ScalaSourceSplitter:
    *     definitions of `p` that the source uses without a prefix.
    *   - The source imports the moved definitions of the packages of its package
    *     clauses that it uses without a prefix.
+   *   - A path `p.x` where `p` is a standard library package that a package of the
+   *     sources hides in Magic becomes `scala.p.x`.
    *  An extension method counts as used if the source selects a member with its name.
    *  A package is recognized by its name, relative to a package of a package clause
    *  or absolute. Moved definitions that the source defines or imports by name are not
@@ -450,11 +453,11 @@ object ScalaSourceSplitter:
       collect.traverse(tree)
       names.toSet
 
-    /** The names that the wildcard imports of the source may bind. An imported path
-     *  is resolved relative to the packages of the package clauses, to the paths of
-     *  preceding imports, or as an absolute path.
+    /** The paths of the packages and objects that the source imports with wildcard
+     *  imports. An imported path is resolved relative to the packages of the package
+     *  clauses, to the paths of preceding imports, or as an absolute path.
      */
-    private val wildcardImportedNames: Set[String] =
+    private val wildcardImportPaths: List[List[String]] =
       val namedImports = collection.mutable.Map[String, List[String]]()
       val wildcardImports = collection.mutable.ListBuffer[List[String]]()
       def resolve(names: List[String]): Option[List[String]] = names match
@@ -477,7 +480,48 @@ object ScalaSourceSplitter:
             case _ =>
           traverseChildren(tree)
       collect.traverse(tree)
-      wildcardImports.toList.flatMap(members.getOrElse(_, Set.empty)).toSet
+      wildcardImports.toList
+
+    /** The names that the wildcard imports of the source may bind */
+    private val wildcardImportedNames: Set[String] =
+      wildcardImportPaths.flatMap(members.getOrElse(_, Set.empty)).toSet
+
+    /** Is `name`, a prefix of a path in the source, a package of the standard library
+     *  that is hidden in Magic by a package of the sources with the same name? This is
+     *  the case for `util` in `util.Properties` in a source with package clauses
+     *  `package dotty.tools; package dotc.config`: In Scala, it refers to `scala.util`,
+     *  since `dotty.tools` has no member `util`. But in Magic, the members of all
+     *  enclosing packages are visible, including `dotty.tools.dotc.util`.
+     */
+    private def isHiddenScalaPackage(name: String): Boolean =
+      val enclosing = clausePackages.headOption.getOrElse(Nil).inits.toList.filter(_.nonEmpty)
+      enclosing.exists(pkg => members.contains(pkg :+ name))
+      && !members.contains(name :: Nil)
+      && !clausePackages.exists(pkg => members.contains(pkg :+ name))
+      && !wildcardImportPaths.exists(path => members.contains(path :+ name))
+      && !localNames.contains(name)
+      && !patternBoundNames.contains(name)
+
+    /** The names of the variables bound in the patterns of the source, including the
+     *  patterns of generators such as `x <- xs`
+     */
+    private lazy val patternBoundNames: Set[String] =
+      val names = collection.mutable.Set[String]()
+      val addPattern = UntypedDeepFolder[Unit]: (_, t) =>
+        t match
+          case Bind(name, _) => names += name.toString
+          case Ident(name) if name.isTermName => names += name.toString
+          case _ =>
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case GenFrom(pat, _, _) => addPattern((), pat)
+            case GenAlias(pat, _) => addPattern((), pat)
+            case CaseDef(pat, _, _) => addPattern((), pat)
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(tree)
+      names.toSet
 
     /** The names that the source uses without a prefix */
     private val unqualifiedNames: Set[String] =
@@ -580,6 +624,8 @@ object ScalaSourceSplitter:
 
     private object redirect extends UntypedTreeMap:
       override def transform(tree: Tree)(using Context): Tree = tree match
+        case Select(id @ Ident(name), selName) if isHiddenScalaPackage(name.toString) =>
+          cpy.Select(tree)(Select(Ident(nme.scala), name).withSpan(id.span), selName)
         case Select(qual, selName) =>
           val qual1 = transform(qual)
           pathNames(qual).flatMap(packageNamed).flatMap(movedOf(_).get(selName.toString)) match
@@ -588,7 +634,7 @@ object ScalaSourceSplitter:
             case None => cpy.Select(tree)(qual1, selName)
         case tree: PackageDef =>
           val tree1 = super.transform(tree).asInstanceOf[PackageDef]
-          cpy.PackageDef(tree1)(tree1.pid, redirectImports(tree1.stats))
+          cpy.PackageDef(tree1)(tree.pid, redirectImports(tree1.stats)) // `pid` is not looked up in scope
         case tree: Template =>
           val tree1 = super.transform(tree).asInstanceOf[Template]
           cpy.Template(tree1)(body = redirectImports(tree1.body))

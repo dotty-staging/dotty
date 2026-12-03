@@ -90,5 +90,5 @@ sealed abstract class ScalaVersion extends Ordered[ScalaVersion]:
             case _: failure
         except NumberFormatException as e: failure
 
-    val current: ScalaVersion = parse(util.Properties.versionNumberString).get
+    val current: ScalaVersion = parse(scala.util.Properties.versionNumberString).get
     """The version of the compiler running now"""
