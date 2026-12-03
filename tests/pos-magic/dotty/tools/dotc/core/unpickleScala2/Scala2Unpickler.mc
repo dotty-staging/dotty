@@ -41,6 +41,7 @@ from scala.collection import mutable
 from scala.collection.mutable import ListBuffer
 from scala.annotation import switch
 from .reporting import *
+from .reporting.messages import FailureToEliminateExistential
 
 object Scala2Unpickler:
     open class BadSignature(msg: String) extends RuntimeException(msg)

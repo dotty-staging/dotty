@@ -2,6 +2,7 @@
 # package dotc
 # package core
 # package unpickleScala2
+from .TypeErrors import TypeError
 from .Symbols import *
 from .Types import *
 from .Contexts import *

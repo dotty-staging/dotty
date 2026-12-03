@@ -25,6 +25,7 @@ from .Decorators import *
 from .util import Chars
 from .rewrites.Rewrites import patch, unpatch
 from .reporting import *
+from .reporting.messages import BadErased, ByNameParameterNotSupported, ErasedTypesCanOnlyBeFunctionTypes, ExpectedStartOfTopLevelDefinition, IdentifierExpected, IllegalContextBounds, IllegalLiteral, IllegalStartOfSimplePattern, IllegalStartOfStatement, IllegalStartSimpleExpr, MixedLeftAndRightAssociativeOps, RepeatedModifier, SyntaxMsg, UnboundPlaceholderParameter, UnboundWildcardType, VarArgsParamCannotBeGiven, VarArgsParamMustComeLast
 from .config import Feature
 from .config.Feature import sourceVersion
 from .config.SourceVersion import *
@@ -1869,6 +1870,7 @@ object Parsers:
             case PRIVATE: Mod.Private()
             case IDENTIFIER:
                 match name:
+                case nme.ABSTRACTkw: Mod.Abstract()
                 case nme.LAZYkw: Mod.Lazy()
                 case nme.opaque: Mod.Opaque()
                 case nme.OVERRIDEkw: Mod.Override()
@@ -1917,7 +1919,8 @@ object Parsers:
                                    |  ‘opaque’
                                    |  ‘override’
                AccessModifier    ::=  'private' [ClassQualifier]
-               LocalModifier     ::=  ‘sealed’
+               LocalModifier     ::=  'abstract'
+                                   |  ‘sealed’
                                    |  ‘open’
                                    |  ‘witness’
                                    |  ‘inline’
@@ -2766,10 +2769,10 @@ object Parsers:
             """
             def isPackageDir(dir: io.Directory) = (dir / "package.mc").isFile
 
-            def pkgPath(dir: io.Directory): List[String] =
+            def pkgPath(dir: io.Directory, acc: List[String]): List[String] =
                 """ The names of the directories from below the project root down to `dir`"""
                 parent = dir.parent
-                if dir.jpath.getParent != None and isPackageDir(parent): dir.name :: pkgPath(parent) else: Nil
+                if dir.jpath.getParent != None and isPackageDir(parent): pkgPath(parent, dir.name :: acc) else: acc
 
             pkgNames =
                 jpath =
@@ -2780,11 +2783,11 @@ object Parsers:
                 if jpath == None: Nil
                 else:
                     dir = io.Path(jpath).toAbsolute.parent
-                    if isPackageDir(dir): pkgPath(dir) else: Nil
+                    if isPackageDir(dir): pkgPath(dir, Nil) else: Nil
 
             def wrap(pkgNames: List[String]): PackageDef =
                 match pkgNames:
-                case Nil: PackageDef(Ident(nme.EMPTY_PACKAGE), ts)
+                case Nil: PackageDef(Ident(nme.EMPTY_PACKAGE).withSpan(Span(0, 0)), ts)
                 case name :: Nil: PackageDef(Ident(name.toTermName), ts)
                 case name :: names: PackageDef(Ident(name.toTermName), wrap(names) :: Nil)
 

@@ -15,7 +15,7 @@ from .Names import Name
 from .NameKinds import InlineBinderName
 from .ProtoTypes import shallowSelectionProto
 from .SymDenotations import SymDenotation
-from .Inferencing import isFullyDefined
+from .Inferencing import isFullyDefined, ForceDegree
 from .config import Feature
 from .config.Printers import inlining
 from .ErrorReporting import errorTree

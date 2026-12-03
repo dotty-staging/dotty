@@ -10,7 +10,7 @@ from .config.Printers import config
 from scala.collection.mutable import ListBuffer
 from .dotty.tools.dotc.transform.MegaPhase import *
 from .dotty.tools.dotc.transform import *
-from .parsing import Parser
+from .parsing.ParserPhase import Parser
 from .printing import XprintMode
 from .typer import TyperPhase, RefChecks
 from .cc import CheckCaptures
@@ -327,7 +327,7 @@ object Phases:
 
         def isTyper(phase: Phase): Boolean = phase.id == typerPhase.id
 
-    trait Phase:
+    abstract class Phase:
         def phaseName: String
         """ A name given to the `Phase` that can be used to debug the compiler. For
             instance, it is possible to print trees after a given phase using:

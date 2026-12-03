@@ -1,7 +1,7 @@
 # A tricky case of overriding behavior
 # Note: It might be acceptable if this produced an error instead.
 # But testing this is tricky.
-trait Base[T]:
+abstract class Base[T]:
     def foo(x: T): String
 
 class C[T] extends Base[T]:

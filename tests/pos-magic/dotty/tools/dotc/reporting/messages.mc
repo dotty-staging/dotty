@@ -2,6 +2,7 @@
 # package dotc
 # package reporting
 from .core import *
+from .core.TypeErrors import CyclicReference, MissingType
 from .Contexts import *
 from .Decorators import *
 from .Symbols import *
@@ -20,14 +21,14 @@ from .printing.Highlighting import *
 from .printing import Formatting
 from .ErrorMessageID import *
 from .ast.Trees import *
-from .ast import desugar
+from .ast.Desugar import desugar
 from .ast import tpd
 from .ast import untpd
 from .config import Feature, MigrationVersion, ScalaVersion
 from .transform.patmat import Space
 from .transform.patmat import SpaceEngine
 from .typer.ErrorReporting import err, matchReductionAddendum, substitutableTypeSymbolsInScope
-from .typer.ProtoTypes import FunProto, ViewProto
+from .typer.ProtoTypes import FunProto, ViewProto, ApplyingProto
 from .typer.Implicits import *
 from .typer import Inferencing
 from .StdNames import nme
@@ -35,7 +36,7 @@ from .Formatting import delay, hl
 from scala.util.matching import Regex
 from java.util.regex.Matcher import quoteReplacement
 from .cc import CaptureSet
-from .cc.Capabilities import Capability
+from .cc.Capability.Capabilities import Capability
 from .dotty.tools.dotc.rewrites.Rewrites import ActionPatch
 from .dotty.tools.dotc.util.Spans import Span
 from .dotty.tools.dotc.util import SourcePosition
@@ -44,7 +45,7 @@ from .dotty.tools.dotc.config import SourceVersion
 from .DidYouMean import *
 from .Message import Disambiguation, Note
 
-trait SyntaxMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class SyntaxMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     """  Messages
         ========
         The role of messages is to provide the necessary details for a simple to
@@ -59,25 +60,25 @@ trait SyntaxMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId)
     """
     open def kind = MessageKind.Syntax
 
-trait TypeMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class TypeMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     open def kind = MessageKind.Type
 
 trait ShowMatchTrace(tps: *Type)(using Context) extends Message:
     override open def msgPostscript(using Context): String =
         super.msgPostscript + matchReductionAddendum(*tps)
 
-trait TypeMismatchMsg(found: Type, open val expected: Type)(errorId: ErrorMessageID)(using Context) extends Message(errorId), ShowMatchTrace(found, expected):
+abstract class TypeMismatchMsg(found: Type, open val expected: Type)(errorId: ErrorMessageID)(using Context) extends Message(errorId), ShowMatchTrace(found, expected):
     open def kind = MessageKind.TypeMismatch
     open def explain(using Context) = err.whyNoMatchStr(found, expected)
     override open def canExplain = True
 
-trait NamingMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId), NoDisambiguation:
+abstract class NamingMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId), NoDisambiguation:
     open def kind = MessageKind.Naming
 
-trait DeclarationMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class DeclarationMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     open def kind = MessageKind.Declaration
 
-trait NotFoundMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class NotFoundMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     """ A simple not found message (either for idents, or member selection.
         Messages of this class are sometimes dropped in favor of other, more
         specific messages.
@@ -85,10 +86,10 @@ trait NotFoundMsg(errorId: ErrorMessageID)(using Context) extends Message(errorI
     open def kind = MessageKind.NotFound
     def name: Name
 
-trait PatternMatchMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class PatternMatchMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     open def kind = MessageKind.PatternMatch
 
-trait CyclicMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class CyclicMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     open def kind = MessageKind.Cyclic
     val ex: CyclicReference
     #[protected]# open def cycleSym = ex.denot.symbol
@@ -105,16 +106,16 @@ trait CyclicMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId)
         else: "\n\n Run with -explain-cyclic for more details."
 end CyclicMsg
 
-trait ReferenceMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class ReferenceMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     open def kind = MessageKind.Reference
 
-trait StagingMessage(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class StagingMessage(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     override def kind = MessageKind.Staging
 
-trait CapturesMessage(errorId: ErrorMessageID)(using Context) extends Message(errorId):
+abstract class CapturesMessage(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     override def kind = MessageKind.CaptureChecking
 
-trait EmptyCatchOrFinallyBlock(tryBody: untpd.Tree, errNo: ErrorMessageID)(using Context) extends SyntaxMsg(errNo):
+abstract class EmptyCatchOrFinallyBlock(tryBody: untpd.Tree, errNo: ErrorMessageID)(using Context) extends SyntaxMsg(errNo):
     open def explain(using Context) =
         tryString =
             match tryBody:
@@ -214,7 +215,11 @@ open class MissingIdent(tree: untpd.Ident, treeKind: String, open val name: Name
             if name.isTypeName:
                 extra = if wrongKind.exists(_._2.sym.denot.`is`(Module)): f" - did you mean {name}.type?" else: ""
                 i"Expected a type, but found a term: {name}{extra}"
-            else: i"Expected a term, but found a type: {name}"
+            else:
+                match proto:
+                case (_: ApplyingProto) if wrongKind.exists(_._2.sym.isOneOf(AbstractOrTrait)):
+                    i"{name} is abstract, cannot be instantiated"
+                case _: i"Expected a term, but found a type: {name}"
         else:
             candidates =
                 inScopeCandidates(name.isTypeName, isApplied = proto.isInstanceOf[FunProto], rootImportOK = True).closestTo:
@@ -1544,7 +1549,7 @@ open class DoubleDefinition(decl: Symbol, previousDecl: Symbol, base: Symbol)(us
 
         match decl.signature.matchDegree(previousDecl.signature):
         case FullMatch:
-            i"\n        |As part of the Scala compilation pipeline every type is reduced to its erased\n        |(runtime) form. In this phase, among other transformations, generic parameters\n        |disappear and separate parameter-list boundaries are flattened.\n        |\n        |For example, both `f[T](x: T)(y: String): Unit` and `f(x: Any, z: String): Unit`\n        |erase to the same runtime signature `f(x: Object, y: String): Unit`. Note that\n        |parameter names are irrelevant.\n        |\n        |In your code the two declarations\n        |\n        |  {atPhase(typerPhase)(previousDecl.showDcl)}\n        |  {atPhase(typerPhase)(decl.showDcl)}\n        |\n        |erase to the identical signature\n        |\n        |  {erasedType}\n        |\n        |so the compiler cannot keep both: the generated bytecode symbols would collide.\n        |\n        |To fix this error, you must disambiguate the two definitions by doing one of the following:\n        |\n        |1. Rename one of the definitions.{givenAddendum}\n        |2. Keep the same names in source but give one definition a distinct\n        |   bytecode-level name via `@targetName`; for example:\n        |\n        |      @targetName(\"{decl.name.show}_2\")\n        |      {atPhase(typerPhase)(decl.showDcl)}\n        |\n        |Choose the `@targetName` argument carefully: it is the name that will be used\n        |when calling the method externally, so it should be unique and descriptive.\n        |"
+            i"\n        |As part of the Scala compilation pipeline every type is reduced to its erased\n        |(runtime) form. In this phase, among other transformations, generic parameters\n        |disappear and separate parameter-list boundaries are flattened.\n        |\n        |For example, both `f[T](x: T)(y: String): Unit` and `f(x: Any, z: String): Unit`\n        |erase to the same runtime signature `f(x: Object, y: String): Unit`. Note that\n        |parameter names are irrelevant.\n        |\n        |In your code the two declarations\n        |\n        |  {atPhase[String](typerPhase)(previousDecl.showDcl)}\n        |  {atPhase[String](typerPhase)(decl.showDcl)}\n        |\n        |erase to the identical signature\n        |\n        |  {erasedType}\n        |\n        |so the compiler cannot keep both: the generated bytecode symbols would collide.\n        |\n        |To fix this error, you must disambiguate the two definitions by doing one of the following:\n        |\n        |1. Rename one of the definitions.{givenAddendum}\n        |2. Keep the same names in source but give one definition a distinct\n        |   bytecode-level name via `@targetName`; for example:\n        |\n        |      @targetName(\"{decl.name.show}_2\")\n        |      {atPhase[String](typerPhase)(decl.showDcl)}\n        |\n        |Choose the `@targetName` argument carefully: it is the name that will be used\n        |when calling the method externally, so it should be unique and descriptive.\n        |"
         case _: ""
 end DoubleDefinition
 
@@ -2552,12 +2557,10 @@ open class ConcreteClassHasUnimplementedMethods(clazz: ClassSymbol, missingMetho
     private def showDecl(sym: Symbol)(using Context): String =
         sym.asSeenFrom(clazz.thisType).mapInfo(_.withCleanParamNames).showDcl
 
-    private def abstractStr = if ctx.compilationUnit.isMagic: "a trait" else: "abstract"
-
     private def prelude(using Context): String =
         if clazz.isAnonymousClass or clazz.`is`(Module): "object creation impossible"
         else if clazz.`is`(Synthetic): "instance cannot be created"
-        else: s"{clazz} needs to be {abstractStr}"
+        else: s"{clazz} needs to be abstract"
 
     private def renderMissingMethods(using Context): List[String] =
         grouped = missingMethods.groupBy(_.owner).toList
@@ -2620,3 +2623,11 @@ open class UnreasonableCatch(tpe: Option[Type])(using Context) extends Message(U
 
     open def explain(using Context) =
         i"Catching {hl("Error")} subclasses, including by catching all {hl("Throwable")}s,\n       |can lead to unexpected behavior because an {hl("Error")} being thrown indicates\n       |an unrecoverable problem.\n       |The JDK documentation states that \"a reasonable application should not\n       |try to catch\" {hl("Error")}s, and on some platforms such as Scala.js,\n       |such errors will immediately terminate the application and cannot be caught."
+
+class InferUnionWarning(tp: Type)(using Context) extends Message(ErrorMessageID.InferUnionWarningID):
+    def kind: MessageKind = MessageKind.Type
+
+    def msg(using Context): String =
+        i"A type argument was inferred to be union type {tp}\n       |This may indicate a programming error.\n       |"
+
+    def explain(using Context): String = ""

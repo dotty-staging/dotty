@@ -6,7 +6,7 @@ from .dotty.tools.dotc.core.Decorators import em
 from .dotty.tools.dotc.core.Types import OrType
 from .dotty.tools.dotc import report
 from .dotty.tools.dotc.reporting import ErrorMessageID
-from .dotty.tools.dotc.reporting import InferUnionWarning
+from .dotty.tools.dotc.reporting.messages import InferUnionWarning
 from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
 open class WInferUnion extends MiniPhase:

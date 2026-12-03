@@ -11,7 +11,7 @@ class dynamicClass extends Dynamic:
     self.bar()
     dynamicObject.bar()
 
-trait dynamicAbstractClass extends Dynamic:
+abstract class dynamicAbstractClass extends Dynamic:
     def applyDynamic(m: String)(args: *Any): Unit
     self.pili(1, new dynamicClass, "hello")
 

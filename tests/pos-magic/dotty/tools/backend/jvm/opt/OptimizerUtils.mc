@@ -1,6 +1,7 @@
 # package dotty.tools.backend.jvm.opt
 from .dotty.tools.backend.jvm.BTypes import InternalName
 from .dotty.tools.backend.jvm import *
+from .dotty.tools.backend.jvm.BTypes import BOOL, BYTE, CHAR, ClassBType, DOUBLE, FLOAT, INT, LONG, PrimitiveBType, SHORT
 from .dotty.tools.backend.jvm.analysis import AnalysisUtils
 from .dotty.tools.dotc.core import Definitions
 from java.util.concurrent import ConcurrentHashMap

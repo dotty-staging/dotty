@@ -1,4 +1,6 @@
 # package dotty.tools.dotc.semanticdb
+from .Access import PrivateAccess, PrivateThisAccess, PrivateWithinAccess, ProtectedAccess, ProtectedThisAccess, ProtectedWithinAccess, PublicAccess
+from .Signature import MethodSignature, TypeSignature, ValueSignature
 from .dotty.tools.dotc import core
 from .core.Symbols import Symbol, defn, NoSymbol
 from .core.Contexts import *

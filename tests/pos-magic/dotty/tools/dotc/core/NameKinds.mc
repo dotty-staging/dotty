@@ -19,13 +19,13 @@ object NameKinds:
     @sharable private val numberedNameKinds = new Array[NumberedNameKind](64)
     @sharable private val uniqueNameKinds = util.EqHashMap[TermName, UniqueNameKind]()
 
-    trait NameInfo:
+    abstract class NameInfo:
         """ A class for the info stored in a derived name"""
         def kind: NameKind
         def mkString(underlying: TermName): String
         open def map(f: SimpleName => SimpleName): NameInfo = self
 
-    trait NameKind(open val tag: Int):
+    abstract class NameKind(open val tag: Int):
         """ An abstract base class of classes that define the kind of a derived name info"""
         private val _self_ : {self} = self
 
@@ -67,7 +67,7 @@ object NameKinds:
         def mkString(underlying: TermName, info: ThisInfo): Nothing = unsupported("mkString")
         def infoString: Nothing = unsupported("infoString")
 
-    trait ClassifiedNameKind(tag: Int, open val infoString: String) extends NameKind(tag):
+    abstract class ClassifiedNameKind(tag: Int, open val infoString: String) extends NameKind(tag):
         """ The kind of names that add a simple classification to an underlying name."""
         type ThisInfo = Info
         open val info: Info = new Info
@@ -151,7 +151,7 @@ object NameKinds:
         """ A base trait for infos that contain a number"""
         def num: Int
 
-    trait NumberedNameKind(tag: Int, open val infoString: String) extends NameKind(tag):
+    abstract class NumberedNameKind(tag: Int, open val infoString: String) extends NameKind(tag):
         """ The kind of numbered names consisting of an underlying name and a number"""
         private val _self_ : {self} = self
         type ThisInfo = NumberedInfo

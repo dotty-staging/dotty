@@ -24,7 +24,7 @@ trait T:
     open val tv = 2
     def abs: Int
 
-trait A:
+abstract class A:
     open def a = 1
 
 class F(val p: Int):

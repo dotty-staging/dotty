@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package reporting
+from .messages import TypeMismatchMsg
 from .dotty.tools.dotc.config.Settings import Setting
 from .dotty.tools.dotc.core.Contexts import *
 from .dotty.tools.dotc.interfaces.Diagnostic import ERROR, INFO, WARNING
@@ -88,7 +89,7 @@ object Diagnostic:
         def apply(msg: Message, pos: SourcePosition): Info = new Info(msg, pos)
         def apply(str: => String, pos: SourcePosition): Info = new Info(str.toMessage, pos)
 
-    trait ConditionalWarning(msg: Message, pos: SourcePosition) extends Warning(msg, pos):
+    abstract class ConditionalWarning(msg: Message, pos: SourcePosition) extends Warning(msg, pos):
         def enablingOption(using Context): Setting[Boolean]
         override open def isSummarizedConditional(using Context): Boolean = not enablingOption.value
 

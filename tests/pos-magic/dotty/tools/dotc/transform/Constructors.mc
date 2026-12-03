@@ -27,7 +27,7 @@ open class Constructors extends MiniPhase, IdentityDenotTransformer:
            into the constructor if possible.
     """
     private val thisPhase: {self} = self
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = Constructors.name
     override open def description: String = Constructors.description
     override open def runsAfter: Set[String] = Set(HoistSuperArgs.name)

@@ -12,7 +12,7 @@ from .util.Spans import *
 from .util.CommentParsing import *
 from .util.Property import Key
 from .parsing.Parsers import Parser
-from .reporting import ProperDefinitionNotFound
+from .reporting.messages import ProperDefinitionNotFound
 from scala.annotation import tailrec
 
 object Comments:

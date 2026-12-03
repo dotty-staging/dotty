@@ -13,7 +13,7 @@ from .SymDenotations import LazyType, SymDenotation
 from .StdNames import nme
 from .ContextOps import enter
 from .config import Feature
-from .reporting import AlreadyDefined
+from .reporting.messages import AlreadyDefined
 from .TypeApplications import EtaExpansion
 from .collection import mutable
 from .config.Printers import typr

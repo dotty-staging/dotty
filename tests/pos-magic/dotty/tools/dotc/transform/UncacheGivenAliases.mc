@@ -22,7 +22,7 @@ open class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
           y
     """
     private val thisPhase: {self} = self
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = UncacheGivenAliases.name
     override open def description: String = UncacheGivenAliases.description
 

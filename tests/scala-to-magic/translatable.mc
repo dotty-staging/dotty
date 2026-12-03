@@ -6,11 +6,13 @@ from scala.math.Ordering import witness *
 from scala.math import max as mx, witness *
 from scala.concurrent import *, witness *
 
-trait Abs(x: Int):
+abstract class Abs(x: Int):
     #[protected]# def f: Int
     #[protected[bar]]# def g: Int
     inline val l: Long = 123
     open val fl = (1.5: Float)
+
+abstract case class AbsCase(x: Int)
 
 open class Base(open val x: Int, y: String) extends Serializable:
     """ A class with a self alias.
@@ -742,7 +744,7 @@ object ImportsExports:
         open def h = w
 
 object TrailingUnderscores:
-    trait Foo__ :
+    abstract class Foo__ :
         type I_
         def f_ : I_; open val v_ : Int = 1
 

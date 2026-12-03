@@ -1,6 +1,7 @@
 # package dotty.tools.dotc
 # package typer
 from .dotty.tools.dotc.ast import *
+from .dotty.tools.dotc.ast.Desugar import desugar
 from .dotty.tools.dotc.config.Feature import *
 from .dotty.tools.dotc.config.SourceVersion import *
 from .dotty.tools.dotc.core import *
@@ -22,7 +23,7 @@ from .dotty.tools.dotc.typer.Inferencing import *
 from .dotty.tools.dotc.util import Property
 from .dotty.tools.dotc.util.Spans import *
 from .dotty.tools.dotc.util.Stats import record
-from .dotty.tools.dotc.reporting import IllegalVariableInPatternAlternative
+from .dotty.tools.dotc.reporting.messages import IllegalVariableInPatternAlternative
 from scala.collection import mutable
 from scala.collection import SeqMap
 

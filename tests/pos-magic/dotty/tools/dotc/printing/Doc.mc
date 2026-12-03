@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package printing
-private[printing] sealed trait Doc:
+private[printing] sealed abstract class Doc:
     """ A sequence of lines, with indentation levels relative to the first line, which is
         how `MagicPrinter` lays out its output. Docs are trees that are flattened into
         lines only when rendered, so that combining and indenting docs takes constant
@@ -174,7 +174,7 @@ private[printing] object Doc:
         val lastWidth = if right.isSingleLine: left.lastWidth + right.lastWidth else: right.lastWidth
         val firstWidth = if left.isSingleLine: left.lastWidth + right.firstWidth else: left.firstWidth
 
-    sealed trait Slot(val start: Int, val end: Int, val body: Doc) extends Doc:
+    sealed abstract class Slot(val start: Int, val end: Int, val body: Doc) extends Doc:
         """ `body`, the printed tree that spans `start` to `end` in the source, together
             with the source comments that are assigned to it after the complete doc is built.
             The layout properties are those of `body`.

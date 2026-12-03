@@ -27,7 +27,7 @@ class Frame(_origin: Vector, _edgeX: Vector, _edgeY: Vector):
 
 #############################################################################
 
-trait Graphics(_width: Double, _height: Double):
+abstract class Graphics(_width: Double, _height: Double):
     """ Space on which we can draw lines."""
     def width: Double = _width
     """ Width of the picture."""

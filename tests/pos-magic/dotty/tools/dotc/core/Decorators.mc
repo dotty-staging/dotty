@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
+from .TypeErrors import CyclicReference
 from scala.annotation import tailrec
 from scala.collection.mutable import ListBuffer
 from .Contexts import *
@@ -13,6 +14,7 @@ from .printing.Formatting import *
 from .printing.Texts import *
 from .transform import MegaPhase
 from .reporting import Message, NoExplanation
+from .Conversion import into
 
 object Decorators:
     """ This object provides useful extension methods for types defined elsewhere"""
@@ -292,11 +294,11 @@ object Decorators:
             if (xs.head `eq` x1) and (xs.tail `eq` xs1): xs else: x1 :: xs1
 
     extension (sc: StringContext):
-        def i(args: *Shown)(using Context): String =
+        def i(args: *into[Shown])(using Context): String =
             """ General purpose string formatting"""
             new StringFormatter(sc).assemble(args)
 
-        def em(args: *Shown)(using Context): NoExplanation =
+        def em(args: *into[Shown])(using Context): NoExplanation =
             """ Interpolator yielding an error message, which undergoes
                 the formatting defined in Message.
             """

@@ -21,7 +21,7 @@ object Names:
     type Designator = Name | Symbols.Symbol
     """ A common type of Name and Symbol"""
 
-    trait Name extends Showable:
+    abstract class Name extends Showable:
         """ A name is either a term name or a type name. Term names can be simple
             or derived. A simple term name is essentially an interned string stored
             in a name table. A derived term name adds a tag, and possibly a number
@@ -153,7 +153,7 @@ object Names:
         open def endsWith(suffix: SimpleName): Boolean = lastPart.endsWith(suffix)
         # keep the default reference-based equality and hashcode, since names are interned
 
-    trait TermName extends Name:
+    abstract class TermName extends Name:
         """ Names for terms, can be simple or derived"""
         type ThisName = TermName
         override open def isTypeName: Boolean = False

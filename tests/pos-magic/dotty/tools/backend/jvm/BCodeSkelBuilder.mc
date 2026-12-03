@@ -1,6 +1,7 @@
 # package dotty.tools
 # package backend
 # package jvm
+from .BTypes import BType, ClassBType, UNIT
 from scala.annotation import tailrec
 from scala.collection import immutable, mutable
 from .org.objectweb import asm
@@ -125,7 +126,7 @@ trait BCodeSkelBuilder(open val bTypes: KnownBTypes) extends BCodeHelpers:
      *   - `genSynchronized()
      *   - `jumpDest` , `cleanups` , `labelDefsAtOrUnder`
     ]#
-    trait PlainSkelBuilder:
+    abstract class PlainSkelBuilder:
         # Strangely I can't find this in the asm code 255, but reserving 1 for "this"
         private inline val MaximumJvmParameters = 254
         # current class

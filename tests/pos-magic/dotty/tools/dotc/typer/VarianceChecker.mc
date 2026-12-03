@@ -2,6 +2,7 @@
 # package typer
 from .dotty.tools.dotc.ast import Trees, tpd
 from .core import *
+from .core.TypeErrors import TypeError
 from .Types import *
 from .Contexts import *
 from .Flags import *

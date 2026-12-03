@@ -42,5 +42,3 @@ open class StringDriver(compilerArgs: Array[String], scalaSource: String) extend
         case `None`: `None`
     end compileAndRun
 end StringDriver
-
-case class StringDriverException(msg: String) extends RuntimeException(msg)

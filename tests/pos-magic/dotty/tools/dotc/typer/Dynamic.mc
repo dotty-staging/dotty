@@ -17,6 +17,7 @@ from .core.Symbols import *
 from .transform import ValueClasses
 from .ErrorReporting import *
 from .reporting import *
+from .reporting.messages import ReassignmentToVal
 from .inlines import Inlines
 
 object Dynamic:
@@ -33,13 +34,13 @@ object Dynamic:
             case Select(qual, nme.apply): isDynamicMethod(qual.symbol.name) and tree.span.isSynthetic
             case _: False
 
-object DynamicUnapply:
-    def unapply(tree: tpd.Tree): Option[List[tpd.Tree]] =
-        match tree:
-        case TypeApply(Select(qual, name), _) if name == nme.asInstanceOfPM: unapply(qual)
-        case Apply(Apply(Select(selectable, fname), Literal(Constant(name)) :: restArgs), _ :: implicits) if fname == nme.applyDynamic and (name == "unapply" or name == "unapplySeq"):
-            Some(selectable :: (restArgs ::: implicits))
-        case _: `None`
+    object Unapply:
+        def unapply(tree: tpd.Tree): Option[List[tpd.Tree]] =
+            match tree:
+            case TypeApply(Select(qual, name), _) if name == nme.asInstanceOfPM: unapply(qual)
+            case Apply(Apply(Select(selectable, fname), Literal(Constant(name)) :: restArgs), _ :: implicits) if fname == nme.applyDynamic and (name == "unapply" or name == "unapplySeq"):
+                Some(selectable :: (restArgs ::: implicits))
+            case _: `None`
 
 trait Dynamic:
     """ Handles programmable member selections of `Dynamic` instances and values
@@ -179,9 +180,9 @@ trait Dynamic:
         def handleRepeated(base: untpd.Tree, possiblyCurried: List[List[Tree]], isReflectSelectable: Boolean) =
             args =
                 possiblyCurried.flatten.map: t =>
-                    clzSym = t.tpe.resultType.classSymbol.asClass
+                    clzSym = t.tpe.resultType.classSymbol
                     if clzSym.isDerivedValueClass and isReflectSelectable:
-                        underlying = ValueClasses.valueClassUnbox(clzSym).asTerm
+                        underlying = ValueClasses.valueClassUnbox(clzSym.asClass).asTerm
                         tpd.Select(t, underlying.name)
                     else: t
 

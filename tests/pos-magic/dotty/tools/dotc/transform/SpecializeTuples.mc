@@ -25,7 +25,7 @@ open class SpecializeTuples extends MiniPhase:
           `new Tuple2[Int, Int](1, 1)` with `new Tuple2$mcII$sp(1, 1)`.
        2. Replaces `(_: Tuple2[Int, Int])._1` with `(_: Tuple2[Int, Int])._1$mcI$sp`
     """
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = SpecializeTuples.name
     override open def description: String = SpecializeTuples.description
 

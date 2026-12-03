@@ -17,7 +17,7 @@ open class Instrumentation extends MiniPhase:
         It does this by generating a call to dotty.tools.dotc.util.Stats.doRecord.
     """
     private val thisPhase: {self} = self
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = Instrumentation.name
     override open def description: String = Instrumentation.description
     override open def isEnabled(using Context) = ctx.settings.Yinstrument.value

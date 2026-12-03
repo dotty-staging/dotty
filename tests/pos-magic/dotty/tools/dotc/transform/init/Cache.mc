@@ -146,7 +146,7 @@ end Cache
 object Cache:
     type ExprValueCache[Config, Res] = Map[Config, Map[TreeWrapper, Res]]
 
-    trait TreeWrapper:
+    abstract class TreeWrapper:
         """ A wrapper for trees for storage in maps based on referential equality of trees."""
         def tree: Tree
 

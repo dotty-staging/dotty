@@ -2,7 +2,9 @@
 # package dotc
 # package typer
 from .core import *
-from .ast import Trees, tpd, untpd, desugar, TreeTypeMap
+from .core.TypeErrors import TypeError
+from .ast import Trees, tpd, untpd, TreeTypeMap
+from .ast.Desugar import desugar
 from .util.Stats import record
 from .util import SrcPos, NoSourcePosition
 from .Contexts import *
@@ -21,6 +23,7 @@ from .Typer import tryEither
 from .ProtoTypes import *
 from .Inferencing import *
 from .reporting import *
+from .reporting.messages import DefaultShadowsGiven, ExtractorNotFound, MissingArgument, MissingImplicitParameterInEmptyArguments, NotAnExtractor, NotFoundMsg, OnlyFullyDependentAppliedConstructorType, PointlessAppliedConstructorType, TypeMismatch, UnapplyInvalidNumberOfArguments, UnapplyInvalidReturnType, UnexpectedPatternForSummonFrom
 from .Nullables import *
 from .NullOpsDecorator import *
 from .config import Feature, MigrationVersion, SourceVersion
@@ -34,7 +37,7 @@ from .Annotations import Annotation
 from .Constants import Constant, IntTag
 from .Denotations import SingleDenotation
 from .annotation import threadUnsafe
-from .cc import adaptCapSet
+from .cc.CaptureOps import adaptCapSet
 from scala.annotation import tailrec
 
 object Applications:
@@ -503,7 +506,7 @@ trait Applications extends Compatibility:
     from .tpd import cpy as _, *
     from .untpd import cpy
 
-    trait Application[Arg](methRef: TermRef, funType: Type, args: List[Arg], resultType: Type)(using Context):
+    abstract class Application[Arg](methRef: TermRef, funType: Type, args: List[Arg], resultType: Type)(using Context):
         """ @tparam Arg       the type of arguments, could be tpd.Tree, untpd.Tree, or Type
             @param methRef    the reference to the method of the application
             @param funType    the type of the function part of the application
@@ -884,7 +887,7 @@ trait Applications extends Compatibility:
         case Compatible  # argument is compatible with formal
         case CompatibleCAP  # capture-converted argument is compatible with formal
 
-    trait TestApplication[Arg](methRef: TermRef, funType: Type, args: List[Arg], resultType: Type, argMatch: ArgMatch)(using Context) extends Application[Arg](methRef, funType, args, resultType):
+    abstract class TestApplication[Arg](methRef: TermRef, funType: Type, args: List[Arg], resultType: Type, argMatch: ArgMatch)(using Context) extends Application[Arg](methRef, funType, args, resultType):
         """ Subclass of Application for the cases where we are interested only
             in a "can/cannot apply" answer, without needing to construct trees or
             issue error messages.
@@ -1020,7 +1023,7 @@ trait Applications extends Compatibility:
         open def typeOfArg(arg: Type): Type = arg
         open def harmonizeArgs(args: List[Type]): List[Type] = harmonizeTypes(args)
 
-    trait TypedApply[T <: Untyped](app: untpd.Apply, fun: Tree, methRef: TermRef, args: List[Trees.Tree[T]], resultType: Type, override open val applyKind: ApplyKind)(using Context) extends Application(methRef, fun.tpe, args, resultType):
+    abstract class TypedApply[T <: Untyped](app: untpd.Apply, fun: Tree, methRef: TermRef, args: List[Trees.Tree[T]], resultType: Type, override open val applyKind: ApplyKind)(using Context) extends Application(methRef, fun.tpe, args, resultType):
         """ Subclass of Application for type checking an Apply node, where
             types of arguments are either known or unknown.
         """
@@ -1852,7 +1855,7 @@ trait Applications extends Compatibility:
             """
             def rec(unapp: Tree): (Tree, Tree) =
                 match unapp:
-                case DynamicUnapply(_):
+                case Dynamic.Unapply(_):
                     report.error(em"Structural unapply is not supported", unapplyFn.srcPos)
                     (unapplyFn, unapplyAppCall)
                 case Apply(fn, `dummyArg` :: Nil):
@@ -1876,7 +1879,7 @@ trait Applications extends Compatibility:
                     res ++= args2
                 case Apply(unapply, `dummyArg` :: Nil): ()
                 case Inlined(u, _, _): loop(u)
-                case DynamicUnapply(_): report.error(em"Structural unapply is not supported", unapplyFn.srcPos)
+                case Dynamic.Unapply(_): report.error(em"Structural unapply is not supported", unapplyFn.srcPos)
                 case Apply(fn, args):
                     assert(args.nonEmpty)
                     loop(fn)

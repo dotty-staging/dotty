@@ -18,11 +18,11 @@ from .reporting import trace
 from .config.Printers import typr
 from .config import Feature
 from .typer.ProtoTypes import *
-from .typer import ForceDegree
+from .typer.Inferencing import ForceDegree, IfBottom
 from .typer.Inferencing import *
-from .typer import IfBottom
 from .Annotations import Annotation
-from .cc import CapturingType, derivedCapturingType, CaptureSet, captureSet, isBoxed
+from .cc import CapturingType, CaptureSet
+from .cc.CaptureOps import derivedCapturingType, captureSet, isBoxed
 from .CaptureSet import IdentityCaptRefMap, VarState
 from .util import *
 from scala.annotation.internal import sharable
@@ -406,7 +406,7 @@ object TypeOps:
         case (tl: HKTypeLambda): tl.derivedLambdaType(resType = close(tl.resType))
         case tp: close(tp)
 
-    trait AvoidMap(using Context) extends AvoidWildcardsMap:
+    abstract class AvoidMap(using Context) extends AvoidWildcardsMap:
         """ An approximating map that drops NamedTypes matching `toAvoid` and wildcard types."""
         @threadUnsafe open lazy val localParamRefs = mutable.Set.empty[Type]
         def toAvoid(tp: NamedType): Boolean

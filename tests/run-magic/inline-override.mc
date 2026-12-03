@@ -1,6 +1,6 @@
 from .annotation import targetName
 
-trait A:
+abstract class A:
     def f(x: Int) = s"dynamic {x}"
     def h(x: Int): String
     @targetName("h2") def h1(x: Int): String

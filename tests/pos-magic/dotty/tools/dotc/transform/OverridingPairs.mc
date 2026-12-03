@@ -2,6 +2,7 @@
 # package dotc
 # package transform
 from .core import *
+from .core.TypeErrors import TypeError
 from .Flags import *
 from .Symbols import *
 from .Contexts import *
@@ -12,7 +13,8 @@ from .NameKinds import DefaultGetterName
 from .NullOpsDecorator import *
 from .collection.immutable import BitSet
 from scala.annotation import tailrec
-from .cc import isCaptureChecking, CCState
+from .cc import CCState
+from .cc.CaptureOps import isCaptureChecking
 from scala.compiletime import uninitialized
 from scala.collection import mutable
 

@@ -24,7 +24,7 @@ open class ExplicitSelf extends MiniPhase:
 
         Also replaces idents referring to the self type with ThisTypes.
     """
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = ExplicitSelf.name
     override open def description: String = ExplicitSelf.description
 

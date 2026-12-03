@@ -1,0 +1,65 @@
+# package dotty.tools.dotc.transform
+from .dotty.tools.dotc.ast import tpd
+from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
+from .dotty.tools.dotc.core.Contexts import *
+from .dotty.tools.dotc.core.Decorators import i
+from .dotty.tools.dotc.core.Decorators import className
+from .dotty.tools.dotc.core.Symbols import Symbol, ClassSymbol, newNormalizedClassSymbol
+from .dotty.tools.dotc import CompilationUnit
+from .dotty.tools.dotc.core.StdNames import *
+from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core import Flags
+from .dotty.tools.dotc.core.Symbols import newClassSymbol
+from scala.Function import const
+from .dotty.tools.dotc.core.Names import TypeName
+from .dotty.tools.dotc.core.Symbols import TypeSymbol
+from .dotty.tools.dotc.core.Symbols import *
+from .dotty.tools.dotc.ast import untpd
+from .dotty.tools.dotc.core.Symbols import defn
+from .dotty.tools.dotc.core.Flags import EmptyFlags
+from .dotty.tools.dotc.ast import TreeTypeMap
+from .dotty.tools.dotc.core.Scopes import EmptyScope
+from .dotty.tools.dotc.core.StdNames.str import SPECIALIZED_TRAIT_SUFFIX
+from .dotty.tools.dotc.core.Names import Name
+from .tpd import *
+from scala.collection import mutable
+from scala.annotation import unspecialized
+from .dotty.tools.dotc.typer import Synthesizer
+from .dotty.tools.dotc.core import NameKinds
+from .dotty.tools.dotc.core.Flags import GivenOrImplicit
+from .dotty.tools.dotc.core.NameKinds import ContextBoundParamName
+from .dotty.tools.dotc.core.NameKinds import FlatName
+from .dotty.tools.dotc.inlines import Inlines
+from .dotty.tools.dotc.util.Spans import Span
+from .dotty.tools.dotc import report
+from .dotty.tools.dotc.core.Flags import InlineTrait
+from .dotty.tools.dotc.core.Annotations import Annotation
+from .dotty.tools.dotc.core.Constants import Constant
+from .dotty.tools.dotc.util import SrcPos
+from .dotty.tools.dotc.core.Decorators import nestedMap
+from .dotty.tools.dotc.core.NameOps import expandedName
+from .dotty.tools.dotc.core.DenotTransformers import DenotTransformer
+from .dotty.tools.dotc.core.Denotations import SingleDenotation
+from .dotty.tools.dotc.core.Flags import InlineMethod
+from .dotty.tools.dotc.core.DenotTransformers import IdentityDenotTransformer
+from .dotty.tools.dotc.core.Names import TermName
+from .dotty.tools.dotc.util.Spans import spanCoord
+from .dotty.tools.dotc.util.Spans import NoSpan
+from .dotty.tools.dotc.transform.DesugarSpecializedTraits import specializationOf
+from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClass
+from .dotty.tools.dotc.reporting.messages import VarianceInSpecializedTraitsLimitation
+from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNothing
+from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
+from .dotty.tools.dotc.core.Decorators import em
+open class AnonymousClassInstance(open val srcPos: SrcPos, open val symbol: Symbol, open val body: List[Tree], open val parentCalls: List[Tree], open val ctor: Name, open val typeTree: TypeTree)
+
+object AnonymousClassInstance:
+    def unapply(tree: Tree)(using Context) =
+        match tree:
+        case Block(List(TypeDef(anon, Template(_, parentCalls: List[Tree], _, _) as tmpl) as an), Typed(Apply(Select(New(anon1), ctor), _), t: TypeTree)) if anon1.symbol.isAnonymousClass and (anon1.symbol `eq` an.symbol):
+            Some(AnonymousClassInstance(an.srcPos, an.symbol, tmpl.body, parentCalls, ctor, t))
+        # Coverage testing creates this extra case
+        case Block(List(TypeDef(anon, Template(_, parentCalls: List[Tree], _, _) as tmpl) as an), Typed(Block(bindings, Apply(Select(New(anon1), ctor), _)), t: TypeTree)) if anon1.symbol.isAnonymousClass and (anon1.symbol `eq` an.symbol):
+            Some(AnonymousClassInstance(an.srcPos, an.symbol, tmpl.body, parentCalls, ctor, t))
+        case _: `None`
+end AnonymousClassInstance

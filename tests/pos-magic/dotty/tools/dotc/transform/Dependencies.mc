@@ -12,7 +12,7 @@ from .annotation import constructorOnly
 from scala.compiletime import uninitialized
 from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
-trait Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
+abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
     """ Exposes the dependencies of the `root` tree in three functions or maps:
         `freeVars`, `tracked`, and `logicalOwner`.
     """

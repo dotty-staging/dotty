@@ -1,5 +1,6 @@
 # package dotty.tools.dotc
 # package transform.localopt
+from .FormatChecker import TypedFormatChecker
 from .dotty.tools.dotc.ast import tpd
 from .dotty.tools.dotc.core.Decorators import *
 from .dotty.tools.dotc.core.Constants import Constant
@@ -8,9 +9,10 @@ from .dotty.tools.dotc.core.StdNames import *
 from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.core.Types import *
 from .dotty.tools.dotc.printing.Formatting import *
-from .dotty.tools.dotc.reporting import BadFormatInterpolation
+from .dotty.tools.dotc.reporting.messages import BadFormatInterpolation
 from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 from .dotty.tools.dotc.typer import ConstFold
+from scala.Conversion import into
 
 open class StringInterpolatorOpt extends MiniPhase:
     """ MiniPhase to transform s and raw string interpolators from using StringContext to string
@@ -20,7 +22,7 @@ open class StringInterpolatorOpt extends MiniPhase:
         More info here:
         https://medium.com/@dkomanov/scala-string-interpolation-performance-21dc85e83afd
     """
-    from .tpd import *
+    from .tpd import cpy as _, *
     from .StringInterpolatorOpt import *
     override open def phaseName: String = name
     override open def description: String = StringInterpolatorOpt.description
@@ -243,4 +245,6 @@ object StringInterpolatorOpt:
         """ Is this symbol one of the s, f or raw string interpolator?"""
         sym == defn.StringContext_s or sym == defn.StringContext_f or sym == defn.StringContext_raw
 
-    extension (sc: StringContext) def bfi(args: *Shown)(using Context): BadFormatInterpolation = BadFormatInterpolation(i(sc)(*args))
+    extension (sc: StringContext):
+        def bfi(args: *into[Shown])(using Context): BadFormatInterpolation =
+            BadFormatInterpolation(i(sc)(*args))

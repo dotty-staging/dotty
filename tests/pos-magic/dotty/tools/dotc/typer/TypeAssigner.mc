@@ -20,6 +20,7 @@ from .util import SrcPos
 from .NameOps import *
 from .collection import mutable
 from .reporting import *
+from .reporting.messages import CannotBeAccessed, DuplicateNamedTypeParameter, NotAMember, SuperQualMustBeParent, UndefinedNamedTypeParameter
 from .Checking import checkNoPrivateLeaks, checkNoWildcard
 from .util import Property
 from .transform import Splicer

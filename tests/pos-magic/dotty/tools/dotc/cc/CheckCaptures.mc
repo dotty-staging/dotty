@@ -1,6 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .Capability import Capabilities
+from .CaptureOps import ContainsImpl, ContainsParam, ExceptCapability, FunctionOrMethod, IllegalCaptureRef, OnlyCapability, PathSelectionProto, ReadOnlyCapability, boxDeeply, boxedCaptureSet, captureSet, capturesImpliedByFields, capturing, ccState, classifier, classifiersOfLocalCapsInInfo, consumeGetterNamed, containsGlobalAny, creationCapset, deepCaptureSet, depFun, derivedCapturingType, derivedFunctionOrMethod, derivesFromCapSet, derivesFromCapability, derivesFromStateful, dropAllRetains, forceBoxStatus, hasBoxedCapset, hasCapInResult, hasTrackedParts, impliedLambdaCaptures, isBoxed, isCapsetParam, isClassifiedCapabilityClass, isConsume, isExemptFromExplicitChecks, isTopClassifier, isTrackableRef, isTrackedParamAccessor, mapClassCaptures, mapLocalMutable, marksExistentialScope, matchesExplicitRefsInBaseClass, needsResultRefinement, pureBaseClass, qualString, refinedOverride, refiningGetterNamed, retainedElementsRaw, retainedSet, stripCapturing, toCapability, unboxed, useSet, varMirror
 from .core import *
 from .Phases import *
 from .DenotTransformers import *
@@ -17,7 +19,7 @@ from .config.Printers import capt, recheckr, noPrinter
 from .config import Config, Feature
 from .ast import tpd, untpd, Trees
 from .Trees import *
-from .typer import ForceDegree
+from .typer.Inferencing import ForceDegree
 from .typer.Inferencing import isFullyDefined
 from .typer.RefChecks import checkAllOverrides, checkSelfAgainstParents, OverridingPairsChecker
 from .typer.Checking import checkBounds, checkAppliedTypesIn
@@ -34,6 +36,7 @@ from .StdNames import nme
 from .NameKinds import DefaultGetterName, WildcardParamName, UniqueNameKind
 from .NameOps import isReplWrapperName, isSelectorName, selectorIndex
 from .reporting import *
+from .reporting.messages import CannotBeIncluded, OverrideError
 from .reporting.Message import Note
 from .Annotations import Annotation
 from .Constants import Constant

@@ -4,7 +4,7 @@
 from .util.Chars import *
 from scala.compiletime import uninitialized
 
-trait StringReader:
+abstract class StringReader:
     private val _self_ : {self} = self
     val buf: String
     val endIdx: Int  # up to where `buf` should be read

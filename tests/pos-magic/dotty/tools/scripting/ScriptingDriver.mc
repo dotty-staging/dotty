@@ -37,5 +37,3 @@ open class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, script
         case `None`: `None`
     end compileAndRun
 end ScriptingDriver
-
-case class ScriptingException(msg: String) extends RuntimeException(msg)

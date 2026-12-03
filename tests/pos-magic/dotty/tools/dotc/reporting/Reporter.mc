@@ -54,7 +54,7 @@ object Reporter:
 
             loop()
 
-trait Reporter extends interfaces.ReporterResult:
+abstract class Reporter extends interfaces.ReporterResult:
     """This interface provides methods to issue information, warning and
        error messages.
     """
@@ -188,7 +188,7 @@ trait Reporter extends interfaces.ReporterResult:
 
     open def issueIfNotSuppressed(dia: Diagnostic)(using Context): Unit =
         def go() =
-            from .Action import *
+            from .WConf.Action import *
             match dia:
             case (w: Warning):
                 match WConf.parsed.action(dia):
@@ -209,11 +209,11 @@ trait Reporter extends interfaces.ReporterResult:
             sup = run.suppressions
             if sup.suppressionsComplete(w.pos.source):
                 match sup.nowarnAction(w):
-                case Action.Warning: go()
-                case Action.Verbose:
+                case WConf.Action.Warning: go()
+                case WConf.Action.Verbose:
                     w.setVerbose()
                     go()
-                case Action.Silent: ()
+                case WConf.Action.Silent: ()
             else if not isIncompleteChecking: sup.addSuspendedMessage(w)
             # ParseResult.isIncomplete creates a new source file and reporter to check if the input is complete.
             # The reporter's warnings are discarded, and we should not add them to the run's suspended messages,

@@ -7,7 +7,7 @@ object GenericHashSet:
         If the number of elements reaches `DenseLimit` a hash table is used instead
     """
 
-trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends MutableSet[T]:
+abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends MutableSet[T]:
     """ A hash set that allows some privileged protected access to its internals
         @param  initialCapacity  Indicates the initial number of slots in the hash table.
                                  The actual number of slots is always a power of 2, so the
@@ -157,7 +157,7 @@ trait GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) ext
         allocate(newLength)
         copyFrom(oldTable)
 
-    trait EntryIterator extends Iterator[T]:
+    abstract class EntryIterator extends Iterator[T]:
         def entry(idx: Int): T | Null
         private var idx := 0
 

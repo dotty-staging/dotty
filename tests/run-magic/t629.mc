@@ -1,7 +1,7 @@
 object Test:
     def main(args: Array[String]): Unit = Console.println(new C(1))
 
-trait A(val x: Int)
+abstract class A(val x: Int)
 
 class C(x: Int) extends A(x):
     override def toString() = "OK"

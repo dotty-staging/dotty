@@ -6,7 +6,7 @@ from .core.Names import TermName
 from .core.NameKinds import UniqueNameKind
 from .core.StdNames import str
 
-trait FreshNameCreator:
+abstract class FreshNameCreator:
     def newName(prefix: TermName, unique: UniqueNameKind): TermName
 
 object FreshNameCreator:

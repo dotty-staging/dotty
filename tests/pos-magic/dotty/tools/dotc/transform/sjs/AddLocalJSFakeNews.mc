@@ -45,7 +45,7 @@ open class AddLocalJSFakeNews extends MiniPhase:
     """
     private val thisPhase: {self} = self
     from .ExplicitOuter import outer
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = AddLocalJSFakeNews.name
     override open def description: String = AddLocalJSFakeNews.description
     override open def isEnabled(using Context): Boolean = ctx.settings.scalajs.value

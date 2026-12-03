@@ -22,6 +22,7 @@ from .config.Feature import migrateTo3, sourceVersion
 from .config.SourceVersion import `3.0`, `3.0-migration`
 from .config import MigrationVersion
 from .reporting import *
+from .reporting.messages import IndentationWarning
 from .cc import SafeRefs
 from java.util import Objects
 from .dotty.tools.dotc.reporting.Message import rewriteNotice
@@ -97,7 +98,7 @@ object Scanners:
 
         open def isArrow = token == ARROW or token == CTXARROW
 
-    trait ScannerCommon(source: SourceFile, limit: Offset = -1)(using Context) extends StringReader, TokenData:
+    abstract class ScannerCommon(source: SourceFile, limit: Offset = -1)(using Context) extends StringReader, TokenData:
         open val buf: String = source.textContent()
         open val endIdx = if limit >= 0 and limit < buf.length: limit else: buf.length
         def nextToken(): Unit
@@ -170,7 +171,7 @@ object Scanners:
             if (not litBuf.isEmpty and isNumberSeparator(litBuf.charAt(litBuf.length - 1))):
                 errorButContinue(em"trailing separator is not allowed", offset + litBuf.length - 1)
 
-    open class Scanner(source: SourceFile, override open val startFrom: Offset = 0, limit: Offset = -1, profile: Profile = NoProfile, allowIndent: Boolean = True)(using Context) extends ScannerCommon(source, limit):
+    open class Scanner(source: SourceFile, override open val startFrom: Offset = 0, limit: Offset = -1, profile: Profile = Profile.`None`, allowIndent: Boolean = True)(using Context) extends ScannerCommon(source, limit):
         open val keepComments = not ctx.settings.XdropComments.value
 
         private[Scanners] var allowLeadingInfixOperators := True
@@ -1485,7 +1486,7 @@ object Scanners:
         currentRegion := topLevelRegion(indentWidth(offset))
     end Scanner
 
-    trait Region(open val closedBy: Token):
+    abstract class Region(open val closedBy: Token):
         """ A Region indicates what encloses the current token. It can be one of the following
 
              InString    a string interpolation

@@ -1,6 +1,7 @@
 # package dotty.tools
 # package backend
 # package jvm
+from .BTypes import BType, ClassBType, UNIT
 from scala.collection import immutable, mutable
 from .org.objectweb import asm
 from .dotty.tools.dotc.core.StdNames import nme

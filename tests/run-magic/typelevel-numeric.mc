@@ -1,6 +1,6 @@
 from .math import Numeric
 
-trait MathLib[N: Numeric]:
+abstract class MathLib[N: Numeric]:
     def dotProduct(xs: Array[N], ys: Array[N]): N
 
 object MathLib:

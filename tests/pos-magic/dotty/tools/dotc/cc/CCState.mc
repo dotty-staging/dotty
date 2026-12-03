@@ -1,6 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .Capability import Capabilities
+from .CaptureOps import ccState, isCaptureCheckingOrSetup, marksExistentialScope
 from .core import *
 from .CaptureSet import VarState
 from .collection import mutable

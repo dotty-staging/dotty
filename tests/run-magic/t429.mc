@@ -1,5 +1,5 @@
 object Test:
-    trait A:
+    abstract class A:
         Console.print("A")
         lazy val x: Int
 

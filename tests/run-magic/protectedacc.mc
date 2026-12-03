@@ -33,7 +33,7 @@ object p:
             type Node
             #[protected]# def highlight(node: Node): Unit
 
-        trait PolyA[a]:
+        abstract class PolyA[a]:
             """ Test type parameters"""
             #[protected]# def m(x: a): Unit
 
@@ -47,7 +47,7 @@ object p:
 
         class Global:
             """ bug 853, longer path members"""
-            trait Tree
+            abstract class Tree
 
         trait HasNSC:
             trait GlobalExt extends Global
@@ -100,7 +100,7 @@ object p:
                 def _self_ : Node
                 highlight(_self_)
 
-        trait X[T] extends PolyA[T]:
+        abstract class X[T] extends PolyA[T]:
             trait Inner extends self.B:
                 def _self_ : T
                 def self2: Node

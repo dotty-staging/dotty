@@ -1,4 +1,4 @@
-sealed trait Action
+sealed abstract class Action
 # exit the try body normally
 case object MainNormalExit extends Action
 # exit the try body with a 'return'

@@ -26,7 +26,7 @@ open class CompleteJavaEnums extends MiniPhase, InfoTransformer:
     """
     private val thisPhase: {self} = self
     from .CompleteJavaEnums import *
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = CompleteJavaEnums.name
     override open def description: String = CompleteJavaEnums.description
     override open def relaxedTypingInGroup: Boolean = True

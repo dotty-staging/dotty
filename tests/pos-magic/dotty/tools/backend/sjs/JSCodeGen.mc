@@ -54,7 +54,7 @@ open class JSCodeGen()(using genCtx: Context):
     open val jsdefn = JSDefinitions.jsdefn
     private val primitives = new JSPrimitives(using genCtx)
     open val positionConversions = new JSPositions(using genCtx)
-    from .positionConversions import *
+    from .positionConversions import *, witness *
     private val jsExportsGen = new JSExportsGen(self)
     # Some state --------------------------------------------------------------
 
@@ -192,7 +192,7 @@ open class JSCodeGen()(using genCtx: Context):
         #[ Finally, we emit true code for the remaining class defs. ]#
         for td in otherTypeDefs:
             sym = td.symbol
-            witness val pos: Position = sym.span
+            witness val pos: Position = span2irPos(sym.span)
             #[ Do not actually emit code for primitive types nor scala.Array. ]#
             isPrimitive = sym.isPrimitiveValueClass or sym == defn.ArrayClass
             if (not isPrimitive):
@@ -480,7 +480,7 @@ open class JSCodeGen()(using genCtx: Context):
     private def genRawJSClassData(td: TypeDef): js.ClassDef =
         """ Gen the IR ClassDef for a raw JS class or trait."""
         sym = td.symbol.asClass
-        witness val pos: Position = sym.span
+        witness val pos: Position = span2irPos(sym.span)
         classIdent = encodeClassNameIdent(sym)
 
         kind =
@@ -869,7 +869,7 @@ open class JSCodeGen()(using genCtx: Context):
                 yield:
                     sym = vparam.symbol
                     tpe = toIRType(sym.info)
-                    js.VarDef(encodeLocalSym(sym), originalNameOfLocal(sym), tpe, mutable = True, jstpe.zeroOf(tpe))(using vparam.span)
+                    js.VarDef(encodeLocalSym(sym), originalNameOfLocal(sym), tpe, mutable = True, jstpe.zeroOf(tpe))(using span2irPos(vparam.span))
 
         #[ organize constructors in a called-by tree
          * (the implicit root is the primary constructor)
@@ -973,7 +973,7 @@ open class JSCodeGen()(using genCtx: Context):
                     rec(expr)
                 case Apply(Select(Super(This(_), _), _) as fun, args) as tree if fun.symbol.isClassConstructor:
                     assert(jsSuperCall.isEmpty, s"Found 2 JS Super calls at {dd.sourcePos}")
-                    witness val pos: Position = tree.span
+                    witness val pos: Position = span2irPos(tree.span)
                     jsSuperCall := Some(js.JSSuperConstructorCall(genActualJSArgs(fun.symbol, args)))
                 case tree if jsSuperCall.isDefined:
                     # Once we're past the super constructor call, everything goes after.
@@ -998,7 +998,7 @@ open class JSCodeGen()(using genCtx: Context):
         new PrimaryJSCtor(
             sym,
             genParamsAndInfo(sym, dd.paramss),
-            js.JSConstructorBody(preSuperStats.result(), jsSuperCall.get, postSuperStats.result())(using dd.span)
+            js.JSConstructorBody(preSuperStats.result(), jsSuperCall.get, postSuperStats.result())(using span2irPos(dd.span))
         )
 
     private def genSecondaryJSClassCtor(dd: DefDef): SplitSecondaryJSCtor =
@@ -1018,7 +1018,7 @@ open class JSCodeGen()(using genCtx: Context):
             stats.foreach:
                 case Apply(Select(This(_), _) as fun, args) as tree if fun.symbol.isClassConstructor:
                     assert(thisCall.isEmpty, s"duplicate this() call in secondary JS constructor at {dd.sourcePos}")
-                    witness val pos: Position = tree.span
+                    witness val pos: Position = span2irPos(tree.span)
                     sym = fun.symbol
                     thisCall := Some((sym, genActualArgs(sym, args)))
                 case stat:
@@ -1587,7 +1587,7 @@ open class JSCodeGen()(using genCtx: Context):
         case EmptyTree: js.Skip()
         case _:
             raise:
-                new FatalError("Unexpected tree in genExpr: " + tree + "/" + tree.getClass + " at: " + (tree.span: Position))
+                new FatalError("Unexpected tree in genExpr: " + tree + "/" + tree.getClass + " at: " + span2irPos(tree.span))
     # end of genStatOrExpr()
 
     private def qualifierOf(fun: Tree): Tree =
@@ -1842,7 +1842,7 @@ open class JSCodeGen()(using genCtx: Context):
     private def genNewJSClass(tree: Apply): js.Tree =
         """ Gen JS code for a new of a JS class (subclass of `js.Any`)."""
         acquireContextualJSClassValue: jsClassValue =>
-            witness val pos: Position = tree.span
+            witness val pos: Position = span2irPos(tree.span)
             val Apply(Select(New(tpt), _) as fun, args) = (tree: @unchecked)
             cls = tpt.tpe.typeSymbol
             ctor = fun.symbol
@@ -1862,7 +1862,7 @@ open class JSCodeGen()(using genCtx: Context):
                 else: js.JSNew(genLoadJSConstructor(cls), genArgs)
             .apply: jsClassVal =>
                 if (cls.isAnonymousClass):
-                    genNewAnonJSClass(cls, jsClassVal, genArgsAsClassCaptures)(using fun.span)
+                    genNewAnonJSClass(cls, jsClassVal, genArgsAsClassCaptures)(using span2irPos(fun.span))
                 else if (atPhase(erasurePhase)(cls.`is`(ModuleClass))):
                     #[ LambdaLift removes the ModuleClass flag of lifted classes ]# js.JSNew(js.CreateJSClass(encodeClassName(cls), jsClassVal :: genArgsAsClassCaptures), Nil)
                 else: js.JSNew(jsClassVal, genArgs)
@@ -3812,7 +3812,7 @@ open class JSCodeGen()(using genCtx: Context):
 
     private def genCaptureValuesFromFakeNewInstance(tree: Tree): List[js.Tree] =
         """ Gen the actual capture values for a JS constructor based on its fake `new` invocation."""
-        witness val pos: Position = tree.span
+        witness val pos: Position = span2irPos(tree.span)
         val Apply(Select(New(_), _) as fun, args) = (tree: @unchecked)
         sym = fun.symbol
         #[ We use the same strategy as genActualJSArgs to detect which parameters were
@@ -4162,7 +4162,7 @@ object JSCodeGen:
 
     private val ObjectArgConstructorName = MethodName.constructor(List(jswkn.ObjectRef))
     private val thisOriginalName = OriginalName("this")
-    sealed trait MaybeGlobalScope
+    sealed abstract class MaybeGlobalScope
 
     object MaybeGlobalScope:
         case class NotGlobalScope(tree: js.Tree) extends MaybeGlobalScope

@@ -1,6 +1,9 @@
 # package dotty.tools
 # package dotc
 # package core
+from .GadtConstraint import GadtState
+from .RecursiveOperation import RecursiveOperationDetails
+from .TypeErrors import CyclicReference
 from .interfaces import CompilerCallback
 from .Decorators import *
 from .Periods import *
@@ -26,7 +29,8 @@ from .io import AbstractFile, PlainFile, Path
 from scala.io import Codec
 from .collection import mutable
 from .printing import *
-from .config import JavaPlatform, SJSPlatform, Platform, ScalaSettings
+from .config import JavaPlatform, SJSPlatform, Platform
+from .config.ScalaSettings import ScalaSettings
 from .StdNames import nme
 from .compiletime import uninitialized
 from scala.annotation.internal import sharable
@@ -103,7 +107,7 @@ object Contexts:
     inline def withoutMode[T](mode: Mode)(inline op: Context ?=> T)(using ctx: Context): T =
         withModeBits(ctx.mode &~ mode)(op)
 
-    trait Context(open val base: ContextBase):
+    abstract class Context(open val base: ContextBase):
         """ A context is passed basically everywhere in dotc.
             This is convenient but carries the risk of captured contexts in
             objects that turn into space leaks. To combat this risk, here are some
@@ -789,7 +793,7 @@ object Contexts:
             c._typerState := TyperState.initialState()
             c._owner := NoSymbol
             c._tree := untpd.EmptyTree
-            c._moreProperties := Map((MessageLimiter, DefaultMessageLimiter()))
+            c._moreProperties := Map((MessageLimiter, MessageLimiter.Default()))
             c._scope := EmptyScope
             c._source := NoSource
             c._store :=

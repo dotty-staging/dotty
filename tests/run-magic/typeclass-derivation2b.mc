@@ -17,14 +17,14 @@ object TypeLevel:
         override def productIterator: Iterator[Any] = elems.iterator
         def update(n: Int, x: Any) = elems(n) := x.asInstanceOf[AnyRef]
 
-    trait Generic[T]:
+    abstract class Generic[T]:
         type Shape <: Tuple
 
-    trait GenericSum[S] extends Generic[S]:
+    abstract class GenericSum[S] extends Generic[S]:
         def ordinal(x: S): Int
         inline def alternative(inline n: Int): GenericProduct[? <: S]
 
-    trait GenericProduct[P] extends Generic[P]:
+    abstract class GenericProduct[P] extends Generic[P]:
         type Prod = P
         def toProduct(x: P): Product
         def fromProduct(p: Product): P

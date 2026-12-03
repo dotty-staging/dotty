@@ -60,22 +60,22 @@ trait F6[C] extends Base[String, String, C]:
 trait F7 extends Base[String, String, String]:
     def f(x: String, y: String, z: String): Unit = println(x.length)
 
-trait DBag extends D1[String, String], D2[String, String], D3[String, String], D4[String], D5[String], D6[String], D7:
+abstract class DBag extends D1[String, String], D2[String, String], D3[String, String], D4[String], D5[String], D6[String], D7:
     def f(x: String, y: String, z: String) = println(x.length + y.length + z.length)
 
-trait EBag extends E1[String, String], E2[String, String], E3[String, String], E4[String], E5[String], E6[String], E7:
+abstract class EBag extends E1[String, String], E2[String, String], E3[String, String], E4[String], E5[String], E6[String], E7:
     def f(x: String, y: String, z: String) = println(x.length + y.length + z.length)
 
-trait FBag extends F1[String, String], F2[String, String], F3[String, String], F4[String], F5[String], F6[String], F7:
+abstract class FBag extends F1[String, String], F2[String, String], F3[String, String], F4[String], F5[String], F6[String], F7:
     override def f(x: String, y: String, z: String) = println(x.length + y.length + z.length)
 
-trait GBag1[A, B] extends Base[A, B, String], D2[A, B]:
+abstract class GBag1[A, B] extends Base[A, B, String], D2[A, B]:
     def f(x: A, y: B, z: String) = println(z.length)
 
-trait GBag2[A] extends GBag1[A, String], D4[A]:
+abstract class GBag2[A] extends GBag1[A, String], D4[A]:
     override def f(x: A, y: String, z: String) = println(z.length)
 
-trait GBag3 extends GBag2[String], D7:
+abstract class GBag3 extends GBag2[String], D7:
     override def f(x: String, y: String, z: String) = println(z.length)
 
 class GBag extends GBag3, D2[String, String], D3[String, String], D4[String], D5[String], D6[String], D7

@@ -2,6 +2,7 @@
  * Copyright (c) 2014 Contributor. All rights reserved.
 ]#
 # package dotty.tools.dotc.classpath
+from .ZipAndJarFileLookupFactory import ZipAndJarClassPathFactory, ZipAndJarSourcePathFactory
 from .dotty.tools.io import AbstractFile, Directory, File, Path, PlainFile, VirtualDirectory
 from .dotty.tools.dotc.classpath.FileUtils import isClassContainer
 from .dotty.tools.dotc.core.Contexts import *

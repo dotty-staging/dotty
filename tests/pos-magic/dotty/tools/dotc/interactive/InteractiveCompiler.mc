@@ -4,6 +4,7 @@
 from .core import *
 from .Phases import *
 from .parsing import *
+from .parsing.ParserPhase import Parser
 from .typer import *
 
 open class InteractiveCompiler extends Compiler:

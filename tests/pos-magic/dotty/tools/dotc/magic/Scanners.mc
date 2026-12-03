@@ -832,10 +832,8 @@ object Scanners:
             if token != SEMI: currentRegion := InString(delimChar, delimCount, rawString, currentRegion)
 
         private def emptyString() =
-            if delimChar == c"'": error(em"empty character literal (use '\\'' for single quote)")
-            else:
-                token := STRINGLIT
-                strVal := ""
+            token := STRINGLIT
+            strVal := ""
 
         open def eatExtraQuotes() =
             delimCount := 3
@@ -1015,7 +1013,7 @@ object Scanners:
         currentRegion := topLevelRegion(indentWidth(offset))
     end Scanner
 
-    trait Region(open val closedBy: Token):
+    abstract class Region(open val closedBy: Token):
         """ A Region indicates what encloses the current token. It can be one of the following
 
              InString    a string interpolation

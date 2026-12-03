@@ -4,6 +4,7 @@
 from scala.collection import *
 from .ast import NavigateAST, Trees, tpd, untpd
 from .core import *
+from .core.TypeErrors import CyclicReference, TypeError
 from .Decorators import *
 from .ContextOps import *
 from .Contexts import *

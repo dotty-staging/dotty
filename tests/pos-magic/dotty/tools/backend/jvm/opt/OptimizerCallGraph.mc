@@ -13,17 +13,21 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
+from .OptimizerWarning import CalleeInfoWarning, MethodInlineInfoError, MethodInlineInfoIncomplete, MethodInlineInfoMissing
+from .BTypes import BType, ClassBType
 from scala.collection.concurrent import TrieMap
 from scala.collection.immutable import IntMap
 from scala.collection import concurrent, mutable
 from scala.jdk.CollectionConverters import *
 from .org.objectweb.asm.tree import *
 from .org.objectweb.asm import Opcodes, Type
-from .dotty.tools.backend.jvm.analysis.TypeFlowInterpreter import LMFValue, ParamValue
+from .dotty.tools.backend.jvm.analysis.TypeFlowAnalyzer.TypeFlowInterpreter import LMFValue, ParamValue
 from .dotty.tools.backend.jvm.analysis import AnalysisUtils, *
+from .dotty.tools.backend.jvm.analysis.TypeFlowAnalyzer import NonLubbingTypeFlowAnalyzer
 from .AnalysisUtils import LambdaMetaFactoryCall
 from .BCodeUtils import *
 from .dotty.tools.dotc.util import NoSourcePosition, SourcePosition
+from .OptimizerCallGraph import ArgInfo, Callsite, ForwardedParam, FunctionLiteral, KnownCallsite, StaticallyKnownArray, UnknownCallsite
 
 open class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfile: BTypesFromClassfile) extends CallGraph:
     private val callsites: mutable.Map[MethodNode, Map[MethodInsnNode, Callsite]] =
@@ -414,77 +418,43 @@ open class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromCla
 
                 CallsiteInfo(warning = Some(warning))
 
-sealed trait Callsite:
-    val callsiteInstruction: MethodInsnNode
-    val callsiteMethod: MethodNode
-    val callsiteClass: ClassBType
-    val callsitePosition: SourcePosition
-    val argInfos: IntMap[ArgInfo]
+object OptimizerCallGraph:
+    sealed trait Callsite:
+        val callsiteInstruction: MethodInsnNode
+        val callsiteMethod: MethodNode
+        val callsiteClass: ClassBType
+        val callsitePosition: SourcePosition
+        val argInfos: IntMap[ArgInfo]
 
-case class KnownCallsite(callsiteInstruction: MethodInsnNode, callsiteMethod: MethodNode, callsiteClass: ClassBType, callee: Callee, argInfos: IntMap[ArgInfo], callsiteStackHeight: Int, receiverKnownNotNull: Boolean, callsitePosition: SourcePosition, annotatedInline: Boolean, annotatedNoInline: Boolean) extends Callsite:
-    """A callsite in the call graph.
+    case class KnownCallsite(callsiteInstruction: MethodInsnNode, callsiteMethod: MethodNode, callsiteClass: ClassBType, callee: Callee, argInfos: IntMap[ArgInfo], callsiteStackHeight: Int, receiverKnownNotNull: Boolean, callsitePosition: SourcePosition, annotatedInline: Boolean, annotatedNoInline: Boolean) extends Callsite:
+        """A callsite in the call graph.
 
-       @param callsiteInstruction The invocation instruction
-       @param callsiteMethod      The method containing the callsite
-       @param callsiteClass       The class containing the callsite
-       @param callee              The callee, as it appears in the invocation instruction. For virtual
-                                  calls, an override of the callee might be invoked. Also, the callee
-                                  can be abstract. Contains a warning message if the callee MethodNode
-                                  cannot be found in the bytecode repository.
-       @param argInfos            Information about the invocation receiver and arguments
-       @param callsiteStackHeight The stack height at the callsite, required by the inliner
-       @param callsitePosition    The source position of the callsite, used for inliner warnings.
-    """
-    # an annotation at the callsite takes precedence over an annotation at the definition site
-    def isInlineAnnotated: Boolean =
-        annotatedInline or (callee.annotatedInline and not annotatedNoInline)
+           @param callsiteInstruction The invocation instruction
+           @param callsiteMethod      The method containing the callsite
+           @param callsiteClass       The class containing the callsite
+           @param callee              The callee, as it appears in the invocation instruction. For virtual
+                                      calls, an override of the callee might be invoked. Also, the callee
+                                      can be abstract. Contains a warning message if the callee MethodNode
+                                      cannot be found in the bytecode repository.
+           @param argInfos            Information about the invocation receiver and arguments
+           @param callsiteStackHeight The stack height at the callsite, required by the inliner
+           @param callsitePosition    The source position of the callsite, used for inliner warnings.
+        """
+        # an annotation at the callsite takes precedence over an annotation at the definition site
+        def isInlineAnnotated: Boolean =
+            annotatedInline or (callee.annotatedInline and not annotatedNoInline)
 
-    def isNoInlineAnnotated: Boolean =
-        annotatedNoInline or (callee.annotatedNoInline and not annotatedInline)
+        def isNoInlineAnnotated: Boolean =
+            annotatedNoInline or (callee.annotatedNoInline and not annotatedInline)
 
-    override def toString: String =
-        "Invocation of" + s" {callee.calleeDeclarationClass.internalName}.{callsiteInstruction.name + callsiteInstruction.desc}" + s"@{callsiteMethod.instructions.indexOf(callsiteInstruction)}" + s" in {callsiteClass.internalName}.{callsiteMethod.name}{callsiteMethod.desc}"
+        override def toString: String =
+            "Invocation of" + s" {callee.calleeDeclarationClass.internalName}.{callsiteInstruction.name + callsiteInstruction.desc}" + s"@{callsiteMethod.instructions.indexOf(callsiteInstruction)}" + s" in {callsiteClass.internalName}.{callsiteMethod.name}{callsiteMethod.desc}"
 
-case class UnknownCallsite(callsiteInstruction: MethodInsnNode, callsiteMethod: MethodNode, callsiteClass: ClassBType, callsitePosition: SourcePosition, argInfos: IntMap[ArgInfo], warning: OptimizerWarning) extends Callsite
+    case class UnknownCallsite(callsiteInstruction: MethodInsnNode, callsiteMethod: MethodNode, callsiteClass: ClassBType, callsitePosition: SourcePosition, argInfos: IntMap[ArgInfo], warning: OptimizerWarning) extends Callsite
 
-sealed trait ArgInfo
-"""Information about invocation arguments, obtained through data flow analysis of the callsite method."""
+    sealed trait ArgInfo
+    """Information about invocation arguments, obtained through data flow analysis of the callsite method."""
 
-case object FunctionLiteral extends ArgInfo
-case class ForwardedParam(index: Int) extends ArgInfo
-case object StaticallyKnownArray extends ArgInfo
-
-#  final case class ArgTypeInfo(argType: BType, isPrecise: Boolean, knownNotNull: Boolean) extends ArgInfo
-# can be extended, e.g., with constant types
-
-case class Callee(callee: MethodNode, calleeDeclarationClass: ClassBType, isStaticallyResolved: Boolean, sourceFilePath: Option[String], annotatedInline: Boolean, annotatedNoInline: Boolean, samParamTypes: IntMap[ClassBType], calleeInfoWarning: Option[CalleeInfoWarning]):
-    """A callee in the call graph.
-
-       @param callee                 The callee, as it appears in the invocation instruction. For
-                                     virtual calls, an override of the callee might be invoked. Also,
-                                     the callee can be abstract.
-       @param calleeDeclarationClass The class in which the callee is declared
-       @param isStaticallyResolved   True if the callee cannot be overridden
-       @param annotatedInline        True if the callee is annotated @inline
-       @param annotatedNoInline      True if the callee is annotated @noinline
-       @param samParamTypes          A map from parameter positions to SAM parameter types
-       @param calleeInfoWarning      An inliner warning if some information was not available while
-                                     gathering the information about this callee.
-    """
-    override def toString = s"Callee({calleeDeclarationClass}.{callee.name})"
-    def isAbstract: Boolean = isAbstractMethod(callee)
-
-    def isSpecialMethod: Boolean =
-        isConstructor(callee) or isNativeMethod(callee) or hasCallerSensitiveAnnotation(callee)
-
-case class ClosureInstantiation(lambdaMetaFactoryCall: LambdaMetaFactoryCall, ownerMethod: MethodNode, ownerClass: ClassBType, capturedArgInfos: IntMap[ArgInfo]):
-    """Metadata about a closure instantiation, stored in the call graph
-
-       @param lambdaMetaFactoryCall the InvokeDynamic instruction
-       @param ownerMethod           the method where the closure is allocated
-       @param ownerClass            the class containing the above method
-       @param capturedArgInfos      information about captured arguments. Used for updating the call
-                                    graph when re-writing a closure invocation to the body method.
-    """
-    override def toString =
-        s"ClosureInstantiation({lambdaMetaFactoryCall}, {ownerMethod.name + ownerMethod.desc}, {ownerClass})"
+    case object FunctionLiteral extends ArgInfo
+    case class ForwardedParam(index: Int) extends ArgInfo
+    case object StaticallyKnownArray extends ArgInfo

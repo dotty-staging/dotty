@@ -2,7 +2,8 @@
 from .dotty.tools.dotc.ast import tpd
 from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 from .dotty.tools.dotc import report
-from .dotty.tools.dotc.reporting import Message, TypeParameterShadowsType, PrivateShadowsType
+from .dotty.tools.dotc.reporting import Message
+from .dotty.tools.dotc.reporting.messages import TypeParameterShadowsType, PrivateShadowsType
 from .dotty.tools.dotc.core.Contexts import *
 from .dotty.tools.dotc.core.Flags import *
 from .dotty.tools.dotc.util import Property, SrcPos

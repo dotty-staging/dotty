@@ -19,8 +19,8 @@ from .core.Decorators import *
 from .core.Constants import *
 from .core.Definitions import *
 from .core.Annotations import BodyAnnotation
-from .core import MissingType
-from .typer import NoChecking
+from .core.TypeErrors import MissingType
+from .typer.Checking import NoChecking
 from .inlines import Inlines
 from .typer.ProtoTypes import *
 from .typer.ErrorReporting import errorTree
@@ -35,6 +35,7 @@ from .ExplicitOuter import *
 from .core import Mode
 from .util import Property
 from .reporting import *
+from .reporting.messages import ErasedNotPure
 from scala.annotation import tailrec
 from .dotty.tools.dotc.ast.tpd import *
 

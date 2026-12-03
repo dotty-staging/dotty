@@ -3,7 +3,7 @@ class Mix extends Foo, Bar:
 
 trait T
 
-trait Foo:
+abstract class Foo:
     class I extends T
     def f: I
     f

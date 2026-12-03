@@ -3,6 +3,7 @@
 # package inlines
 from .ast import *
 from .core import *
+from .core.TypeErrors import CyclicReference
 from .Flags import *
 from .Symbols import *
 from .Types import *
@@ -25,15 +26,16 @@ from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 from .parsing.Parsers import Parser
 from .transform import PostTyper, Inlining, CrossVersionChecks
 from .staging import StagingLevel
-from .cc import CleanupRetains
+from .cc.CaptureOps import CleanupRetains
 from .collection import mutable
-from .reporting import NotConstant, trace
+from .reporting import trace
+from .reporting.messages import NotConstant
 from .util import Property
 from .util.Spans import Span, spanCoord
 from .dotty.tools.dotc.core.Periods import PhaseId
 from .dotty.tools.dotc.util.chaining import *
 from .NameOps import expandedName
-from .dotty.tools.dotc.reporting import OverrideError
+from .dotty.tools.dotc.reporting.messages import OverrideError
 from .dotty.tools.dotc.typer.RefChecks import OverridingPairsChecker
 from .dotty.tools.dotc.typer.ErrorReporting import err
 from .dotty.tools.dotc.core.NameKinds import DefaultGetterName

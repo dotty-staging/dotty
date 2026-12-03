@@ -185,6 +185,7 @@ object Tokens:
 
     val softModifierNames =
         Set(
+            nme.ABSTRACTkw,
             nme.consume,
             nme.CASEkw,
             nme.erased,

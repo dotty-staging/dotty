@@ -10,9 +10,7 @@ from java.util import Properties
 from scala.util import Failure, Success, Try
 from scala.annotation import nowarn
 from scala.collection import mutable
-
-trait PluginPhase extends MiniPhase:
-    open def runsBefore: Set[String] = Set.empty
+from .Plugin import ResearchPlugin
 
 sealed trait Plugin:
     def name: String
@@ -34,47 +32,47 @@ sealed trait Plugin:
         should be listed with the `-P:plugname:` part included.
     """
 
-trait StandardPlugin extends Plugin:
-    """ A standard plugin can be inserted into the normal compilation pipeline"""
-    @deprecatedOverriding("Method 'init' does not allow to access 'Context', use 'initialize' instead.", since = "Scala 3.5.0") @deprecated("Use 'initialize' instead.", since = "Scala 3.5.0") open def init(options: List[String]): List[PluginPhase] =
-        Nil
-    """ Non-research plugins should override this method to return the phases
-
-        The phases returned must be freshly constructed (not reused
-        and returned again on subsequent calls).
-
-        @param options commandline options to the plugin.
-        @return a list of phases to be added to the phase plan
-    """
-
-    @nowarn("cat=deprecation") open def initialize(options: List[String])(using Context): List[PluginPhase] =
-        init(options)
-    """ Non-research plugins should override this method to return the phases
-
-        The phases returned must be freshly constructed (not reused
-        and returned again on subsequent calls).
-
-        @param options commandline options to the plugin.
-        @return a list of phases to be added to the phase plan
-    """
-
-trait ResearchPlugin extends Plugin:
-    """ A research plugin may customize the compilation pipeline freely
-
-        @note Research plugins are only supported by nightly or snapshot build of the compiler.
-    """
-    def init(options: List[String], plan: List[List[Phase]])(using Context): List[List[Phase]]
-    """ Research plugins should override this method to return the new phase plan
-
-        Any plugin phases included in the plan must be freshly constructed (not reused
-        and returned again on subsequent calls).
-
-        @param options commandline options to the plugin, `-P:plugname:opt1,opt2` becomes List(opt1, opt2)
-        @param plan the given phase plan
-        @return the new phase plan
-    """
-
 object Plugin:
+    trait StandardPlugin extends Plugin:
+        """ A standard plugin can be inserted into the normal compilation pipeline"""
+        @deprecatedOverriding("Method 'init' does not allow to access 'Context', use 'initialize' instead.", since = "Scala 3.5.0") @deprecated("Use 'initialize' instead.", since = "Scala 3.5.0") open def init(options: List[String]): List[PluginPhase] =
+            Nil
+        """ Non-research plugins should override this method to return the phases
+
+            The phases returned must be freshly constructed (not reused
+            and returned again on subsequent calls).
+
+            @param options commandline options to the plugin.
+            @return a list of phases to be added to the phase plan
+        """
+
+        @nowarn("cat=deprecation") open def initialize(options: List[String])(using Context): List[PluginPhase] =
+            init(options)
+        """ Non-research plugins should override this method to return the phases
+
+            The phases returned must be freshly constructed (not reused
+            and returned again on subsequent calls).
+
+            @param options commandline options to the plugin.
+            @return a list of phases to be added to the phase plan
+        """
+
+    trait ResearchPlugin extends Plugin:
+        """ A research plugin may customize the compilation pipeline freely
+
+            @note Research plugins are only supported by nightly or snapshot build of the compiler.
+        """
+        def init(options: List[String], plan: List[List[Phase]])(using Context): List[List[Phase]]
+        """ Research plugins should override this method to return the new phase plan
+
+            Any plugin phases included in the plan must be freshly constructed (not reused
+            and returned again on subsequent calls).
+
+            @param options commandline options to the plugin, `-P:plugname:opt1,opt2` becomes List(opt1, opt2)
+            @param plan the given phase plan
+            @return the new phase plan
+        """
+
     private val PluginFile = "plugin.properties"
 
     private def loaderFor(locations: Seq[Path]): ClassLoader =
@@ -186,10 +184,3 @@ object Plugin:
     """ Instantiate a plugin class, given the class and
         the compiler it is to be used in.
     """
-
-open class PluginLoadException(open val path: String, message: String, cause: Exception | Null = None) extends Exception(message, cause)
-open class MissingPluginException(path: String) extends PluginLoadException(path, s"No plugin in path {path}")
-
-object MissingPluginException:
-    def apply(paths: List[Path]): MissingPluginException =
-        new MissingPluginException(paths.mkString(File.pathSeparator))

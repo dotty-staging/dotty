@@ -44,7 +44,7 @@ object ExpandSAMs:
         case _: False
 
 open class ExpandSAMs extends MiniPhase:
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = ExpandSAMs.name
     override open def description: String = ExpandSAMs.description
 
@@ -168,7 +168,7 @@ open class ExpandSAMs extends MiniPhase:
         def partialFunRHS(tree: Tree): Match =
             inline def checkMatch(): Unit =
                 match tree:
-                case Block(_, m: Match): report.warning(reporting.MatchIsNotPartialFunction(), m.srcPos)
+                case Block(_, m: Match): report.warning(reporting.messages.MatchIsNotPartialFunction(), m.srcPos)
                 case _: ()
 
             match tree:

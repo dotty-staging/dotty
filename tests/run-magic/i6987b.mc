@@ -4,7 +4,7 @@ enum SingleCase:
 case class TheCase2(u: Unit)
 case class TheCase3(s: String, u: Unit)
 class TheCase4(val u: Unit)
-trait TheCase5(val u: Unit)
+abstract class TheCase5(val u: Unit)
 
 @main def Test =
     SingleCase.TheCase1(())

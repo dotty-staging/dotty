@@ -16,10 +16,10 @@ from .typer.Implicits import *
 from .util import SourcePosition
 from .typer import ImportInfo
 from .cc import CaptureSet
-from .cc.Capabilities import Capability
+from .cc.Capability.Capabilities import Capability
 from scala.annotation.internal import sharable
 
-trait Printer:
+abstract class Printer:
     """ The base class of all printers"""
     private var prec: Precedence := GlobalPrec
 

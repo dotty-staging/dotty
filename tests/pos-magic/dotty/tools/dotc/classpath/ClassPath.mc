@@ -131,29 +131,3 @@ object ClassPath:
                 merged += entry
                 count += 1
         if merged.isEmpty: Nil else: merged.toSeq
-
-trait ClassRepresentation:
-    def fileName: String
-    def name: String
-    def binary: Option[AbstractFile]
-    def source: Option[AbstractFile]
-
-private[dotty] case class BinaryFileEntry(file: AbstractFile) extends ClassRepresentation:
-    """ A TASTy file or classfile"""
-    def fileName: String = file.name
-    def name: String = FileUtils.stripExtension(file.name)  # class name
-    def binary: Option[AbstractFile] = Some(file)
-    def source: Option[AbstractFile] = `None`
-
-private[dotty] case class SourceFileEntry(file: AbstractFile) extends ClassRepresentation:
-    def fileName: String = file.name
-    def name: String = FileUtils.stripSourceExtension(file.name)
-    def binary: Option[AbstractFile] = `None`
-    def source: Option[AbstractFile] = Some(file)
-
-private[dotty] case class BinaryAndSourceFilesEntry(binaryEntry: BinaryFileEntry, sourceEntry: SourceFileEntry) extends ClassRepresentation:
-    """ A class that exists both as a classfile/TASTy and as a source file."""
-    def fileName: String = binaryEntry.fileName
-    def name: String = binaryEntry.name
-    def binary: Option[AbstractFile] = binaryEntry.binary
-    def source: Option[AbstractFile] = sourceEntry.source

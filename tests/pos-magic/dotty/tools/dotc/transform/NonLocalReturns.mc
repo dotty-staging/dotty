@@ -26,7 +26,7 @@ open class NonLocalReturns extends MiniPhase:
     override open def phaseName: String = NonLocalReturns.name
     override open def description: String = NonLocalReturns.description
     from .NonLocalReturns import *
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def runsAfter: Set[String] = Set(ElimByName.name)
 
     private def ensureConforms(tree: Tree, pt: Type)(using Context) =

@@ -1,6 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .Capability import Capabilities
+from .CaptureOps import DeepTypeAccumulator, captureSet, ccState, derivesFromCapSet, derivesFromCapTrait, derivesFromStateful, isBoxed, isTopClassifier, qualString, unboxed
 from .core import *
 from .Types import *
 from .Symbols import *
@@ -26,7 +28,7 @@ from .Names import Name
 from .NameKinds import CapsetName
 from .StdNames import nme
 
-sealed trait CaptureSet extends Showable:
+sealed abstract class CaptureSet extends Showable:
     """ A class for capture sets. Capture sets can be constants or variables.
         Capture sets support inclusion constraints <:< where <:< is subcapturing.
 
@@ -1098,7 +1100,7 @@ object CaptureSet:
             """
             if not isRefining: super.disallowBadRoots(upto)(handler)
 
-    trait DerivedVar(owner: Symbol, initialElems: Refs)(using @constructorOnly ctx: Context) extends Var(owner, initialElems):
+    abstract class DerivedVar(owner: Symbol, initialElems: Refs)(using @constructorOnly ctx: Context) extends Var(owner, initialElems):
         """ A variable that is derived from some other variable via a map or filter."""
         override open def levelOK(elem: Capability)(using Context): Boolean = True
 
@@ -1600,7 +1602,7 @@ object CaptureSet:
     def varState(using state: VarState): VarState = state
     """ The current VarState, as passed by the implicit context"""
 
-    private trait NarrowingCapabilityMap(using Context) extends BiTypeMap:
+    private abstract class NarrowingCapabilityMap(using Context) extends BiTypeMap:
         """ A template for maps on capabilities where f(c) <: c and f(f(c)) = c"""
         def apply(t: Type) = mapOver(t)
         #[protected]# def isSameMap(other: BiTypeMap) = other.getClass == getClass
@@ -1708,7 +1710,7 @@ object CaptureSet:
                 case (tp: TermRef): tp.captureSet
                 case (tp: TermParamRef): tp.captureSet
                 case (tp: (TypeRef | TypeParamRef)): if tp.derivesFromCapSet: tp.captureSet else: empty
-                case CapturingOrRetainsType(parent, refs) as tp:
+                case CapturingType.OrRetains(parent, refs) as tp:
                     if parent.isBoxed and not tp.isBoxed: refs else: recur(parent) ++ refs
                 case defn.RefinedFunctionOf(rinfo: MethodOrPoly) as tpd if followResult:  # pick up capture set from parent type
                     ofType(tpd.parent, followResult = False) ++ recur(rinfo.resType).freeInResult(rinfo)

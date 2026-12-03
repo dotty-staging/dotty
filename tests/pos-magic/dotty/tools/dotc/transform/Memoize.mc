@@ -44,7 +44,7 @@ open class Memoize extends MiniPhase, IdentityDenotTransformer:
     """
     private val thisPhase: {self} = self
     from .Memoize import MyState
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = Memoize.name
     override open def description: String = Memoize.description
     private var MyState: Store.Location[MyState] := uninitialized

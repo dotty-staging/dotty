@@ -13,6 +13,7 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
+from .BTypes import ClassBType
 from scala.annotation import switch, tailrec
 from scala.collection import mutable
 from scala.jdk.CollectionConverters import *
@@ -24,6 +25,7 @@ from .dotty.tools.backend.jvm.analysis import *
 from .BCodeUtils import *
 from .OptimizerUtils import *
 from .org.objectweb import asm
+from .CopyProp import LabelNotLive, RemovePair, RemovePairDependency
 
 open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
     private val modulesAllowSkipInitialization: InternalName => Boolean =
@@ -658,9 +660,10 @@ open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBT
         changed = removePairs.nonEmpty
         changed
 
-sealed trait RemovePairDependency
+object CopyProp:
+    sealed trait RemovePairDependency
 
-case class RemovePair(store: VarInsnNode, other: AbstractInsnNode, depends: List[RemovePairDependency]) extends RemovePairDependency:
-    override def toString = s"<{LogUtils.textify(store)},{LogUtils.textify(other)}> [{depends}]"
+    case class RemovePair(store: VarInsnNode, other: AbstractInsnNode, depends: List[RemovePairDependency]) extends RemovePairDependency:
+        override def toString = s"<{LogUtils.textify(store)},{LogUtils.textify(other)}> [{depends}]"
 
-case class LabelNotLive(label: LabelNode) extends RemovePairDependency
+    case class LabelNotLive(label: LabelNode) extends RemovePairDependency

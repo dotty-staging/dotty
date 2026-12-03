@@ -1,9 +1,10 @@
 # package dotty.tools.dotc
 # package config
+from .ScalaSettings import ScalaSettings
 from .Settings import *
 from .core.Contexts import *
 
-trait CompilerCommand extends CliCommand:
+abstract class CompilerCommand extends CliCommand:
     type ConcreteSettings = ScalaSettings
 
     def helpMsg(using settings: ConcreteSettings)(using SettingsState, Context): String =

@@ -17,7 +17,7 @@ from .org.objectweb.asm.tree.analysis import *
 from .org.objectweb.asm.tree import AbstractInsnNode, MethodNode
 from .dotty.tools.backend.jvm.BCodeUtils import frameAt
 
-trait AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName: String, analyzer: Analyzer[V]):
+abstract class AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName: String, analyzer: Analyzer[V]):
     """A wrapper to make ASM's Analyzer a bit easier to use."""
     # Analysis is expensive. We sometimes don't actually need to perform it.
     # (This is much easier to than remembering to always pass analyzers by name)
@@ -35,5 +35,3 @@ trait AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName: String,
                     new AnalyzerException(None, "While processing " + classInternalName + "." + methodNode.name, ae)
             loaded := True
         analyzer.frameAt(instruction, methodNode)
-
-open class BasicAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer[BasicValue](methodNode, classInternalName, new Analyzer(new BasicInterpreter))

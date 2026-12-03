@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.semanticdb.internal
-trait SemanticdbTypeMapper[BaseType, CustomType]:
+abstract class SemanticdbTypeMapper[BaseType, CustomType]:
     def toCustom(base: BaseType): CustomType
     def toBase(custom: CustomType): BaseType
 

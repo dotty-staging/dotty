@@ -5,7 +5,7 @@ from .core.Contexts import *
 from .core.ContextOps import enter
 from .core.Flags import *
 from .core.Symbols import *
-from .core import TypeError
+from .core.TypeErrors import TypeError
 
 open class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
     """ A TreeMap that maintains the necessary infrastructure to support
@@ -13,7 +13,7 @@ open class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
 
         This incudes implicits defined in scope as well as imported implicits.
     """
-    from .tpd import *
+    from .tpd import cpy as _, *
     open def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
 
     private def nestedScopeCtx(defs: List[Tree])(using Context): Context =

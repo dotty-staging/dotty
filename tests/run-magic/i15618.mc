@@ -1,4 +1,4 @@
-sealed trait DType
+sealed abstract class DType
 sealed class Float16 extends DType
 sealed class Float32 extends DType
 sealed class Int32 extends DType
@@ -11,7 +11,7 @@ type ScalaType[U <: DType] <: Int | Float = match U:
     case Float32: Float
     case Int32: Int
 
-trait Tensor[T <: DType]:
+abstract class Tensor[T <: DType]:
     def toArray: Array[ScalaType[T]]
 
 object IntTensor extends Tensor[Int32]:

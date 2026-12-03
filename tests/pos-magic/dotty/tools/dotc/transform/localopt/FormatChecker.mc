@@ -8,7 +8,7 @@ from .dotty.tools.dotc.core.Contexts import *
 from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.core.Types import *
 from .dotty.tools.dotc.core.Phases import typerPhase
-from .dotty.tools.dotc.reporting import BadFormatInterpolation
+from .dotty.tools.dotc.reporting.messages import BadFormatInterpolation
 from .dotty.tools.dotc.util.Spans import Span
 from .dotty.tools.dotc.util.chaining import *
 

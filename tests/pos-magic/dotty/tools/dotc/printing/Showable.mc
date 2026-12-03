@@ -31,4 +31,4 @@ trait Showable extends Any:
             Recursion depth is limited to some smallish value. Default is
             Config.summarizeDepth.
         """
-        show(using ctx.fresh.setProperty(MessageLimiter, SummarizeMessageLimiter(depth)))
+        show(using ctx.fresh.setProperty(MessageLimiter, MessageLimiter.Summarize(depth)))

@@ -109,7 +109,7 @@ private[profile] class ChromeTrace(f: Path) extends Closeable:
     private def tid(): String = tidCache.get()
     private def nanosToMicros(t: Long): Long = TimeUnit.NANOSECONDS.toMicros(t)
     private def microTime(): Long = nanosToMicros(System.nanoTime())
-    private sealed trait JsonContext
+    private sealed abstract class JsonContext
     private case class ArrayContext(var first: Boolean) extends JsonContext
     private case class ObjectContext(var first: Boolean) extends JsonContext
     private case object ValueContext extends JsonContext

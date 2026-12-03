@@ -3,6 +3,7 @@
 # package typer
 from .transform import *
 from .core import *
+from .core.TypeErrors import MissingType, TypeError
 from .Symbols import *
 from .Types import *
 from .Contexts import *
@@ -18,6 +19,7 @@ from .NameKinds import DefaultGetterName
 from .util.Spans import *
 from scala.collection import mutable, immutable
 from .ast import *
+from .ast.Desugar import desugar
 from .MegaPhase import *
 from .inlines import Inlines
 from .config.Printers import checks, noPrinter, capt
@@ -31,9 +33,11 @@ from .config.SourceVersion import `3.0`
 from .config import MigrationVersion
 from .config.Printers import refcheck
 from .reporting import *
+from .reporting.messages import CannotExtendContextFunction, CannotExtendJavaEnum, ClassAndCompanionNameClash, ConcreteClassHasUnimplementedMethods, DoesNotConformToSelfType, DoubleDefinition, ExtensionHasDefault, ExtensionNullifiedByMember, IllegalParameterInit, InvalidReferenceInImplicitNotFoundAnnotation, JavaEnumParentArgs, OverrideError, OverridesNothing, OverridesNothingButNameExists, SynchronizedCallOnValueClass, TraitParameterUsedAsParentPrefix, UnboundPlaceholderParameter, UnqualifiedCallToAnyRefMethod, VolatileOnVal
 from .Annotations import Annotation
 from .Constants import Constant
-from .cc import stripCapturing, CCState
+from .cc import CCState
+from .cc.CaptureOps import stripCapturing
 from .cc.Mutability import isUpdateMethod
 from .dotty.tools.dotc.util.Chars import isLineBreakChar, isWhitespace
 
@@ -656,7 +660,7 @@ object RefChecks:
                     local:
                         if (clazz.isAnonymousClass or clazz.`is`(Module)): "object creation impossible"
                         else if clazz.`is`(Synthetic): "instance cannot be created"
-                        else: s"{clazz} needs to be {if ctx.compilationUnit.isMagic: "a trait" else: "abstract"}"
+                        else: s"{clazz} needs to be abstract"
                     + ", since"
 
                 if (abstractErrors.isEmpty): abstractErrors ++= List(prelude, msg) else: abstractErrors += msg

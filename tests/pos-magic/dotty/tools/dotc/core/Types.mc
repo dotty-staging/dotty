@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
+from .TypeErrors import CyclicReference, TypeError
 from .Symbols import *
 from .Flags import *
 from .Names import *
@@ -40,6 +41,8 @@ from java.lang.ref import WeakReference
 from .compiletime import uninitialized
 from .ContextOps import isRechecking
 from .cc import *
+from .cc.Capability import Capabilities
+from .cc.CaptureOps import isRetains, isRetainsLike, isTrackableRef
 from .CaptureSet import IdentityCaptRefMap
 from .Capabilities import *
 from .transform.Recheck import currentRechecker
@@ -51,7 +54,7 @@ object Types extends TypeUtils, TypeApplications:
     @sharable private var nextId := 0
     witness def eqType: CanEqual[Type, Type] = CanEqual.derived
 
-    trait Type extends Hashable, printing.Showable:
+    abstract class Type extends Hashable, printing.Showable:
         " Main class representing types.\n\n The principal subclasses and sub-objects are as follows:\n\n ```none\n Type -+- ProxyType --+- NamedType ----+--- TypeRef\n       |              |                 \\\n       |              +- SingletonType-+-+- TermRef\n       |              |                |\n       |              |                +--- ThisType\n       |              |                +--- SuperType\n       |              |                +--- ConstantType\n       |              |                +--- TermParamRef\n       |              |                +----RecThis\n       |              |                +--- SkolemType\n       |              +- TypeParamRef\n       |              +- RefinedOrRecType -+-- RefinedType\n       |              |                    +-- RecType\n       |              +- AppliedType\n       |              +- TypeBounds\n       |              +- ExprType\n       |              +- AnnotatedType\n       |              +- TypeVar\n       |              +- HKTypeLambda\n       |              +- MatchType\n       |              +- FlexibleType\n       |              +- LazyRef\n       |\n       +- GroundType -+- AndType\n                      +- OrType\n                      +- MethodOrPoly ---+-- PolyType\n                      |                  +-- MethodType\n                      +- ClassInfo\n                      |\n                      +- NoType\n                      +- NoPrefix\n                      +- ErrorType\n                      +- WildcardType\n ```\n\n Note: please keep in sync with copy in `docs/docs/internals/type-system.md`."
         # ----- Tests -----------------------------------------------------
 
@@ -1965,7 +1968,7 @@ object Types extends TypeUtils, TypeApplications:
     trait CachedType extends Type
     """ A marker trait for cached types"""
 
-    trait TypeProxy extends Type:
+    abstract class TypeProxy extends Type:
         """ A marker trait for type proxies.
             Each implementation is expected to redefine the `underlying` method.
         """
@@ -2000,7 +2003,7 @@ object Types extends TypeUtils, TypeApplications:
     # it is a proxy of some other type. The duplication in their methods
     # is for efficiency.
 
-    trait CachedGroundType extends Type, CachedType:
+    abstract class CachedGroundType extends Type, CachedType:
         """  Instances of this class are cached and are not proxies."""
         private var myHash := HashUnknown
 
@@ -2012,7 +2015,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override def hashCode: Int = if (hash == NotCached): System.identityHashCode(self) else: hash
 
-    trait CachedProxyType extends TypeProxy, CachedType:
+    abstract class CachedProxyType extends TypeProxy, CachedType:
         """  Instances of this class are cached and are proxies."""
         #[protected]# var myHash: Int := HashUnknown
 
@@ -2024,7 +2027,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override def hashCode: Int = if (hash == NotCached): System.identityHashCode(self) else: hash
 
-    trait UncachedGroundType extends Type:
+    abstract class UncachedGroundType extends Type:
         """  Instances of this class are uncached and are not proxies."""
         def hash: Int = NotCached
         def computeHash(bs: Binders): Int = NotCached
@@ -2032,7 +2035,7 @@ object Types extends TypeUtils, TypeApplications:
             record(s"uncachable")
             record(s"uncachable: {getClass}")
 
-    trait UncachedProxyType extends TypeProxy:
+    abstract class UncachedProxyType extends TypeProxy:
         """  Instances of this class are uncached and are proxies."""
         def hash: Int = NotCached
         def computeHash(bs: Binders): Int = NotCached
@@ -2103,7 +2106,7 @@ object Types extends TypeUtils, TypeApplications:
 
     # --- NamedTypes ------------------------------------------------------------------
 
-    trait NamedType extends CachedProxyType, ValueType, Product:
+    abstract class NamedType extends CachedProxyType, ValueType, Product:
         private val _self_ : {self} = self
         type ThisType >: {self} <: NamedType
         type ThisName <: Name
@@ -2650,7 +2653,7 @@ object Types extends TypeUtils, TypeApplications:
         def implicitName(using Context): TermName
         def underlyingRef: TermRef
 
-    #[abstract]# case class TermRef(override prefix: Type, private var myDesignator: Designator) extends NamedType, ImplicitRef, SingletonType, ObjectCapability:
+    abstract case class TermRef(override prefix: Type, private var myDesignator: Designator) extends NamedType, ImplicitRef, SingletonType, ObjectCapability:
         """ The singleton type for path prefix#myDesignator."""
         type ThisType = TermRef
         type ThisName = TermName
@@ -2671,7 +2674,7 @@ object Types extends TypeUtils, TypeApplications:
         def implicitName(using Context): TermName = name
         def underlyingRef: TermRef = self
 
-    #[abstract]# case class TypeRef(override prefix: Type, private var myDesignator: Designator) extends NamedType, SetCapability:
+    abstract case class TypeRef(override prefix: Type, private var myDesignator: Designator) extends NamedType, SetCapability:
         type ThisType = TypeRef
         type ThisName = TypeName
         private var myCanDropAliasPeriod: Period := Nowhere
@@ -2788,7 +2791,7 @@ object Types extends TypeUtils, TypeApplications:
 
     # --- Other SingletonTypes: ThisType/SuperType/ConstantType ---------------------------
 
-    #[abstract]# case class ThisType(tref: TypeRef) extends CachedProxyType, SingletonType, ObjectCapability:
+    abstract case class ThisType(tref: TypeRef) extends CachedProxyType, SingletonType, ObjectCapability:
         """ The type cls.this
             @param tref    A type ref which indicates the class `cls`.
             Note: we do not pass a class symbol directly, because symbols
@@ -2823,7 +2826,7 @@ object Types extends TypeUtils, TypeApplications:
             """ Normally one should use ClassSymbol#thisType instead"""
             unique(new CachedThisType(tref))
 
-    #[abstract]# case class SuperType(thistpe: Type, supertpe: Type) extends CachedProxyType, SingletonType:
+    abstract case class SuperType(thistpe: Type, supertpe: Type) extends CachedProxyType, SingletonType:
         """ The type of a super reference cls.super where
             `thistpe` is cls.this and `supertpe` is the type of the value referenced
             by `super`.
@@ -2846,7 +2849,7 @@ object Types extends TypeUtils, TypeApplications:
             assert(thistpe != NoPrefix)
             unique(new CachedSuperType(thistpe, supertpe))
 
-    #[abstract]# case class ConstantType(value: Constant) extends CachedProxyType, SingletonType:
+    abstract case class ConstantType(value: Constant) extends CachedProxyType, SingletonType:
         """ A constant type with single `value`."""
         override def underlying(using Context): Type = value.tpe
         override def computeHash(bs: Binders): Int = doHash(value)
@@ -2899,10 +2902,10 @@ object Types extends TypeUtils, TypeApplications:
 
     # --- Refined Type and RecType ------------------------------------------------
 
-    trait RefinedOrRecType extends CachedProxyType, ValueType:
+    abstract class RefinedOrRecType extends CachedProxyType, ValueType:
         def parent: Type
 
-    #[abstract]# case class RefinedType(parent: Type, refinedName: Name, refinedInfo: Type) extends RefinedOrRecType:
+    abstract case class RefinedType(parent: Type, refinedName: Name, refinedInfo: Type) extends RefinedOrRecType:
         """ A refined type parent { refinement }
             @param parent      The type being refined
             @param refinedName The name of the refinement declaration
@@ -3123,7 +3126,7 @@ object Types extends TypeUtils, TypeApplications:
 
     # --- AndType/OrType ---------------------------------------------------------------
 
-    trait AndOrType extends CachedGroundType, ValueType:
+    abstract class AndOrType extends CachedGroundType, ValueType:
         def isAnd: Boolean
         def tp1: Type
         def tp2: Type
@@ -3137,7 +3140,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override open def hashIsStable: Boolean = tp1.hashIsStable and tp2.hashIsStable
 
-    #[abstract]# case class AndType(tp1: Type, tp2: Type) extends AndOrType:
+    abstract case class AndType(tp1: Type, tp2: Type) extends AndOrType:
         def isAnd: Boolean = True
         private var myBaseClassesPeriod: Period := Nowhere
         private var myBaseClasses: List[ClassSymbol] := uninitialized
@@ -3222,7 +3225,7 @@ object Types extends TypeUtils, TypeApplications:
             """ Like `make`, but also supports higher-kinded types as argument"""
             TypeComparer.liftIfHK(tp1, tp2, AndType.make(_, _, checkValid = False), makeHk, _ | _)
 
-    #[abstract]# case class OrType #[protected]# (tp1: Type, tp2: Type) extends AndOrType:
+    abstract case class OrType #[protected]# (tp1: Type, tp2: Type) extends AndOrType:
         def isAnd: Boolean = False
         def isSoft: Boolean
         private var myBaseClassesPeriod: Period := Nowhere
@@ -3398,7 +3401,7 @@ object Types extends TypeUtils, TypeApplications:
         """ Common base trait of MethodType, PolyType and ExprType"""
         def resType: Type
 
-    #[abstract]# case class ExprType(resType: Type) extends CachedProxyType, MethodicType:
+    abstract case class ExprType(resType: Type) extends CachedProxyType, MethodicType:
         """ A by-name parameter type of the form `=> T`, or the type of a method with no parameter list."""
         override def resultType(using Context): Type = resType
         override def underlying(using Context): Type = resType
@@ -3537,12 +3540,12 @@ object Types extends TypeUtils, TypeApplications:
         #[protected]# def prefixString: String
         override open def toString: String = s"{prefixString}({paramNames}, {paramInfos}, {resType})"
 
-    trait HKLambda extends CachedProxyType, LambdaType:
+    abstract class HKLambda extends CachedProxyType, LambdaType:
         override def underlying(using Context): Type = resType
         override def hashIsStable: Boolean = resType.hashIsStable and paramInfos.hashIsStable
         override def equals(that: Any): Boolean = equals(that, None)
 
-    sealed trait MethodOrPoly extends UncachedGroundType, LambdaType, MethodicType:
+    sealed abstract class MethodOrPoly extends UncachedGroundType, LambdaType, MethodicType:
         """ The superclass of MethodType and PolyType."""
         # Invariants:
         # (1) mySignatureRunId != NoRunId      =>  mySignature != null
@@ -3772,7 +3775,7 @@ object Types extends TypeUtils, TypeApplications:
             """ Are all parameter names synthetic?"""
             paramNames.zipWithIndex.forall((name, i) => name == nme.syntheticParamName(i))
 
-    #[abstract]# case class MethodType(paramNames: List[TermName])(paramInfosExp: MethodType => List[Type], resultTypeExp: MethodType => Type) extends MethodOrPoly, TermLambda, NarrowCached:
+    abstract case class MethodType(paramNames: List[TermName])(paramInfosExp: MethodType => List[Type], resultTypeExp: MethodType => Type) extends MethodOrPoly, TermLambda, NarrowCached:
         private val thisMethodType: {self} = self
         type This = MethodType
         val paramInfos: List[Type] = paramInfosExp(self: @unchecked)
@@ -3797,7 +3800,7 @@ object Types extends TypeUtils, TypeApplications:
     # Actually.. not cached.  MethodOrPoly are `UncachedGroundType`s.
     class CachedMethodType(paramNames: List[TermName])(paramInfosExp: MethodType => List[Type], resultTypeExp: MethodType => Type, val companion: MethodTypeCompanion) extends MethodType(paramNames)(paramInfosExp, resultTypeExp)
 
-    trait LambdaTypeCompanion[N <: Name, PInfo <: Type, LT <: LambdaType]:
+    abstract class LambdaTypeCompanion[N <: Name, PInfo <: Type, LT <: LambdaType]:
         def syntheticParamName(n: Int): N
         @sharable private val memoizedNames = mutable.Map.empty[Int, List[N]]
 
@@ -3825,11 +3828,11 @@ object Types extends TypeUtils, TypeApplications:
                     tl => tl.integrate(params, resultType)
                 )
 
-    trait TermLambdaCompanion[LT <: TermLambda] extends LambdaTypeCompanion[TermName, Type, LT]:
+    abstract class TermLambdaCompanion[LT <: TermLambda] extends LambdaTypeCompanion[TermName, Type, LT]:
         open def toPInfo(tp: Type)(using Context): Type = tp
         open def syntheticParamName(n: Int): TermName = nme.syntheticParamName(n)
 
-    trait TypeLambdaCompanion[LT <: TypeLambda] extends LambdaTypeCompanion[TypeName, TypeBounds, LT]:
+    abstract class TypeLambdaCompanion[LT <: TypeLambda] extends LambdaTypeCompanion[TypeName, TypeBounds, LT]:
         open def toPInfo(tp: Type)(using Context): TypeBounds =
             match (tp: @unchecked):
             case (tp: TypeBounds): tp
@@ -3837,7 +3840,7 @@ object Types extends TypeUtils, TypeApplications:
 
         open def syntheticParamName(n: Int): TypeName = tpnme.syntheticTypeParamName(n)
 
-    trait MethodTypeCompanion(open val prefixString: String) extends TermLambdaCompanion[MethodType]:
+    abstract class MethodTypeCompanion(open val prefixString: String) extends TermLambdaCompanion[MethodType]:
         private val _self_ : {self} = self
 
         open def fromSymbols(params: List[Symbol], resultType: Type)(using Context): MethodType =
@@ -4178,7 +4181,7 @@ object Types extends TypeUtils, TypeApplications:
 
         def toText(printer: Printer): Text = printer.toText(self)
 
-    #[abstract]# case class AppliedType(tycon: Type, args: List[Type]) extends CachedProxyType, ValueType:
+    abstract case class AppliedType(tycon: Type, args: List[Type]) extends CachedProxyType, ValueType:
         """ A type application `C[T_1, ..., T_n]`"""
         private var validSuper: Period := Nowhere
         private var cachedSuper: Type := uninitialized
@@ -4341,13 +4344,13 @@ object Types extends TypeUtils, TypeApplications:
 
     # ----- BoundTypes: ParamRef, RecThis ----------------------------------------
 
-    trait BoundType extends CachedProxyType, ValueType:
+    abstract class BoundType extends CachedProxyType, ValueType:
         type BT <: Type
         val binder: BT
         def copyBoundType(bt: BT): Type
         override open def hashIsStable: Boolean = False
 
-    trait ParamRef extends BoundType, CoreCapability:
+    abstract class ParamRef extends BoundType, CoreCapability:
         type BT <: LambdaType
         def paramNum: Int
         open def paramName: binder.ThisName = binder.paramNames(paramNum)
@@ -4372,7 +4375,7 @@ object Types extends TypeUtils, TypeApplications:
             try: s"{kindString}ParamRef({paramName})"
             except IndexOutOfBoundsException as ex: s"ParamRef(<bad index: {paramNum}>)"
 
-    #[abstract]# case class TermParamRef(binder: TermLambda, paramNum: Int) extends ParamRef, SingletonType, ObjectCapability:
+    abstract case class TermParamRef(binder: TermLambda, paramNum: Int) extends ParamRef, SingletonType, ObjectCapability:
         """ Only created in `binder.paramRefs`. Use `binder.paramRefs(paramNum)` to
             refer to `TermParamRef(binder, paramNum)`.
         """
@@ -4382,7 +4385,7 @@ object Types extends TypeUtils, TypeApplications:
 
     private class TermParamRefImpl(binder: TermLambda, paramNum: Int) extends TermParamRef(binder, paramNum)
 
-    #[abstract]# case class TypeParamRef(binder: TypeLambda, paramNum: Int) extends ParamRef, SetCapability:
+    abstract case class TypeParamRef(binder: TypeLambda, paramNum: Int) extends ParamRef, SetCapability:
         """ Only created in `binder.paramRefs`. Use `binder.paramRefs(paramNum)` to
             refer to `TypeParamRef(binder, paramNum)`.
         """
@@ -4409,7 +4412,7 @@ object Types extends TypeUtils, TypeApplications:
 
     private class TypeParamRefImpl(binder: TypeLambda, paramNum: Int) extends TypeParamRef(binder, paramNum)
 
-    #[abstract]# case class RecThis(binder: RecType) extends BoundType, SingletonType:
+    abstract case class RecThis(binder: RecType) extends BoundType, SingletonType:
         """ a self-reference to an enclosing recursive type. The only creation method is
             `binder.recThis`, returning `RecThis(binder)`.
         """
@@ -4676,7 +4679,7 @@ object Types extends TypeUtils, TypeApplications:
 
     # ------ MatchType ---------------------------------------------------------------
 
-    #[abstract]# case class MatchType(bound: Type, scrutinee: Type, cases: List[Type]) extends CachedProxyType, ValueType:
+    abstract case class MatchType(bound: Type, scrutinee: Type, cases: List[Type]) extends CachedProxyType, ValueType:
         """    scrutinee match { case_1 ... case_n }
 
             where
@@ -4977,7 +4980,7 @@ object Types extends TypeUtils, TypeApplications:
 
     type TypeOrSymbol = Type | Symbol
 
-    #[abstract]# case class ClassInfo(prefix: Type, cls: ClassSymbol, declaredParents: List[Type], decls: Scope, selfInfo: TypeOrSymbol) extends CachedGroundType, TypeType:
+    abstract case class ClassInfo(prefix: Type, cls: ClassSymbol, declaredParents: List[Type], decls: Scope, selfInfo: TypeOrSymbol) extends CachedGroundType, TypeType:
         """ Roughly: the info of a class during a period.
             @param prefix           The prefix on which parents, decls, and selfType need to be rebased.
             @param cls              The class symbol.
@@ -5096,7 +5099,7 @@ object Types extends TypeUtils, TypeApplications:
         def apply(prefix: Type, cls: ClassSymbol, declaredParents: List[Type], decls: Scope, selfInfo: TypeOrSymbol = NoType)(using Context): ClassInfo =
             unique(new CachedClassInfo(prefix, cls, declaredParents, decls, selfInfo))
 
-    #[abstract]# case class TypeBounds(lo: Type, hi: Type) extends CachedProxyType, TypeType:
+    abstract case class TypeBounds(lo: Type, hi: Type) extends CachedProxyType, TypeType:
         """ Type bounds >: lo <: hi"""
         assert(lo.isInstanceOf[TermType], lo)
         assert(hi.isInstanceOf[TermType], hi)
@@ -5164,7 +5167,7 @@ object Types extends TypeUtils, TypeApplications:
 
     open class RealTypeBounds(lo: Type, hi: Type) extends TypeBounds(lo, hi)
 
-    trait AliasingBounds(open val alias: Type) extends TypeBounds(alias, alias):
+    abstract class AliasingBounds(open val alias: Type) extends TypeBounds(alias, alias):
         """ Common supertype of `TypeAlias` and `MatchAlias`"""
         open def derivedAlias(alias: Type)(using Context): AliasingBounds =
             if alias `eq` self.alias: self else: AliasingBounds(alias)
@@ -5231,7 +5234,7 @@ object Types extends TypeUtils, TypeApplications:
 
     # ----- Annotated and Import types -----------------------------------------------
 
-    #[abstract]# case class AnnotatedType(parent: Type, annot: Annotation) extends CachedProxyType, ValueType:
+    abstract case class AnnotatedType(parent: Type, annot: Annotation) extends CachedProxyType, ValueType:
         """ An annotated type tpe @ annot"""
         override def underlying(using Context): Type = parent
 
@@ -5278,7 +5281,7 @@ object Types extends TypeUtils, TypeApplications:
 
     # Special type objects and classes -----------------------------------------------------
 
-    #[abstract]# case class JavaArrayType(elemType: Type) extends CachedGroundType, ValueType:
+    abstract case class JavaArrayType(elemType: Type) extends CachedGroundType, ValueType:
         """ The type of an erased array"""
         def derivedJavaArrayType(elemtp: Type)(using Context): JavaArrayType =
             if (elemtp `eq` self.elemType): self else: JavaArrayType(elemtp)
@@ -5302,12 +5305,12 @@ object Types extends TypeUtils, TypeApplications:
         """ Missing prefix"""
         override def computeHash(bs: Binders): Int = hashSeed
 
-    trait FlexType extends UncachedGroundType, ValueType
+    abstract class FlexType extends UncachedGroundType, ValueType
     """ A common superclass of `ErrorType` and `TryDynamicCallSite`. Instances of this
         class are at the same time subtypes and supertypes of every other type.
     """
 
-    trait ErrorType extends FlexType:
+    abstract class ErrorType extends FlexType:
         def msg(using Context): Message
         """ An explanation of the cause of the failure"""
 
@@ -5336,7 +5339,7 @@ object Types extends TypeUtils, TypeApplications:
     #[ Type used to track Select nodes that could not resolve a member and their qualifier is a scala.Dynamic. ]#
     object TryDynamicCallType extends FlexType
 
-    #[abstract]# case class WildcardType(optBounds: Type) extends CachedGroundType, TermType:
+    abstract case class WildcardType(optBounds: Type) extends CachedGroundType, TermType:
         """ Wildcard type, possibly with bounds"""
         def effectiveBounds(using Context): TypeBounds =
             match optBounds:
@@ -5520,7 +5523,7 @@ object Types extends TypeUtils, TypeApplications:
         case Package  # stop at package references
         case Static  # stop at static references
 
-    trait VariantTraversal:
+    abstract class VariantTraversal:
         """ Common base class of TypeMap and TypeAccumulator"""
         #[protected[dotc]]# var variance: Int := 1
 
@@ -5594,7 +5597,7 @@ object Types extends TypeUtils, TypeApplications:
                 if t2 `ne` t1: t2 else: t
             else: mapOver(t)
 
-    trait TypeMap(using #[protected]# var mapCtx: Context) extends VariantTraversal, (Type => Type):
+    abstract class TypeMap(using #[protected]# var mapCtx: Context) extends VariantTraversal, (Type => Type):
         private val thisMap: {self} = self
         def apply(tp: Type): Type
         #[protected]# open def derivedSelect(tp: NamedType, pre: Type): Type = tp.derivedSelect(pre)
@@ -5831,7 +5834,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override open def toString = s"{getClass.getSimpleName}@{hashCode}"  # otherwise would print as <function1>
 
-    trait DeepTypeMap(using Context) extends TypeMap:
+    abstract class DeepTypeMap(using Context) extends TypeMap:
         """ A type map that maps also parents and self type of a ClassInfo"""
         override open def mapClassInfo(tp: ClassInfo): ClassInfo =
             prefix1 = self(tp.prefix)
@@ -5849,7 +5852,7 @@ object Types extends TypeUtils, TypeApplications:
     @sharable object IdentityTypeMap extends TypeMap()(using NoContext):
         def apply(tp: Type): Type = tp
 
-    trait ApproximatingTypeMap(using Context) extends TypeMap:
+    abstract class ApproximatingTypeMap(using Context) extends TypeMap:
         """ A type map that approximates TypeBounds types depending on
             variance.
 
@@ -6176,7 +6179,7 @@ object Types extends TypeUtils, TypeApplications:
 
     # ----- TypeAccumulators ----------------------------------------------------
 
-    trait TypeAccumulator[T](using #[protected]# val accCtx: Context) extends VariantTraversal, ((T, Type) => T):
+    abstract class TypeAccumulator[T](using #[protected]# val accCtx: Context) extends VariantTraversal, ((T, Type) => T):
         def apply(x: T, tp: Type): T
         #[protected]# open def applyToAnnot(x: T, annot: Annotation): T = x  # don't go into annotations
 
@@ -6257,7 +6260,7 @@ object Types extends TypeUtils, TypeApplications:
             case t :: ts1: foldOver(apply(x, t), ts1)
             case nil: x
 
-    trait TypeTraverser(using Context) extends TypeAccumulator[Unit]:
+    abstract class TypeTraverser(using Context) extends TypeAccumulator[Unit]:
         def traverse(tp: Type): Unit
         open def apply(x: Unit, tp: Type): Unit = traverse(tp)
         #[protected]# open def traverseChildren(tp: Type): Unit = foldOver((), tp)
@@ -6376,7 +6379,7 @@ object Types extends TypeUtils, TypeApplications:
 
     #   ----- Name Filters --------------------------------------------------
 
-    trait NameFilter:
+    abstract class NameFilter:
         """ A name filter selects or discards a member name of a type `pre`.
             To enable efficient caching, name filters have to satisfy the
             following invariant: If `keep` is a name filter, and `pre` has

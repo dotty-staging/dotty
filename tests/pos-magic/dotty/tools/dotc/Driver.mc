@@ -3,7 +3,8 @@ from .dotty.tools import FatalError
 from .config import CompilerCommand
 from .core.Comments import ContextDoc, ContextDocstrings
 from .core.Contexts import *
-from .core import MacroClassLoader, RecursionOverflow, TypeError
+from .core import MacroClassLoader, RecursionOverflow
+from .core.TypeErrors import TypeError
 from .dotty.tools.dotc.ast import Positioned
 from .dotty.tools.io import AbstractFile, FileExtension
 from .reporting import *

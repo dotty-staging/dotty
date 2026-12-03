@@ -1,5 +1,7 @@
 # package dotty.tools.dotc
 # package config
+from .ScalaSettings import ScalaSettingCategories
+from .ScalaVersion import NoScalaVersion
 from .core.Contexts import *
 from .dotty.tools.io import AbstractFile, Directory, JarArchive, PlainDirectory
 from .annotation import tailrec
@@ -95,7 +97,7 @@ object Settings:
        means that `s` requires `YprofileEnabled` to be set to `true`.
     """
 
-    case class SettingAlias(name: String, deprecation: Option[Deprecation])
+    into case class SettingAlias(name: String, deprecation: Option[Deprecation])
 
     object SettingAlias:
         witness val given_Conversion_String_SettingAlias: Conversion[String, SettingAlias] =

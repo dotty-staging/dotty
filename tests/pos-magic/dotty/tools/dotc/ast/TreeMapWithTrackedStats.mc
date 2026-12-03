@@ -6,7 +6,7 @@ from .core.Symbols import *
 from .util import Property
 from scala.collection import mutable
 
-trait TreeMapWithTrackedStats extends TreeMapWithImplicits:
+abstract class TreeMapWithTrackedStats extends TreeMapWithImplicits:
     """It is safe to assume that the companion of a tree is in the same scope.
        Therefore, when expanding MacroAnnotations, we will only keep track of
        the trees in the same scope as the current transformed tree

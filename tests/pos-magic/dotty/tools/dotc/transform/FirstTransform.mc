@@ -20,7 +20,7 @@ from .config import Feature
 from .inlines.Inlines import inInlineMethod
 from .util import Property
 from .inlines import Inlines
-from .reporting import InlinedAnonClassWarning
+from .reporting.messages import InlinedAnonClassWarning
 from .dotty.tools.dotc.transform.Specialization import anonymousClassIsSpecialized
 
 object FirstTransform:
@@ -43,7 +43,7 @@ open class FirstTransform extends MiniPhase, SymTransformer:
                 if (false) A else B   ==> B
     """
     private val thisPhase: {self} = self
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     from .FirstTransform import *
     override open def phaseName: String = FirstTransform.name
     override open def description: String = FirstTransform.description

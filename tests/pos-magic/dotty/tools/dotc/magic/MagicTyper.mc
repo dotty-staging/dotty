@@ -3,6 +3,7 @@
 # package magic
 from .core import *
 from .ast import *
+from .ast.Desugar import desugar
 from .Trees import *
 from .Constants import *
 from .StdNames import *
@@ -27,6 +28,7 @@ from .util.Stats import *
 from .config.Printers import typr
 from .typer import *
 from .reporting import *
+from .reporting.messages import AmbiguousReference, MissingIdent
 from .ErrorReporting import *
 from scala.collection import mutable
 from .util import SrcPos

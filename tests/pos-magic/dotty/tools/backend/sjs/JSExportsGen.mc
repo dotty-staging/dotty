@@ -26,7 +26,7 @@ from .JSEncoding import *
 
 class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
     from .jsCodeGen import *
-    from .positionConversions import *
+    from .positionConversions import *, witness *
 
     sealed trait ExportInfo:
         """ Info for a non-member export."""
@@ -241,7 +241,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
     private def genExportProperty(alts: List[Symbol], jsName: JSName, static: Boolean): js.JSPropertyDef =
         assert(not alts.isEmpty, s"genExportProperty with empty alternatives for {jsName}")
-        witness val pos: Position = alts.head.span
+        witness val pos: Position = span2irPos(alts.head.span)
         namespace = if (static): js.MemberNamespace.PublicStatic else: js.MemberNamespace.Public
         flags = js.MemberFlags.empty.withNamespace(namespace)
         #[ Separate getters and setters. Since we only have getters and setters, we
@@ -632,7 +632,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         js.UnaryOp(js.UnaryOp.Throw, js.JSNew(js.JSGlobalRef("TypeError"), js.StringLiteral(msg) :: Nil))
 
     # Parameters participating in overload resolution.
-    trait Exported(open val sym: Symbol, open val params: scala.collection.immutable.IndexedSeq[JSParamInfo]):
+    abstract class Exported(open val sym: Symbol, open val params: scala.collection.immutable.IndexedSeq[JSParamInfo]):
         assert(not params.exists(_.capture), "illegal capture params in Exported")
 
         private val paramsHasDefault =
@@ -667,7 +667,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             genApplyForSingleExported(formalArgsRegistry, self, static)
 
     # !!! Hash codes of RTTypeTest are meaningless because of InstanceOfTypeTest
-    private sealed trait RTTypeTest
+    private sealed abstract class RTTypeTest
     private case class PrimitiveTypeTest(tpe: jstpe.Type, rank: Int) extends RTTypeTest
 
     # !!! This class does not have a meaningful hash code

@@ -15,7 +15,7 @@ open class DropParentRefinements extends MiniPhase, IdentityDenotTransformer:
        members with more specific types.
     """
     private val thisPhase: {self} = self
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = DropParentRefinements.name
     override open def description: String = DropParentRefinements.description
     override open def runsAfterGroupsOf: Set[String] = Set(CountOuterAccesses.name)

@@ -1,4 +1,4 @@
-trait C0[X, Y, Z, W](x: X, y: Y, z: Z, w: W):
+abstract class C0[X, Y, Z, W](x: X, y: Y, z: Z, w: W):
     def f: Unit =
         println(x)
         println(y)

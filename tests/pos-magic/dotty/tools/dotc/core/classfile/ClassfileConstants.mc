@@ -327,7 +327,7 @@ object ClassfileConstants:
     inline val impdep2 = 0xff
     from .Flags import *
 
-    trait FlagTranslation:
+    abstract class FlagTranslation:
         #[protected]# open def baseFlags(jflags: Int): FlagSet = EmptyFlags
         #[protected]# open def isClass: Boolean = False
 

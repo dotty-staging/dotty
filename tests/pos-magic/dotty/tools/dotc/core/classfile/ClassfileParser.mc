@@ -93,7 +93,7 @@ object ClassfileParser:
                 new IOException(s"class file '{classfile}' has unknown version {majorVersion}.{minorVersion}, should be at least {JAVA_MAJOR_VERSION}.{JAVA_MINOR_VERSION}")
         Header.Version(majorVersion, minorVersion)
 
-    trait AbstractConstantPool(using `in`: DataReader):
+    abstract class AbstractConstantPool(using `in`: DataReader):
         #[protected]# open val len = `in`.nextChar
         #[protected]# open val starts = new Array[Int](len)
         #[protected]# open val values = new Array[AnyRef | Null](len)

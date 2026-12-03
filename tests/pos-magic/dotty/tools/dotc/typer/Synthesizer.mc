@@ -2,6 +2,7 @@
 # package dotc
 # package typer
 from .core import *
+from .core.TypeErrors import TypeError
 from .util.Spans import Span
 from .Contexts import *
 from .Types import *
@@ -13,7 +14,7 @@ from .Constants import *
 from .TypeErasure import erasure, escapeJavaArray, hasStableErasure
 from .Decorators import *
 from .ProtoTypes import *
-from .Inferencing import fullyDefinedType, isFullyDefined
+from .Inferencing import fullyDefinedType, isFullyDefined, ForceDegree
 from .ast import untpd
 from .transform.SyntheticMembers import *
 from .util import Property

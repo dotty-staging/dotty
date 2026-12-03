@@ -142,15 +142,6 @@ open class CompilationUnit #[protected]# (open val source: SourceFile, open val 
         if myAssignmentSpans == None: myAssignmentSpans := Nullables.assignmentSpans
         myAssignmentSpans.nn
 
-@sharable object NoCompilationUnit extends CompilationUnit(NoSource, info = None):
-    override def isJava: Boolean = False
-    override def isMagic: Boolean = False
-
-    override def suspend(hint: => String)(using Context): Nothing =
-        raise CompilationUnit.SuspendException()
-
-    override def assignmentSpans(using Context): Map[Int, List[Span]] = Map.empty
-
 object CompilationUnit:
     open class SuspendException extends Exception, NoStackTrace
 

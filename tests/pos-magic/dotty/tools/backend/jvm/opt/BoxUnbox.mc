@@ -13,6 +13,7 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
+from .BTypes import ClassBType
 from scala.annotation import tailrec
 from scala.collection import AbstractIterator
 from scala.collection import mutable

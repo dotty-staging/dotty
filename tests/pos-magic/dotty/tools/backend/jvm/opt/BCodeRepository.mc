@@ -14,6 +14,7 @@
 from .dotty.tools.backend.jvm.BCodeUtils import *
 from .dotty.tools.backend.jvm.BTypes import InternalName
 from .dotty.tools.backend.jvm.opt import *
+from .dotty.tools.backend.jvm.opt.OptimizerWarning import ClassNotFound, FieldNotFound, MethodNotFound
 from .dotty.tools.backend.jvm import ClassNode1
 from .dotty.tools.backend.jvm.analysis.AnalysisUtils import LambdaMetaFactoryCall
 from .dotty.tools.dotc.classpath import ClassPath

@@ -245,7 +245,7 @@ open class LambdaLift extends MiniPhase, IdentityDenotTransformer:
     """
     private val thisPhase: {self} = self
     from .LambdaLift import *
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = LambdaLift.name
     override open def description: String = LambdaLift.description
     override open def relaxedTypingInGroup: Boolean = True

@@ -24,6 +24,7 @@ from .config.SourceVersion import *
 from .collection import mutable
 from .mutable import ListBuffer
 from .reporting import *
+from .reporting.messages import AnonymousInstanceCannotBeEmpty, CaseClassMissingNonImplicitParamList, CaseClassMissingParamList, EncodedPackageName, EnumerationsShouldNotBeEmpty, IllegalRedefinitionOfStandardKind, IllegalVariableInPatternAlternative, ImplicitCaseClass, ImplicitClassPrimaryConstructorArity, ModifierNotAllowedForDefinition, NamedPatternNotApplicable, ObjectMayNotHaveSelfType, TopLevelImplicitClass, TypedCaseDoesNotExplicitlyExtendTypedEnum, TypesAndTraitsCantBeImplicit
 from .printing.Formatting import hl
 from .config import Printers
 from .parsing import Parsers

@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .Capability import Capabilities
 from .core import *
 from .Types import *
 from .Symbols import *
@@ -434,7 +435,7 @@ extension (tp: Type):
                     else if directly and defn.isFunctionSymbol(t.typeSymbol): False
                     else:
                         match t:
-                        case CapturingOrRetainsType(_, refs) if refs.elems.exists(_.core == c): True
+                        case CapturingType.OrRetains(_, refs) if refs.elems.exists(_.core == c): True
                         case AnnotatedType(parent, ann) as t:
                             # Don't traverse annotations, which includes capture sets
                             self(x, parent)
@@ -538,7 +539,7 @@ extension (cls: ClassSymbol):
     def pureBaseClass(using Context): Option[Symbol] =
         cls.baseClasses.find: bc =>
             defn.pureBaseClasses.contains(bc) or bc.`is`(CaptureChecked) and bc.givenSelfType.dealiasKeepAnnots.matchWith:
-                case CapturingOrRetainsType(_, refs): refs.isAlwaysEmpty
+                case CapturingType.OrRetains(_, refs): refs.isAlwaysEmpty
                 # unless a self type is explicitly given, we can't tell
                 # and err on the side of impure.
                 case selfType: isCaptureChecking and selfType.exists and selfType.captureSet.isAlwaysEmpty  # At Setup we have not processed self types yet, so
@@ -863,7 +864,7 @@ open class CleanupRetains(using Context) extends TypeMap:
         case AnnotatedType(parent, annot) as tp if annot.symbol == defn.DeclaredAnnot: tp
         case _: mapOver(tp)
 
-trait AnnotatedCapability(annotCls: Context ?=> ClassSymbol):
+abstract class AnnotatedCapability(annotCls: Context ?=> ClassSymbol):
     """ A base class for extractors that match annotated types with a specific
         Capability annotation.
     """
@@ -886,7 +887,7 @@ object MaybeCapability extends AnnotatedCapability(defn.MaybeCapabilityAnnot)
     the maybe capability `ref?` as a type.
 """
 
-trait ClassifiedCapability(annotCls: Context ?=> ClassSymbol):
+abstract class ClassifiedCapability(annotCls: Context ?=> ClassSymbol):
     """ A base class for extractors that match annotated types carrying a classifier
         class as type argument of their annotation.
     """
@@ -945,7 +946,7 @@ object ContainsParam:
             case _: `None`
         case _: `None`
 
-trait DeepTypeAccumulator[T](using Context) extends TypeAccumulator[T]:
+abstract class DeepTypeAccumulator[T](using Context) extends TypeAccumulator[T]:
     """ A class encapsulating the accumulator logic needed for `CaptureSet.ofTypeDeeply`."""
     open val seen = mutable.Set.empty[Symbol]
     #[protected]# def capturingCase(acc: T, parent: Type, refs: CaptureSet, boxed: Boolean): T

@@ -2,6 +2,7 @@
 # package dotc
 # package transform
 from .core import *
+from .core.TypeErrors import TypeError
 from .Symbols import *
 from .Contexts import *
 from .Types import *
@@ -27,7 +28,7 @@ from .util import Property
 from .StdNames import nme
 from .annotation import constructorOnly
 from .annotation import tailrec
-from .dotty.tools.dotc.cc import boxed
+from .dotty.tools.dotc.cc.CaptureOps import boxed
 from scala.collection import mutable
 
 object Recheck:
@@ -117,7 +118,7 @@ object Recheck:
         case _: tp
 end Recheck
 
-trait Recheck extends Phase, SymTransformer:
+abstract class Recheck extends Phase, SymTransformer:
     """ A base class that runs a simplified typer pass over an already re-typed program. The pass
         does not transform trees but returns instead the re-typed type of each tree as it is
         traversed. The Recheck phase must be directly preceded by a phase of type PreRecheck.
@@ -674,13 +675,3 @@ trait Recheck extends Phase, SymTransformer:
         atPhase(thisPhase):
             withMode(Mode.Printing)(super.show(addRecheckedTypes(tree.asInstanceOf[tpd.Tree])))
 end Recheck
-
-object TestRecheck:
-    """ A class that can be used to test basic rechecking without any customaization"""
-    open class Pre extends PreRecheck, IdentityDenotTransformer:
-        override open def isEnabled(using Context) = ctx.settings.YrecheckTest.value
-
-open class TestRecheck extends Recheck:
-    open def phaseName: String = "recheck"
-    override open def isEnabled(using Context) = ctx.settings.YrecheckTest.value
-    open def newRechecker()(using Context): Rechecker = Rechecker(ctx)

@@ -2,6 +2,7 @@
 # package dotc
 # package typer
 from .core import *
+from .core.TypeErrors import TypeError
 from .ast import *
 from .Contexts import *
 from .Types import *
@@ -26,6 +27,7 @@ from .util import SourceFile
 from .util.Spans import NoSpan, Span
 from .TypeComparer import necessarySubType
 from .reporting import *
+from .reporting.messages import TypeMismatchMsg
 from scala.annotation.internal import sharable
 
 object ProtoTypes:
@@ -158,7 +160,7 @@ object ProtoTypes:
         """ A trait for prototypes that match all types"""
         open def isMatchedBy(tp1: Type, keepConstraint: Boolean)(using Context): Boolean = True
 
-    #[abstract]# case class IgnoredProto(ignored: Type) extends CachedGroundType, MatchAlways:
+    abstract case class IgnoredProto(ignored: Type) extends CachedGroundType, MatchAlways:
         """ A class marking ignored prototypes that can be revealed by `deepenProto`"""
         private var myWasDeepened := False
         override def revealIgnored = ignored
@@ -202,7 +204,7 @@ object ProtoTypes:
             case (ignored: IgnoredProto): ignored
             case _: unique(CachedIgnoredProto(ignored))
 
-    #[abstract]# case class SelectionProto(name: Name, memberProto: Type, compat: Compatibility, privateOK: Boolean, nameSpan: Span) extends CachedProxyType, ProtoType, ValueTypeOrProto:
+    abstract case class SelectionProto(name: Name, memberProto: Type, compat: Compatibility, privateOK: Boolean, nameSpan: Span) extends CachedProxyType, ProtoType, ValueTypeOrProto:
         """ A prototype for expressions [] that are part of a selection operation:
 
                  [ ].name: proto
@@ -602,7 +604,7 @@ object ProtoTypes:
         override open def allArgTypesAreCurrent()(using Context): Boolean = True
         override open def withContext(ctx: Context): FunProtoTyped = self
 
-    #[abstract]# case class ViewProto(argType: Type, resType: Type) extends CachedGroundType, ApplyingProto:
+    abstract case class ViewProto(argType: Type, resType: Type) extends CachedGroundType, ApplyingProto:
         """ A prototype for implicitly inferred views:
 
               []: argType => resultType

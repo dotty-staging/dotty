@@ -3,6 +3,7 @@
 # package typer
 from .backend.sjs import JSDefinitions
 from .core import *
+from .core.TypeErrors import CyclicReference
 from .ast import TreeTypeMap, tpd, untpd
 from .util.Spans import *
 from .util.Stats import monitored, record
@@ -20,7 +21,7 @@ from .Names import *
 from .StdNames import *
 from .ProtoTypes import *
 from .ErrorReporting import *
-from .Inferencing import fullyDefinedType, isFullyDefined
+from .Inferencing import fullyDefinedType, isFullyDefined, ForceDegree
 from .Scopes import newScope
 from .Typer import BindingPrec
 from .BindingPrec import *
@@ -31,6 +32,7 @@ from .Feature import migrateTo3, sourceVersion
 from .config.Printers import implicits, implicitsDetailed
 from .collection import mutable
 from .reporting import *
+from .reporting.messages import GivenSearchPriorityWarning, ImplicitSearchTooLargeWarning, MissingImplicitArgument
 from .Message import Note
 from .transform import Splicer
 from .annotation import tailrec
@@ -82,7 +84,7 @@ object Implicits:
 
     def relaxedNullChecks(using Context): Boolean = Feature.enabled(Feature.relaxedNullChecks)
 
-    trait ImplicitRefs(initctx: Context):
+    abstract class ImplicitRefs(initctx: Context):
         """ A common base class of contextual implicits and of-type implicits which
             represents a set of references to implicit definitions.
         """
@@ -365,7 +367,7 @@ object Implicits:
         """ Search mode to use for possibly avoiding looping givens"""
         case Old, #[ up to 3.3, old mode w/o protection ]# CompareWarn, #[ from 3.4, old mode, warn if new mode would change result ]# CompareErr, #[ from 3.5, old mode, error if new mode would change result ]# New  # from future, new mode where looping givens are avoided
 
-    sealed trait SearchResult extends Showable:
+    sealed abstract class SearchResult extends Showable:
         """ The result of an implicit search"""
         def tree: Tree
         def toText(printer: Printer): Text = printer.toText(self)
@@ -413,7 +415,7 @@ object Implicits:
 
             SearchFailure(id.withTypeUnchecked(tpe).withSpan(span))
 
-    trait SearchFailureType extends ErrorType:
+    abstract class SearchFailureType extends ErrorType:
         def expectedType: Type
         def argument: Tree
 
@@ -547,236 +549,6 @@ object Implicits:
 end Implicits
 
 from .Implicits import *
-
-trait ImplicitRunInfo:
-    """ Info relating to implicits that is kept for one run"""
-    val self: Run
-    private val _self_ : {self} = self
-    private val implicitScopeCache = util.EqHashMap[Type, OfTypeImplicits]()
-
-    private def isExcluded(sym: Symbol) =
-        if migrateTo3: False else: sym.`is`(Package) or sym.isPackageObject
-
-    private def isAnchor(sym: Symbol) =
-        """ Is `sym` an anchor type for which givens may exist? Anchor types are classes,
-            opaque type aliases, match aliases and abstract types, but not type parameters
-            or package objects.
-        """
-        sym.isClass and not isExcluded(sym) or sym.isOpaqueAlias or sym.`is`(Deferred, butNot = Param)
-        or sym.info.isMatchAlias
-
-    private def computeIScope(rootTp: Type)(using Context): OfTypeImplicits =
-        object collectParts extends TypeTraverser:
-            private var parts: mutable.LinkedHashSet[Type] := uninitialized
-            private val partSeen = mutable.Set.empty[Type]
-
-            def traverse(t: Type) =
-                ctx.handleRecursive("collectParts of", t):
-                    if partSeen.contains(t): ()
-                    else if implicitScopeCache.contains(t): parts += t
-                    else:
-                        partSeen += t
-                        match t.dealias:
-                        case (t: TypeRef):
-                            if isAnchor(t.symbol):
-                                parts += t
-                                traverse(t.prefix)
-                            else: traverse(t.underlying)
-                        case (t: TermRef):
-                            if not isExcluded(t.symbol):
-                                traverse(t.info)
-                                traverse(t.prefix)
-                        case (t: ThisType) if t.cls.`is`(Module) and t.cls.isStaticOwner:
-                            traverse(t.cls.sourceModule.termRef)
-                        case (t: ThisType): traverse(t.tref)
-                        case (t: ConstantType): traverse(t.underlying)
-                        case (t: TypeParamRef):
-                            assert(
-                                not ctx.typerState.constraint.contains(t),
-                                i"`wildApprox` failed to remove uninstantiated {t}"
-                            )
-                            traverse(t.underlying)
-                        case (t: TermParamRef): traverse(t.underlying)
-                        case (t: TypeLambda):
-                            for p in t.paramRefs: partSeen += p
-                            traverseChildren(t)
-                        case t: traverseChildren(t)
-
-            def apply(tp: Type): collection.Set[Type] =
-                parts := mutable.LinkedHashSet.empty
-                partSeen.clear()
-                traverse(tp)
-                parts
-        end collectParts
-
-        seen = mutable.Set.empty[Type]
-        incomplete = mutable.Set.empty[Type]
-
-        def collectCompanions(tp: Type, parts: collection.Set[Type]): TermRefSet =
-            companions = new TermRefSet
-
-            def iscopeRefs(t: Type): TermRefSet =
-                match implicitScopeCache.lookup(t):
-                case (imps: OfTypeImplicits): imps.companionRefs
-                case None:
-                    if seen.contains(t):
-                        incomplete += tp  # all references for `t` will be accounted for in `seen` so we return `EmptySet`.
-                        TermRefSet.empty  # on the other hand, the refs of `tp` are now inaccurate, so `tp` is marked incomplete.
-                    else:
-                        seen += t
-                        val `is` = recur(t)
-                        if not implicitScopeCache.contains(t): incomplete += tp
-                        `is`.companionRefs
-            end iscopeRefs
-
-            def addCompanion(pre: Type, companion: Symbol) =
-                if companion.exists and not companion.isAbsent() and companion.isAccessibleFrom(pre):
-                    companions += TermRef(pre, companion)
-
-            def addCompanions(t: Type) =
-                match implicitScopeCache.lookup(t):
-                case (iscope: OfTypeImplicits): companions ++= iscope.companionRefs
-                case None:
-                    match t:
-                    case (t: TypeRef):
-                        sym = t.symbol
-                        pre = t.prefix
-                        addPath(pre)
-                        addCompanion(
-                            pre,
-                            if sym.isClass: sym.companionModule else: pre.member(sym.name.toTermName).suchThat(companion => companion.`is`(Module) and companion.owner == sym.owner).symbol
-                        )
-                        # The companion of `js.|` defines an implicit conversions from
-                        # `A | Unit` to `js.UndefOrOps[A]`. To keep this conversion in scope
-                        # in Scala 3, where we re-interpret `js.|` as a real union, we inject
-                        # it in the scope of `Unit`.
-                        if t.isRef(defn.UnitClass) and ctx.settings.scalajs.value:
-                            companions += JSDefinitions.jsdefn.UnionOpsModuleRef
-                        if sym.isClass: for p in t.parents: companions ++= iscopeRefs(p)
-                        else: companions ++= iscopeRefs(t.underlying)
-            end addCompanions
-
-            def addPath(pre: Type): Unit =
-                match pre.dealias:
-                case (pre: ThisType) if pre.cls.`is`(Module) and pre.cls.isStaticOwner:
-                    addPath(pre.cls.sourceModule.termRef)
-                case (pre: TermRef) if not isExcluded(pre.symbol):
-                    match pre.info:
-                    case (info: SingletonType): addPath(info)
-                    case (info: TypeRef) if info.symbol.`is`(Module):
-                        addCompanion(info.prefix, info.symbol.sourceModule)
-                        addPath(info.prefix)
-                    case _:
-                        companions += pre
-                        addPath(pre.prefix)
-                case _: ()
-
-            parts.foreach(addCompanions)
-            companions
-        end collectCompanions
-
-        def recur(tp: Type): OfTypeImplicits =
-            parts = collectParts(tp)
-            companions = collectCompanions(tp, parts)
-            result = OfTypeImplicits(tp, companions)(runContext)
-            if Config.cacheImplicitScopes and tp.hash != NotCached and (tp `eq` rootTp) or not incomplete.contains(tp):  # first type traversed is always cached  # other types are cached if they are not incomplete
-                implicitScopeCache(tp) := result
-            result
-
-        record(i"computeIScope")
-        recur(rootTp)
-    end computeIScope
-
-    open def implicitScope(tp: Type)(using Context): OfTypeImplicits =
-        """ The implicit scope of a type `tp`, which is specified by the following definitions.
-
-            A reference is an _anchor_ if it refers to an object, a class, a trait, an
-            abstract type, an opaque type alias, or a match type alias. References to
-            packages and package objects are anchors only under -source:3.0-migration.
-
-            The _anchors_ of a type `T` is a set of references defined as follows:
-
-             - If `T` is a reference to an anchor, `T` itself plus, if `T` is of the form
-               `P#A`, the anchors of `P`.
-             - If `T` is an alias of `U`, the anchors of `U`.
-             - If `T` is a reference to a type parameter, the union of the anchors of both of its bounds.
-             - If `T` is a singleton reference, the anchors of its underlying type, plus,
-               if `T` is of the form `(P#x).type`, the anchors of `P`.
-             - If `T` is the this-type of a static object, the anchors of a term reference to that object.
-             - If `T` is some other this-type `P.this.type`, the anchors of `P`.
-             - If `T` is match type or an applied match alias, the anchors of the normalization of `T`.
-             - If `T` is some other type, the union of the anchors of each constituent type of `T`.
-
-            The _implicit scope_ of a type `tp` is the smallest set S of term references (i.e. TermRefs)
-            such that
-
-             - If `T` is a reference to a class, S includes a reference to the companion object
-               of the class, if it exists, as well as the implicit scopes of all of `T`'s parent classes.
-             - If `T` is a reference to an object, S includes `T` itself as well as
-               the implicit scopes of all of `T`'s parent classes.
-             - If `T` is a reference to an opaque type alias named `A`, S includes
-               a reference to an object `A` defined in the same scope as the type, if it exists,
-               as well as the implicit scope of `T`'s underlying type or bounds.
-             - If `T` is a reference to an an abstract type or unreducible match type alias named `A`,
-               S includes a reference to an object `A` defined in the same scope as the type,
-               if it exists, as well as the implicit scopes of `T`'s lower and upper bound,
-               if present.
-             - If `T` is a reference to an anchor of the form `p.A` then S also includes
-               all term references on the path `p`.
-             - If `T` is some other type, S includes the implicit scopes of all anchors of `T`.
-        """
-        match implicitScopeCache.lookup(tp):
-        case (imps: OfTypeImplicits):
-            record("implicitScope cache hit")
-            imps
-        case None:
-            record(i"implicitScope")
-
-            liftToAnchors =
-                new TypeMap:
-                    override def stopAt = StopAt.Static
-                    private val seen = mutable.Set.empty[Type]
-
-                    override def derivedTypeBounds(tp: TypeBounds, lo: Type, hi: Type): Type =
-                        if lo.exists and hi.exists: super.derivedTypeBounds(tp, lo, hi) else: NoType
-                    # Survive inaccessible types, for instance in i21543.scala.
-
-                    def applyToUnderlying(t: TypeProxy) =
-                        if seen.contains(t): WildcardType
-                        else:
-                            seen += t
-                            match t.underlying:
-                            case TypeBounds(lo, hi):
-                                if lo.isBottomTypeAfterErasure: apply(hi) else: AndType.make(apply(lo), apply(hi))
-                            case u: apply(u)
-
-                    def apply(t: Type) =
-                        match t.dealias.normalized:
-                        case (t: TypeRef): if t.symbol.isClass or isAnchor(t.symbol): t else: applyToUnderlying(t)
-                        case (t: TypeVar): apply(t.underlying)
-                        case (t: ParamRef): applyToUnderlying(t)
-                        case (t: ConstantType): apply(t.underlying)
-                        case AppliedType(tycon, args) as t if not tycon.typeSymbol.isClass:
-                            # To prevent arguments to be reduced away when re-applying the tycon bounds,
-                            # we collect all parts as elements of a tuple. See i21951.scala for a test case.
-                            apply(defn.tupleType(tycon :: args))
-                        case t: mapOver(t)
-            end liftToAnchors
-
-            liftedTp = liftToAnchors(tp)
-            if liftedTp `eq` tp:
-                record(i"implicitScope unlifted")
-                computeIScope(tp)
-            else:
-                record("implicitScope lifted")
-                liftedIScope = implicitScopeCache.getOrElse(liftedTp, computeIScope(liftedTp))
-                result = OfTypeImplicits(tp, liftedIScope.companionRefs)(runContext)
-                implicitScopeCache(tp) := result
-                result
-    end implicitScope
-
-    #[protected]# open def reset(): Unit = implicitScopeCache.clear()
-end ImplicitRunInfo
 
 trait Implicits:
     """ The implicit resolution part of type checking"""
@@ -1754,284 +1526,3 @@ trait Implicits:
         end recursiveRef
     end ImplicitSearch
 end Implicits
-
-trait SearchHistory:
-    """Records the history of currently open implicit searches.
-
-       A search history maintains a list of open implicit searches (`openSearchPairs`) a shortcut flag
-       indicating whether any of these are by name (`byname`) and a reference to the root
-       search history (`root`) which in turn maintains a possibly empty dictionary of
-       recursive implicit terms constructed during this search.
-
-       A search history provides operations to create a nested search history, check for
-       divergence, enter by name references and definitions in the implicit dictionary, lookup
-       recursive references and emit a complete implicit dictionary when the outermost search
-       is complete.
-    """
-    val root: SearchRoot
-
-    val byname: Boolean
-    """ Does this search history contain any by name implicit arguments."""
-
-    def openSearchPairs: List[(Candidate, Type)]
-
-    open def nest(cand: Candidate, pt: Type)(using Context): OpenSearch = OpenSearch(cand, pt, self)
-    """Create the state for a nested implicit search.
-       @param cand The candidate implicit to be explored.
-       @param pt   The target type for the above candidate.
-       @result     The nested history.
-    """
-
-    # The following are delegated to the root of this search history.
-    open def linkBynameImplicit(tpe: Type)(using Context): TermRef = root.linkBynameImplicit(tpe)
-    open def refBynameImplicit(tpe: Type)(using Context): Type = root.refBynameImplicit(tpe)
-
-    open def defineBynameImplicit(tpe: Type, result: SearchSuccess)(using Context): SearchResult =
-        root.defineBynameImplicit(tpe, result)
-
-    # This is NOOP unless at the root of this search history.
-    open def emitDictionary(span: Span, result: SearchResult)(using Context): SearchResult = result
-    override open def toString: String = s"SearchHistory(open = {openSearchPairs}, byname = {byname})"
-end SearchHistory
-
-case class OpenSearch(cand: Candidate, pt: Type, outer: SearchHistory)(using Context) extends SearchHistory:
-    val root = outer.root
-    val byname = outer.byname or pt.isByName
-    def openSearchPairs = (cand, pt) :: outer.openSearchPairs
-    # The typeSize and coveringSet of the current search.
-    # Note: It is important to cache size and covering sets since types
-    # in search histories can contain type variables that can be instantiated
-    # by nested implicit searches, thus leading to types in search histories
-    # that grow larger the deeper the search gets. This can mask divergence.
-    # An example is in neg/9504.scala
-    lazy val typeSize = pt.typeSize
-    lazy val coveringSet = pt.coveringSet
-end OpenSearch
-
-class SearchRoot extends SearchHistory:
-    """The state corresponding to the outermost context of an implicit searcch."""
-    val root = self
-    val byname = False
-    def openSearchPairs = Nil
-
-    var nestedSearches: Int := 0
-    """ How many expressions were constructed so far in the current toplevel implicit search?"""
-
-    var myImplicitDictionary: mutable.Map[Type, (TermRef, tpd.Tree)] | Null := None
-    """ The dictionary of recursive implicit types and corresponding terms for this search."""
-
-    private def implicitDictionary =
-        initialize(
-            myImplicitDictionary,
-            myImplicitDictionary := _,
-            mutable.Map.empty[Type, (TermRef, tpd.Tree)]
-        )
-
-    override def linkBynameImplicit(tpe: Type)(using Context): TermRef =
-        """Link a reference to an under-construction implicit for the provided type to its
-           defining occurrence via the implicit dictionary, creating a dictionary entry for this
-           type if one does not yet exist.
-
-           @param tpe  The type to link.
-           @result     The TermRef of the corresponding dictionary entry.
-        """
-        match implicitDictionary.get(tpe):
-        case Some((ref, _)): ref
-        case `None`:
-            lazyImplicit = newLazyImplicit(tpe)
-            ref = lazyImplicit.termRef
-            implicitDictionary.put(tpe, (ref, tpd.EmptyTree))
-            ref
-
-    override def refBynameImplicit(tpe: Type)(using Context): Type =
-        """Look up an implicit dictionary entry by type.
-
-           If present yield the TermRef corresponding to the eventual dictionary entry,
-           otherwise NoType.
-
-           @param tpe The type to look up.
-           @result    The corresponding TermRef, or NoType if none.
-        """
-        match implicitDictionary.get(tpe):
-        case Some((tp, _)): tp
-        case `None`: NoType
-
-    override def defineBynameImplicit(tpe: Type, result: SearchSuccess)(using Context): SearchResult =
-        """Define a pending dictionary entry if any.
-
-           If the provided type corresponds to an under-construction by name implicit, then use
-           the tree contained in the provided SearchSuccess as its definition, returning an
-           updated result referring to dictionary entry. Otherwise return the SearchSuccess
-           unchanged.
-
-           @param  tpe    The type for which the entry is to be defined
-           @param  result The SearchSuccess corresponding to tpe
-           @result        A SearchResult referring to the newly created dictionary entry if tpe
-                          is an under-construction by name implicit, the provided result otherwise.
-        """
-        match implicitDictionary.get(tpe):
-        case Some((ref, _)):
-            implicitDictionary.put(tpe, (ref, result.tree))
-            SearchSuccess(tpd.ref(ref).withSpan(result.tree.span), result.ref, result.level)(
-                result.tstate,
-                result.gstate
-            )
-        case `None`: result
-
-    override def emitDictionary(span: Span, result: SearchResult)(using Context): SearchResult =
-        """Emit the implicit dictionary at the completion of an implicit search.
-
-           @param span   The position at which the search is elaborated.
-           @param result The result of the search prior to substitution of recursive references.
-           @result       The elaborated result, comprising the implicit dictionary and a result tree
-                         substituted with references into the dictionary.
-        """
-        if (myImplicitDictionary == None or implicitDictionary.isEmpty): result
-        else:
-            match result:
-            case (failure: SearchFailure): failure
-            case (success: SearchSuccess):
-                from .tpd import *
-
-                # We might have accumulated dictionary entries for by name implicit arguments
-                # which are not in fact used recursively either directly in the outermost result
-                # term, or indirectly via other dictionary entries. We prune these out, recursively
-                # eliminating entries until all remaining entries are at least transtively referred
-                # to in the outermost result term.
-                @tailrec def prune(trees: List[Tree], pending: List[(TermRef, Tree)], acc: List[(TermRef, Tree)]): List[(TermRef, Tree)] =
-                    match pending:
-                    case Nil: acc
-                    case ps:
-                        val (_ as `in`, out) =
-                            ps.partition:
-                                case (vref, rhs):
-                                    trees.exists: _ =>
-                                        _.existsSubTree:
-                                            case (id: Ident): id.symbol == vref.symbol
-                                            case _: False
-                        if (`in`.isEmpty): acc else: prune(`in`.map(_._2) ++ trees, out, `in` ++ acc)
-
-                pruned = prune(List(success.tree), implicitDictionary.map(_._2).toList, Nil)
-                myImplicitDictionary := None
-                if (pruned.isEmpty): result
-                else if (pruned.exists(_._2 == EmptyTree)): NoMatchingImplicitsFailure
-                else:
-                    # If there are any dictionary entries remaining after pruning, construct a dictionary
-                    # class of the form,
-                    #
-                    # class <dictionary> {
-                    #   val $_lazy_implicit_$0 = ...
-                    #   ...
-                    #   val $_lazy_implicit_$n = ...
-                    # }
-                    #
-                    # Where the RHSs of the $_lazy_implicit_$n are the terms used to populate the dictionary
-                    # via defineByNameImplicit.
-                    #
-                    # The returned search result is then of the form,
-                    #
-                    # {
-                    #   class <dictionary> { ... }
-                    #   val $_lazy_implicit_$nn = new <dictionary>
-                    #   result.tree // with dictionary references substituted in
-                    # }
-
-                    parents = List(defn.ObjectType, defn.SerializableType)
-
-                    classSym =
-                        newNormalizedClassSymbol(
-                            ctx.owner,
-                            LazyImplicitName.fresh().toTypeName,
-                            Synthetic | Final,
-                            parents,
-                            coord = span
-                        )
-
-                    vsyms = pruned.map(_._1.symbol)
-
-                    nsyms =
-                        vsyms.map(vsym => newSymbol(classSym, vsym.name, EmptyFlags, vsym.info, coord = span).entered)
-
-                    vsymMap = (vsyms `zip` nsyms).toMap
-
-                    def substVsymRefs(t: tpd.Tree, termRefMap: TermRef => Type, identMap: Ident => tpd.Tree): tpd.Tree =
-                        new TreeTypeMap(
-                            typeMap = new TypeMap:
-                                def apply(tp: Type): Type =
-                                    match tp:
-                                    case (ref: TermRef) if vsymMap.contains(ref.symbol): termRefMap(ref)
-                                    case _: mapOver(tp)
-                            , treeMap = local:
-                                case (id: Ident) if vsymMap.contains(id.symbol): identMap(id)
-                                case tree: tree
-                        )(t)
-
-                    rhss = pruned.map(_._2)
-
-                    # Substitute dictionary references into dictionary entry RHSs
-                    nrhss =
-                        rhss.map:
-                            substVsymRefs(
-                                _,
-                                ref => classSym.thisType.select(vsymMap(ref.symbol)),
-                                id => tpd.ref(vsymMap(id.symbol))(using ctx.withSource(id.source)).withSpan(id.span)
-                            )
-
-                    vdefs =
-                        (nsyms `zip` nrhss).map:
-                            case (nsym, nrhs): ValDef(nsym.asTerm, nrhs.changeNonLocalOwners(nsym))
-
-                    constr = newConstructor(classSym, Synthetic, Nil, Nil).entered
-                    classDef = ClassDef(classSym, DefDef(constr), vdefs)
-                    valSym = newLazyImplicit(classSym.typeRef, span)
-                    inst = ValDef(valSym, New(classSym.typeRef, Nil))
-
-                    # Substitute dictionary references into outermost result term.
-                    res =
-                        substVsymRefs(
-                            success.tree,
-                            ref => valSym.termRef.select(vsymMap(ref.symbol)),
-                            id => Select(tpd.ref(valSym), id.name)
-                        )
-
-                    blk = Block(classDef :: inst :: Nil, res).withSpan(span)
-                    success.copy(tree = blk)(success.tstate, success.gstate)
-end SearchRoot
-
-sealed class TermRefSet(using Context):
-    """ A set of term references where equality is =:="""
-    private val elems = new java.util.LinkedHashMap[TermSymbol, Type | List[Type]]
-    def isEmpty = elems.size == 0
-
-    def +=(ref: TermRef): Unit =
-        pre = ref.prefix
-        if ref.symbol.exists:
-            sym = ref.symbol.asTerm
-            match elems.get(sym):
-            case None: elems.put(sym, pre)
-            case (prefix: Type): if not (prefix =:= pre): elems.put(sym, pre :: prefix :: Nil)
-            case (prefixes: List[Type]): if not prefixes.exists(_ =:= pre): elems.put(sym, pre :: prefixes)
-
-    def ++=(that: TermRefSet): Unit = if not that.isEmpty: that.foreach(+=)
-
-    def foreach[U](f: TermRef => U): Unit =
-        def handle(sym: TermSymbol, prefixes: Type | List[Type]): Unit =
-            match prefixes:
-            case (prefix: Type): f(TermRef(prefix, sym))
-            case (prefixes: List[Type]): prefixes.foreach(pre => f(TermRef(pre, sym)))
-
-        elems.forEach(handle)
-
-    # used only for debugging
-    def showAsList: List[TermRef] =
-        buffer = new mutable.ListBuffer[TermRef]
-        foreach(tr => buffer += tr)
-        buffer.toList
-
-    override def toString = showAsList.toString
-
-object TermRefSet:
-    @sharable val empty =
-        new TermRefSet(using NoContext):
-            override def +=(ref: TermRef): Unit = raise UnsupportedOperationException("+=")
-end TermRefSet

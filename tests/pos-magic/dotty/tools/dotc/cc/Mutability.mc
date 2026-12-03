@@ -1,6 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .Capability import Capabilities
+from .CaptureOps import FunctionOrMethod, PathSelectionProto, captureSet, derivedCapturingType, derivedFunctionOrMethod, derivesFromCapTrait, derivesFromStateful, isArrayUnderStrictMut, isBoxed, stripCapturing
 from .core import *
 from .Symbols import *
 from .Types import *

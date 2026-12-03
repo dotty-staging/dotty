@@ -8,7 +8,7 @@ object GenericHashMap:
         If the number of elements reaches `DenseLimit` a hash table is used instead
     """
 
-trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) extends ReadOnlyMap[Key, Value]:
+abstract class GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) extends ReadOnlyMap[Key, Value]:
     """ A hash table using open hashing with linear scan which is also very space efficient
         at small sizes. The implementations of `hash` and `isEqual` are left open. They have
         to be provided by subclasses.
@@ -169,7 +169,7 @@ trait GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple: Int) ex
         allocate(newLength)
         copyFrom(oldTable)
 
-    private trait EntryIterator[T] extends Iterator[T]:
+    private abstract class EntryIterator[T] extends Iterator[T]:
         def entry(idx: Int): T
         private var idx := 0
 

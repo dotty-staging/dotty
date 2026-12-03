@@ -1,5 +1,5 @@
 object Test:
-    trait Colour
+    abstract class Colour
     case object RED extends Colour
     case object YELLOW extends Colour
     val items = Array(RED, YELLOW)

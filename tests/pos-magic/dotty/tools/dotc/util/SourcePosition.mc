@@ -83,20 +83,3 @@ object SourcePosition:
             """ List of all the inline calls that surround the position."""
             if pos.outer != None and pos.outer.exists: pos :: pos.outer.inlinePosStack else: pos :: Nil
 end SourcePosition
-
-@sharable object NoSourcePosition extends SourcePosition(NoSource, NoSpan):
-    """ A sentinel for a non-existing source position"""
-    override def line: Int = -1
-    override def column: Int = -1
-    override def toString: String = "?"
-    override def withOuter(outer: SourcePosition): SourcePosition = outer
-
-trait SrcPos:
-    """ Things that can produce a source position and a span"""
-    def sourcePos(using ctx: Context): SourcePosition
-    def span: Span
-    open def startPos(using ctx: Context): SourcePosition = sourcePos.startPos
-    open def endPos(using ctx: Context): SourcePosition = sourcePos.endPos
-    open def focus(using ctx: Context): SourcePosition = sourcePos.focus
-    open def line(using ctx: Context): Int = sourcePos.line
-    open def orElse(other: SrcPos): SrcPos = if span.exists: self else: other

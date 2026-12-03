@@ -413,6 +413,7 @@ object Flags:
 
     val MagicLocalModifierFlags: FlagSet =
         commonFlags(
+            Abstract,
             Case,
             Sealed,
             Open,

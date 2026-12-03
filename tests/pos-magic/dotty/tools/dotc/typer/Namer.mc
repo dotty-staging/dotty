@@ -2,7 +2,9 @@
 # package dotc
 # package typer
 from .core import *
+from .core.TypeErrors import CyclicReference
 from .ast import *
+from .ast.Desugar import desugar
 from .Trees import *
 from .StdNames import *
 from .Scopes import *
@@ -37,6 +39,7 @@ from .Nullables import *
 from .transform.ValueClasses import *
 from .TypeErasure import erasure
 from .reporting import *
+from .reporting.messages import AlreadyDefined, CyclicInheritance, ExtendFinalClass, IllegalIdentifier, PkgDuplicateSymbol, UnableToExtendSealedClass, UnknownNamedEnclosingClassOrObject
 from .config.Feature import sourceVersion, modularity
 from .config.SourceVersion import *
 from .rewrites.Rewrites import patch

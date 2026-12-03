@@ -18,19 +18,6 @@ from .Types import *
 from .reporting import *
 from .util import *
 
-private class InteractiveContextBase(sourcePackage: CachedLogicalPackage) extends ContextBase:
-    override #[protected]# def newPlatform(using Context): Platform =
-        if (settings.scalajs.value): new SJSPlatform(sourcePackage.value)
-        else: new JavaPlatform(sourcePackage.value)
-
-# Assumes the context does not change; only use if this is true!
-open class CachedLogicalPackage(extractor: Context ?=> Option[LogicalPackage]):
-    private var cached: Option[LogicalPackage] | Null := None
-    open def value(using Context): Option[LogicalPackage] = initialize(cached, cached := _, extractor)
-
-object CachedLogicalPackage:
-    val none: CachedLogicalPackage = CachedLogicalPackage(_ ?=> `None`)
-
 open class InteractiveDriver(open val settings: List[String], logicalRootPackage: CachedLogicalPackage) extends Driver:
     """ A Driver subclass designed to be used from IDEs"""
     from .tpd import *

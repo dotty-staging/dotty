@@ -8,6 +8,7 @@ from .Symbols import *
 from .Flags import *
 from .Constants import *
 from .reporting import *
+from .reporting.messages import ImplausiblePatternWarning, UnusedNonUnitValue
 from .Decorators import i
 
 object Linter:

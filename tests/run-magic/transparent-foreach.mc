@@ -14,7 +14,7 @@ trait Iterable[+A]:
 # just like info, but evaluated later. Then we might still cause cycles, but these
 # would be "justified" by inlining attempts. I.e. you could avoid a cycle by
 # inlining less.
-trait Range extends Iterable[Int]:
+abstract class Range extends Iterable[Int]:
     val start: Int
     val end: Int
     def step: Int

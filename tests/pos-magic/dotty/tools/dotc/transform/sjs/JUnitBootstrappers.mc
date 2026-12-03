@@ -103,7 +103,7 @@ open class JUnitBootstrappers extends MiniPhase:
         some point in the future.
     """
     from .JUnitBootstrappers import *
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = JUnitBootstrappers.name
     override open def description: String = JUnitBootstrappers.description
     override open def isEnabled(using Context): Boolean = super.isEnabled and ctx.settings.scalajs.value

@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
+from .TypeErrors import CyclicReference, TypeError
 from .Periods import *
 from .Contexts import *
 from .Symbols import *
@@ -32,9 +33,11 @@ from .util import Stats
 from java.util import WeakHashMap
 from .config import Config
 from .reporting import *
+from .reporting.messages import BadSymbolicReference
 from .reporting.Diagnostic import LoadingFailure
 from .collection import mutable
-from .cc import CapturingType, derivedCapturingType, stripCapturing
+from .cc import CapturingType
+from .cc.CaptureOps import derivedCapturingType, stripCapturing
 from scala.annotation.internal import sharable
 from scala.compiletime import uninitialized
 from .dotty.tools.dotc.transform import Specialization
@@ -2659,7 +2662,7 @@ object SymDenotations:
 
     # ---- Completion --------------------------------------------------------
 
-    trait LazyType extends UncachedGroundType, (Symbol => LazyType), ((TermSymbol, ClassSymbol) => LazyType):
+    abstract class LazyType extends UncachedGroundType, (Symbol => LazyType), ((TermSymbol, ClassSymbol) => LazyType):
         """ Instances of LazyType are carried by uncompleted symbols.
             Note: LazyTypes double up as (constant) functions from Symbol and
             from (TermSymbol, ClassSymbol) to LazyType. That way lazy types can be
@@ -2811,7 +2814,7 @@ object SymDenotations:
 
         def newCache()(using Context): BaseData = new BaseDataImpl(ctx.period)
 
-    private trait InheritedCacheImpl(val createdAt: Period) extends InheritedCache:
+    private abstract class InheritedCacheImpl(val createdAt: Period) extends InheritedCache:
         #[protected]# def sameGroup(p1: Phase, p2: Phase): Boolean
         private var dependent: WeakHashMap[InheritedCache, Unit] | Null := None
         private var checkedPeriod: Period := Nowhere

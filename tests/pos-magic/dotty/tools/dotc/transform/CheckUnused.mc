@@ -1,6 +1,7 @@
 # package dotty.tools.dotc
 # package transform
 from .ast import *
+from .ast.Desugar import desugar
 from .desugar import ForArtifact, PatternVar, UntupledParam
 from .tpd import *
 from .untpd import ImportSelector
@@ -15,7 +16,8 @@ from .Scopes import newScope
 from .StdNames import nme
 from .Symbols import NoSymbol, Symbol, defn, isDeprecated
 from .Types import *
-from .reporting import CodeAction, Diagnostic, UnusedSymbol
+from .reporting import CodeAction, Diagnostic
+from .reporting.messages import UnusedSymbol
 from .rewrites.Rewrites import ActionPatch
 from .MegaPhase import MiniPhase
 from .typer import ImportInfo, Typer, TyperPhase

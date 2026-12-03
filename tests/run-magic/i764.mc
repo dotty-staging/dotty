@@ -1,4 +1,4 @@
-trait A:
+abstract class A:
     def foo: Int
 
 trait B:

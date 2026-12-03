@@ -1,4 +1,4 @@
-trait Base[{{<F[_]>}}, +A]:
+abstract class Base[{{<F[_]>}}, +A]:
     def f: Int
     type T[#[+]#X] = List[X]
     {{<def this(x: Int) = this()>}}
@@ -9,7 +9,6 @@ object Main:
     trait U:
         #[abstract]# override open def toString = ""
 
-    #[abstract]# case class AC(x: Int)
     witness val i: Int = 3
     {{<implicit def notAConversion(x: Int)(y: Int): String = (x + y).toString>}}
     {{<override implicit def overridingConversion(x: Int): String = x.toString>}}

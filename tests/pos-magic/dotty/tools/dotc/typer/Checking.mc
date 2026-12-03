@@ -2,6 +2,7 @@
 # package dotc
 # package typer
 from .core import *
+from .core.TypeErrors import CyclicReference, TypeError
 from .ast import *
 from .Contexts import *
 from .Types import *
@@ -28,7 +29,7 @@ from .NameKinds import DefaultGetterName
 from .NameOps import *
 from .SymDenotations import NoCompleter, NoDenotation
 from .Applications import UnapplyArgs
-from .Inferencing import isFullyDefined
+from .Inferencing import isFullyDefined, ForceDegree
 from .transform.patmat.SpaceEngine import isIrrefutable, isIrrefutableQuotePattern
 from .transform.ValueClasses import underlyingOfValueClass
 from .config import Feature
@@ -36,10 +37,12 @@ from .Feature import sourceVersion, modularity
 from .config.SourceVersion import *
 from .config import MigrationVersion
 from .printing.Formatting import hlAsKeyword
-from .cc import isCaptureChecking, RetainingAnnotation, isRetainsLike, isDisallowedInCapset
+from .cc import RetainingAnnotation
+from .cc.CaptureOps import isCaptureChecking, isRetainsLike, isDisallowedInCapset
 from .cc.Mutability import isUpdateMethod
 from .collection import mutable
 from .reporting import *
+from .reporting.messages import AbstractMemberMayNotHaveModifier, AbstractOverrideOnlyInTraits, AlreadyDefined, CannotExtendAnyVal, CannotHaveSameNameAs, CantInstantiateAbstractClassOrTrait, ClassCannotExtendEnum, DoesNotConformToBound, DoesNotConformToSelfTypeCantBeInstantiated, DoubleDefinition, EnumMayNotBeValueClasses, IllegalCyclicTypeReference, IllegalErasedDef, ImportedTwice, MatchableWarning, MissingTypeParameterFor, MissingTypeParameterInTypeApp, ModifierNotAllowedForDefinition, NativeMembersMayNotHaveImplementation, NonNamedArgumentInJavaAnnotation, NotAMember, NotAPath, NotClassType, OnlyClassesCanBeAbstract, OnlyClassesCanHaveDeclaredButUndefinedMembers, OverrideClass, ParamsNoInline, RedundantModifier, TailrecNotApplicable, TargetNameOnTopLevelClass, TraitIsExpected, TraitMayNotDefineNativeMethod, TraitsMayNotBeFinal, TypesAndTraitsCantBeImplicit, UnimportedAndImported, UnreducibleApplication, ValueClassCannotExtendAliasOfAnyVal, ValueClassNeedsOneValParam, ValueClassParameterMayNotBeAVar, ValueClassParameterMayNotBeCallByName, ValueClassesMayNotBeAbstract, ValueClassesMayNotBeContainted, ValueClassesMayNotContainInitalization, ValueClassesMayNotDefineASecondaryConstructor, ValueClassesMayNotDefineInner, ValueClassesMayNotDefineNonParameterField, ValueClassesMayNotWrapAnotherValueClass
 from .report import Severity
 from .Annotations import ExperimentalAnnotation
 
@@ -899,6 +902,69 @@ object Checking:
         case _: annot
     end checkNamedArgumentForJavaAnnotation
 
+    trait ReChecking extends Checking:
+        from .tpd import *
+        override open def checkEnumParent(cls: Symbol, firstParent: Symbol)(using Context): Unit = ()
+
+        override open def checkEnum(cdef: untpd.TypeDef, cls: Symbol, firstParent: Symbol)(using Context): Unit =
+            ()
+
+        override open def checkRefsLegal(tree: tpd.Tree, badOwner: Symbol, allowed: (Name, Symbol) => Boolean, where: String)(using Context): Unit =
+            ()
+
+        override open def checkFullyAppliedType(tree: Tree, prefix: String)(using Context): Unit = ()
+        override open def checkEnumCaseRefsLegal(cdef: TypeDef, enumCtx: Context)(using Context): Unit = ()
+        override open def checkAnnotApplicable(annot: Tree, sym: Symbol)(using Context): Boolean = True
+        override open def checkMatchable(tp: Type, pos: SrcPos, pattern: Boolean)(using Context): Unit = ()
+        override open def checkNoModuleClash(sym: Symbol)(using Context) = ()
+        override open def checkCanThrow(tp: Type, span: Span)(using Context): Tree = EmptyTree
+        override open def checkCatch(pat: Tree, guard: Tree)(using Context): Unit = ()
+        override open def checkNoContextFunctionType(tree: Tree)(using Context): Unit = ()
+
+        override open def checkFeature(name: TermName, description: => String, featureUseSite: Symbol, pos: SrcPos, severity: Severity)(using Context): Unit =
+            ()
+
+    trait NoChecking extends ReChecking:
+        from .tpd import *
+
+        override open def checkNonCyclic(sym: Symbol, info: TypeBounds, reportErrors: Boolean)(using Context): Type =
+            info
+
+        override open def checkNonCyclicInherited(joint: Type, parents: List[Type], decls: Scope, pos: SrcPos)(using Context): Unit =
+            ()
+
+        override open def checkStable(tp: Type, pos: SrcPos, kind: String)(using Context): Unit = ()
+
+        override open def checkClassType(tp: Type, pos: SrcPos, traitReq: Boolean, stablePrefixReq: Boolean, refinementOK: Boolean)(using Context): Type =
+            tp
+
+        override open def checkImplicitConversionDefOK(sym: Symbol)(using Context): Unit = ()
+
+        override open def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
+            True
+
+        override open def checkFeasibleParent(tp: Type, pos: SrcPos, where: => String = "")(using Context): Type =
+            tp
+
+        override open def checkAnnotArgs(tree: Tree)(using Context): {tree} = tree
+        override open def checkNoTargetNameConflict(stats: List[Tree])(using Context): Unit = ()
+        override open def checkParentCall(call: Tree, caller: ClassSymbol)(using Context): Unit = ()
+        override open def checkSimpleKinded(tpt: Tree)(using Context): Tree = tpt
+
+        override open def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
+            ()
+
+        override open def checkCaseInheritance(parentSym: Symbol, caseCls: ClassSymbol, pos: SrcPos)(using Context): Unit =
+            ()
+
+        override open def checkNoForwardDependencies(vparams: List[ValDef])(using Context): Unit = ()
+        override open def checkMembersOK(tp: Type, pos: SrcPos)(using Context): Type = tp
+        override open def checkInInlineContext(what: String, pos: SrcPos)(using Context): Unit = ()
+        override open def checkValidInfix(tree: untpd.InfixOp, meth: Symbol)(using Context): Unit = ()
+
+        override open def checkImportSelectors(qualType: Type, selectors: List[untpd.ImportSelector])(using Context): Unit =
+            ()
+
 trait Checking:
     from .tpd import *
 
@@ -1632,66 +1698,3 @@ trait Checking:
 
         if not ctx.compilationUnit.isJava: for sel in selectors: if not sel.isWildcard: checkIdent(sel)
     end checkImportSelectors
-
-trait ReChecking extends Checking:
-    from .tpd import *
-    override open def checkEnumParent(cls: Symbol, firstParent: Symbol)(using Context): Unit = ()
-
-    override open def checkEnum(cdef: untpd.TypeDef, cls: Symbol, firstParent: Symbol)(using Context): Unit =
-        ()
-
-    override open def checkRefsLegal(tree: tpd.Tree, badOwner: Symbol, allowed: (Name, Symbol) => Boolean, where: String)(using Context): Unit =
-        ()
-
-    override open def checkFullyAppliedType(tree: Tree, prefix: String)(using Context): Unit = ()
-    override open def checkEnumCaseRefsLegal(cdef: TypeDef, enumCtx: Context)(using Context): Unit = ()
-    override open def checkAnnotApplicable(annot: Tree, sym: Symbol)(using Context): Boolean = True
-    override open def checkMatchable(tp: Type, pos: SrcPos, pattern: Boolean)(using Context): Unit = ()
-    override open def checkNoModuleClash(sym: Symbol)(using Context) = ()
-    override open def checkCanThrow(tp: Type, span: Span)(using Context): Tree = EmptyTree
-    override open def checkCatch(pat: Tree, guard: Tree)(using Context): Unit = ()
-    override open def checkNoContextFunctionType(tree: Tree)(using Context): Unit = ()
-
-    override open def checkFeature(name: TermName, description: => String, featureUseSite: Symbol, pos: SrcPos, severity: Severity)(using Context): Unit =
-        ()
-
-trait NoChecking extends ReChecking:
-    from .tpd import *
-
-    override open def checkNonCyclic(sym: Symbol, info: TypeBounds, reportErrors: Boolean)(using Context): Type =
-        info
-
-    override open def checkNonCyclicInherited(joint: Type, parents: List[Type], decls: Scope, pos: SrcPos)(using Context): Unit =
-        ()
-
-    override open def checkStable(tp: Type, pos: SrcPos, kind: String)(using Context): Unit = ()
-
-    override open def checkClassType(tp: Type, pos: SrcPos, traitReq: Boolean, stablePrefixReq: Boolean, refinementOK: Boolean)(using Context): Type =
-        tp
-
-    override open def checkImplicitConversionDefOK(sym: Symbol)(using Context): Unit = ()
-
-    override open def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
-        True
-
-    override open def checkFeasibleParent(tp: Type, pos: SrcPos, where: => String = "")(using Context): Type =
-        tp
-
-    override open def checkAnnotArgs(tree: Tree)(using Context): {tree} = tree
-    override open def checkNoTargetNameConflict(stats: List[Tree])(using Context): Unit = ()
-    override open def checkParentCall(call: Tree, caller: ClassSymbol)(using Context): Unit = ()
-    override open def checkSimpleKinded(tpt: Tree)(using Context): Tree = tpt
-
-    override open def checkDerivedValueClass(cdef: untpd.TypeDef, clazz: Symbol, stats: List[Tree])(using Context): Unit =
-        ()
-
-    override open def checkCaseInheritance(parentSym: Symbol, caseCls: ClassSymbol, pos: SrcPos)(using Context): Unit =
-        ()
-
-    override open def checkNoForwardDependencies(vparams: List[ValDef])(using Context): Unit = ()
-    override open def checkMembersOK(tp: Type, pos: SrcPos)(using Context): Type = tp
-    override open def checkInInlineContext(what: String, pos: SrcPos)(using Context): Unit = ()
-    override open def checkValidInfix(tree: untpd.InfixOp, meth: Symbol)(using Context): Unit = ()
-
-    override open def checkImportSelectors(qualType: Type, selectors: List[untpd.ImportSelector])(using Context): Unit =
-        ()

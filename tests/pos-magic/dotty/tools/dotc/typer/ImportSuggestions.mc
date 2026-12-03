@@ -18,7 +18,7 @@ from .ast import untpd, tpd
 from .Implicits import hasExtMethod, Candidate
 from java.util import Timer, TimerTask
 from .collection import mutable
-from .cc import isCaptureChecking
+from .cc.CaptureOps import isCaptureChecking
 
 trait ImportSuggestions:
     """ This trait defines the method `importSuggestionAddendum` that adds an addendum

@@ -1,4 +1,5 @@
 # package dotty.tools.backend.jvm
+from .BTypes import ArrayBType, ClassBType, MethodBType, PrimitiveBType
 from .dotty.tools import initialize
 from .dotty.tools.dotc.core.Symbols import *
 from .org.objectweb.asm import Handle, Opcodes

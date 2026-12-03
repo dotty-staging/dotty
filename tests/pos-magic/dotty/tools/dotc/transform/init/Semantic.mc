@@ -26,7 +26,7 @@ object Semantic:
     """
     # ----- Domain definitions --------------------------------
 
-    sealed trait Value:
+    sealed abstract class Value:
         """ Abstract values
 
             Value = Hot | Cold | Warm | ThisRef | Fun | RefSet
@@ -78,7 +78,7 @@ object Semantic:
     case object Cold extends Value
     """ An object with unknown initialization status"""
 
-    sealed trait Ref extends Value:
+    sealed abstract class Ref extends Value:
         def klass: ClassSymbol
         def outer: Value
 

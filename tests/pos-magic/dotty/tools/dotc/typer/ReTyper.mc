@@ -12,7 +12,7 @@ from .util.Spans import Span
 from .Nullables import *
 from .staging.StagingLevel import *
 
-open class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), ReChecking:
+open class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), Checking.ReChecking:
     """ A version of Typer that keeps all symbols defined and referenced in a
         previously typed tree.
 

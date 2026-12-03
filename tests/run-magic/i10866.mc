@@ -1,4 +1,4 @@
-trait B:
+abstract class B:
     def unapply(arg: A) =
         println("Unapply from B")
         True

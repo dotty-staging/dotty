@@ -10,12 +10,13 @@ from .SymDenotations import *
 from .Denotations import *
 from .Decorators import *
 from .reporting import *
+from .reporting.messages import CyclicReferenceInvolving, CyclicReferenceInvolvingImplicit, OverloadedOrRecursiveMethodNeedsResultType, RecursiveValueNeedsResultType, TermMemberNeedsResultTypeForImplicitSearch
 from .ast import untpd
 from .util import Property
 from .config.Printers import cyclicErrors, noPrinter
 from .collection import mutable
 
-trait TypeError(using creationContext: Context) extends Exception(""):
+abstract class TypeError(using creationContext: Context) extends Exception(""):
     open def computeStackTrace: Boolean =
         """ Will the stack trace of this exception be filled in?
             This is expensive and only useful for debugging purposes.

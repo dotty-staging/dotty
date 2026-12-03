@@ -27,6 +27,7 @@ from .Decorators import *
 from .util import Chars
 from .rewrites.Rewrites import overlapsPatch, patch, unpatch
 from .reporting import *
+from .reporting.messages import AmbiguousTemplateName, AuxConstructorNeedsNonImplicitParameter, BadErased, ByNameParameterNotSupported, DeprecatedInfixNamedArgumentSyntax, DeprecatedWithOperator, DuplicatePrivateProtectedQualifier, EarlyDefinitionsNotSupported, EmptyCatchAndFinallyBlock, EmptyCatchBlock, ErasedTypesCanOnlyBeFunctionTypes, ExistentialTypesNoLongerSupported, ExpectedStartOfTopLevelDefinition, ExpectedTokenButFound, ExpectedTokenButFoundSoftKeyword, ExpectedTypeBoundOrEquals, FinalLocalDef, IdentifierExpected, IllegalContextBounds, IllegalIdentifier, IllegalLiteral, IllegalStartOfSimplePattern, IllegalStartOfStatement, IllegalStartSimpleExpr, IndentationWarning, InterpolatedStringError, MissingReturnType, MixedLeftAndRightAssociativeOps, RepeatedModifier, SeqWildcardPatternPos, UnboundPlaceholderParameter, UnboundWildcardType, UseOfAnyMethodAsInterpolator, VarArgsParamCannotBeGiven, VarArgsParamMustComeLast, VarValParametersMayNotBeCallByName, YieldOrDoExpectedInForComprehension
 from .config import Feature
 from .config.Feature import sourceVersion, migrateTo3
 from .config.SourceVersion import *
@@ -93,7 +94,7 @@ object Parsers:
 
     def unimplementedExpr(using Context): Select = Select(scalaDot(nme.Predef), nme.???)
 
-    trait ParserCommon(open val source: SourceFile)(using Context):
+    abstract class ParserCommon(open val source: SourceFile)(using Context):
         val `in`: ScannerCommon
 
         #[ ------------- POSITIONS ------------------------------------------- ]#

@@ -10,7 +10,7 @@ open class TransformWildcards extends MiniPhase, IdentityDenotTransformer:
         In particular for every valdef that is declared:
           `val x : T = _` to `val x : T = <zero of T>`
     """
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = TransformWildcards.name
     override open def description: String = TransformWildcards.description
 

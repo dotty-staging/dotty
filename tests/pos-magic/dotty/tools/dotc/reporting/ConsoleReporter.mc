@@ -35,7 +35,7 @@ open class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWri
             case _: ()
 
 object ConsoleReporter:
-    trait AbstractConsoleReporter extends AbstractReporter:
+    abstract class AbstractConsoleReporter extends AbstractReporter:
         def printMessage(msg: String): Unit
         """ Print the diagnostic message."""
 

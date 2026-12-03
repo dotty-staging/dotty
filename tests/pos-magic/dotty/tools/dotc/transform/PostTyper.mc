@@ -1,9 +1,11 @@
 # package dotty.tools
 # package dotc
 # package transform
-from .dotty.tools.dotc.ast import Trees, tpd, untpd, desugar, TreeTypeMap
+from .dotty.tools.dotc.ast import Trees, tpd, untpd, TreeTypeMap
+from .dotty.tools.dotc.ast.Desugar import desugar
 from scala.collection import mutable
 from .core import *
+from .core.GadtConstraint import GadtState
 from .dotty.tools.dotc.typer import Checking
 from .dotty.tools.dotc.inlines import Inlines
 from .dotty.tools.dotc.typer import VarianceChecker
@@ -27,15 +29,17 @@ from .config.Printers import typr
 from .config import Feature
 from .util import SrcPos, Stats
 from .reporting import *
+from .reporting.messages import ConstructorProxyNotValue, ContextBoundCompanionNotValue, DummyCaptureParamNotValue, IllegalUnrollPlacement
 from .NameKinds import WildcardParamName, TempResultName
 from .typer.Applications import spread, HasSpreads
 from .typer.Implicits import SearchFailureType
 from .Constants import Constant
 from .cc import *
+from .cc.CaptureOps import CleanupRetains, FunctionOrMethod
 from .dotty.tools.dotc.transform.MacroAnnotations import hasMacroAnnotation
 from .dotty.tools.dotc.core.NameKinds import DefaultGetterName
 from .ast import TreeInfo
-from .dotty.tools.dotc.cc import derivedFunctionOrMethod
+from .dotty.tools.dotc.cc.CaptureOps import derivedFunctionOrMethod
 from .dotty.tools.dotc.core.NameKinds import ContextBoundParamName
 
 object PostTyper:

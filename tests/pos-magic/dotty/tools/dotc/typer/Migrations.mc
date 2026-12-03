@@ -16,6 +16,7 @@ from .config import MigrationVersion as mv
 from .config.Feature import sourceVersion, migrateTo3
 from .config.SourceVersion import *
 from .reporting import *
+from .reporting.messages import OnlyFunctionsCanBeFollowedByUnderscore
 from .NameKinds import ContextBoundParamName
 from .rewrites.Rewrites import patch
 from .util.Spans import Span
@@ -350,9 +351,9 @@ trait Migrations:
                 # The whole body is empty: replace ` extends App` (and any `{}`) with an
                 # empty braceless `main`.
                 endRegion =
-                    if next == c'{':
+                    if next == c'{{':
                         var k := afterApp + 1
-                        while k < content.length and content(k) != c'}': k += 1
+                        while k < content.length and content(k) != c'}}': k += 1
                         if k < content.length: k + 1 else: appEnd
                     else: appEnd
 

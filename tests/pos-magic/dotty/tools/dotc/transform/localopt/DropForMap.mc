@@ -1,6 +1,6 @@
 # package dotty.tools.dotc
 # package transform.localopt
-from .dotty.tools.dotc.ast.desugar import TrailingForMap, TuplingMigrationForMap
+from .dotty.tools.dotc.ast.Desugar.desugar import TrailingForMap, TuplingMigrationForMap
 from .dotty.tools.dotc.ast.tpd import *
 from .dotty.tools.dotc.core.Contexts import *
 from .dotty.tools.dotc.core.Decorators import *

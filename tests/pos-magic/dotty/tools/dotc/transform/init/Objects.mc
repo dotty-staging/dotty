@@ -148,7 +148,7 @@ open class Objects(using Context @constructorOnly):
     sealed trait ValueElement extends Value
     """ ValueElement are elements that can be contained in a ValueSet"""
 
-    sealed trait Scope(using trace: Trace):  # TODO: rename it to reflect that it is key to the heap
+    sealed abstract class Scope(using trace: Trace):  # TODO: rename it to reflect that it is key to the heap
         """Represents the possible values of the current enclosing scope when evaluating an expression"""
         def getTrace: Trace = trace
         def isRef = self.isInstanceOf[Ref]
@@ -159,7 +159,7 @@ open class Objects(using Context @constructorOnly):
         def show(using Context): String
     end Scope
 
-    sealed trait Ref(using Trace) extends Scope, ValueElement:
+    sealed abstract class Ref(using Trace) extends Scope, ValueElement:
         def klass: ClassSymbol
         def isObjectRef: Boolean = self.isInstanceOf[ObjectRef]
         def asObjectRef: ObjectRef = self.asInstanceOf[ObjectRef]

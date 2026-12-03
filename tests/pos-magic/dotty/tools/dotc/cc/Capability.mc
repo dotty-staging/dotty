@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .CaptureOps import ExceptCapability, FunctionOrMethod, MaybeCapability, OnlyCapability, ReadOnlyCapability, captureSet, ccState, derivesFromCapSet, derivesFromCapability, inheritedClassifier, isAliasFun, isCaptureChecking, isClassifiedCapabilityClass, isTopClassifier, isTrackableRef, marksExistentialScope, stripCapturing, widenOwner
 from .core import *
 from .Types import *
 from .Symbols import *
@@ -1309,7 +1310,7 @@ object Capabilities:
         subst(tp)
     end resultToAny
 
-    trait CapMap(using Context) extends BiTypeMap:
+    abstract class CapMap(using Context) extends BiTypeMap:
         override open def mapOver(t: Type): Type =
             match t:
             case FunctionOrMethod(_, _) as t if variance > 0 and not t.isAliasFun: t  # `t` should be mapped in this case by a different call to `toResult`. See [[toResultInResults]].

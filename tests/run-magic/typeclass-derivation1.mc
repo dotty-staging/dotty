@@ -3,7 +3,7 @@ object Deriving:
     sealed trait Shape
     class HasSumShape[T, S <: Tuple]
 
-    trait HasProductShape[T, Xs <: Tuple]:
+    abstract class HasProductShape[T, Xs <: Tuple]:
         def toProduct(x: T): Xs
         def fromProduct(x: Xs): T
 

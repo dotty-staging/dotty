@@ -20,7 +20,7 @@ from scala.compiletime import uninitialized
 
 open class LazyVals extends MiniPhase, IdentityDenotTransformer:
     from .LazyVals import *
-    from .tpd import *
+    from .tpd import cpy as _, *
 
     open class OffsetInfo(var defs: List[Tree], var ord: Int = 0)
     """The map contains the list of the offset trees."""

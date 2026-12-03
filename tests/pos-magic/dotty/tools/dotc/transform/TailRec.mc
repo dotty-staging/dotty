@@ -11,6 +11,7 @@ from .Constants import Constant
 from .NameKinds import DefaultGetterName, TailLabelName, TailLocalName, TailTempName
 from .StdNames import nme
 from .reporting import *
+from .reporting.messages import RecurseWithDefault, TailrecNestedCall, TailrecNotApplicable
 from .transform.MegaPhase import MiniPhase
 from scala.collection import immutable
 from .dotty.tools import initialize
@@ -107,7 +108,7 @@ open class TailRec extends MiniPhase:
           ported and heavily modified for dotty by Dmitry Petrashko
           moved after erasure and adapted to emit `Labeled` blocks by Sébastien Doeraene
     """
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = TailRec.name
     override open def description: String = TailRec.description
     override open def runsAfter: Set[String] = Set(Erasure.name)  # tailrec assumes erased types

@@ -1,4 +1,4 @@
-trait A(val someAs: *A):
+abstract class A(val someAs: *A):
     override def toString = someAs.length + " As"
 
 object B extends A(None, None, None)

@@ -63,7 +63,7 @@ trait DT:
 trait IT extends DT:
     @targetName("f2") def f() = println("IT")
 
-trait MPT
+abstract class MPT
 
 trait AT extends MPT, DT:
     @targetName("f2") #[abstract]# override def f() =

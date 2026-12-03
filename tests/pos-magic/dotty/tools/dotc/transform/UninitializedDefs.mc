@@ -18,7 +18,7 @@ open class UninitializedDefs extends MiniPhase:
 
         @syntax markdown
     """
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = UninitializedDefs.name
     override open def description: String = UninitializedDefs.description
 

@@ -289,7 +289,7 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val
         suffix = if lineEnd: "\n" else: ""
         s"\n{name} ({count} bytes, starting from {base}):{suffix}"
 
-    trait PrinterSectionUnpickler[T](open val name: String):
+    abstract class PrinterSectionUnpickler[T](open val name: String):
         def unpickle0(reader: TastyReader)(using refs: NameRefs): T
 
     #[protected]# open def nameStr(str: String): String = str

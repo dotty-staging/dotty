@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .CaptureOps import IllegalCaptureRef, derivesFromCapSet, derivesFromCapability, derivesFromStateful, inheritedClassifier, isBoxed, isCaptureChecking, isCaptureCheckingOrSetup
 from .core import *
 from .Types import *
 from .Symbols import *
@@ -86,9 +87,9 @@ object CapturingType:
             We avoid caching capturing types when IgnoreCaptures mode is set.
         """
         ctx.mode.`is`(Mode.IgnoreCaptures) and decomposeCapturingType(tp).isDefined
-end CapturingType
 
-object CapturingOrRetainsType:
-    def unapply(tp: AnnotatedType)(using Context): Option[(Type, CaptureSet)] =
-        if ctx.mode.`is`(Mode.IgnoreCaptures): `None`
-        else: CapturingType.decomposeCapturingType(tp, alsoRetains = True)
+    object OrRetains:
+        def unapply(tp: AnnotatedType)(using Context): Option[(Type, CaptureSet)] =
+            if ctx.mode.`is`(Mode.IgnoreCaptures): `None`
+            else: CapturingType.decomposeCapturingType(tp, alsoRetains = True)
+end CapturingType
