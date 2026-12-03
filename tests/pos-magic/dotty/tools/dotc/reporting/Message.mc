@@ -9,7 +9,8 @@ from .Symbols import *
 from .Types import *
 from .Flags import *
 from .printing import RefinedPrinter, MessageLimiter
-from .printing.Texts import Text, Str
+from .printing import Texts
+from .printing.Texts import Text
 from .printing.Formatting import hl
 from .config import SourceVersion
 from .util import SimpleIdentitySet
@@ -267,7 +268,7 @@ object Message:
 
         override def toTextCapability(c: Capability): Text =
             match (c, super.toTextCapability(c)):
-            case (c: RootCapability, Str(s)) if seen.isActive: seen.record(s, isType = False, c)
+            case (c: RootCapability, Texts.Str(s)) if seen.isActive: seen.record(s, isType = False, c)
             case (_, txt): txt
 
         override def toTextCapturing(parent: Type, refs: GeneralCaptureSet, boxText: Text) =
@@ -295,7 +296,7 @@ object Message:
         override def toText(tp: Type): Text =
             if not tp.exists or tp.isErroneous: seen.nonSensical := True
             match tp:
-            case (tp: TypeRef) if useSourceModule(tp.symbol): Str("object ") ~ super.toText(tp)
+            case (tp: TypeRef) if useSourceModule(tp.symbol): self.Str("object ") ~ super.toText(tp)
             case _: super.toText(tp)
 
         override def toText(sym: Symbol): Text =

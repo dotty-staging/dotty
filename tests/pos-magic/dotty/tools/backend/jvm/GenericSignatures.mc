@@ -11,6 +11,7 @@ from .dotty.tools.dotc.core.Names import Name
 from .dotty.tools.dotc.core.NameOps import *
 from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.core.Types import *
+from .dotty.tools.dotc.core.Types import ClassInfo
 from .dotty.tools.dotc.core.TypeApplications import *
 from .dotty.tools.dotc.core.TypeErasure import *
 from .dotty.tools.dotc.core.classfile import ClassfileConstants

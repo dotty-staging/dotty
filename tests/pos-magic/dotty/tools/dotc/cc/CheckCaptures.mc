@@ -431,7 +431,7 @@ open class CheckCaptures extends Recheck, SymTransformer:
                     match t:
                     case RefinedType(parent, _, CapturingType(_, refs: VarInTypeTree)) as t if refs.isRefining and refs.elems.exists(isSkolemRooted):
                         apply(parent)
-                    case CapturingType(parent, refs) as t: derivedCapturingType(t, apply(parent), refs)
+                    case CapturingType(parent, refs) as t: self.derivedCapturingType(t, apply(parent), refs)
                     case _: mapOver(t)
 
         open def assertSub(cs1: CaptureSet, cs2: CaptureSet)(using Context) =

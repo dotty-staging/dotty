@@ -408,7 +408,7 @@ object Trees:
 
     # ----------- Tree case classes ------------------------------------
 
-    case class Ident[+T <: Untyped] #[private[ast]]# (name: Name)(using @constructorOnly src: SourceFile) extends RefTree[T]:
+    open case class Ident[+T <: Untyped] #[private[ast]]# (name: Name)(using @constructorOnly src: SourceFile) extends RefTree[T]:
         """ name"""
         type ThisTree[#[+]#T <: Untyped] = Ident[T]
         def qualifier: Tree[T] = genericEmptyTree
@@ -529,7 +529,7 @@ object Trees:
         """ name = arg, outside a parameter list"""
         type ThisTree[#[+]#T <: Untyped] = Assign[T]
 
-    case class Block[+T <: Untyped] #[private[ast]]# (stats: List[Tree[T]], expr: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
+    open case class Block[+T <: Untyped] #[private[ast]]# (stats: List[Tree[T]], expr: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ { stats; expr }"""
         type ThisTree[#[+]#T <: Untyped] = Block[T]
         override def isType: Boolean = expr.isType
@@ -705,7 +705,7 @@ object Trees:
         """
         type ThisTree[#[+]#T <: Untyped] = SplicePattern[T]
 
-    case class TypeTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends DenotingTree[T], TypTree[T]:
+    open case class TypeTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends DenotingTree[T], TypTree[T]:
         """ A type tree that represents an existing or inferred type"""
         type ThisTree[#[+]#T <: Untyped] <: TypeTree[T]
         override def isEmpty: Boolean = not hasType
@@ -870,7 +870,7 @@ object Trees:
 
         def isBackquoted: Boolean = hasAttachment(Backquoted)
 
-    case class Template[+T <: Untyped] #[private[ast]]# (constr: DefDef[T], private var preParentsOrDerived: LazyTreeList[T], _self_ : ValDef[T], private var preBody: LazyTreeList[T])(using @constructorOnly src: SourceFile) extends DefTree[T], WithLazyFields:
+    open case class Template[+T <: Untyped] #[private[ast]]# (constr: DefDef[T], private var preParentsOrDerived: LazyTreeList[T], _self_ : ValDef[T], private var preBody: LazyTreeList[T])(using @constructorOnly src: SourceFile) extends DefTree[T], WithLazyFields:
         """ extends parents { self => body }
             @param preParentsOrDerived A list of parents followed by a list of derived classes,
                                        if this is of class untpd.DerivingTemplate.

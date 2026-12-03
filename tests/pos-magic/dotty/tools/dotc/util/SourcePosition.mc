@@ -8,7 +8,7 @@ from .core.Contexts import Context
 from .Spans import Span, NoSpan
 from scala.annotation.internal import sharable
 
-case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition | Null = None) extends SrcPos, interfaces.SourcePosition, Showable:
+open case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition | Null = None) extends SrcPos, interfaces.SourcePosition, Showable:
     """ A source position is comprised of a span and a source file.
 
         `outer` must not be `NoSourcePosition`. It should be `null` instead (the default).
