@@ -398,7 +398,7 @@ object TastyFormat {
   final val AttributesSection = "Attributes"
 
   /** Tags used to serialize names, should update [[TastyFormat$.nameTagToString]] if a new constant is added */
-  class NameTags {
+  open class NameTags {
     final val UTF8 = 1               // A simple name in UTF8 encoding.
 
     final val QUALIFIED = 2          // A fully qualified name `<prefix>.<suffix>`.
