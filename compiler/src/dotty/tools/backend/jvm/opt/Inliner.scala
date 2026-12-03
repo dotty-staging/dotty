@@ -794,36 +794,30 @@ final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: Clas
    */
   private def findIllegalAccess(instructions: InsnList, calleeDeclarationClass: ClassBType, destinationClass: ClassBType): Either[(AbstractInsnNode, OptimizerWarning), List[AbstractInsnNode]] = {
     def isAccessibleField(owner: String, name: String, desc: String): Either[OptimizerWarning, Boolean] =
-      for {
-        fieldRefClass <- bTypesFromClassfile.classBTypeFromParsedClassfile(owner)
-        (fieldNode, fieldDeclClassNode) <- byteCodeRepository.fieldNode(fieldRefClass.internalName, name, desc)
-        fieldDeclClass <- bTypesFromClassfile.classBTypeFromParsedClassfile(fieldDeclClassNode)
-      } yield {
-        val res = Inliner.memberIsAccessible(fieldNode.access, fieldDeclClass, fieldRefClass, destinationClass)
-        if res then
-          // ensure the result ClassBType is cached (for stack map frame calculation)
-          bTypesFromClassfile.bTypeForDescriptorFromClassfile(desc)
-        res
-      }
+      bTypesFromClassfile.classBTypeFromParsedClassfile(owner).flatMap: fieldRefClass =>
+        byteCodeRepository.fieldNode(fieldRefClass.internalName, name, desc).flatMap: (fieldNode, fieldDeclClassNode) =>
+          bTypesFromClassfile.classBTypeFromParsedClassfile(fieldDeclClassNode).map: fieldDeclClass =>
+            val res = Inliner.memberIsAccessible(fieldNode.access, fieldDeclClass, fieldRefClass, destinationClass)
+            if res then
+              // ensure the result ClassBType is cached (for stack map frame calculation)
+              bTypesFromClassfile.bTypeForDescriptorFromClassfile(desc)
+            res
     def isAccessibleMethod(owner: String, name: String, desc: String, descToLoad: => String | Null = null, isInvokeSpecial: Boolean = false): Either[OptimizerWarning, Boolean] =
-      for {
-        methodRefClass <- bTypesFromClassfile.classBTypeFromParsedClassfile(owner)
-        (methodNode, methodDeclClassNode) <- byteCodeRepository.methodNode(methodRefClass.internalName, name, desc)
-        methodDeclClass <- bTypesFromClassfile.classBTypeFromParsedClassfile(methodDeclClassNode)
-      } yield {
-        val res =
-          if isInvokeSpecial && name != BCodeUtils.INSTANCE_CONSTRUCTOR_NAME then
-            // invokespecial is used for private method calls, super calls and instance constructor calls.
-            // private method and super calls can only be inlined into the same class.
-            destinationClass == calleeDeclarationClass
-          else // INVOKEVIRTUAL, INVOKESTATIC, INVOKEINTERFACE and INVOKESPECIAL of constructors
-            Inliner.memberIsAccessible(methodNode.access, methodDeclClass, methodRefClass, destinationClass)
-        if res then
-          // ensure the result ClassBType is cached (for stack map frame calculation)
-          val toLoad = descToLoad
-          if toLoad != null then bTypesFromClassfile.bTypeForDescriptorFromClassfile(toLoad)
-        res
-      }
+      bTypesFromClassfile.classBTypeFromParsedClassfile(owner).flatMap: methodRefClass =>
+        byteCodeRepository.methodNode(methodRefClass.internalName, name, desc).flatMap: (methodNode, methodDeclClassNode) =>
+          bTypesFromClassfile.classBTypeFromParsedClassfile(methodDeclClassNode).map: methodDeclClass =>
+            val res =
+              if isInvokeSpecial && name != BCodeUtils.INSTANCE_CONSTRUCTOR_NAME then
+                // invokespecial is used for private method calls, super calls and instance constructor calls.
+                // private method and super calls can only be inlined into the same class.
+                destinationClass == calleeDeclarationClass
+              else // INVOKEVIRTUAL, INVOKESTATIC, INVOKEINTERFACE and INVOKESPECIAL of constructors
+                Inliner.memberIsAccessible(methodNode.access, methodDeclClass, methodRefClass, destinationClass)
+            if res then
+              // ensure the result ClassBType is cached (for stack map frame calculation)
+              val toLoad = descToLoad
+              if toLoad != null then bTypesFromClassfile.bTypeForDescriptorFromClassfile(toLoad)
+            res
 
     /*
      * Check if `instruction` can be transplanted to `destinationClass`.
