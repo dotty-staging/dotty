@@ -114,7 +114,7 @@ abstract class StringReader:
     open class StringLookaheadReader extends StringReader:
         open val buf: String = _self_.buf
         open val endIdx = _self_.endIdx
-        charOffset := _self_.charOffset
-        ch := _self_.ch
+        self.charOffset := _self_.charOffset
+        self.ch := _self_.ch
         override open def decodeUni: Boolean = _self_.decodeUni
         open def error(msg: String, offset: Int): Unit = _self_.error(msg, offset)
