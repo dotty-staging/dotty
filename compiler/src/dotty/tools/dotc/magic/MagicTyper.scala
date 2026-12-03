@@ -44,16 +44,16 @@ object MagicTyper:
   private val disabledPredefConversionNames: Set[Name] =
     Set("tuple2ToZippedOps".toTermName, "tuple3ToZippedOps".toTermName)
 
-
   case class BindingKind(prec: Typer.BindingPrec, priority: Int, isImport: Boolean = false):
     def exists = priority != 0
-    def isExplicit = priority == 2
+    def isExplicit = priority == 3
 
   val NothingBound = BindingKind(BindingPrec.NothingBound, 0)
+  val InPackage = BindingKind(BindingPrec.PackageClause, 1)
   val WildImport = BindingKind(BindingPrec.WildImport, 1, isImport = true)
-  val NamedImport = BindingKind(BindingPrec.NamedImport, 2, isImport = true)
-  val Inheritance = BindingKind(BindingPrec.Inheritance, 1)
-  val Definition = BindingKind(BindingPrec.Definition, 2)
+  val NamedImport = BindingKind(BindingPrec.NamedImport, 3, isImport = true)
+  val Inheritance = BindingKind(BindingPrec.Inheritance, 2)
+  val Definition = BindingKind(BindingPrec.Definition, 3)
 
   /** A class to cache toplevel names visible for name resolution once the
    *  definitions of the top level objects have been looked up. Used as an
@@ -341,7 +341,12 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
                 curOwner
             effectiveOwner.thisType.select(name, defDenot)
         val foundPrec = found match
-          case found: NamedType if isInherited(found.denot, curOwner) => Inheritance
+          case found: NamedType =>
+            if isInherited(found.denot, curOwner) then Inheritance
+            else
+              val foundFile = found.symbol.associatedFile
+              if foundFile != null && foundFile != ctx.source.file then InPackage
+              else Definition
           case _ => Definition
         disambiguate(found, foundPrec)
 
@@ -370,6 +375,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
       do ()
 
       if foundKind == Definition || foundKind == NamedImport && !extMethod then
+        // highest priority, return found
         found
       else
         if !foundKind.exists

@@ -32,14 +32,15 @@ object messages:
 
             i"""|The identifier $name is ambiguous because $precedent
                 |
-                |There are two precedences. At the higher precedence are
+                |There three precedence levels. At the highest precedence are
                 | - Definitions in an enclosing scope
                 | - Names introduced by import of a specific name
-                |At the lower predendece are all other kinds of bindings:
+                |At the middle precedence are
                 | - Inherited definitions
+                |At the lowest predendece are all other kinds of bindings:
                 | - Names introduced by wildcard import
                 | - Definitions from packages in other files
-                |Note:
+x                |Note:
                 | - When importing, you can avoid naming conflicts by renaming:
                 |   ${hl("from")} ... import $name as ${name.show}Tick
                 |"""
