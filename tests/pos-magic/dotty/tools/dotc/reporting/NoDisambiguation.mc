@@ -9,7 +9,8 @@ from .Symbols import *
 from .Types import *
 from .Flags import *
 from .printing import RefinedPrinter, MessageLimiter
-from .printing.Texts import Text, Str
+from .printing import Texts
+from .printing.Texts import Text
 from .printing.Formatting import hl
 from .config import SourceVersion
 from .util import SimpleIdentitySet

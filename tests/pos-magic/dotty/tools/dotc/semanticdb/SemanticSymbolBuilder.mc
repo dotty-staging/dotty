@@ -4,6 +4,7 @@
 from .core.Contexts import *
 from .core.Symbols import *
 from .core.Flags import *
+from .core.Flags import Synthetic
 from .core.TypeErrors import MissingType
 from .core.NameOps import *
 from .core.Names import *

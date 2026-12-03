@@ -4,6 +4,7 @@
 ]#
 
 # package dotty.tools.io
+from .ZipArchive import FileZipArchive
 from java.io import IOException, InputStream, OutputStream, BufferedOutputStream, ByteArrayOutputStream
 from java.nio.file import FileAlreadyExistsException, Files, Paths
 

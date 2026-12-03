@@ -21,8 +21,11 @@ import util.SourceFile
  *     `Bar` of their own, together with their companions.
  *   - All other definitions go into the companion object of `Foo`, which is created
  *     if there is none. This includes the definitions that extend a sealed class or
- *     trait of `Foo.scala` other than `Foo`, and these sealed classes and traits,
- *     since a sealed class and its subclasses must be in the same source.
+ *     trait of `Foo.scala` other than `Foo`, and the definitions that contain these
+ *     sealed classes and traits, since a sealed class and its subclasses must be in
+ *     the same source. Sealed classes and their subclasses count also if they are
+ *     nested in the top-level definitions, and subclasses count also if they are
+ *     anonymous.
  *
  *  A source is not split if the object `Foo` extends one of the definitions that
  *  would be moved into it.
@@ -162,16 +165,53 @@ object ScalaSourceSplitter:
     private def parentNames(stat: Tree): Set[String] =
       namesIn(template(stat).toList.flatMap(_.parents))
 
-    /** The sealed classes and traits of the source that are extended in the source */
-    private val sealedParents: Set[String] =
-      val sealedNames = defs.collect { case stat: TypeDef if stat.mods.is(Sealed) => stat.name.toString }.toSet
-      defs.flatMap(parentNames).toSet.intersect(sealedNames)
+    /** The names in the parents of the classes and objects in `stat`, including `stat`
+     *  itself, nested classes and objects, and anonymous classes
+     */
+    private def nestedParentNames(stat: Tree): Set[String] =
+      val parents = collection.mutable.ListBuffer[Tree]()
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case impl: Template => parents ++= impl.parents
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(stat)
+      namesIn(parents.toList)
+
+    /** The names of the sealed classes and traits in `stat`, including `stat` itself */
+    private def sealedNamesIn(stat: Tree): Set[String] =
+      val names = collection.mutable.Set[String]()
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case tdef: TypeDef if tdef.mods.is(Sealed) => names += tdef.name.toString
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(stat)
+      names.toSet
+
+    /** The top-level definitions that contain a sealed class or trait extended in another
+     *  top-level definition, together with the top-level definitions that extend it.
+     *  A sealed class and its subclasses must be in the same source, so these go into the
+     *  companion of the main class. The sealed class and the subclasses can be nested
+     *  in the top-level definitions, and the subclasses can be anonymous.
+     */
+    private val sealedHierarchyNames: Set[String] =
+      val result = collection.mutable.Set[String]()
+      for
+        container <- defs
+        sealedName <- sealedNamesIn(container)
+        sub <- defs
+        if nameOf(sub) != nameOf(container) && nestedParentNames(sub).contains(sealedName)
+      do
+        result += nameOf(container)
+        result += nameOf(sub)
+      result.toSet
 
     /** Does the definition `stat` have to go into the companion of the main class? */
     private def toCompanion(stat: Tree): Boolean =
-      !isClassLike(stat)
-      || sealedParents.contains(nameOf(stat))
-      || parentNames(stat).exists(sealedParents.contains)
+      !isClassLike(stat) || sealedHierarchyNames.contains(nameOf(stat))
 
     /** The names of the definitions that go into the companion. A class or object goes
      *  there with its companion, and with the type alias of the same name if there is one.

@@ -4,6 +4,7 @@
 from .core.Symbols import *
 from .core.Contexts import Context
 from .core.Types import *
+from .core.Types import Type
 from .core.Annotations import Annotation
 from .core import Flags
 from .core.Names import Name

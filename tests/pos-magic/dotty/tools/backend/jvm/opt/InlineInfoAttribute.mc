@@ -17,7 +17,7 @@ from .OptimizerWarning import UnknownScalaInlineInfoVersion
 from scala.collection import mutable
 from .org.objectweb.asm import *
 
-case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineInfoAttribute.attributeName):
+open case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineInfoAttribute.attributeName):
     """This attribute stores the InlineInfo for a ClassBType as an independent classfile attribute.
        The compiler does so for every class being compiled.
 

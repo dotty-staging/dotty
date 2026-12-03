@@ -4,12 +4,15 @@
 from .core import *
 from .Phases import *
 from .ast.tpd import *
+from .ast.tpd import Tree
 from .ast.Trees import WithEndMarker, mods
 from .Contexts import *
 from .Symbols import *
 from .Flags import *
+from .Flags import Synthetic
 from .Names import Name
 from .Types import *
+from .Types import Type
 from .StdNames import nme, tpnme
 from .NameOps import *
 from .Denotations import StaleSymbol

@@ -3,7 +3,8 @@
 # package tasty
 from java.util import UUID
 from .dotty.tools.tasty import TastyFormat, TastyVersion, TastyBuffer, TastyReader, TastyHeaderUnpickler, UnpicklerConfig
-from .dotty.tools.tasty.besteffort import BestEffortTastyHeader, BestEffortTastyHeaderUnpickler
+from .dotty.tools.tasty.besteffort import BestEffortTastyHeaderUnpickler
+from .dotty.tools.tasty.besteffort.BestEffortTastyHeaderUnpickler import BestEffortTastyHeader
 from .TastyFormat.NameTags import *
 from .TastyFormat import nameTagToString
 from .TastyBuffer import NameRef
