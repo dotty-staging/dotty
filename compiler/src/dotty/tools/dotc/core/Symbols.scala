@@ -212,6 +212,9 @@ object Symbols extends SymUtils {
     final def isStatic(using Context): Boolean =
       lastDenot.initial.isStatic
 
+    final def isMagic(using Context): Boolean =
+      lastDenot.enclosingClass.is(Magic)
+
     /** This symbol entered into owner's scope (owner must be a class). */
     final def entered(using Context): this.type = {
       if (this.owner.isClass) {

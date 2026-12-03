@@ -1264,8 +1264,9 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
   override def kindString(sym: Symbol): String = {
     val flags = sym.flagsUNSAFE
     if (flags.is(Package)) "package"
-    else if (sym.isPackageObject) "package object"
-    else if (flags.is(Module)) "object"
+    else if (sym.isPackageObject) s"package ${moduleStr(sym)}"
+    else if flags.is(Given) && sym.isMagic then "witness"
+    else if (flags.is(Module)) moduleStr(sym)
     else if (sym.isClassConstructor) "constructor"
     else super.kindString(sym)
   }

@@ -635,16 +635,19 @@ class PlainPrinter(_ctx: Context) extends Printer {
   protected def treatAsTypeParam(sym: Symbol): Boolean = false
   protected def treatAsTypeArg(sym: Symbol): Boolean = false
 
+  protected def moduleStr(sym: Symbol): String =
+    if sym.isMagic then "module" else "object"
+
   /** String representation of symbol's kind. */
   def kindString(sym: Symbol): String = {
     val flags = sym.flagsUNSAFE
     if (flags.is(PackageClass)) "package class"
     else if (flags.is(PackageVal)) "package"
     else if (sym.isPackageObject)
-      if (sym.isClass) "package object class"
-      else "package object"
+      if (sym.isClass) s"package ${moduleStr(sym)} class"
+      else s"package ${moduleStr(sym)}"
     else if (sym.isAnonymousClass) "anonymous class"
-    else if (flags.is(ModuleClass)) "object class"
+    else if (flags.is(ModuleClass)) s"${moduleStr(sym)} class"
     else if (flags.is(ModuleVal)) "object"
     else if (flags.is(Trait)) "trait"
     else if (sym.isClass) "class"
@@ -655,7 +658,7 @@ class PlainPrinter(_ctx: Context) extends Printer {
     else if sym.is(Given) then "given instance"
     else if (flags.is(Lazy)) "lazy value"
     else if (sym.isMutableVar) "variable"
-    else if (sym.isClassConstructor && sym.isPrimaryConstructor) "primary constructor"
+    else if (sym.isClassConstructor && sym.isPrimaryConstructor && !sym.isMagic) "primary constructor"
     else if (sym.isClassConstructor) "constructor"
     else if (sym.is(Method)) "method"
     else if (sym.isTerm) "value"

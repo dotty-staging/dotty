@@ -258,6 +258,7 @@ object ErrorReporting {
 
       val attempts = mutable.ListBuffer[(Tree, String)]()
       val nested = mutable.ListBuffer[NestedFailure]()
+      val inapplicable = mutable.ListBuffer[Implicits.InapplicableConversions]()
       for
         failures <- qual1.getAttachment(Typer.HiddenSearchFailure)
         failure <- failures
@@ -265,6 +266,7 @@ object ErrorReporting {
         failure.reason match
           case fail: NestedFailure => nested += fail
           case fail: FailedExtension => attempts += ((failure.tree, whyFailedStr(fail)))
+          case fail: Implicits.InapplicableConversions => inapplicable += fail
           case fail: Implicits.NoMatchingImplicits => // do nothing
           case _ => attempts += ((failure.tree, ""))
       if foundWithoutNull then
@@ -294,6 +296,9 @@ object ErrorReporting {
            |Extension methods were tried, but the search failed with:
            |
            |${nested.head.explanation.indented(4)}"""
+      else if inapplicable.nonEmpty then
+        i""".
+           |${inapplicable.head.whyNotTried}"""
       else if tree.hasAttachment(desugar.MultiLineInfix) then
         i""".
            |Note that `${tree.name}` is treated as an infix operator in Scala 3.

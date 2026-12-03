@@ -556,6 +556,32 @@ object Implicits:
     override def toString = s"TooUnspecific"
   end TooUnspecific
 
+  /** A failure of a search for a view to `expectedType` in Magic, where the conversions
+   *  `convs` were eligible but not tried, since `expectedType` is not an into type.
+   */
+  class InapplicableConversions(val convs: List[TermRef], expectedType: Type, argument: Tree, constraint: Constraint)
+  extends NoMatchingImplicits(expectedType, argument, constraint):
+
+    /** An explanation why `convs` were not tried */
+    def whyNotTried(using Context): String =
+      val convsStr = convs.distinctBy(_.symbol) match
+        case conv :: Nil =>
+          i"The implicit conversion ${conv.symbol.showLocated}\nwas"
+        case uniqueConvs =>
+          val lines = uniqueConvs.map(conv => i"\n  ${conv.symbol.showLocated}")
+          i"The implicit conversions${lines.mkString}\nwere"
+      expectedType match
+        case SelectionProto(name, _, _, _, _) =>
+          i"$convsStr not tried since implicit conversions are not applied to the qualifiers\nof selections such as `.$name`."
+        case _ =>
+          i"$convsStr not tried since ${clarify(expectedType)} is not an `into[...]` type."
+
+    override def notes(using Context) =
+      Note(i"\n\nNote: $whyNotTried") :: Nil
+
+    override def toString = s"InapplicableConversions($convs, $expectedType, $argument)"
+  end InapplicableConversions
+
   /** An ambiguous implicits failure */
   class AmbiguousImplicits(val alt1: SearchSuccess, val alt2: SearchSuccess, val expectedType: Type, val argument: Tree, val nested: Boolean = false) extends SearchFailureType:
 
@@ -1850,9 +1876,20 @@ trait Implicits:
             else if sourceVersion.isAtLeast(SourceVersion.`3.5`) then SearchMode.CompareErr
             else if sourceVersion.isAtLeast(SourceVersion.`3.4`) then SearchMode.CompareWarn
             else SearchMode.Old)
+          .recoverWith: failure =>
+            failure.reason match
+              case _: (AmbiguousImplicits | DivergingImplicit) => failure
+              case _ if excludedConversions.isEmpty => failure
+              case _ =>
+                SearchFailure(
+                  InapplicableConversions(excludedConversions.toList, pt, argument, ctx.typerState.constraint),
+                  span)
     end bestImplicit
 
     def implicitScope(tp: Type): OfTypeImplicits = ctx.run.nn.implicitScope(tp)
+
+    /** The conversions that were dropped by `restrictForMagic` in this search */
+    private val excludedConversions = new mutable.ListBuffer[TermRef]
 
     /** In a Magic compilation unit, the eligible candidates `cands` of a search for a view
      *  to `pt` without the conversions that are not applicable for `pt`. This is done here,
@@ -1861,7 +1898,7 @@ trait Implicits:
      */
     private def restrictForMagic(cands: List[Candidate]): List[Candidate] =
       if ctx.compilationUnit.isMagic && !argument.isEmpty
-      then withoutInapplicableConversions(cands, pt)
+      then withoutInapplicableConversions(cands, pt, excludedConversions)
       else cands
 
     /** All available implicits, without ranking */
