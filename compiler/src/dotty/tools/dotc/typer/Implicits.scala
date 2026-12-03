@@ -36,6 +36,7 @@ import Message.Note
 import transform.Splicer
 import annotation.tailrec
 import NullOpsDecorator.stripNull
+import magic.MagicTyper.withoutInapplicableConversions
 
 import scala.annotation.internal.sharable
 import scala.annotation.{nowarn, threadUnsafe}
@@ -1732,6 +1733,7 @@ trait Implicits:
               }
             else ctxImplicits.eligible(wildProto)
           else implicitScope(wildProto).eligible
+        preEligible = restrictForMagic(preEligible)
         if !ignored.isEmpty then
           preEligible =
             preEligible.filter(candidate => !ignored.contains(candidate.implicitRef.underlyingRef.symbol))
@@ -1852,10 +1854,20 @@ trait Implicits:
 
     def implicitScope(tp: Type): OfTypeImplicits = ctx.run.nn.implicitScope(tp)
 
+    /** In a Magic compilation unit, the eligible candidates `cands` of a search for a view
+     *  to `pt` without the conversions that are not applicable for `pt`. This is done here,
+     *  at the search site, since eligible candidates are cached independently of
+     *  compilation units.
+     */
+    private def restrictForMagic(cands: List[Candidate]): List[Candidate] =
+      if ctx.compilationUnit.isMagic && !argument.isEmpty
+      then withoutInapplicableConversions(cands, pt)
+      else cands
+
     /** All available implicits, without ranking */
     def allImplicits: Set[SearchSuccess] = {
-      val contextuals = ctx.implicits.eligible(wildProto).map(tryImplicit(_, contextual = true))
-      val inscope = implicitScope(wildProto).eligible.map(tryImplicit(_, contextual = false))
+      val contextuals = restrictForMagic(ctx.implicits.eligible(wildProto)).map(tryImplicit(_, contextual = true))
+      val inscope = restrictForMagic(implicitScope(wildProto).eligible).map(tryImplicit(_, contextual = false))
       (contextuals.toSet ++ inscope).collect {
         case success: SearchSuccess => success
       }

@@ -32,3 +32,20 @@ def inch(i: Inches): Double = i.v
 val g = inch(3)         # error
 def inch2(i: into[Inches]): Double = i.v
 val h = inch2(3)        # ok
+
+# Inside the object that defines a witness, the witness is in lexical scope. Since a
+# selection is not an into target, the witness is not a candidate for it, so the
+# extension method in the implicit scope of the qualifier is found, as it is outside
+# of the object, see tests/pos-magic/implicit-conversion-witnesses.mc.
+object Syms:
+    class Denot(val owner: Int)
+    class Sym:
+        def denot = Denot(1)
+        def ownerInside = self.owner    # ok
+    object Sym:
+        extension (sym: Sym) def owner: Int = sym.denot.owner
+    witness object toDenot extends ImplicitConversion:
+        def apply(sym: Sym): Denot = sym.denot
+    def owner(s: Sym) = s.owner         # ok
+
+def ownerOutside(s: Syms.Sym) = s.owner  # ok
