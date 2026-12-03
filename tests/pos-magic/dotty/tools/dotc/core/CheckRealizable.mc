@@ -87,17 +87,17 @@ open class CheckRealizable(using Context):
                         # roughly: it's realizable if the info does not have bad bounds
                         tpInfoRealizable.mapError(r => new ProblemInUnderlying(tp, r))
 
-                r `andAlso` local:
-                    if (sym.isStableMember): sym.setFlag(StableRealizable)  # it's known to be stable and realizable
-                    realizability(tp.prefix)
-                `mapError` local:
-                    r =>
-                        if (tp.info.isStable and tpInfoRealizable == Realizable):
-                            # A mutable path is in fact stable and realizable if it has a realizable singleton type.
+                local:
+                    r `andAlso` local:
+                        if (sym.isStableMember): sym.setFlag(StableRealizable)  # it's known to be stable and realizable
+                        realizability(tp.prefix)
+                .mapError: r =>
+                    if (tp.info.isStable and tpInfoRealizable == Realizable):
+                        # A mutable path is in fact stable and realizable if it has a realizable singleton type.
 
-                            sym.setFlag(StableRealizable)
-                            Realizable
-                        else: r
+                        sym.setFlag(StableRealizable)
+                        Realizable
+                    else: r
         case (_: SingletonType) | NoPrefix: Realizable
         case tp:
             if not MatchTypes.isConcrete(tp): NotConcrete

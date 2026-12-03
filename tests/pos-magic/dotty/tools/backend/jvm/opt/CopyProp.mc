@@ -303,12 +303,11 @@ open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBT
                 prods = prodCons.producersForValueAt(cons, inputSlot)
 
                 singleConsumer =
-                    prods `forall` local:
-                        prod =>
-                            producerHasSingleOutput(prod) and:
-                                # for DUP / DUP2, we only consider the value that is actually consumed by cons
-                                conss = prodCons.consumersOfValueAt(prod.getNext, inputSlot)
-                                conss.size == 1 and conss.head == cons
+                    prods.forall: prod =>
+                        producerHasSingleOutput(prod) and:
+                            # for DUP / DUP2, we only consider the value that is actually consumed by cons
+                            conss = prodCons.consumersOfValueAt(prod.getNext, inputSlot)
+                            conss.size == 1 and conss.head == cons
 
                 if (singleConsumer): prods else: Set.empty
 
@@ -504,10 +503,9 @@ open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBT
                 case (target, insns):
                     changed := True
                     insns.foreach(method.instructions.insertBefore(target, _))
-            toRemove `foreach` local:
-                insn =>
-                    changed := True
-                    method.instructions.remove(insn)
+            toRemove.foreach: insn =>
+                changed := True
+                method.instructions.remove(insn)
             (changed, castAdded, nullCheckAdded)
 
     private case class ProducedValue(producer: AbstractInsnNode, size: Int):

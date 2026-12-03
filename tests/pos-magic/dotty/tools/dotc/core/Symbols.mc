@@ -1200,50 +1200,49 @@ object Symbols extends SymUtils:
                         )
 
             ttmap1 = ttmap.withSubstitution(originals, copies)
-            originals.lazyZip(copies) `foreach` local:
-                (original, copy) =>
-                    odenot = original.denot
+            originals.lazyZip(copies).foreach: (original, copy) =>
+                odenot = original.denot
 
-                    completer =
-                        new LazyType:
-                            def complete(denot: SymDenotation)(using Context): Unit =
-                                oinfo =
-                                    match original.info:
-                                    case ClassInfo(pre, _, parents, decls, selfInfo):
-                                        assert(original.isClass)
-                                        parents1 = parents.mapConserve(ttmap.mapType)
-                                        otypeParams = original.typeParams
-                                        if otypeParams.isEmpty: ClassInfo(pre, copy.asClass, parents1, decls.cloneScope, selfInfo)
-                                        else:
-                                            # copy type params, enter other definitions unchanged
-                                            # type parameters need to be copied early, since other type
-                                            # computations depend on them.
-                                            decls1 = newScope
-                                            newTypeParams = mapSymbols(original.typeParams, ttmap1, mapAlways = True)
-                                            newTypeParams.foreach(decls1.enter)
-                                            for sym in decls: if not sym.`is`(TypeParam): decls1.enter(sym)
-                                            parents2 = parents1.map(_.substSym(otypeParams, newTypeParams))
+                completer =
+                    new LazyType:
+                        def complete(denot: SymDenotation)(using Context): Unit =
+                            oinfo =
+                                match original.info:
+                                case ClassInfo(pre, _, parents, decls, selfInfo):
+                                    assert(original.isClass)
+                                    parents1 = parents.mapConserve(ttmap.mapType)
+                                    otypeParams = original.typeParams
+                                    if otypeParams.isEmpty: ClassInfo(pre, copy.asClass, parents1, decls.cloneScope, selfInfo)
+                                    else:
+                                        # copy type params, enter other definitions unchanged
+                                        # type parameters need to be copied early, since other type
+                                        # computations depend on them.
+                                        decls1 = newScope
+                                        newTypeParams = mapSymbols(original.typeParams, ttmap1, mapAlways = True)
+                                        newTypeParams.foreach(decls1.enter)
+                                        for sym in decls: if not sym.`is`(TypeParam): decls1.enter(sym)
+                                        parents2 = parents1.map(_.substSym(otypeParams, newTypeParams))
 
-                                            selfInfo1 =
-                                                match selfInfo:
-                                                case (selfInfo: Type): selfInfo.substSym(otypeParams, newTypeParams)
-                                                case _: selfInfo
+                                        selfInfo1 =
+                                            match selfInfo:
+                                            case (selfInfo: Type): selfInfo.substSym(otypeParams, newTypeParams)
+                                            case _: selfInfo
 
-                                            ClassInfo(pre, copy.asClass, parents2, decls1, selfInfo1)
-                                    case oinfo: oinfo
+                                        ClassInfo(pre, copy.asClass, parents2, decls1, selfInfo1)
+                                case oinfo: oinfo
 
-                                denot.info := oinfo  # needed as otherwise we won't be able to go from Sym -> parents & etc
-                                # Note that this is a hack, but hack commonly used in Dotty
-                                # The same thing is done by other completers all the time
-                                denot.info := ttmap1.mapType(oinfo)
-                                denot.annotations := odenot.annotations.mapConserve(ttmap1.apply)
-                    end completer
+                            denot.info := oinfo  # needed as otherwise we won't be able to go from Sym -> parents & etc
+                            # Note that this is a hack, but hack commonly used in Dotty
+                            # The same thing is done by other completers all the time
+                            denot.info := ttmap1.mapType(oinfo)
+                            denot.annotations := odenot.annotations.mapConserve(ttmap1.apply)
+                end completer
 
-                    copy.info := completer
-                    match copy.denot:
-                    case (cd: ClassDenotation):
-                        cd.registeredCompanion := original.registeredCompanion.subst(originals, copies)
-                    case _: ()
+                copy.info := completer
+                match copy.denot:
+                case (cd: ClassDenotation):
+                    cd.registeredCompanion := original.registeredCompanion.subst(originals, copies)
+                case _: ()
             copies.foreach(_.ensureCompleted())  # avoid memory leak
             # Update Child annotations of classes encountered previously to new values
             # if some child is among the mapped symbols

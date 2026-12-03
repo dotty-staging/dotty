@@ -934,5 +934,5 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
             acc(False, tree)
 
-    #[protected]# def FunProto(args: List[Tree], resType: Type)(using Context) =
+    #[protected]# def funProto(args: List[Tree], resType: Type)(using Context) =
         ProtoTypes.FunProto(args, resType)(ctx.typer, ApplyKind.Regular)

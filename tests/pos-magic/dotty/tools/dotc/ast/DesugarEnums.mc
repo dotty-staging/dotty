@@ -71,19 +71,18 @@ object DesugarEnums:
         def isGround(tp: Type) = tp.subst(tparams, tparams.map(_ => NoType)) `eq` tp
 
         targs =
-            tparams `map` local:
-                tparam =>
-                    if (tparam.`is`(Covariant) and isGround(tparam.info.bounds.lo)): tparam.info.bounds.lo
-                    else if (tparam.`is`(Contravariant) and isGround(tparam.info.bounds.hi)): tparam.info.bounds.hi
-                    else:
-                        def problem =
-                            if (not tparam.isOneOf(VarianceFlags)): "is invariant"
-                            else: "has bounds that depend on a type parameter in the same parameter list"
+            tparams.map: tparam =>
+                if (tparam.`is`(Covariant) and isGround(tparam.info.bounds.lo)): tparam.info.bounds.lo
+                else if (tparam.`is`(Contravariant) and isGround(tparam.info.bounds.hi)): tparam.info.bounds.hi
+                else:
+                    def problem =
+                        if (not tparam.isOneOf(VarianceFlags)): "is invariant"
+                        else: "has bounds that depend on a type parameter in the same parameter list"
 
-                        errorType(
-                            em"cannot determine type argument for enum parent {enumClass},\n                      |type parameter {tparam} {problem}",
-                            ctx.source.atSpan(span)
-                        )
+                    errorType(
+                        em"cannot determine type argument for enum parent {enumClass},\n                      |type parameter {tparam} {problem}",
+                        ctx.source.atSpan(span)
+                    )
 
         TypeTree(enumClass.typeRef.appliedTo(targs)).withSpan(span)
 

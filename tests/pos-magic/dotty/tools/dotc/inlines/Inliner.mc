@@ -20,7 +20,7 @@ from .config import Feature
 from .config.Printers import inlining
 from .ErrorReporting import errorTree
 from .util import SimpleIdentitySet, SrcPos
-from .Nullables import computeNullableDeeply
+from .Nullables import computeNullable, computeNullableDeeply
 from .collection import mutable
 from .reporting import trace
 from .util.Spans import Span
@@ -949,7 +949,7 @@ open class Inliner(open val call: tpd.Tree)(using Context):
                 else if res.symbol.isInlineMethod: inlineIfNeeded(res, pt, locked)
                 else:
                     ensureAccessible(res.tpe, tree.qualifier.isInstanceOf[untpd.Super], tree.srcPos)
-                    res
+                    res.computeNullable()  # as in Typer.typedSelect, e.g. for `!x` with a null test `x`
 
         override open def typedIf(tree: untpd.If, pt: Type)(using Context): Tree =
             condCtx = if tree.isInline: ctx.addMode(Mode.ForceInline) else: ctx

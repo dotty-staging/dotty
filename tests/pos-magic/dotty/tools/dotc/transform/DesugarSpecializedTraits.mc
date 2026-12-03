@@ -70,11 +70,10 @@ open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         # Parents may be specializable and so we need to specialize them as well
         # See ArrayIterator extends Iterator in specialized-trait-collections-example.scala
 
-        inheritedParents `foreach` local:
-            parent =>
-                match (parent, specialization.span):
-                case Specialization(spec) if spec.isSpecialized: addInterface(spec, cache)
-                case _: ()
+        inheritedParents.foreach: parent =>
+            match (parent, specialization.span):
+            case Specialization(spec) if spec.isSpecialized: addInterface(spec, cache)
+            case _: ()
 
         # Order is depended on in Erasure::typedClassDef and TypeErasure:eraseParent
         # original trait, specialized to Foo[Int]
@@ -240,22 +239,21 @@ open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         # We need to map the parameter names to avoid a name clash with val params from parents
         # (see tests/pos/specialized-trait-val-parameter.scala)
         valueParams =
-            nonTypeParams `map` local:
-                symbols =>
-                    symbols `map` local:
-                        param => param.copy(
-                            owner = init,
-                            info = typeMap(param.info).substSym(oldTypeParams, initTypeParams),
-                            name = param.name.expandedName(cls)
-                        )
+            nonTypeParams.map: symbols =>
+                symbols.map: param =>
+                    param.copy(
+                        owner = init,
+                        info = typeMap(param.info).substSym(oldTypeParams, initTypeParams),
+                        name = param.name.expandedName(cls)
+                    )
 
         initTypeParams.foreach(_.entered)
         init.setParamss(initTypeParams :: valueParams)
         # Type Arg if specialized; otherwise we want our type param.
         init.info :=
             specialization.symbol.primaryConstructor.info.appliedTo:
-                specialization.constructorTypeParams `map` local:
-                    param => specialization.specializedConstructorParamToArgumentTypeMap.applyOrElse(
+                specialization.constructorTypeParams.map: param =>
+                    specialization.specializedConstructorParamToArgumentTypeMap.applyOrElse(
                         param,
                         _.subst(oldTypeParams, cls.typeParams.map(_.typeRef))
                     )
@@ -264,8 +262,8 @@ open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         #[ Build param accessors ]#
         paramAccessorss =
             valueParams.map: params =>
-                params `map` local:
-                    sym => sym.copy(
+                params.map: sym =>
+                    sym.copy(
                         owner = cls,
                         flags = (sym.flags | Flags.LocalParamAccessor) &~ Flags.Param,
                         info = sym.info.subst(initTypeParams, cls.typeParams.map(_.typeRef))
@@ -439,12 +437,13 @@ open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                 case Specialization(specialization) as tree:
                     if (specialization.hasSpecializedParams):
                         # Block Vec[?] and similar
-                        specialization.specializedTypeArgs.filter:
-                            case (_: WildcardType): True
-                            case (_: RealTypeBounds): True
-                            case tpe: False
-                        `foreach` local:
-                            tpe => report.error(
+                        local:
+                            specialization.specializedTypeArgs.filter:
+                                case (_: WildcardType): True
+                                case (_: RealTypeBounds): True
+                                case tpe: False
+                        .foreach: tpe =>
+                            report.error(
                                 "Wildcard types may not be substituted for Specialized type parameters.",
                                 ctx.source.atSpan(specialization.span)
                             )
@@ -453,8 +452,8 @@ open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                         # Check foo[S: Specialized] <= Vec[S: Specialized]
                         # For each type we are using in a Specialized position
                         # Find all type params within that type that are not marked as Specialized so we can error
-                        specialization.specializedTypeArgs `flatMap` local:
-                            arg =>
+                        local:
+                            specialization.specializedTypeArgs.flatMap: arg =>
                                 arg.widen.dealias.namedPartsWith: part =>
                                     def hasCorrectlyMarkedTypeParam: Boolean =
                                         owner =
@@ -468,13 +467,12 @@ open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                                             case _: False
 
                                     part.typeSymbol.isTypeParam and not hasCorrectlyMarkedTypeParam
-                        `foreach` local:
-                            tpe =>
-                                if tpe.denot.symbol.srcPos.span.exists:
-                                    report.error(
-                                        s"{tpe.typeSymbol} used in a Specialized position, so it must be marked as Specialized at its definition.",
-                                        tpe.denot.symbol.srcPos
-                                    )
+                        .foreach: tpe =>
+                            if tpe.denot.symbol.srcPos.span.exists:
+                                report.error(
+                                    s"{tpe.typeSymbol} used in a Specialized position, so it must be marked as Specialized at its definition.",
+                                    tpe.denot.symbol.srcPos
+                                )
                     traverseChildren(tree)
                 case Apply(_, _) as app:
                     match tpd.methPart(app):  # class / object Bar extends Foo[Int](params)

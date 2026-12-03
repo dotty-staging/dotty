@@ -88,13 +88,12 @@ open class CheckInlineTraits extends MiniPhase:
 
             def checkSpecializedMixins(tpe: AndType) =
                 deandify(tpe) `foreach` local:
-                    Specialization.unapply(_, anon.typeTree.span) `foreach` local:
-                        spec =>
-                            if spec.hasSpecializedParams:
-                                report.error(
-                                    "\n                Anonymous classes acting as instances of Specialized traits may not mix in other traits; \n                You can make a named object instead if you like.\n                ",
-                                    anon.srcPos
-                                )
+                    Specialization.unapply(_, anon.typeTree.span).foreach: spec =>
+                        if spec.hasSpecializedParams:
+                            report.error(
+                                "\n                Anonymous classes acting as instances of Specialized traits may not mix in other traits; \n                You can make a named object instead if you like.\n                ",
+                                anon.srcPos
+                            )
 
             match anon.typeTree.tpe:
             case (tpe: AndType):  #[ Multiple mixed in traits will be typed as an AndType ]#
