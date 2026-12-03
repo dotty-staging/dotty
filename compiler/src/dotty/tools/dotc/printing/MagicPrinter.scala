@@ -728,7 +728,12 @@ extends MagicPrinterComments(sourceComments):
           val vparams = clause.asInstanceOf[List[ValDef]]
           val isFirst = firstTermClause
           firstTermClause = false
-          termParamsDoc(vparams, isClass, isCaseClass && isFirst),
+          val doc = termParamsDoc(vparams, isClass, isCaseClass && isFirst)
+          // Scala adds an empty parameter list before a leading `implicit` clause of a
+          // class, but not before a `using` clause, which the `implicit` clause becomes
+          val addEmpty = fromScala && isClass && isFirst
+            && vparams.nonEmpty && vparams.head.mods.is(Implicit)
+          if addEmpty then Doc("()") ~ doc else doc,
       sep = "")
 
   private def termParamsDoc(vparams: List[ValDef], isClass: Boolean, isFirstCaseClause: Boolean): Doc =
@@ -1614,10 +1619,13 @@ extends MagicPrinterComments(sourceComments):
     val Apply(fn, args) = tree
     val fnDoc = fn match
       case Select(New(tpt), nme.CONSTRUCTOR) => Doc("new ") ~ typ(tpt)
-      case Apply(fn1, _) if fromScala && isNewSelect(fn1) =>
-        // In `new C(...)(...)`, the second argument list follows the closing parenthesis
+      case Apply(fn1, args1) if fromScala && isNewSelect(fn1) =>
+        // In `new C(...)(...)`, the second argument list follows the closing parenthesis.
+        // An empty first argument list is kept, as in `new C()(using x)`.
         val doc = noBreaks(expr(fn))
-        if endsInSuite(doc) then untranslatable(fn) else doc
+        if endsInSuite(doc) then untranslatable(fn)
+        else if args1.isEmpty then doc ~ "()"
+        else doc
       case _: Apply if fromScala =>
         // In `f {...} {...}`, the second argument list follows `.apply` on a
         // continuation line

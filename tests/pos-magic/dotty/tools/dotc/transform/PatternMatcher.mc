@@ -743,7 +743,7 @@ object PatternMatcher:
                         case Some(merged): apply(merged)
                         case none: plan
 
-            new MergeTests(plan)
+            new MergeTests()(plan)
 
         private def inlineVars(plan: Plan): Plan =
             """ Inline let-bound trees that are referenced only once and eliminate dead code.

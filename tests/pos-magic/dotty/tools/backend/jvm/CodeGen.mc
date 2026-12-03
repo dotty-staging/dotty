@@ -226,7 +226,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
                not necessarily that given by `refedInnerClasses`.
             """
             # sorting ensures nested classes are listed after their enclosing class thus satisfying the Eclipse Java compiler
-            allNestedClasses = new mutable.TreeSet[ClassBType](using Ordering.by(_.internalName))
+            allNestedClasses = new mutable.TreeSet[ClassBType]()(using Ordering.by(_.internalName))
             allNestedClasses ++= declaredInnerClasses
             refedInnerClasses.foreach(allNestedClasses ++= _.enclosingNestedClassesChain)
             for nestedClass in allNestedClasses:
