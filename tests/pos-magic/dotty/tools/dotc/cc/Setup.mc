@@ -1,6 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .Capability import Capabilities
+from .CaptureOps import IllegalCaptureRef, baseClassHasExplicitNonUniversalSelfType, boxDeeply, captureSet, ccState, containsGlobalFreshDirectly, depFun, derivedCapturingType, derivesFromCapSet, derivesFromCapability, hasTrackedParts, isAlwaysPure, isBoxed, isClassifiedCapabilityClass, isPureClass, isRefiningParamAccessor, isRetains, isRetainsLike, marksExistentialScope, retainedElements
 from .core import *
 from .Phases import *
 from .DenotTransformers import *
@@ -33,36 +35,6 @@ from .NameOps import isSelectorName
 from .NameKinds import CanThrowEvidenceName, TryOwnerName, DefaultGetterName
 from .Constants import Constant
 from .Capabilities import *
-
-trait SetupAPI:
-    """ Operations accessed from CheckCaptures"""
-    def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit
-    """ Setup procedure to run for each compilation unit
-         @param tree       the typed tree of the unit to check
-         @param checker    the capture checker which will run subsequently.
-    """
-
-    def isPreCC(sym: Symbol)(using Context): Boolean
-    """ Symbol is a term member of a class that was not capture checked
-        The info of these symbols is made fluid.
-    """
-
-    def postCheck()(using Context): Unit
-    """ Check to do after the capture checking traversal"""
-
-    def capturedBy: collection.Map[Symbol, Symbol]
-    """ Used for error reporting:
-        Maps mutable variables to the symbols that capture them (in the
-        CheckCaptures sense, i.e. symbol is referred to from a different method
-        than the one it is defined in).
-    """
-
-    def anonFunCallee: collection.Map[Symbol, Symbol]
-    """ Used for error reporting:
-        Maps anonymous functions appearing as function arguments to
-        the function that is called.
-    """
-end SetupAPI
 
 object Setup:
     val name: String = "setupCC"
@@ -825,7 +797,7 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
             See also: [[needsVariable]].
         """
         tp.dealiasKeepAnnots.matchWith:
-            case CapturingOrRetainsType(_, refs): not refs.isAlwaysEmpty
+            case CapturingType.OrRetains(_, refs): not refs.isAlwaysEmpty
             case (tp: (TypeRef | AppliedType)):
                 sym = tp.typeSymbol
                 if sym.isClass: not sym.isPureClass  # CapSet arguments don't get other capture set variables added
@@ -854,7 +826,7 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case (tp: (RefinedOrRecType | MatchType)): needsVariable(tp.underlying)
             case (tp: AndType): needsVariable(tp.tp1) and needsVariable(tp.tp2)
             case (tp: OrType): needsVariable(tp.tp1) or needsVariable(tp.tp2)
-            case CapturingOrRetainsType(parent, refs): needsVariable(parent) and refs.isConst and not refs.isUniversal  # if refs is a variable, no need to add another  # if refs is {caps.any}, an added variable would not change anything
+            case CapturingType.OrRetains(parent, refs): needsVariable(parent) and refs.isConst and not refs.isUniversal  # if refs is a variable, no need to add another  # if refs is {caps.any}, an added variable would not change anything
             case AnnotatedType(parent, _): needsVariable(parent)
             case _: False
 

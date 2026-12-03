@@ -16,6 +16,7 @@ from .Trees import *
 from .TypeErasure import ErasedValueType
 from .ValueClasses import *
 from .reporting import *
+from .reporting.messages import DoubleDefinition
 from .NameKinds import SuperAccessorName
 
 object ElimErasedValueType:

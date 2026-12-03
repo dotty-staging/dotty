@@ -5,7 +5,7 @@
 #Simplified example:
 
 class Test #[private]# (val value: Int)
-trait Bar(val ctor: Int => Test)
+abstract class Bar(val ctor: Int => Test)
 
 object Test extends Bar(new Test(_)):  #<--- ILLEGAL ACCESS
     def main(args: Array[String]): Unit = ()

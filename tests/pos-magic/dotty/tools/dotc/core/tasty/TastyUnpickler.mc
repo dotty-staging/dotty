@@ -11,14 +11,6 @@ from scala.collection import mutable
 from .Names import TermName, termName, EmptyTermName
 from .NameKinds import *
 from .dotty.tools.tasty import TastyHeader
-case class CommonTastyHeader(uuid: UUID, majorVersion: Int, minorVersion: Int, experimentalVersion: Int, toolingVersion: String)
-
-object CommonTastyHeader:
-    def apply(h: TastyHeader): CommonTastyHeader =
-        CommonTastyHeader(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)
-
-    def apply(h: BestEffortTastyHeader): CommonTastyHeader =
-        CommonTastyHeader(h.uuid, h.majorVersion, h.minorVersion, h.experimentalVersion, h.toolingVersion)
 
 object TastyUnpickler:
     type NameTable = mutable.ArrayBuffer[TermName]
@@ -35,7 +27,7 @@ object TastyUnpickler:
         buffer.writeUncompressedLong(hi)
         buffer.bytes
 
-    trait SectionUnpickler[R](open val name: String):
+    abstract class SectionUnpickler[R](open val name: String):
         def unpickle(reader: TastyReader, nameAtRef: NameTable): R
 
     trait Scala3CompilerConfig extends UnpicklerConfig:

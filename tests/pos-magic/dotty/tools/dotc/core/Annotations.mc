@@ -12,7 +12,8 @@ from .tpd import *
 from .util.Spans import Span, NoSpan
 from .printing import Showable, Printer
 from .printing.Texts import Text
-from .cc import isRetainsLike, RetainingAnnotation
+from .cc import RetainingAnnotation
+from .cc.CaptureOps import isRetainsLike
 from .config.Feature import sourceVersion
 from .Decorators import *
 from .dotty.tools.dotc.core.StdNames import nme
@@ -23,7 +24,7 @@ object Annotations:
         sym = tree.symbol
         if (sym.isConstructor): sym.owner else: tree.tpe.typeSymbol
 
-    trait Annotation extends Showable:
+    abstract class Annotation extends Showable:
         def tree(using Context): Tree
         open def symbol(using Context): Symbol = annotClass(tree)
         open def hasSymbol(sym: Symbol)(using Context) = symbol == sym
@@ -231,7 +232,7 @@ object Annotations:
     private def refersToLambdaParam(tp: Type, tl: TermLambda)(using Context): Boolean =
         tp.existsPart(isLambdaParam(_, tl), stopAt = StopAt.Static)
 
-    trait LazyAnnotation extends Annotation:
+    abstract class LazyAnnotation extends Annotation:
         #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null
 
         override open def symbol(using parentCtx: Context): Symbol =
@@ -267,7 +268,7 @@ object Annotations:
         #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null := ctx ?=> symFn(using ctx)
         #[protected]# var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> treeFn(using ctx)
 
-    trait BodyAnnotation extends Annotation:
+    abstract class BodyAnnotation extends Annotation:
         """ An annotation indicating the body of a right-hand side,
             typically of an inline method. Treated specially in
             pickling/unpickling and TypeTreeMaps
@@ -284,7 +285,7 @@ object Annotations:
     open class ConcreteBodyAnnotation(body: Tree) extends BodyAnnotation:
         open def tree(using Context): Tree = body
 
-    trait LazyBodyAnnotation extends BodyAnnotation:
+    abstract class LazyBodyAnnotation extends BodyAnnotation:
         # Copy-pasted from LazyAnnotation to avoid having to turn it into a trait
         #[protected]# var myTree: Tree | (Context ?=> Tree) | Null
 

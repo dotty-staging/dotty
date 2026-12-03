@@ -4,7 +4,7 @@ from .shapeless.impl import *
 
 trait Parent:
     case class Nested(i: Int, s: String)
-    sealed trait Foo extends Product, Serializable
+    sealed abstract class Foo extends Product, Serializable
     case object A extends Foo
     case object B extends Foo
     case class C() extends Foo
@@ -168,7 +168,7 @@ object MixedCCNonCCNested:
     # Block local
     local:
         object T1:
-            sealed trait Tree
+            sealed abstract class Tree
             case class Node(left: Tree, right: Tree, v: Int) extends Tree
             case object Leaf extends Tree
 
@@ -181,7 +181,7 @@ object MixedCCNonCCNested:
         sealed trait D extends A
         case class E(a: Double, b: Option[Float]) extends D
         case object F extends D
-        sealed trait Foo extends D
+        sealed abstract class Foo extends D
         case object Baz extends Foo
         # final class Bar extends Foo // Mirrors only support case classes
         # final class Baz(val i1: Int, val s1: String) extends Foo  // Mirrors only support case classes
@@ -199,7 +199,7 @@ object MixedCCNonCCNested:
 
     def methodLocal: Unit =
         object T1:
-            sealed trait Tree
+            sealed abstract class Tree
             case class Node(left: Tree, right: Tree, v: Int) extends Tree
             case object Leaf extends Tree
 
@@ -212,7 +212,7 @@ object MixedCCNonCCNested:
         sealed trait D extends A
         case class E(a: Double, b: Option[Float]) extends D
         case object F extends D
-        sealed trait Foo extends D
+        sealed abstract class Foo extends D
         case object Baz extends Foo
         # final class Bar extends Foo // Mirrors only support case classes
         # final class Baz(val i1: Int, val s1: String) extends Foo // Mirrors only support case classes

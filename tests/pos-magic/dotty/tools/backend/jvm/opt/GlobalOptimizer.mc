@@ -1,0 +1,902 @@
+# package dotty.tools
+# package backend.jvm
+# package opt
+from .OptimizerCallGraph import Callsite, KnownCallsite
+from .OptimizerWarning import CannotInlineWarning, IllegalAccessCheckFailed, IllegalAccessInstructions, MethodWithHandlerCalledOnNonEmptyStack, ResultingMethodTooLarge, UnknownInvokeDynamicInstruction
+from .BTypes import ArrayBType, BType, ClassBType, PrimitiveBType
+from scala.annotation import tailrec
+from scala.collection import mutable
+from scala.jdk.CollectionConverters import *
+from .org.objectweb import asm
+from .org.objectweb.asm.Opcodes import *
+from .org.objectweb.asm import Opcodes, Type
+from .org.objectweb.asm.tree import *
+from .org.objectweb.asm.tree.analysis import Value
+from .dotty.tools.backend.jvm.BTypes import InternalName
+from .dotty.tools.backend.jvm.analysis import *
+from .AnalysisUtils import LambdaMetaFactoryCall
+from .BCodeUtils import *
+
+class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType.Cache, bTypesFromClassfile: BTypesFromClassfile, byteCodeRepository: BCodeRepository, heuristics: InlinerHeuristics, closureOptimizer: ClosureOptimizer, settings: OptimizerSettings) extends Inliner:
+    def run(classNodesAndSourcePaths: Iterable[(ClassNode, String)], issueSink: OptimizerIssue => Unit): Unit =
+        # add classes to the bytecode repo before building the call graph: the latter needs to
+        # look up classes and methods in the code repo.
+        for (c, p) in classNodesAndSourcePaths: byteCodeRepository.add(c, p)
+        for (c, _) in classNodesAndSourcePaths: callGraph.addClass(c)
+        var round := 0
+        var changedByInliner := Iterable.empty[MethodNode]
+        var changedByClosureOptimizer := mutable.LinkedHashSet.empty[MethodNode]
+        inlinerState = mutable.Map.empty[MethodNode, MethodInlinerState]
+        # Don't try again to inline failed callsites
+        failedToInline = mutable.Set.empty[MethodInsnNode]
+        while (round < 10 and (round == 0 or (changedByClosureOptimizer.nonEmpty and settings.optInlinerEnabled))):
+            if (settings.optInlinerEnabled):
+                specificMethodsForInlining = if (round == 0): `None` else: Some(changedByClosureOptimizer)
+                changedByInliner := runInliner(specificMethodsForInlining, inlinerState, failedToInline, issueSink)
+            if (settings.optClosureInvocations):
+                specificMethodsForClosureRewriting = if (round == 0): `None` else: Some(changedByInliner)
+                changedByClosureOptimizer :=
+                    closureOptimizer.rewriteClosureApplyInvocations(
+                        specificMethodsForClosureRewriting,
+                        inlinerState,
+                        issueSink
+                    )
+            var logs := List.empty[(MethodNode, InlineLog)]
+            for m in inlinerState.keySet:
+                if not changedByClosureOptimizer(m):
+                    log = inlinerState.remove(m).get.inlineLog
+                    if (log.nonEmpty): logs ::= (m, log)
+            if (logs.nonEmpty):
+                # Deterministic inline log
+                sortedLogs =
+                    logs.sorted(using Ordering.by[(MethodNode, InlineLog), (String, String)](p => (p._1.name, p._1.desc)))
+
+                sortedLogs.foreach(_._2.print())
+            round += 1
+
+    private def runInliner(methods: Option[mutable.LinkedHashSet[MethodNode]], inlinerState: mutable.Map[MethodNode, MethodInlinerState], failed: mutable.Set[MethodInsnNode], issueSink: OptimizerIssue => Unit): Iterable[MethodNode] =
+        """@param methods The methods to check for callsites to inline. If not defined, check all methods.
+           @return The set of changed methods, in no deterministic order.
+        """
+        # Inline requests are grouped by method for performance: we only update the call graph (which
+        # runs analyzers) once all callsites are inlined.
+        val requests: mutable.Queue[(MethodNode, List[InlineRequest])] =
+            if (methods.isEmpty): collectAndOrderInlineRequests(issueSink) else: mutable.Queue.empty
+
+        # Methods that were changed (inlined into), they will be checked for more callsites to inline
+        changedMethods =
+            r = mutable.Queue.empty[MethodNode]
+            methods.foreach(r.addAll)
+            r
+
+        var changedMethodHasIllegalAccess := False
+        # TODO: remove those that were rolled back to their original form?
+        overallChangedMethods = mutable.Set.empty[MethodNode]
+
+        # Show chain of inlines that lead to a failure in inliner warnings
+        def inlineChainSuffix(callsite: KnownCallsite, chain: List[KnownCallsite]): String =
+            if (chain.isEmpty): ""
+            else:
+                s"\n           |Note that this callsite was itself inlined into {OptimizerUtils.methodSignature(callsite.callsiteClass.internalName, callsite.callsiteMethod)}\n           |by inlining the following methods:\n           |{chain.map(cs => OptimizerUtils.methodSignature(cs.callee.calleeDeclarationClass.internalName, cs.callee.callee)).mkString("  - ", "\n  - ", "")}".stripMargin
+
+        while (requests.nonEmpty or changedMethods.nonEmpty):
+            # First inline all requests that were initially collected. Then check methods that changed
+            # for more callsites to inline.
+            # Alternatively, we could find more callsites directly after inlining the initial requests
+            # of a method, before inlining into other methods. But that could cause work duplication. If
+            # a callee is inlined before the inliner has run on it, the inliner needs to do the work on
+            # both the callee and the cloned version(s).
+            # Exception: if, after inlining, `m` has instructions that would cause an IllegalAccessError,
+            # continue inlining into `m`. These instructions might get inlined as well, otherwise `m` is
+            # rolled back. This avoids cloning the illegal instructions in case `m` itself gets inlined.
+            if (requests.nonEmpty and not changedMethodHasIllegalAccess):
+                val (method, rs) = requests.dequeue()
+                state = inlinerState.getOrElseUpdate(method, new MethodInlinerState(settings.optLogInline))
+                var changed := False
+
+                def doInline(r: InlineRequest, aliasFrame: AliasingFrame[Value], w: Option[IllegalAccessInstructions]): Map[AbstractInsnNode, AbstractInsnNode] =
+                    sizeBefore = method.instructions.size  # cheap (a field read)
+                    instructionMap = inlineCallsite(r.callsite, Some(aliasFrame), updateCallGraph = False)
+
+                    inlined =
+                        InlinedCallsite(
+                            r.callsite,
+                            w.map(iw => iw.copy(instructions = iw.instructions.map(instructionMap)))
+                        )
+
+                    instructionMap.valuesIterator.foreach:
+                        case (mi: MethodInsnNode): state.inlinedCalls(mi) := inlined
+                        case _: ()
+                    for warn in w:
+                        for ins in warn.instructions: state.illegalAccessInstructions += instructionMap(ins)
+                    callInsn = r.callsite.callsiteInstruction
+                    state.illegalAccessInstructions.subtractOne(callInsn)
+                    if (state.illegalAccessInstructions.isEmpty): state.undoLog := `None`
+                    state.inlineLog.logSuccess(
+                        r,
+                        sizeBefore,
+                        method.instructions.size,
+                        state.outerCallsite(r.callsite.callsiteInstruction)
+                    )
+                    changed := True
+                    instructionMap
+
+                rsWithAliasFrames =
+                    cs = rs.head.callsite
+                    a = new BasicAliasingAnalyzer(cs.callsiteMethod, cs.callsiteClass.internalName)
+                    rs.map(r => (r, a.frameAt(r.callsite.callsiteInstruction).asInstanceOf[AliasingFrame[Value]]))
+
+                var currentMethodRolledBack := False
+                for (r, aliasFrame) in rsWithAliasFrames:
+                    if (not currentMethodRolledBack):
+                        match canInlineCallsite(r.callsite):
+                        case `None`: doInline(r, aliasFrame, `None`)
+                        case Some(w: IllegalAccessInstructions) if callGraph.maybeInlinedLater(r.callsite, w.instructions):
+                            if (state.undoLog.isEmpty):
+                                undo = new UndoLog(callGraph)
+                                currentState = state.clone()
+                                # undo actions for the method and global state
+                                undo.saveMethodState(r.callsite.callsiteClass, method)
+                                undo:
+                                    # undo actions for the state of the inliner loop
+                                    failed += r.callsite.callsiteInstruction
+                                    inlinerState(method) := currentState
+                                    # method is not in changedMethods in both places where `rollback` is invoked
+                                    changedMethods.enqueue(method)
+                                state.undoLog := Some(undo)
+                            doInline(r, aliasFrame, Some(w))
+                        case Some(w):
+                            callInsn = r.callsite.callsiteInstruction
+                            state.inlineLog.logFail(r, w, state.outerCallsite(r.callsite.callsiteInstruction))
+                            if (state.illegalAccessInstructions(callInsn)):
+                                state.inlineLog.logRollback(
+                                    r.callsite,
+                                    "The callsite could not be inlined, keeping it would cause an IllegalAccessError",
+                                    state.outerCallsite(r.callsite.callsiteInstruction)
+                                )
+                                state.undoLog.foreach(_.rollback())
+                                currentMethodRolledBack := True
+                            match state.rootInlinedCallsiteWithWarning(r.callsite.callsiteInstruction, returnForwarderIfNoOther = False):
+                            case Some(inlinedCallsite):
+                                rw = inlinedCallsite.warning.get
+                                if (rw.emitWarning(settings)):
+                                    issueSink:
+                                        OptimizerIssue(
+                                            s"{rw.toString + inlineChainSuffix(r.callsite, state.inlineChain(inlinedCallsite.eliminatedCallsite.callsiteInstruction, skipForwarders = True))}",
+                                            OptimizerUtils.siteString(inlinedCallsite.eliminatedCallsite.callsiteClass.internalName, inlinedCallsite.eliminatedCallsite.callsiteMethod.name),
+                                            inlinedCallsite.eliminatedCallsite.callsitePosition
+                                        )
+                            case _:
+                                if (w.emitWarning(settings)):
+                                    issueSink:
+                                        OptimizerIssue(
+                                            s"{w.toString + inlineChainSuffix(r.callsite, state.inlineChain(r.callsite.callsiteInstruction, skipForwarders = True))}",
+                                            OptimizerUtils.siteString(r.callsite.callsiteClass.internalName, r.callsite.callsiteMethod.name),
+                                            r.callsite.callsitePosition
+                                        )
+                if (changed):
+                    callGraph.refresh(method, rs.head.callsite.callsiteClass)
+                    if (state.illegalAccessInstructions.nonEmpty):
+                        changedMethods.prepend(method)
+                        changedMethodHasIllegalAccess := True
+                    else: changedMethods.enqueue(method)
+                    overallChangedMethods += method
+            else:
+                # look at all callsites in a methods again, also those that were previously not selected for
+                # inlining. after inlining, types might get more precise and make a callsite inlineable.
+                method = changedMethods.dequeue()
+                state = inlinerState.getOrElseUpdate(method, new MethodInlinerState(settings.optLogInline))
+
+                def isLoop(call: MethodInsnNode, callee: Callee): Boolean =
+                    callee.callee == method
+                    or state.inlineChain(call, skipForwarders = False).exists(_.callee.callee == callee.callee)
+
+                rs = mutable.ListBuffer.empty[InlineRequest]
+                callGraph.getCallsites(method).foreach:
+                    # Don't inline: recursive calls, callsites that failed inlining before
+                    case (cs: KnownCallsite) if not failed(cs.callsiteInstruction) and not isLoop(cs.callsiteInstruction, cs.callee):
+                        match heuristics.inlineRequest(cs):
+                        case Some(Right(req)): rs += req
+                        case _: ()
+                    case _: ()
+
+                newRequests =
+                    heuristics.selectRequestsForMethodSize(
+                        method,
+                        rs.toList.sorted(using inlineRequestOrdering),
+                        mutable.Map.empty
+                    )
+
+                match state.illegalAccessInstructions.find(insn => newRequests.forall(_.callsite.callsiteInstruction != insn)):
+                case `None`:
+                    # why prepend: see changedMethodHasIllegalAccess
+                    if (newRequests.nonEmpty): requests.prepend((method, newRequests))
+                case Some(notInlinedIllegalInsn):
+                    state.undoLog.foreach(_.rollback())
+                    match state.rootInlinedCallsiteWithWarning(notInlinedIllegalInsn, returnForwarderIfNoOther = True):
+                    case Some(inlinedCallsite):
+                        callsite = inlinedCallsite.eliminatedCallsite
+                        w = inlinedCallsite.warning.get
+                        state.inlineLog.logRollback(
+                            callsite,
+                            s"Instruction {LogUtils.textify(notInlinedIllegalInsn)} would cause an IllegalAccessError, and is not selected for (or failed) inlining",
+                            state.outerCallsite(notInlinedIllegalInsn)
+                        )
+                        if (w.emitWarning(settings)):
+                            issueSink:
+                                OptimizerIssue(
+                                    s"{w.toString + inlineChainSuffix(callsite, state.inlineChain(callsite.callsiteInstruction, skipForwarders = True))}",
+                                    OptimizerUtils.siteString(callsite.callsiteClass.internalName, callsite.callsiteMethod.name),
+                                    callsite.callsitePosition
+                                )
+                    case _:
+                        # TODO: replace by dev warning after testing
+                        assert(False, "should not happen")
+                changedMethodHasIllegalAccess := False
+        overallChangedMethods
+
+    private val inlineRequestOrdering =
+        Ordering.by[InlineRequest, KnownCallsite](_.callsite)(using callsiteOrdering)
+
+    private def collectAndOrderInlineRequests(issueSink: OptimizerIssue => Unit): mutable.Queue[(MethodNode, List[InlineRequest])] =
+        """Returns the callsites that can be inlined, grouped by method. Ensures that the returned inline
+           request graph does not contain cycles.
+
+           The resulting list is sorted such that the leaves of the inline request graph are on the left.
+           Once these leaves are inlined, the successive elements will be leaves, etc.
+        """
+        requestsByMethod = heuristics.selectCallsitesForInlining(issueSink).withDefaultValue(Set.empty)
+        elided = mutable.Set.empty[InlineRequest]
+
+        def nonElidedRequests(methodNode: MethodNode): Set[InlineRequest] =
+            requestsByMethod(methodNode).diff(elided)
+
+        #[
+         * Break cycles in the inline request graph by removing callsites.
+         *
+         * The list `requests` is traversed left-to-right, removing those callsites that are part of a
+         * cycle. Elided callsites are also removed from the `inlineRequestsForMethod` map.
+        ]#
+        def breakInlineCycles: List[(MethodNode, List[InlineRequest])] =
+            # is there a path of inline requests from start to goal?
+            def isReachable(start: MethodNode, goal: MethodNode): Boolean =
+                @tailrec def reachableImpl(check: Set[MethodNode], visited: Set[MethodNode]): Boolean =
+                    if (check.isEmpty): False
+                    else:
+                        x = check.head
+                        if (x == goal): True
+                        else if (visited(x)): reachableImpl(check - x, visited)
+                        else:
+                            callees = nonElidedRequests(x).map(_.callsite.callee.callee)
+                            reachableImpl(check - x ++ callees, visited + x)
+
+                reachableImpl(Set(start), Set.empty)
+
+            requests = requestsByMethod.valuesIterator.flatten.toArray
+            # sort the inline requests to ensure that removing requests is deterministic
+            # Callsites within the same method are next to each other in the sorted array.
+            java.util.Arrays.sort(requests, inlineRequestOrdering)
+            result = new mutable.ListBuffer[(MethodNode, List[InlineRequest])]
+            var currentMethod: MethodNode | Null := None
+            currentMethodRequests = mutable.ListBuffer.empty[InlineRequest]
+            for r in requests:
+                # is there a chain of inlining requests that would inline the callsite method into the callee?
+                if (isReachable(r.callsite.callee.callee, r.callsite.callsiteMethod)): elided += r
+                else:
+                    m = r.callsite.callsiteMethod
+                    if (m == currentMethod): currentMethodRequests += r
+                    else:
+                        if (currentMethod != None): result += (currentMethod.nn, currentMethodRequests.toList)
+                        currentMethod := m
+                        currentMethodRequests.clear()
+                        currentMethodRequests += r
+            if (currentMethod != None): result += (currentMethod.nn, currentMethodRequests.toList)
+            result.toList
+
+        # sort the remaining inline requests such that the leaves appear first, then those requests
+        # that become leaves, etc.
+        def leavesFirst(requests: List[(MethodNode, List[InlineRequest])]): mutable.Queue[(MethodNode, List[InlineRequest])] =
+            result = mutable.Queue.empty[(MethodNode, List[InlineRequest])]
+            visited = mutable.Set.empty[MethodNode]
+
+            @tailrec def impl(toAdd: List[(MethodNode, List[InlineRequest])]): Unit =
+                if (toAdd.nonEmpty):
+                    rest = mutable.ListBuffer.empty[(MethodNode, List[InlineRequest])]
+                    toAdd.foreach:
+                        case (_, rs) as r:
+                            callees = rs.iterator.map(_.callsite.callee.callee)
+                            if (callees.forall(c => visited(c) or nonElidedRequests(c).isEmpty)):
+                                result += r
+                                visited += r._1
+                            else: rest += r
+                    impl(rest.toList)
+
+            impl(requests)
+            result
+
+        sortedRequests = leavesFirst(breakInlineCycles)
+        methodSizes = mutable.Map.empty[MethodNode, Int]
+        result = mutable.Queue.empty[(MethodNode, List[InlineRequest])]
+        for (method, rs) in sortedRequests:
+            sizeOkRs = heuristics.selectRequestsForMethodSize(method, rs, methodSizes)
+            if (sizeOkRs.nonEmpty): result += (method, sizeOkRs)
+        result
+
+    private def inlineCallsite(callsite: KnownCallsite, aliasFrame: Option[AliasingFrame[Value]] = `None`, updateCallGraph: Boolean = True): Map[AbstractInsnNode, AbstractInsnNode] =
+        """Copy and adapt the instructions of a method to a callsite.
+
+           Preconditions:
+             - The callsite can safely be inlined (canInlineBody is true)
+             - The maxLocals and maxStack values of the callsite method are correctly computed
+
+           @return A map associating instruction nodes of the callee with the corresponding cloned
+                   instruction in the callsite method.
+        """
+        callsiteCallee = callsite.callee
+        from .callsiteCallee import callee, calleeDeclarationClass, sourceFilePath
+        isStatic = isStaticMethod(callee)
+        # Inlining requires the callee not to have unreachable code, the analyzer used below should not
+        # return any `null` frames. Note that inlining a method can create unreachable code. Example:
+        #   def f = throw e
+        #   def g = f; println() // println is unreachable after inlining f
+        # If we have an inline request for a call to g, and f has been already inlined into g, we
+        # need to run DCE on g's body before inlining g.
+        LocalOptImpls.minimalRemoveUnreachableCode(callee, calleeDeclarationClass.internalName, callGraph)
+        # If the callsite was eliminated by DCE, do nothing.
+        if (not callGraph.containsCallsite(callsite)): return Map.empty
+        # New labels for the cloned instructions
+        labelsMap = cloneLabels(callee)
+
+        sameSourceFile =
+            match sourceFilePath:
+            case Some(calleeSource):
+                match byteCodeRepository.compilingClasses.get(callsite.callsiteClass.internalName):
+                case Some((_, `calleeSource`)): True
+                case _: False
+            case _: False
+
+        val (clonedInstructions, instructionMap, writtenLocals) =
+            callGraph.cloneInstructions(
+                callee,
+                labelsMap,
+                callsite.callsitePosition,
+                keepLineNumbers = sameSourceFile
+            )
+        refLocals = mutable.BitSet.empty
+        calleAsmType = asm.Type.getMethodType(callee.desc)
+        calleeParamTypes = calleAsmType.getArgumentTypes
+
+        f =
+            aliasFrame.getOrElse:
+                aliasAnalysis =
+                    new BasicAliasingAnalyzer(callsite.callsiteMethod, callsite.callsiteClass.internalName)
+
+                aliasAnalysis.frameAt(callsite.callsiteInstruction).asInstanceOf[AliasingFrame[Value]]
+
+        # If we didn't properly eliminate dead code, the frame might be null and we can't continue.
+        # (Note that this can come from `aliasFrame` being `Some(null)`, so before we eliminate dead code earlier in this method;
+        #  ideally this should never happen, but in practice it does, e.g., `for (x <- Nil) yield x`
+        if f == None: return Map.empty
+        #// find out for which argument values on the stack there is already a local variable ////
+
+        calleeFirstNonParamSlot = BCodeUtils.parametersSize(callee)
+        # Maps callee-local-variable-index to callsite-local-variable-index.
+        calleeParamLocals = new Array[Int](calleeFirstNonParamSlot)
+
+        # Counter for stack slots at the callsite holding the arguments (1 slot also for long / double)
+        var callsiteStackSlot :=
+            f.getLocals + f.getStackSize - calleeParamTypes.length - (if (isStatic): 0 else: 1)
+
+        # Counter for param slots of the callee (long / double use 2 slots)
+        var calleeParamSlot := 0
+        var nextLocalIndex := MethodMax.maxLocals(callsite.callsiteMethod)
+        numLocals = f.getLocals
+        # used later, but computed here
+        var skipReceiverNullCheck := callsite.receiverKnownNotNull or isStatic
+
+        paramSizes =
+            (if (isStatic): Iterator.empty else: Iterator(1)) ++ calleeParamTypes.iterator.map(_.getSize)
+
+        for paramSize in paramSizes:
+            min = f.aliasesOf(callsiteStackSlot).iterator.min
+            if (calleeParamSlot == 0 and not isStatic and min == 0): skipReceiverNullCheck := True  # no need to null-check `this`
+            isWritten = writtenLocals(calleeParamSlot) or paramSize == 2 and writtenLocals(calleeParamSlot + 1)
+            if (min < numLocals and not isWritten): calleeParamLocals(calleeParamSlot) := min
+            else:
+                calleeParamLocals(calleeParamSlot) := nextLocalIndex
+                nextLocalIndex += paramSize
+            if (paramSize == 2):
+                calleeParamLocals(calleeParamSlot + 1) := calleeParamLocals(calleeParamSlot) + 1
+            callsiteStackSlot += 1
+            calleeParamSlot += paramSize
+
+        numSavedParamSlots =
+            MethodMax.maxLocals(callsite.callsiteMethod) + calleeFirstNonParamSlot - nextLocalIndex
+
+        # local var indices in the callee are adjusted
+        localVarShift = MethodMax.maxLocals(callsite.callsiteMethod) - numSavedParamSlots
+        clonedInstructions.iterator.asScala.foreach:
+            case (varInstruction: VarInsnNode):
+                if (varInstruction.`var` < calleeParamLocals.length):
+                    varInstruction.`var` := calleeParamLocals(varInstruction.`var`)
+                else:
+                    varInstruction.`var` += localVarShift
+                    if (varInstruction.getOpcode == ASTORE): refLocals += varInstruction.`var`
+            case (iinc: IincInsnNode):
+                if (iinc.`var` < calleeParamLocals.length): iinc.`var` := calleeParamLocals(iinc.`var`)
+                else: iinc.`var` += localVarShift
+            case _: ()
+        # add a STORE instruction for each expected argument, including for THIS instance if any
+        argStores = new InsnList
+        nullOutLocals = new InsnList
+        numCallsiteLocals = MethodMax.maxLocals(callsite.callsiteMethod)
+        calleeParamSlot := 0
+        if (not isStatic):
+            def addNullCheck(): Unit =
+                nonNullLabel = newLabelNode
+                argStores.add(new JumpInsnNode(IFNONNULL, nonNullLabel))
+                argStores.add(new InsnNode(ACONST_NULL))
+                argStores.add(new InsnNode(ATHROW))
+                argStores.add(nonNullLabel)
+
+            argLocalSlot = calleeParamLocals(calleeParamSlot)
+            if (argLocalSlot >= numCallsiteLocals):
+                if (not skipReceiverNullCheck):
+                    argStores.add(new InsnNode(DUP))
+                    addNullCheck()
+                argStores.add(new VarInsnNode(ASTORE, argLocalSlot))
+                nullOutLocals.add(new InsnNode(ACONST_NULL))
+                nullOutLocals.add(new VarInsnNode(ASTORE, argLocalSlot))
+            else if (skipReceiverNullCheck): argStores.add(getPop(1))
+            else: addNullCheck()
+            calleeParamSlot += 1
+        for argTp in calleeParamTypes:
+            argLocalSlot = calleeParamLocals(calleeParamSlot)
+            if (argLocalSlot >= numCallsiteLocals):
+                opc = argTp.getOpcode(ISTORE)  # returns the correct xSTORE instruction for argTp
+                argStores.insert(new VarInsnNode(opc, argLocalSlot))  # "insert" is "prepend" - the last argument is on the top of the stack
+                if (opc == ASTORE):
+                    nullOutLocals.add(new InsnNode(ACONST_NULL))
+                    nullOutLocals.add(new VarInsnNode(ASTORE, argLocalSlot))
+            else: argStores.insert(getPop(argTp.getSize))
+            calleeParamSlot += argTp.getSize
+        for i in refLocals:
+            nullOutLocals.add(new InsnNode(ACONST_NULL))
+            nullOutLocals.add(new VarInsnNode(ASTORE, i))
+        clonedInstructions.insert(argStores)
+        # label for the exit of the inlined functions. xRETURNs are replaced by GOTOs to this label.
+        postCallLabel = newLabelNode
+        clonedInstructions.add(postCallLabel)
+        if (sameSourceFile):
+            match BCodeUtils.previousLineNumber(callsite.callsiteInstruction):
+            case Some(line):
+                match BCodeUtils.nextExecutableInstruction(callsite.callsiteInstruction).flatMap(BCodeUtils.previousLineNumber):
+                case Some(line1):
+                    if (line == line1):
+                        # SD-479 code follows on the same line, restore the line number
+                        clonedInstructions.add(new LineNumberNode(line, postCallLabel))
+                case `None`: ()
+            case `None`: ()
+        # replace xRETURNs:
+        #   - store the return value (if any)
+        #   - clear the stack of the inlined method (insert DROPs)
+        #   - load the return value
+        #   - GOTO postCallLabel
+
+        returnType = calleAsmType.getReturnType
+        hasReturnValue = returnType.getSort != asm.Type.VOID
+
+        # Use a fresh slot for the return value. We could re-use local variable slot of the inlined
+        # code, but this makes some cleanups (in LocalOpt) fail / generate less clean code.
+        returnValueIndex =
+            MethodMax.maxLocals(callsite.callsiteMethod) + MethodMax.maxLocals(callee) - numSavedParamSlots
+
+        var needNullOutReturnValue: Boolean := False
+
+        def returnValueStore(returnInstruction: AbstractInsnNode) =
+            opc =
+                match returnInstruction.getOpcode:
+                case IRETURN: ISTORE
+                case LRETURN: LSTORE
+                case FRETURN: FSTORE
+                case DRETURN: DSTORE
+                case ARETURN: ASTORE
+
+            new VarInsnNode(opc, returnValueIndex)
+
+        # We run an interpreter to know the stack height at each xRETURN instruction and the sizes
+        # of the values on the stack.
+        # We don't need to worry about the method being too large for running an analysis. Callsites of
+        # large methods are not added to the call graph.
+        analyzer = new BasicAnalyzer(callee, calleeDeclarationClass.internalName)
+        for originalReturn in callee.instructions.iterator.asScala:
+            if isReturn(originalReturn):
+                frame = analyzer.frameAt(originalReturn)
+                var stackHeight := frame.getStackSize
+                inlinedReturn = instructionMap(originalReturn)
+                returnReplacement = new InsnList
+                def drop(slot: Int): Unit = returnReplacement.add(getPop(frame.peekStack(slot).getSize))
+                # In most cases, the xRETURN we found should be at an empty stack height,
+                # either because it comes from Java in statement position, or because
+                # it comes from Scala in a tail expression position. For this common
+                # case, we don't have to manipulate the stack at all; we only leave
+                # the optional return value on the stack before jumping
+                if (stackHeight == (if (hasReturnValue): 1 else: 0)): ()
+                else:
+                    # Otherwise, we have to empty the stack and only leave the optional
+                    # return value on the stack.
+
+                    # for non-void methods, store the stack top into the return local variable
+                    if (hasReturnValue):
+                        returnReplacement.add(returnValueStore(originalReturn))
+                        stackHeight -= 1
+                        if (originalReturn.getOpcode == ARETURN): needNullOutReturnValue := True
+                    # drop the rest of the stack
+                    for i in 0 `until` stackHeight: drop(i)
+                    # load the return value back on the stack
+                    if (hasReturnValue):
+                        returnReplacement.add(new VarInsnNode(returnType.getOpcode(ILOAD), returnValueIndex))
+                returnReplacement.add(new JumpInsnNode(GOTO, postCallLabel))
+                clonedInstructions.insert(inlinedReturn, returnReplacement)
+                clonedInstructions.remove(inlinedReturn)
+        if (needNullOutReturnValue):
+            nullOutLocals.add(new InsnNode(ACONST_NULL))
+            nullOutLocals.add(new VarInsnNode(ASTORE, returnValueIndex))
+        hasNullOutInsn = nullOutLocals.size > 0  # save here, the next line sets the size to 0
+        clonedInstructions.add(nullOutLocals)
+        callsite.callsiteMethod.instructions.insert(callsite.callsiteInstruction, clonedInstructions)
+        callsite.callsiteMethod.instructions.remove(callsite.callsiteInstruction)
+
+        val localIndexMap: Int => Int =
+            oldIdx =>
+                if (oldIdx < 0): oldIdx
+                else if (oldIdx >= calleeParamLocals.length): oldIdx + localVarShift
+                else:
+                    newIdx = calleeParamLocals(oldIdx)
+                    if (newIdx >= numCallsiteLocals): newIdx else: -1  # don't copy a local variable entry for params where an existing local of the callsite is re-used
+
+        callsite.callsiteMethod.localVariables.addAll:
+            cloneLocalVariableNodes(callee, labelsMap, callee.name, localIndexMap).asJava
+        # prepend the handlers of the callee. the order of handlers matters: when an exception is thrown
+        # at some instruction, the first handler guarding that instruction and having a matching exception
+        # type is executed. prepending the callee's handlers makes sure to test those handlers first if
+        # an exception is thrown in the inlined code.
+        callsite.callsiteMethod.tryCatchBlocks.addAll(0, cloneTryCatchBlockNodes(callee, labelsMap).asJava)
+        callsite.callsiteMethod.maxLocals :=
+            MethodMax.maxLocals(callsite.callsiteMethod) + MethodMax.maxLocals(callee) - numSavedParamSlots + returnType.getSize
+
+        maxStackOfInlinedCode =
+            # One slot per value is correct for long / double, see comment in the `analysis` package object.
+            numStoredArgs = calleeParamTypes.length + (if (isStatic): 0 else: 1)
+            MethodMax.maxStack(callee) + callsite.callsiteStackHeight - numStoredArgs
+
+        stackHeightAtNullCheck =
+            stackSlotForNullCheck =
+                if (not skipReceiverNullCheck and calleeParamTypes.isEmpty):
+                    # When adding a null check for the receiver, a DUP is inserted, which might cause a new maxStack.
+                    # If the callsite has other argument values than the receiver on the stack, these are pop'ed
+                    # and stored into locals before the null check, so in that case the maxStack doesn't grow.
+                    1
+                else if (hasNullOutInsn):
+                    # after the return value is loaded, local variables and the return local variable are
+                    # nulled out, which means `null` is loaded to the stack. the max stack height is the
+                    # callsite stack height +1 (receiver consumed, result produced, null loaded), but +2
+                    # for static calls
+                    if (isStatic): 2 else: 1
+                else: 0
+
+            callsite.callsiteStackHeight + stackSlotForNullCheck
+
+        callsite.callsiteMethod.maxStack :=
+            math.max(
+                MethodMax.maxStack(callsite.callsiteMethod),
+                math.max(stackHeightAtNullCheck, maxStackOfInlinedCode)
+            )
+        # Don't remove the inlined instruction from callsitePositions, inlineAnnotatedCallsites so that
+        # the information is still there in case the method is rolled back (UndoLog).
+
+        if (updateCallGraph): callGraph.refresh(callsite.callsiteMethod, callsite.callsiteClass)
+        # Inlining a method body can render some code unreachable, see example above in this method.
+        OptimizerUtils.clearDceDone(callsite.callsiteMethod)
+        instructionMap
+
+    override def inlineCallsites(method: MethodNode, toInline: Iterable[MethodInsnNode]): Unit =
+        var css :=
+            toInline.flatMap(callGraph.getCallsite(method, _)).collect:
+                case (k: KnownCallsite): k
+            .toList.sorted(using callsiteOrdering)
+
+        while (css.nonEmpty):
+            cs = css.head
+            css := css.tail
+            inlineCallsite(cs, `None`, updateCallGraph = css.isEmpty)
+
+    private def canInlineCallsite(callsite: KnownCallsite): Option[CannotInlineWarning] =
+        """Check whether the body of the callee contains any instructions that prevent the callsite from
+           being inlined. See also method `earlyCanInlineCheck`.
+
+           The result of this check depends on changes to the callee method's body. For example, if the
+           callee initially invokes a private method, it cannot be inlined into a different class. If the
+           private method is inlined into the callee, inlining the callee becomes possible. Therefore
+           we don't query it while traversing the call graph and selecting callsites to inline - it might
+           rule out callsites that can be inlined just fine.
+
+           Returns
+            - `None` if the callsite can be inlined
+            - `Some((message, Nil))` if there was an issue performing the access checks, for example
+              because of a missing classfile
+            - `Some((message, instructions))` if inlining `instructions` into the callsite method would
+              cause an IllegalAccessError
+        """
+        callsiteCallee = callsite.callee
+        callee = callsiteCallee.callee
+
+        def calleeDesc =
+            s"{callee}.name}} of type {callee.desc} in {callsiteCallee.calleeDeclarationClass.internalName}"
+
+        def methodMismatch =
+            s"Wrong method node for inlining {LogUtils.textify(callsite.callsiteInstruction)}: {calleeDesc}"
+
+        assert(callsite.callsiteInstruction.name == callee.name, methodMismatch)
+        assert(callsite.callsiteInstruction.desc == callee.desc, methodMismatch)
+        assert(not isConstructor(callee), s"Constructors cannot be inlined: {calleeDesc}")
+        assert(not BCodeUtils.isAbstractMethod(callee), s"Callee is abstract: {calleeDesc}")
+        assert(
+            callsite.callsiteMethod.instructions.contains(callsite.callsiteInstruction),
+            s"Callsite {LogUtils.textify(callsite.callsiteInstruction)} is not an instruction of {callsite.callsiteClass}.{callsite.callsiteMethod.name}{callsite.callsiteMethod.desc}"
+        )
+
+        # When an exception is thrown, the stack is cleared before jumping to the handler. When
+        # inlining a method that catches an exception, all values that were on the stack before the
+        # call (in addition to the arguments) would be cleared (scala/bug#6157). So we don't inline methods
+        # with handlers in case there are values on the stack.
+        # Alternatively, we could save all stack values below the method arguments into locals, but
+        # that would be inefficient: we'd need to pop all parameters, save the values, and push the
+        # parameters back for the (inlined) invocation. Similarly for the result after the call.
+        def stackHasNonParameters: Boolean =
+            expectedArgs =
+                asm.Type.getArgumentTypes(callsite.callsiteInstruction.desc).length + callsite.callsiteInstruction.getOpcode.matchWith:
+                    case INVOKEVIRTUAL | INVOKESPECIAL | INVOKEINTERFACE: 1
+                    case INVOKESTATIC: 0
+                    case INVOKEDYNAMIC:
+                        raise:
+                            new AssertionError(s"Unexpected opcode, cannot inline {LogUtils.textify(callsite.callsiteInstruction)}")
+
+            callsite.callsiteStackHeight > expectedArgs
+
+        if (callsiteTooLargeAfterInlining(callsite.callsiteMethod, callee)):
+            warning =
+                ResultingMethodTooLarge(
+                    callsiteCallee.calleeDeclarationClass.internalName,
+                    callee.name,
+                    callee.desc,
+                    callsite.isInlineAnnotated,
+                    callsite.callsiteClass.internalName,
+                    callsite.callsiteMethod.name,
+                    callsite.callsiteMethod.desc
+                )
+
+            Some(warning)
+        else if (not callee.tryCatchBlocks.isEmpty and stackHasNonParameters):
+            warning =
+                MethodWithHandlerCalledOnNonEmptyStack(
+                    callsiteCallee.calleeDeclarationClass.internalName,
+                    callee.name,
+                    callee.desc,
+                    callsite.isInlineAnnotated,
+                    callsite.callsiteClass.internalName,
+                    callsite.callsiteMethod.name,
+                    callsite.callsiteMethod.desc
+                )
+
+            Some(warning)
+        else:
+            match findIllegalAccess(callee.instructions, callsiteCallee.calleeDeclarationClass, callsite.callsiteClass):
+            case Right(Nil): `None`
+            case Right(illegalAccessInsns):
+                warning =
+                    IllegalAccessInstructions(
+                        callsiteCallee.calleeDeclarationClass.internalName,
+                        callee.name,
+                        callee.desc,
+                        callsite.isInlineAnnotated,
+                        callsite.callsiteClass.internalName,
+                        illegalAccessInsns
+                    )
+
+                Some(warning)
+            case Left((illegalAccessIns, cause)):
+                warning =
+                    IllegalAccessCheckFailed(
+                        callsiteCallee.calleeDeclarationClass.internalName,
+                        callee.name,
+                        callee.desc,
+                        callsite.isInlineAnnotated,
+                        callsite.callsiteClass.internalName,
+                        illegalAccessIns,
+                        cause
+                    )
+
+                Some(warning)
+
+    private val isInternalCache = mutable.Map.empty[String, Either[OptimizerWarning, Boolean]]
+
+    private def isInternal(name: String): Either[OptimizerWarning, Boolean] =
+        isInternalCache.getOrElseUpdate(name, match classBTypeCache.previouslyConstructedClassBType(name):
+            case Some(ct): Right(not ct.info.inlineInfo.isAccessible)
+            case `None`:
+                match bTypesFromClassfile.classBTypeFromParsedClassfile(name):
+                case Left(l): Left(l)
+                case Right(ct): Right(not ct.info.inlineInfo.isAccessible)
+        )
+
+    private def findIllegalAccess(instructions: InsnList, calleeDeclarationClass: ClassBType, destinationClass: ClassBType): Either[(AbstractInsnNode, OptimizerWarning), List[AbstractInsnNode]] =
+        """Returns
+             - `Right(Nil)` if all instructions can be safely inlined
+             - `Right(insns)` if inlining any of `insns` would cause a [[java.lang.IllegalAccessError]]
+               when inlined into the `destinationClass`
+             - `Left((insn, warning))` if validity of some instruction could not be checked because an
+               error occurred
+        """
+        def isAccessibleField(owner: String, name: String, desc: String): Either[OptimizerWarning, Boolean] =
+            bTypesFromClassfile.classBTypeFromParsedClassfile(owner).traverse: fieldRefClass =>
+                for (fieldNode, fieldDeclClassNode) in byteCodeRepository.fieldNode(fieldRefClass.internalName, name, desc):
+                    for fieldDeclClass in bTypesFromClassfile.classBTypeFromParsedClassfile(fieldDeclClassNode):
+                        yield:
+                            res = Inliner.memberIsAccessible(fieldNode.access, fieldDeclClass, fieldRefClass, destinationClass)
+                            if res:
+                                # ensure the result ClassBType is cached (for stack map frame calculation)
+                                bTypesFromClassfile.bTypeForDescriptorFromClassfile(desc)
+                            res
+
+        def isAccessibleMethod(owner: String, name: String, desc: String, descToLoad: => String | Null = None, isInvokeSpecial: Boolean = False): Either[OptimizerWarning, Boolean] =
+            bTypesFromClassfile.classBTypeFromParsedClassfile(owner).traverse: methodRefClass =>
+                for (methodNode, methodDeclClassNode) in byteCodeRepository.methodNode(methodRefClass.internalName, name, desc):
+                    for methodDeclClass in bTypesFromClassfile.classBTypeFromParsedClassfile(methodDeclClassNode):
+                        yield:
+                            res =
+                                if isInvokeSpecial and name != BCodeUtils.INSTANCE_CONSTRUCTOR_NAME:
+                                    # invokespecial is used for private method calls, super calls and instance constructor calls.
+                                    # private method and super calls can only be inlined into the same class.
+                                    destinationClass == calleeDeclarationClass
+                                else:
+                                    #[ INVOKEVIRTUAL, INVOKESTATIC, INVOKEINTERFACE and INVOKESPECIAL of constructors ]# Inliner.memberIsAccessible(methodNode.access, methodDeclClass, methodRefClass, destinationClass)
+
+                            if res:
+                                # ensure the result ClassBType is cached (for stack map frame calculation)
+                                toLoad = descToLoad
+                                if toLoad != None: bTypesFromClassfile.bTypeForDescriptorFromClassfile(toLoad)
+                            res
+
+        #[
+         * Check if `instruction` can be transplanted to `destinationClass`.
+         *
+         * If the instruction references a class, method or field that cannot be found in the
+         * byteCodeRepository, it is considered as not legal. This is known to happen in mixed
+         * compilation: for Java classes there is no classfile that could be parsed, nor does the
+         * compiler generate any bytecode.
+         *
+         * Returns a warning message describing the problem if checking the legality for the instruction
+         * failed.
+        ]#
+        def isLegal(instruction: AbstractInsnNode): Either[OptimizerWarning, Boolean] =
+            match instruction:
+            case (ti: TypeInsnNode):
+                # NEW, ANEWARRAY, CHECKCAST or INSTANCEOF. For these instructions, the reference
+                # "must be a symbolic reference to a class, array, or interface type" (JVMS 6), so
+                # it can be an internal name, or a full array descriptor.
+                bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(ti.desc).map:
+                    Inliner.classIsAccessible(_, destinationClass)
+            case (ma: MultiANewArrayInsnNode):
+                # "a symbolic reference to a class, array, or interface type"
+                bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(ma.desc).map:
+                    Inliner.classIsAccessible(_, destinationClass)
+            case (fi: FieldInsnNode):
+                match isInternal(fi.owner):
+                case Left(l): Left(l)
+                case Right(True): Right(False)
+                case Right(False): isAccessibleField(fi.owner, fi.name, fi.desc)
+            case (mi: MethodInsnNode):
+                match isInternal(mi.owner):
+                case Left(l): Left(l)
+                case Right(True): Right(False)
+                case Right(False):
+                    if (mi.owner.charAt(0) == c'['):
+                        # ensure the result ClassBType is cached (for stack map frame calculation)
+                        if (mi.name == "getClass"): bTypesFromClassfile.bTypeForDescriptorFromClassfile("Ljava/lang/Class;")
+                        # array methods are accessible
+                        Right(True)
+                    else:
+                        isAccessibleMethod(
+                            mi.owner,
+                            mi.name,
+                            mi.desc,
+                            Type.getReturnType(mi.desc).getDescriptor,
+                            mi.getOpcode == Opcodes.INVOKESPECIAL
+                        )
+            case (_: InvokeDynamicInsnNode) if destinationClass == calleeDeclarationClass:
+                # Within the same class, any indy instruction can be inlined. Since that class is currently
+                # being emitted, we don't need to worry about caching BTypes (for stack map frame calculation).
+                # The necessary BTypes were cached during code gen.
+                Right(True)
+            # does the InvokeDynamicInsnNode call LambdaMetaFactory?
+            case LambdaMetaFactoryCall(indy, _, implMethod, _, _):
+                # an indy instr points to a "call site specifier" (CSP) [1]
+                #  - a reference to a bootstrap method [2]
+                #    - bootstrap method name
+                #    - references to constant arguments, which can be:
+                #      - constant (string, long, int, float, double)
+                #      - class
+                #      - method type (without name)
+                #      - method handle
+                #  - a method name+type
+                #
+                # execution [3]
+                #  - resolve the CSP, yielding the bootstrap method handle, the static args and the name+type
+                #    - resolution entails accessibility checking [4]
+                #  - execute the `invoke` method of the bootstrap method handle (which is signature polymorphic, check its javadoc)
+                #    - the descriptor for the call is made up from the actual arguments on the stack:
+                #      - the first parameters are "MethodHandles.Lookup, String, MethodType", then the types of the constant arguments,
+                #      - the return type is CallSite
+                #    - the values for the call are
+                #      - the bootstrap method handle of the CSP is the receiver
+                #      - the Lookup object for the class in which the callsite occurs (obtained as through calling MethodHandles.lookup())
+                #      - the method name of the CSP
+                #      - the method type of the CSP
+                #      - the constants of the CSP (primitives are not boxed)
+                #  - the resulting `CallSite` object
+                #    - has as `type` the method type of the CSP
+                #    - is popped from the operand stack
+                #  - the `invokeExact` method (signature polymorphic!) of the `target` method handle of the CallSite is invoked
+                #    - the method descriptor is that of the CSP
+                #    - the receiver is the target of the CallSite
+                #    - the other argument values are those that were on the operand stack at the indy instruction (indyLambda: the captured values)
+                #
+                # [1] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.4.10
+                # [2] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.23
+                # [3] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-6.html#jvms-6.5.invokedynamic
+                # [4] https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-5.html#jvms-5.4.3
+
+                # We cannot generically check if an `invokedynamic` instruction can be safely inlined into
+                # a different class, that depends on the bootstrap method. The Lookup object passed to the
+                # bootstrap method is a capability to access private members of the callsite class. We can
+                # only move the invokedynamic to a new class if we know that the bootstrap method doesn't
+                # use this capability for otherwise non-accessible members.
+                # In the case of indyLambda, it depends on the visibility of the implMethod handle. If
+                # the implMethod is public, lambdaMetaFactory doesn't use the Lookup object's extended
+                # capability, and we can safely inline the instruction into a different class.
+                isAccessibleMethod(
+                    implMethod.getOwner,
+                    implMethod.getName,
+                    implMethod.getDesc,
+                    Type.getReturnType(indy.desc).getDescriptor
+                )
+            case (_: InvokeDynamicInsnNode): Left(UnknownInvokeDynamicInstruction)
+            case (ci: LdcInsnNode):
+                match ci.cst:
+                case (t: asm.Type):
+                    bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(t.getInternalName).map:
+                        Inliner.classIsAccessible(_, destinationClass)
+                case (h: asm.Handle):
+                    if h.getTag == Opcodes.H_GETFIELD or h.getTag == Opcodes.H_GETSTATIC or h.getTag == Opcodes.H_PUTFIELD or h.getTag == Opcodes.H_PUTSTATIC:
+                        isAccessibleField(h.getOwner, h.getName, h.getDesc)
+                    else:
+                        isAccessibleMethod(
+                            h.getOwner,
+                            h.getName,
+                            h.getDesc,
+                            isInvokeSpecial = h.getTag == Opcodes.H_INVOKESPECIAL
+                        )
+                case (d: asm.ConstantDynamic): Right(destinationClass == calleeDeclarationClass)  # same condition as for INDYs above
+                case _: Right(True)
+            case _: Right(True)
+
+        it = instructions.iterator.asScala
+        illegalAccess = mutable.ListBuffer.empty[AbstractInsnNode]
+        while (it.hasNext):
+            i = it.next()
+            match isLegal(i):
+            case Left(warning): return Left((i, warning))  # checking isLegal for i failed
+            case Right(False): illegalAccess += i  # an illegal instruction was found
+            case _: ()
+        Right(illegalAccess.toList)

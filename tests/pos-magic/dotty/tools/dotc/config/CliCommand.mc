@@ -1,5 +1,6 @@
 # package dotty.tools.dotc
 # package config
+from .ScalaSettings import CommonScalaSettings
 from .Settings import *
 from .core.Contexts import *
 from .printing import Highlighting

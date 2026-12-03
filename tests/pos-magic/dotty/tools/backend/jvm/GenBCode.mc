@@ -1,4 +1,5 @@
 # package dotty.tools.backend.jvm
+from .BTypes import ClassBType
 from .dotty.tools.backend import ScalaPrimitives
 from .dotty.tools.backend.jvm.opt import *
 from .dotty.tools.dotc import CompilationUnit, report

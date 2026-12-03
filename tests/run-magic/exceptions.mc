@@ -4,7 +4,7 @@
 
 #############################################################################
 
-trait IntMap[A]:
+abstract class IntMap[A]:
     def lookup(key: Int): A =
         match self:
         case Empty(): sys.error("KO")

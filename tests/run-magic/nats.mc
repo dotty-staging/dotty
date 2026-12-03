@@ -1,4 +1,4 @@
-trait Nat:
+abstract class Nat:
     def toInt: Int
 
 object Nat:

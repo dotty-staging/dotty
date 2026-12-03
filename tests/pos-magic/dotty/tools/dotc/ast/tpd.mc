@@ -2,6 +2,7 @@
 # package dotc
 # package ast
 from .core import *
+from .core.TypeErrors import TypeError
 from .Annotations import *
 from .Constants import *
 from .Contexts import *
@@ -1282,7 +1283,7 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
             and not (sym.`is`(Method) and sym.info.isInstanceOf[MethodOrPoly])
         # if is a method it is parameterless
 
-    trait TreeTraverserWithPreciseImportContexts extends TreeTraverser:
+    abstract class TreeTraverserWithPreciseImportContexts extends TreeTraverser:
         """ A tree traverser that generates the same import contexts as original typer for statements.
             TODO: Should we align TreeMapWithPreciseStatContexts and also keep track of exprOwners?
         """

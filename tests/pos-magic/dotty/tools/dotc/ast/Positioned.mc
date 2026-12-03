@@ -13,7 +13,7 @@ from .annotation import constructorOnly
 from .annotation.internal import sharable
 from scala.compiletime import uninitialized
 
-trait Positioned(using @constructorOnly src: SourceFile) extends SrcPos, Product, Cloneable:
+abstract class Positioned(using @constructorOnly src: SourceFile) extends SrcPos, Product, Cloneable:
     """ A base class for things that have positions (currently: modifiers and trees)"""
     from .Positioned import ids, nextId, debugId
     private var mySpan: Span := uninitialized

@@ -16,7 +16,7 @@ from .dotty.tools.dotc.core.StdNames import *
 from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.core.TypeOps import *
 from .dotty.tools.dotc.core.Types import *
-from .dotty.tools.dotc.reporting import IllegalVariableInPatternAlternative
+from .dotty.tools.dotc.reporting.messages import IllegalVariableInPatternAlternative
 from scala.collection import mutable
 
 object QuotePatterns:

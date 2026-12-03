@@ -1,4 +1,4 @@
-trait Bomb:
+abstract class Bomb:
     type T
     val x: T
     def size(that: T): Int

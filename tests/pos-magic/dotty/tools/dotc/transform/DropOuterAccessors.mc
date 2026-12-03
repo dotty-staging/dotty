@@ -23,7 +23,7 @@ open class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
         is used or not. It could for instance be used in a type test in some other source.
     """
     private val thisPhase: {self} = self
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = DropOuterAccessors.name
     override open def description: String = DropOuterAccessors.description
     override open def runsAfterGroupsOf: Set[String] = Set(CountOuterAccesses.name)

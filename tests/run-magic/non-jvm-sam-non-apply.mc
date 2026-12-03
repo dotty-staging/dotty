@@ -1,5 +1,5 @@
 # shouldn't result in an abstract method error when run
-trait NonJVMSam:
+abstract class NonJVMSam:
     def foo(x: Int): Int
 
 object Test:

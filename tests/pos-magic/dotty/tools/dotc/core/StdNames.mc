@@ -39,7 +39,7 @@ object StdNames:
         @sharable private val disallowed = java.util.regex.Pattern.compile("[<>]")
         def sanitize(str: String): String = disallowed.matcher(str).replaceAll("\\$")
 
-    trait DefinedNames[N <: Name]:
+    abstract class DefinedNames[N <: Name]:
         extension (s: String) def N: N
         #[protected]# open def fromName(name: Name): N = name.toString.N
         private val kws = mutable.Set.empty[N]
@@ -50,7 +50,7 @@ object StdNames:
 
         val keywords: collection.Set[N] = kws
 
-    trait ScalaNames[N <: Name] extends DefinedNames[N]:
+    abstract class ScalaNames[N <: Name] extends DefinedNames[N]:
         #[protected]# open def encode(s: String): N = fromName(s.N.encode)
         # Keywords, need to come first -----------------------
 
@@ -875,7 +875,7 @@ object StdNames:
         open val JFunctionPrefix: Seq[TypeName] = (0 `to` 2).map(i => s"scala.runtime.java8.JFunction{i}".N)
         open val JProcedure: Seq[TypeName] = (0 `to` 22).map(i => s"scala.runtime.function.JProcedure{i}".N)
 
-    trait JavaNames[N <: Name] extends DefinedNames[N]:
+    abstract class JavaNames[N <: Name] extends DefinedNames[N]:
         val ABSTRACTkw = kw("abstract".N)
         val ASSERTkw = kw("assert".N)
         val BOOLEANkw = kw("boolean".N)

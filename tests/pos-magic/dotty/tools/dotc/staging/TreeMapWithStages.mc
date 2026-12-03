@@ -8,7 +8,7 @@ from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.staging.StagingLevel import *
 from scala.collection import mutable
 
-trait TreeMapWithStages extends TreeMapWithImplicits:
+abstract class TreeMapWithStages extends TreeMapWithImplicits:
     """ TreeMap that keeps track of staging levels using StagingLevel."""
     from .tpd import *
 

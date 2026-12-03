@@ -12,7 +12,7 @@ from .dotty.tools.dotc.core.StdNames import str
 
 open class PruneInlineTraits extends MiniPhase, SymTransformer:
     private val thisTransform: {self} = self
-    from .tpd import *
+    from .tpd import cpy as _, *
     from .PruneInlineTraits import *
     override open def phaseName: String = PruneInlineTraits.name
     override open def description: String = PruneInlineTraits.description

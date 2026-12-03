@@ -7,7 +7,7 @@ from .Phases import *
 from .Contexts import *
 from .Symbols import *
 from .ImportInfo import withRootImports
-from .parsing import Parser as ParserPhase
+from .parsing.ParserPhase import Parser as ParserPhase
 from .config.Printers import typr
 from .inlines import PrepareInlineable
 from .util.Stats import *
@@ -99,7 +99,3 @@ open class TyperPhase(addRootImports: Boolean = True) extends Phase:
 object TyperPhase:
     val name: String = "typer"
     val description: String = "type the trees"
-
-@deprecated(message = "FrontEnd has been split into TyperPhase and Parser. Refer to one or the other.") object FrontEnd:
-    # For backwards compatibility: some plugins refer to FrontEnd so that they can schedule themselves after it.
-    val name: String = TyperPhase.name

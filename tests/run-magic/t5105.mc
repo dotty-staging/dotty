@@ -8,5 +8,5 @@ object foo:
         def foo(): Unit = ()
 
     class Bar extends Baz, Foo
-    trait Baz
+    abstract class Baz
     object Baz extends Foo

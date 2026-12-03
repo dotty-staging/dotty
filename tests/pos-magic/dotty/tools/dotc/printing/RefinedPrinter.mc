@@ -2,6 +2,7 @@
 # package dotc
 # package printing
 from .core import *
+from .core.TypeErrors import TypeError
 from .Constants import *
 from .Texts import *
 from .Types import *
@@ -29,6 +30,7 @@ from .config.SourceVersion import *
 from .dotty.tools.dotc.util import SourcePosition
 from .dotty.tools.dotc.ast.untpd import MemberDef, Modifiers, PackageDef, RefTree, Template, TypeDef, ValOrDefDef
 from .cc import *
+from .cc.CaptureOps import IllegalCaptureRef, isRetains, retainedElements, retainedSet
 from .cc.Mutability import isUpdateMethod
 from .dotty.tools.dotc.parsing import JavaParsers
 from .dotty.tools.dotc.transform.TreeExtractors import BinaryOp
@@ -198,7 +200,7 @@ open class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             match tp:
             case (tp: MethodType):
                 isContextual = tp.isImplicitMethod
-                if cc.isCaptureCheckingOrSetup and tp.allParamNamesSynthetic and not tp.looksResultDependent and not tp.looksParamDependent and not showUniqueIds and not printDebug and not ccVerbose:
+                if cc.CaptureOps.isCaptureCheckingOrSetup and tp.allParamNamesSynthetic and not tp.looksResultDependent and not tp.looksParamDependent and not showUniqueIds and not printDebug and not ccVerbose:
                     # cc.Setup converts all functions to dependent functions. Undo that when printing.
                     toTextFunction(tp.paramInfos, tp.resType, tp, refs, isContextual, isPure)
                 else:
@@ -312,7 +314,7 @@ open class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
             case (tp: LazyRef) if not printDebug:
                 try: toText(tp.ref)
                 except Exception: "..."
-            case (sel: cc.PathSelectionProto): "?.{ " ~ toText(sel.selector) ~ "}"
+            case (sel: cc.CaptureOps.PathSelectionProto): "?.{ " ~ toText(sel.selector) ~ "}"
             case AnySelectionProto: "a type that can be selected or applied"
             case (tp: SelectionProto):
                 "?{ " ~ toText(tp.name) ~ Str(" ").provided(not tp.name.toSimpleName.last.isLetterOrDigit) ~ ": " ~ toText(tp.memberProto) ~ " }"

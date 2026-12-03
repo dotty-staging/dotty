@@ -2,6 +2,7 @@
 # package dotc
 # package transform
 from .core import *
+from .core.GadtConstraint import GadtState
 from .MegaPhase import *
 from .Symbols import *
 from .Contexts import *
@@ -19,9 +20,11 @@ from .NameKinds import PatMatStdBinderName, PatMatAltsName, PatMatResultName
 from .config.Printers import patmatch
 from .config import Feature
 from .reporting import *
+from .reporting.messages import UnableToEmitSwitch, UnapplyInvalidNumberOfArguments
 from .ast import *
 from .util.Property import *
-from .cc import CapturingType, Capabilities
+from .cc import CapturingType
+from .cc.Capability import Capabilities
 from scala.annotation import tailrec
 from scala.collection import mutable
 
@@ -156,7 +159,7 @@ object PatternMatcher:
         private var nxId := 0
         """ Counter to display plans nicely, for debugging"""
 
-        sealed trait Plan:
+        sealed abstract class Plan:
             val id: Int = nxId
             nxId += 1
         """ The different kinds of plans"""
@@ -179,7 +182,7 @@ object PatternMatcher:
             def apply(test: Test, sym: Symbol, span: Span, ons: Plan): TestPlan =
                 TestPlan(test, ref(sym), span, ons)
 
-        sealed trait Test
+        sealed abstract class Test
         """ The different kinds of tests"""
 
         case class TypeTest(tpt: Tree, trusted: Boolean, elided: Boolean) extends Test:  # scrutinee.isInstanceOf[tpt]

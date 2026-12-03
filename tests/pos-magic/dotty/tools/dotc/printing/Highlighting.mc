@@ -5,14 +5,14 @@ from scala.collection import mutable
 from .core.Contexts import *
 
 object Highlighting:
-    trait Highlight(private val highlight: String):
+    abstract class Highlight(private val highlight: String):
         def text: String
         open def show(using Context): String = if ctx.useColors: highlight + text + Console.RESET else: text
         override open def toString: String = highlight + text + Console.RESET
         open def +(other: Highlight)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
         open def +(other: String)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
 
-    trait Modifier(private val mod: String, text: String) extends Highlight(Console.RESET):
+    abstract class Modifier(private val mod: String, text: String) extends Highlight(Console.RESET):
         override open def show(using Context): String =
             if (ctx.settings.color.value == "never"): "" else: mod + super.show
 

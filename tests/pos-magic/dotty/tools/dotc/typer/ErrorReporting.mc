@@ -2,7 +2,9 @@
 # package dotc
 # package typer
 from .ast import *
+from .ast.Desugar import desugar
 from .core import *
+from .core.TypeErrors import TypeError
 from .Types import *
 from .ProtoTypes import *
 from .Contexts import *
@@ -19,9 +21,10 @@ from .util import SrcPos
 from .config import Feature
 from .inlines import Inlines
 from .reporting import *
+from .reporting.messages import MissingArgumentList, MissingEmptyArgumentList, TypeMismatch, WrongNumberOfTypeArgs
 from .Message import Note
 from .collection import mutable
-from .cc import isCaptureChecking
+from .cc.CaptureOps import isCaptureChecking
 
 object ErrorReporting:
     from .tpd import *

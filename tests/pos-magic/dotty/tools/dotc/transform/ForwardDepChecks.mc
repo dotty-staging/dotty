@@ -8,6 +8,7 @@ from .Contexts import *
 from .Flags import *
 from .Decorators import *
 from .reporting import *
+from .reporting.messages import ForwardReferenceExtendsOverDefinition
 from .util.Spans import Span
 from .util import Store
 from .collection import immutable

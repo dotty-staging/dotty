@@ -1,6 +1,6 @@
 class Module
 
-trait T:
+abstract class T:
     type moduleType <: Module
     def module: moduleType
 

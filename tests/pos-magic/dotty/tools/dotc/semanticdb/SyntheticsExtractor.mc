@@ -42,25 +42,26 @@ private[semanticdb] open class SyntheticsExtractor:
                     match tree.fun:
                     # Something like `List.apply[Int](1,2,3)`
                     case Select(qual, _) as select if isSyntheticName(select):
-                        s.SelectTree(s.OriginalTree(range(qual.span, tree.source)), Some(select.toSemanticId))
-                    case _: s.OriginalTree(range(tree.fun.span, tree.source))
+                        s.Tree.SelectTree(s.Tree.OriginalTree(range(qual.span, tree.source)), Some(select.toSemanticId))
+                    case _: s.Tree.OriginalTree(range(tree.fun.span, tree.source))
 
                 targs = tree.args.map(targ => targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren))
-                s.Synthetic(range(tree.span, tree.source), s.TypeApplyTree(fnTree, targs)).toOpt
+                s.Synthetic(range(tree.span, tree.source), s.Tree.TypeApplyTree(fnTree, targs)).toOpt
             case (tree: Apply) if tree.args.nonEmpty and tree.args.forall(arg => arg.symbol.isOneOf(GivenOrImplicit) and arg.span.isSynthetic):
-                s.Synthetic(range(tree.span, tree.source), s.ApplyTree(tree.fun.toSemanticOriginal, tree.args.map(_.toSemanticTree), SymbolInformation.Property.GIVEN.value)).toOpt
+                s.Synthetic(range(tree.span, tree.source), s.Tree.ApplyTree(tree.fun.toSemanticOriginal, tree.args.map(_.toSemanticTree), SymbolInformation.Property.GIVEN.value)).toOpt
             case (tree: Apply) if tree.fun.symbol.`is`(Implicit) or (tree.fun.symbol.name == nme.apply and tree.fun.span.isSynthetic):
                 pos = range(tree.span, tree.source)
-                s.Synthetic(pos, s.ApplyTree(tree.fun.toSemanticTree, arguments = List(s.OriginalTree(pos)))).toOpt
+                s.Synthetic(pos, s.Tree.ApplyTree(tree.fun.toSemanticTree, arguments = List(s.Tree.OriginalTree(pos)))).toOpt
             case _: `None`
 
     private witness object TreeOps extends AnyRef:
         extension (tree: Tree):
             def toSemanticTree(using Context, SemanticSymbolBuilder, TypeOps): s.Tree =
                 match tree:
-                case (tree: Apply): s.ApplyTree(tree.fun.toSemanticQualifierTree, tree.args.map(_.toSemanticTree))
+                case (tree: Apply):
+                    s.Tree.ApplyTree(tree.fun.toSemanticQualifierTree, tree.args.map(_.toSemanticTree))
                 case (tree: TypeApply):
-                    s.TypeApplyTree(
+                    s.Tree.TypeApplyTree(
                         tree.fun.toSemanticQualifierTree,
                         tree.args.map(targ => targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren))
                     )
@@ -71,11 +72,11 @@ private[semanticdb] open class SyntheticsExtractor:
             def toSemanticQualifierTree(using Context, SemanticSymbolBuilder): s.Tree =
                 match tree:
                 case Select(qual, _) as sel if sel.symbol.owner != qual.symbol:
-                    s.SelectTree(qual.toSemanticId, Some(sel.toSemanticId))
+                    s.Tree.SelectTree(qual.toSemanticId, Some(sel.toSemanticId))
                 case fun: fun.toSemanticId
 
-            def toSemanticId(using Context, SemanticSymbolBuilder) = s.IdTree(tree.symbol.symbolName)
-            def toSemanticOriginal(using Context) = s.OriginalTree(range(tree.span, tree.source))
+            def toSemanticId(using Context, SemanticSymbolBuilder) = s.Tree.IdTree(tree.symbol.symbolName)
+            def toSemanticOriginal(using Context) = s.Tree.OriginalTree(range(tree.span, tree.source))
     end TreeOps
 
     private def isForSynthetic(tree: Tree): Boolean =

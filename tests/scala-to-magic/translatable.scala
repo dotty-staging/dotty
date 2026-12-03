@@ -14,6 +14,8 @@ abstract class Abs(x: Int) {
   val fl = 1.5f
 }
 
+abstract case class AbsCase(x: Int)
+
 /** A class with a self alias.
  *  The docstring has two lines.
  */

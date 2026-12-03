@@ -1,4 +1,4 @@
-trait A:
+abstract class A:
     lazy val lazyBar = bar
 
     object bar:

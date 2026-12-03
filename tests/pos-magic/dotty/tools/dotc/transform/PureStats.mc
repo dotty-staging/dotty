@@ -18,7 +18,7 @@ object PureStats:
 
 open class PureStats extends MiniPhase:
     """ Remove pure statements in blocks"""
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = PureStats.name
     override open def description: String = PureStats.description
     override open def runsAfter: Set[String] = Set(Erasure.name)

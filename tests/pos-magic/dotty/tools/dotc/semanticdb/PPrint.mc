@@ -1,4 +1,9 @@
 # package dotty.tools.dotc.semanticdb
+from .Access import PrivateAccess, PrivateThisAccess, PrivateWithinAccess, ProtectedAccess, ProtectedThisAccess, ProtectedWithinAccess, PublicAccess
+from .Constant import BooleanConstant, ByteConstant, CharConstant, DoubleConstant, FloatConstant, IntConstant, LongConstant, NullConstant, ShortConstant, StringConstant, UnitConstant
+from .Signature import ClassSignature, MethodSignature, TypeSignature, ValueSignature
+from .Tree import ApplyTree, FunctionTree, IdTree, LiteralTree, MacroExpansionTree, OriginalTree, SelectTree, TypeApplyTree
+from .Type import AnnotatedType, ByNameType, ConstantType, ExistentialType, IntersectionType, LambdaType, MatchType, RepeatedType, SingleType, StructuralType, SuperType, ThisType, TypeRef, UnionType, UniversalType, WithType
 from .dotty.tools.dotc import semanticdb as s
 from scala.collection import mutable
 from .dotty.tools.dotc.semanticdb.Scala3 import witness *

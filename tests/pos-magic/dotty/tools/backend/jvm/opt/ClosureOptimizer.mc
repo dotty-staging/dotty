@@ -13,6 +13,8 @@
 # package dotty.tools
 # package backend.jvm
 # package opt
+from .OptimizerCallGraph import KnownCallsite, UnknownCallsite
+from .OptimizerWarning import RewriteClosureAccessCheckFailed, RewriteClosureApplyToClosureBodyFailed, RewriteClosureIllegalAccess
 from scala.annotation import switch
 from scala.collection.immutable import IntMap
 from scala.collection import mutable

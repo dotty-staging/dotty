@@ -6,7 +6,7 @@ object Texts:
     @sharable private val ansi = java.util.regex.Pattern.compile("\u001b\\[\\d+m")
     private val indentMargin: Int = 2
 
-    sealed trait Text:
+    into sealed abstract class Text:
         def relems: List[Text]
         """ The sub-elements of this text in reverse order"""
 
@@ -169,3 +169,14 @@ object Texts:
         override open def productPrefix = "Closed"
 
     witness val given_Conversion_String_Text: Conversion[String, Text] = Str(_)
+
+    extension (s: String):
+        def ~(that: Text): Text = Str(s) ~ that
+        """ Concatenations of texts with a string on the left, which would otherwise need
+            a conversion of the string to a text in a selection
+        """
+
+        def ~~(that: Text): Text = Str(s) ~~ that
+        """ Concatenations of texts with a string on the left, which would otherwise need
+            a conversion of the string to a text in a selection
+        """

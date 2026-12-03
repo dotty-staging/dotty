@@ -143,7 +143,7 @@ object M5:
             actions := a :: actions
             a()
 
-    trait Simulation():
+    abstract class Simulation():
         private type Agenda = List[Tuple2[Int, Action]]
         private var agenda: Agenda := List()
         private var curtime := 0
@@ -169,7 +169,7 @@ object M5:
             afterDelay(0)(() => Console.println("*** simulation started ***"))
             while (not agenda.isEmpty): next
 
-    trait BasicCircuitSimulation extends Simulation:
+    abstract class BasicCircuitSimulation extends Simulation:
         val InverterDelay: Int
         val AndGateDelay: Int
         val OrGateDelay: Int
@@ -202,7 +202,7 @@ object M5:
         def probe(name: String, wire: Wire): Unit =
             wire `addAction` (() => Console.println(name + " " + currentTime + " new-value = " + wire.getSignal))
 
-    trait CircuitSimulation extends BasicCircuitSimulation:
+    abstract class CircuitSimulation extends BasicCircuitSimulation:
         def halfAdder(a: Wire, b: Wire, s: Wire, c: Wire): Unit =
             d = new Wire
             e = new Wire
@@ -386,7 +386,7 @@ class Wire():
         actions := a :: actions
         a()
 
-trait BasicCircuitSimulator extends Simulator:
+abstract class BasicCircuitSimulator extends Simulator:
     def probe(name: String, wire: Wire): Unit =
         wire `addAction` (() => Console.println(name + " " + currentTime + " new-value = " + wire.getSignal))
 
@@ -428,7 +428,7 @@ trait BasicCircuitSimulator extends Simulator:
         andGate(w1, w2, w3)
         inverter(w3, output)
 
-trait CircuitSimulator extends BasicCircuitSimulator:
+abstract class CircuitSimulator extends BasicCircuitSimulator:
     def demux2(`in`: Wire, ctrl: List[Wire], out: List[Wire]): Unit =
         ctrlN =
             ctrl.map: w =>

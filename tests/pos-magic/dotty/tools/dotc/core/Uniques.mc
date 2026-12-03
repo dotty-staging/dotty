@@ -1,5 +1,6 @@
 # package dotty.tools.dotc
 # package core
+from .TypeErrors import TypeError
 from .Types import *
 from .Contexts import *
 from .util.Stats import *

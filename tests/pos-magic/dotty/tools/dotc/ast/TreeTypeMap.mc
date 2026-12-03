@@ -2,6 +2,7 @@
 # package dotc
 # package ast
 from .core import *
+from .core.TypeErrors import TypeError
 from .Types import *
 from .Contexts import *
 from .Flags import *

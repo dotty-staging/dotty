@@ -6,7 +6,7 @@ object frp:
         def apply()(using caller: Signal.Caller): T
 
     object Signal:
-        trait AbstractSignal[+T] extends Signal[T]:
+        abstract class AbstractSignal[+T] extends Signal[T]:
             private var observers: Set[Caller] := Set()
             private var currentValue: T := eval(self)
             #[protected]# def eval(caller: Caller): T

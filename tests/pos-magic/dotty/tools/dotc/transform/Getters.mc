@@ -2,6 +2,7 @@
 # package transform
 from .core import *
 from .reporting import *
+from .reporting.messages import DoubleDefinition
 from .DenotTransformers import SymTransformer
 from .Contexts import *
 from .SymDenotations import SymDenotation

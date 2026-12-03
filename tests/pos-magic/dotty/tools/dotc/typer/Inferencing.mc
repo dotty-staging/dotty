@@ -579,6 +579,41 @@ object Inferencing:
         case (tp: AppliedType): tp.args.exists(_.typeSymbol == defn.TypeBox_CAP)
         case _: False
 
+    @sharable object ForceDegree:
+        """ An enumeration controlling the degree of forcing in "is-fully-defined" checks."""
+        open class Value(open val ifBottom: IfBottom):
+            open def appliesTo(tv: TypeVar): Boolean = True
+            """ Does `tv` need to be instantiated?"""
+
+            open def canImprove(tv: TypeVar): Boolean = False
+            """ Should we try to improve the computed instance type by replacing bottom types
+                with fresh type variables?
+            """
+
+            override open def toString = s"ForceDegree.Value({ifBottom})"
+        end Value
+
+        val none: Value =
+            new Value(IfBottom.ok):
+                override def appliesTo(tv: TypeVar) = False
+                override def toString = "ForceDegree.none"
+
+        val all: Value =
+            new Value(IfBottom.ok):
+                override def toString = "ForceDegree.all"
+
+        val failBottom: Value =
+            new Value(IfBottom.fail):
+                override def toString = "ForceDegree.failBottom"
+
+        val flipBottom: Value =
+            new Value(IfBottom.flip):
+                override def toString = "ForceDegree.flipBottom"
+    end ForceDegree
+
+    enum IfBottom:
+        case ok, fail, flip
+
 trait Inferencing:
     val self: Typer
     from .Inferencing import *
@@ -806,38 +841,3 @@ trait Inferencing:
                 case _: ()
             case _: ()
     end constrainIfDependentParamRef
-
-@sharable object ForceDegree:
-    """ An enumeration controlling the degree of forcing in "is-fully-defined" checks."""
-    open class Value(open val ifBottom: IfBottom):
-        open def appliesTo(tv: TypeVar): Boolean = True
-        """ Does `tv` need to be instantiated?"""
-
-        open def canImprove(tv: TypeVar): Boolean = False
-        """ Should we try to improve the computed instance type by replacing bottom types
-            with fresh type variables?
-        """
-
-        override open def toString = s"ForceDegree.Value({ifBottom})"
-    end Value
-
-    val none: Value =
-        new Value(IfBottom.ok):
-            override def appliesTo(tv: TypeVar) = False
-            override def toString = "ForceDegree.none"
-
-    val all: Value =
-        new Value(IfBottom.ok):
-            override def toString = "ForceDegree.all"
-
-    val failBottom: Value =
-        new Value(IfBottom.fail):
-            override def toString = "ForceDegree.failBottom"
-
-    val flipBottom: Value =
-        new Value(IfBottom.flip):
-            override def toString = "ForceDegree.flipBottom"
-end ForceDegree
-
-enum IfBottom:
-    case ok, fail, flip

@@ -49,7 +49,7 @@ object PrepareInlineable:
             case InlineAccessorName(UniqueInlineName(_, _)): True
             case _: False
 
-        trait MakeInlineableMap(open val inlineSym: Symbol) extends TreeMap, Insert:
+        abstract class MakeInlineableMap(open val inlineSym: Symbol) extends TreeMap, Insert:
             """ A tree map which inserts accessors for non-public term members accessed from inlined code."""
             open def accessorNameOf(name: TermName, site: Symbol)(using Context): TermName =
                 accName = InlineAccessorName(name)
@@ -94,7 +94,10 @@ object PrepareInlineable:
             #[protected]# open def checkUnstableAccessor(accessedTree: Tree, accessor: Symbol)(using Context): Unit =
                 if ctx.settings.Whas.unstableInlineAccessors:
                     accessorTree = accessorDef(accessor, accessedTree.symbol)
-                    report.warning(reporting.UnstableInlineAccessor(accessedTree.symbol, accessorTree), accessedTree)
+                    report.warning(
+                        reporting.messages.UnstableInlineAccessor(accessedTree.symbol, accessorTree),
+                        accessedTree
+                    )
 
         open class MakeInlineableDirect(inlineSym: Symbol) extends MakeInlineableMap(inlineSym):
             """ Direct approach: place the accessor with the accessed symbol. This has the
@@ -223,7 +226,7 @@ object PrepareInlineable:
                 #  ref(accessor).withSpan(tree.span)
                 #
                 case (_: TypeDef) if tree.symbol.`is`(Case):
-                    report.error(reporting.CaseClassInInlinedCode(tree), tree)
+                    report.error(reporting.messages.CaseClassInInlinedCode(tree), tree)
                     tree
                 case _: tree
 

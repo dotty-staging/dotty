@@ -3,6 +3,7 @@
 # package transform
 from scala.compiletime import uninitialized
 from .core import *
+from .core.TypeErrors import TypeError
 from .Contexts import *
 from .Phases import *
 from .Symbols import *
@@ -19,7 +20,7 @@ object MegaPhase:
     """
     from .ast.tpd import *
 
-    trait MiniPhase extends Phase:
+    abstract class MiniPhase extends Phase:
         """ The base class of tree transforms. For each kind of tree K, there are
             two methods which can be overridden:
 

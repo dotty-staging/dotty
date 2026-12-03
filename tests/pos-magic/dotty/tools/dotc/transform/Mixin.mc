@@ -137,7 +137,7 @@ open class Mixin extends MiniPhase, SymTransformer:
         are symbolic.
     """
     private val thisPhase: {self} = self
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
 
     open val mixinGenericInfos = MutableSymbolMap[Type]()
     """ Infos before erasure of generated mixin trees.

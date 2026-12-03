@@ -24,6 +24,8 @@ from scala.annotation import switch
 from .config import Config, Feature
 from .ast import tpd, untpd
 from .cc import *
+from .cc.Capability import Capabilities
+from .cc.CaptureOps import boxed, classifier, derivesFromCapSet, derivesFromCapability, derivesFromStateful, isBoxed, isCapsAnyRef, isRetainsLike, retainedElementsRaw, toCapability
 from .CaptureSet import Mutability
 from .Capabilities import *
 

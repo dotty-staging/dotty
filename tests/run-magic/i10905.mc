@@ -1,6 +1,6 @@
 class C(val x: Int) extends TypeHelpers
 
-trait TypeHelpers:
+abstract class TypeHelpers:
     val self: C
     private val _self_ : {self} = self
     def f = x

@@ -1,6 +1,7 @@
 # package dotty.tools
 # package backend
 # package jvm
+from .BTypes import BType, ClassBType, MethodBType
 from .dotty.tools.backend.jvm.SymbolUtils import symExtensions
 from .org.objectweb import asm
 from .org.objectweb.asm import AnnotationVisitor, ClassWriter, Opcodes

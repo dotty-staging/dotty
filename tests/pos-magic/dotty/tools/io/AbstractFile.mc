@@ -40,7 +40,7 @@ object AbstractFile:
         else if (path.isFile and path.ext.isJarOrZip): new FileZipArchive(path.jpath, jarVersion)
         else: None
 
-trait AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
+abstract class AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
     """<p>
          This class and its children serve to unify handling of files and
          directories. These files and directories may or may not have some

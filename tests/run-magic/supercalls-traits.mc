@@ -61,7 +61,7 @@ trait DT:
 trait IT extends DT:
     def f() = println("IT")
 
-trait MPT
+abstract class MPT
 
 trait AT extends MPT, DT:
     #[abstract]# override def f() =

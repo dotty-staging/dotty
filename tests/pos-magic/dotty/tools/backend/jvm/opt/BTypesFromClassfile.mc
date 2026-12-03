@@ -11,9 +11,12 @@
 ]#
 
 # package dotty.tools.backend.jvm.opt
+from .OptimizerWarning import ClassNotFoundWhenBuildingInlineInfoFromSymbol, NoInlineInfoAttribute
 from .dotty.tools.backend.jvm.BTypes import InternalName
-from .dotty.tools.backend.jvm.opt import BCodeRepository, ClassNotFound, NoClassBTypeInfo, OptimizerWarning
+from .dotty.tools.backend.jvm.opt import BCodeRepository, OptimizerWarning
+from .dotty.tools.backend.jvm.opt.OptimizerWarning import ClassNotFound, NoClassBTypeInfo
 from .dotty.tools.backend.jvm import *
+from .dotty.tools.backend.jvm.BTypes import ArrayBType, BOOL, BType, BYTE, CHAR, ClassBType, DOUBLE, FLOAT, INT, LONG, SHORT, UNIT
 from .dotty.tools.dotc.core.StdNames import nme
 from scala.annotation import switch, unused
 from scala.collection import mutable

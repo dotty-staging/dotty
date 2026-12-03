@@ -1,4 +1,4 @@
-sealed trait Parent
+sealed abstract class Parent
 class A extends Parent
 class B extends Parent
 

@@ -1,6 +1,6 @@
 object Test extends App:
     def foo =
-        trait MouseEventType:
+        abstract class MouseEventType:
             def x: String
 
         case object Clicked extends MouseEventType:

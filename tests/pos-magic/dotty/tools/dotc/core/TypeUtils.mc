@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
+from .TypeErrors import TypeError
 from .TypeErasure import ErasedValueType
 from .Types import *
 from .Contexts import *

@@ -2,6 +2,7 @@
 # package dotc
 # package core
 # package tasty
+from .TypeErrors import CyclicReference, UnpicklingError
 from .Comments import docCtx
 from .Contexts import *
 from .Symbols import *

@@ -1,4 +1,4 @@
-trait A:
+abstract class A:
     val s: Int
     assert(s == 1)
 

@@ -13,7 +13,7 @@ from .util import Chars, DiffUtil, SimpleIdentitySet
 from .Highlighting import *
 
 object Formatting:
-    trait Delay[T]:
+    abstract class Delay[T]:
         """ Essentially, a function Context => T, which can be created with `delay`"""
         def apply(c: Context): T
 
@@ -49,7 +49,7 @@ object Formatting:
 
         from .Shown import runCtxShow
 
-        sealed trait Show[-T]:
+        sealed abstract class Show[-T]:
             def show(x: T): Shown
             """ Show a value T by returning a "shown" result."""
 
@@ -164,7 +164,7 @@ object Formatting:
             witness val given_Show_SourceFile: Show[util.SourceFile] = ShowAny
             witness val given_Show_Span: Show[util.Spans.Span] = ShowAny
             witness val given_Show_OwnerTree: Show[(_: tasty.TreeUnpickler).OwnerTree] = ShowAny
-            witness val given_Show_Value: Show[typer.ForceDegree.Value] = ShowAny
+            witness val given_Show_Value: Show[typer.Inferencing.ForceDegree.Value] = ShowAny
         end Show
     end ShownDef
 

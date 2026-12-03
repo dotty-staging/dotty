@@ -3,6 +3,7 @@
 # package magic
 from .core import *
 from .ast import *
+from .ast.Desugar import desugar
 from .util.Spans import *
 from .Types import *
 from .Contexts import *

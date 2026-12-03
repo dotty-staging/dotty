@@ -1,5 +1,5 @@
 object Test:
-    trait A:
+    abstract class A:
         def f(): String = "A.f"
 
     object B extends A:

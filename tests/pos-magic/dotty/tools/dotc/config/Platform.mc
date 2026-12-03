@@ -9,7 +9,7 @@ from .core import SymbolLoader
 from .core.StdNames import nme
 from .core.Flags import Module, Trait
 
-trait Platform:
+abstract class Platform:
     """ The platform dependent pieces of Global."""
     open def init()(using Context): Unit = ()
     """ Initialize platform-specific definitions for the current run.

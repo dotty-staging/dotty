@@ -45,7 +45,7 @@ open class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameteriz
        that will be moved to the companion object.
     """
     private val thisPhase: {self} = self
-    from .tpd import *
+    from .tpd import cpy as _, *
     from .ExtensionMethods import *
     override open def phaseName: String = ExtensionMethods.name
     override open def description: String = ExtensionMethods.description

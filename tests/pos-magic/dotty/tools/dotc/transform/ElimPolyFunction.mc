@@ -33,7 +33,7 @@ open class ElimPolyFunction extends MiniPhase, DenotTransformer:
                 def apply(x_1: P_1, ..., x_N: P_N): R = rhs
             }
     """
-    from .tpd import *
+    from .tpd import cpy as _, *
     override open def phaseName: String = ElimPolyFunction.name
     override open def description: String = ElimPolyFunction.description
     override open def runsAfter = Set(Erasure.name)

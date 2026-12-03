@@ -26,7 +26,7 @@ open class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
         can hardcode them. This should, however be removed once we're using a
         different standard library.
     """
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = SpecializeApplyMethods.name
     override open def description: String = SpecializeApplyMethods.description
 

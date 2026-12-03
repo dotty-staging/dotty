@@ -2,7 +2,7 @@ object Test extends App:
     trait Effect
 
     # Type X => Y
-    trait Fun[-X, +Y]:
+    abstract class Fun[-X, +Y]:
         type Eff <: Effect
         def apply(x: X): Eff ?=> Y
 

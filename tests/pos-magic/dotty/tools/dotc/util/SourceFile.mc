@@ -18,43 +18,6 @@ from java.nio.file import FileSystemException, Paths
 from java.util import Optional
 from scala.annotation import threadUnsafe
 
-object WrappedSourceFile:
-    enum MagicHeaderInfo:
-        case HasHeader(offset: Int, originalFile: SourceFile)
-        case NoHeader
-
-    from .MagicHeaderInfo import *
-
-    def sourcePos(sourceFile: SourceFile, span: Span)(using Context): SourcePosition =
-        """ Convert a (source, span) pair into a SourcePosition, remapping through the
-            magic offset header if applicable.
-        """
-        match lookupMagicHeader(sourceFile):
-        case HasHeader(offset, originalFile) if span.exists and span.start >= offset:
-            originalFile.atSpan(span.shift(-offset))
-        case _: sourceFile.atSpan(span)
-
-    private def lookupMagicHeader(sourceFile: SourceFile)(using Context): MagicHeaderInfo =
-        ctx.base.magicHeaderCache.getOrElseUpdate(sourceFile, local:
-            magicHeader = ctx.settings.YmagicOffsetHeader.value
-            if magicHeader.isEmpty: NoHeader
-            else:
-                text = sourceFile.textContent()
-                headerQuoted = java.util.regex.Pattern.quote("///" + magicHeader)
-                regex = s"(?m)^{headerQuoted}:(.+)$".r
-                match regex.findFirstMatchIn(text):
-                case Some(m):
-                    sourceStartOffset = sourceFile.nextLine(m.start)
-                    name = m.group(1).nn
-                    src = ctx.getSource(name)
-                    file = src.file
-                    if file != None and file.exists: HasHeader(sourceStartOffset, src)
-                    else:
-                        report.warning(em"original source file not found: {name}")
-                        NoHeader
-                case `None`: NoHeader
-        )
-
 open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFile, codec: Codec) extends interfaces.SourceFile:
     private var myContent: String | Null := None
     private var _maybeIncomplete: Boolean := False
@@ -223,7 +186,3 @@ object SourceFile:
     def virtual(uri: URI, content: String): SourceFile =
         """ A helper method to create a virtual source file for given URI."""
         virtual(java.nio.file.Path.of(uri).toString, content)
-
-@sharable object NoSource extends SourceFile(None, new VirtualFile("_root_", Array.emptyByteArray), Codec.UTF8):
-    override def exists: Boolean = False
-    override def atSpan(span: Span): SourcePosition = NoSourcePosition

@@ -6,7 +6,7 @@ from .dotty.tools.dotc.ast.tpd import *
 from .dotty.tools.dotc.core import Flags
 from .dotty.tools.dotc.core.Flags import *
 from .dotty.tools.dotc import report
-from .dotty.tools.dotc.reporting import IllegalUseOfSpecialized
+from .dotty.tools.dotc.reporting.messages import IllegalUseOfSpecialized
 from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.core.Types import *
 from .dotty.tools.dotc.core.NameKinds import ContextBoundParamName

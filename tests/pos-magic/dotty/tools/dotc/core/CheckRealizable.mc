@@ -14,7 +14,7 @@ from .config.Feature import sourceVersion
 
 object CheckRealizable:
     """ Realizability status"""
-    sealed trait Realizability(val msg: String):
+    sealed abstract class Realizability(val msg: String):
         def andAlso(other: => Realizability): Realizability = if (self == Realizable): other else: self
 
         def mapError(f: Realizability => Realizability): Realizability =

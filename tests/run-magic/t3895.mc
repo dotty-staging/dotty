@@ -4,7 +4,7 @@ class C extends A:
     lazy val bb = 17
     val b = 12
 
-trait A:
+abstract class A:
     val a: Int
     val b: Int
     val c: Int = 12

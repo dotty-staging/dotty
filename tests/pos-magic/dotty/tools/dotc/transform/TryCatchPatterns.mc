@@ -6,7 +6,7 @@ from .core.NameKinds import ExceptionBinderName
 from .core.Symbols import *
 from .core.StdNames import *
 from .core.Types import *
-from .reporting import UnreasonableCatch
+from .reporting.messages import UnreasonableCatch
 from .util.chaining import *
 from .util.Spans import Span
 from .util import SrcPos
@@ -42,7 +42,7 @@ open class TryCatchPatterns extends MiniPhase:
          - Alternatives
          - `case _: T =>` where `T` is not `Throwable`
     """
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     from .TryCatchPatterns import SimpleMultiCatch
     override open def phaseName: String = TryCatchPatterns.name
     override open def description: String = TryCatchPatterns.description

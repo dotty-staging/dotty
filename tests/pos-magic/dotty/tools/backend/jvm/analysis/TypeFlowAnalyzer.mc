@@ -13,13 +13,14 @@
 # package dotty.tools
 # package backend.jvm
 # package analysis
+from .BTypes import ClassBType
 from scala.annotation import tailrec
 from .org.objectweb.asm import Opcodes, Type
 from .org.objectweb.asm.tree import AbstractInsnNode, InsnNode, MethodNode
 from .org.objectweb.asm.tree.analysis import Analyzer, BasicInterpreter, BasicValue
 from .dotty.tools.backend.jvm.BCodeUtils import getValue, stackTop
 
-trait TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Opcodes.ASM7):
+abstract class TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Opcodes.ASM7):
     from .TypeFlowInterpreter import *
 
     override open def newParameterValue(isInstanceMethod: Boolean, local: Int, tpe: Type): BasicValue =

@@ -1,6 +1,7 @@
 # package dotty.tools
 # package backend
 # package jvm
+from .BTypes import BOOL, BType, BYTE, CHAR, DOUBLE, FLOAT, INT, LONG, RefBType, SHORT, UNIT
 from .dotty.tools.backend.jvm import CallGraph
 from .org.objectweb import asm
 from scala.annotation import tailrec
@@ -28,7 +29,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             case None: NoSourcePosition
         )
 
-    trait JCodeMethodN:
+    abstract class JCodeMethodN:
         #[protected]# def jmethod: asm.tree.MethodNode
         from .asm import Opcodes
 

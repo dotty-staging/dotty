@@ -50,7 +50,7 @@ open class CrossStageSafety extends TreeMapWithStages:
             ()
            }
     """
-    from .tpd import *
+    from .tpd import cpy as _, *
     private val InAnnotation = Property.Key[Unit]()
 
     override open def transform(tree: Tree)(using Context): Tree =
@@ -140,7 +140,7 @@ open class CrossStageSafety extends TreeMapWithStages:
                 super.transform(tree)
             case (tree: UnApply): super.transform(tree).withType(healType(tree.srcPos)(tree.tpe))
             case (tree: TypeDef) if tree.symbol.`is`(Case) and level > 0:
-                report.error(reporting.CaseClassInInlinedCode(tree), tree)
+                report.error(reporting.messages.CaseClassInInlinedCode(tree), tree)
                 super.transform(tree)
             case _: super.transform(tree)
     end transform

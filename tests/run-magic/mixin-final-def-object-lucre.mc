@@ -6,7 +6,7 @@ trait GrandParent:
 trait HasChanged extends GrandParent:
     override def changed: EventLike
 
-trait Parent extends GrandParent:
+abstract class Parent extends GrandParent:
     object changed extends EventLike
 
 class Child extends Parent, HasChanged

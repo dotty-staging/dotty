@@ -3,7 +3,7 @@
 from .core import *
 from .Contexts import *
 from .typer import TyperPhase, RefChecks
-from .parsing import Parser
+from .parsing.ParserPhase import Parser
 from .Phases import Phase
 from .transform import *
 from .backend.jvm import GenBCode

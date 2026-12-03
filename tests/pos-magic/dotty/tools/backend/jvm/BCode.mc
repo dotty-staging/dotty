@@ -1,4 +1,5 @@
 # package dotty.tools.backend.jvm
+from .BTypes import ClassBType
 from .dotty.tools.dotc.ast.tpd import TypeDef
 from .dotty.tools.dotc.core.Contexts import *
 from .dotty.tools.backend import ScalaPrimitives

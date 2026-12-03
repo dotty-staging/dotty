@@ -57,11 +57,11 @@ from .Help import bar
 from .Help import mix
 from .Help import sub
 
-trait Foo___ :
+abstract class Foo___ :
     type I >: Null <: AnyRef
     def f: I; f
 
-trait Foo__f:
+abstract class Foo__f:
     type I >: Null <: AnyRef
 
     def f: I =
@@ -70,12 +70,12 @@ trait Foo__f:
 
     f
 
-trait Foo_I_ :
+abstract class Foo_I_ :
     class I
     def f: I
     f
 
-trait Foo_If:
+abstract class Foo_If:
     class I
 
     def f: I =
@@ -84,11 +84,11 @@ trait Foo_If:
 
     f
 
-trait FooX__[X]:
+abstract class FooX__[X]:
     type I >: Null <: AnyRef
     def f: I; f
 
-trait FooX_f[X]:
+abstract class FooX_f[X]:
     type I >: Null <: AnyRef
 
     def f: I =
@@ -97,12 +97,12 @@ trait FooX_f[X]:
 
     f
 
-trait FooXI_[X]:
+abstract class FooXI_[X]:
     class I
     def f: I
     f
 
-trait FooXIf[X]:
+abstract class FooXIf[X]:
     class I
 
     def f: I =
@@ -166,19 +166,19 @@ trait BarYIf[Y]:
     f
 
 #[ ]#
-trait Mix___eFoo___ extends Foo___ :
+abstract class Mix___eFoo___ extends Foo___ :
     f
 
 #[ ]#
-trait Mix___eFoo___wBar___ extends Foo___, Bar___ :
+abstract class Mix___eFoo___wBar___ extends Foo___, Bar___ :
     f
 
 #[ ]#
-trait Mix___eFoo___wBar__f extends Foo___, Bar__f:
+abstract class Mix___eFoo___wBar__f extends Foo___, Bar__f:
     f
 
 #[ ]#
-trait Mix___eFoo___wBar_I_ extends Foo___, Bar_I_ :
+abstract class Mix___eFoo___wBar_I_ extends Foo___, Bar_I_ :
     f
 
 #[ ]#
@@ -187,15 +187,15 @@ class Mix___eFoo___wBar_If extends Foo___, Bar_If:
     f
 
 #[ ]#
-trait Mix___eFoo___wBarY__ extends Foo___, BarY__[B]:
+abstract class Mix___eFoo___wBarY__ extends Foo___, BarY__[B]:
     f
 
 #[ ]#
-trait Mix___eFoo___wBarY_f extends Foo___, BarY_f[B]:
+abstract class Mix___eFoo___wBarY_f extends Foo___, BarY_f[B]:
     f
 
 #[ ]#
-trait Mix___eFoo___wBarYI_ extends Foo___, BarYI_[B]:
+abstract class Mix___eFoo___wBarYI_ extends Foo___, BarYI_[B]:
     f
 
 #[ ]#
@@ -204,11 +204,11 @@ class Mix___eFoo___wBarYIf extends Foo___, BarYIf[B]:
     f
 
 #[ ]#
-trait Mix___eFoo__f extends Foo__f:
+abstract class Mix___eFoo__f extends Foo__f:
     f
 
 #[ ]#
-trait Mix___eFoo__fwBar___ extends Foo__f, Bar___ :
+abstract class Mix___eFoo__fwBar___ extends Foo__f, Bar___ :
     f
 
 # */abstract class Mix___eFoo__fwBar__f     extends Foo__f    with Bar__f    {        ;                                ; f; }
@@ -219,7 +219,7 @@ class Mix___eFoo__fwBar_I_ extends Foo__f, Bar_I_ :
 
 # *//*    */ class Mix___eFoo__fwBar_If     extends Foo__f    with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait Mix___eFoo__fwBarY__ extends Foo__f, BarY__[B]:
+abstract class Mix___eFoo__fwBarY__ extends Foo__f, BarY__[B]:
     f
 
 # */abstract class Mix___eFoo__fwBarY_f     extends Foo__f    with BarY_f[B] {        ;                                ; f; }
@@ -230,11 +230,11 @@ class Mix___eFoo__fwBarYI_ extends Foo__f, BarYI_[B]:
 
 # *//*    */ class Mix___eFoo__fwBarYIf     extends Foo__f    with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait Mix___eFoo_I_ extends Foo_I_ :
+abstract class Mix___eFoo_I_ extends Foo_I_ :
     f
 
 #[ ]#
-trait Mix___eFoo_I_wBar___ extends Foo_I_, Bar___ :
+abstract class Mix___eFoo_I_wBar___ extends Foo_I_, Bar___ :
     f
 
 #[ ]#
@@ -245,7 +245,7 @@ class Mix___eFoo_I_wBar__f extends Foo_I_, Bar__f:
 # */abstract class Mix___eFoo_I_wBar_I_     extends Foo_I_    with Bar_I_    {        ;                                ; f; }
 # *//*    */ class Mix___eFoo_I_wBar_If     extends Foo_I_    with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait Mix___eFoo_I_wBarY__ extends Foo_I_, BarY__[B]:
+abstract class Mix___eFoo_I_wBarY__ extends Foo_I_, BarY__[B]:
     f
 
 #[ ]#
@@ -277,19 +277,19 @@ class Mix___eFoo_IfwBarY__ extends Foo_If, BarY__[B]:
 # *//*    */ class Mix___eFoo_IfwBarYI_     extends Foo_If    with BarYI_[B] {        ;                                ; f; }
 # *//*    */ class Mix___eFoo_IfwBarYIf     extends Foo_If    with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait Mix___eFooX__ extends FooX__[A]:
+abstract class Mix___eFooX__ extends FooX__[A]:
     f
 
 #[ ]#
-trait Mix___eFooX__wBar___ extends FooX__[A], Bar___ :
+abstract class Mix___eFooX__wBar___ extends FooX__[A], Bar___ :
     f
 
 #[ ]#
-trait Mix___eFooX__wBar__f extends FooX__[A], Bar__f:
+abstract class Mix___eFooX__wBar__f extends FooX__[A], Bar__f:
     f
 
 #[ ]#
-trait Mix___eFooX__wBar_I_ extends FooX__[A], Bar_I_ :
+abstract class Mix___eFooX__wBar_I_ extends FooX__[A], Bar_I_ :
     f
 
 #[ ]#
@@ -298,15 +298,15 @@ class Mix___eFooX__wBar_If extends FooX__[A], Bar_If:
     f
 
 #[ ]#
-trait Mix___eFooX__wBarY__ extends FooX__[A], BarY__[B]:
+abstract class Mix___eFooX__wBarY__ extends FooX__[A], BarY__[B]:
     f
 
 #[ ]#
-trait Mix___eFooX__wBarY_f extends FooX__[A], BarY_f[B]:
+abstract class Mix___eFooX__wBarY_f extends FooX__[A], BarY_f[B]:
     f
 
 #[ ]#
-trait Mix___eFooX__wBarYI_ extends FooX__[A], BarYI_[B]:
+abstract class Mix___eFooX__wBarYI_ extends FooX__[A], BarYI_[B]:
     f
 
 #[ ]#
@@ -315,11 +315,11 @@ class Mix___eFooX__wBarYIf extends FooX__[A], BarYIf[B]:
     f
 
 #[ ]#
-trait Mix___eFooX_f extends FooX_f[A]:
+abstract class Mix___eFooX_f extends FooX_f[A]:
     f
 
 #[ ]#
-trait Mix___eFooX_fwBar___ extends FooX_f[A], Bar___ :
+abstract class Mix___eFooX_fwBar___ extends FooX_f[A], Bar___ :
     f
 
 # */abstract class Mix___eFooX_fwBar__f     extends FooX_f[A] with Bar__f    {        ;                                ; f; }
@@ -330,7 +330,7 @@ class Mix___eFooX_fwBar_I_ extends FooX_f[A], Bar_I_ :
 
 # *//*    */ class Mix___eFooX_fwBar_If     extends FooX_f[A] with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait Mix___eFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
+abstract class Mix___eFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
     f
 
 # */abstract class Mix___eFooX_fwBarY_f     extends FooX_f[A] with BarY_f[B] {        ;                                ; f; }
@@ -341,11 +341,11 @@ class Mix___eFooX_fwBarYI_ extends FooX_f[A], BarYI_[B]:
 
 # *//*    */ class Mix___eFooX_fwBarYIf     extends FooX_f[A] with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait Mix___eFooXI_ extends FooXI_[A]:
+abstract class Mix___eFooXI_ extends FooXI_[A]:
     f
 
 #[ ]#
-trait Mix___eFooXI_wBar___ extends FooXI_[A], Bar___ :
+abstract class Mix___eFooXI_wBar___ extends FooXI_[A], Bar___ :
     f
 
 #[ ]#
@@ -356,7 +356,7 @@ class Mix___eFooXI_wBar__f extends FooXI_[A], Bar__f:
 # */abstract class Mix___eFooXI_wBar_I_     extends FooXI_[A] with Bar_I_    {        ;                                ; f; }
 # *//*    */ class Mix___eFooXI_wBar_If     extends FooXI_[A] with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait Mix___eFooXI_wBarY__ extends FooXI_[A], BarY__[B]:
+abstract class Mix___eFooXI_wBarY__ extends FooXI_[A], BarY__[B]:
     f
 
 #[ ]#
@@ -389,7 +389,7 @@ class Mix___eFooXIfwBarY__ extends FooXIf[A], BarY__[B]:
 # *//*    */ class Mix___eFooXIfwBarYIf     extends FooXIf[A] with BarYIf[B] {        ;                                ; f; }
 
 #[ ]#
-trait Mix__feFoo___ extends Foo___ :
+abstract class Mix__feFoo___ extends Foo___ :
     def f: I =
         mix
         None
@@ -397,7 +397,7 @@ trait Mix__feFoo___ extends Foo___ :
     f
 
 #[ ]#
-trait Mix__feFoo___wBar___ extends Foo___, Bar___ :
+abstract class Mix__feFoo___wBar___ extends Foo___, Bar___ :
     def f: I =
         mix
         None
@@ -405,7 +405,7 @@ trait Mix__feFoo___wBar___ extends Foo___, Bar___ :
     f
 
 #[ ]#
-trait Mix__feFoo___wBar__f extends Foo___, Bar__f:
+abstract class Mix__feFoo___wBar__f extends Foo___, Bar__f:
     override def f: I =
         mix
         None
@@ -431,7 +431,7 @@ class Mix__feFoo___wBar_If extends Foo___, Bar_If:
     f
 
 #[ ]#
-trait Mix__feFoo___wBarY__ extends Foo___, BarY__[B]:
+abstract class Mix__feFoo___wBarY__ extends Foo___, BarY__[B]:
     def f: I =
         mix
         None
@@ -439,7 +439,7 @@ trait Mix__feFoo___wBarY__ extends Foo___, BarY__[B]:
     f
 
 #[ ]#
-trait Mix__feFoo___wBarY_f extends Foo___, BarY_f[B]:
+abstract class Mix__feFoo___wBarY_f extends Foo___, BarY_f[B]:
     override def f: I =
         mix
         None
@@ -465,7 +465,7 @@ class Mix__feFoo___wBarYIf extends Foo___, BarYIf[B]:
     f
 
 #[ ]#
-trait Mix__feFoo__f extends Foo__f:
+abstract class Mix__feFoo__f extends Foo__f:
     override def f: I =
         mix
         None
@@ -473,7 +473,7 @@ trait Mix__feFoo__f extends Foo__f:
     f
 
 #[ ]#
-trait Mix__feFoo__fwBar___ extends Foo__f, Bar___ :
+abstract class Mix__feFoo__fwBar___ extends Foo__f, Bar___ :
     override def f: I =
         mix
         None
@@ -481,7 +481,7 @@ trait Mix__feFoo__fwBar___ extends Foo__f, Bar___ :
     f
 
 #[ ]#
-trait Mix__feFoo__fwBar__f extends Foo__f, Bar__f:
+abstract class Mix__feFoo__fwBar__f extends Foo__f, Bar__f:
     override def f: I =
         mix
         None
@@ -507,7 +507,7 @@ class Mix__feFoo__fwBar_If extends Foo__f, Bar_If:
     f
 
 #[ ]#
-trait Mix__feFoo__fwBarY__ extends Foo__f, BarY__[B]:
+abstract class Mix__feFoo__fwBarY__ extends Foo__f, BarY__[B]:
     override def f: I =
         mix
         None
@@ -515,7 +515,7 @@ trait Mix__feFoo__fwBarY__ extends Foo__f, BarY__[B]:
     f
 
 #[ ]#
-trait Mix__feFoo__fwBarY_f extends Foo__f, BarY_f[B]:
+abstract class Mix__feFoo__fwBarY_f extends Foo__f, BarY_f[B]:
     override def f: I =
         mix
         None
@@ -639,7 +639,7 @@ class Mix__feFoo_IfwBarY_f extends Foo_If, BarY_f[B]:
 # *//*    */ class Mix__feFoo_IfwBarYI_     extends Foo_If    with BarYI_[B] {        ; override def f: I = {mix; null}; f; }
 # *//*    */ class Mix__feFoo_IfwBarYIf     extends Foo_If    with BarYIf[B] {        ; override def f: I = {mix; null}; f; }
 #[ ]#
-trait Mix__feFooX__ extends FooX__[A]:
+abstract class Mix__feFooX__ extends FooX__[A]:
     def f: I =
         mix
         None
@@ -647,7 +647,7 @@ trait Mix__feFooX__ extends FooX__[A]:
     f
 
 #[ ]#
-trait Mix__feFooX__wBar___ extends FooX__[A], Bar___ :
+abstract class Mix__feFooX__wBar___ extends FooX__[A], Bar___ :
     def f: I =
         mix
         None
@@ -655,7 +655,7 @@ trait Mix__feFooX__wBar___ extends FooX__[A], Bar___ :
     f
 
 #[ ]#
-trait Mix__feFooX__wBar__f extends FooX__[A], Bar__f:
+abstract class Mix__feFooX__wBar__f extends FooX__[A], Bar__f:
     override def f: I =
         mix
         None
@@ -681,7 +681,7 @@ class Mix__feFooX__wBar_If extends FooX__[A], Bar_If:
     f
 
 #[ ]#
-trait Mix__feFooX__wBarY__ extends FooX__[A], BarY__[B]:
+abstract class Mix__feFooX__wBarY__ extends FooX__[A], BarY__[B]:
     def f: I =
         mix
         None
@@ -689,7 +689,7 @@ trait Mix__feFooX__wBarY__ extends FooX__[A], BarY__[B]:
     f
 
 #[ ]#
-trait Mix__feFooX__wBarY_f extends FooX__[A], BarY_f[B]:
+abstract class Mix__feFooX__wBarY_f extends FooX__[A], BarY_f[B]:
     override def f: I =
         mix
         None
@@ -715,7 +715,7 @@ class Mix__feFooX__wBarYIf extends FooX__[A], BarYIf[B]:
     f
 
 #[ ]#
-trait Mix__feFooX_f extends FooX_f[A]:
+abstract class Mix__feFooX_f extends FooX_f[A]:
     override def f: I =
         mix
         None
@@ -723,7 +723,7 @@ trait Mix__feFooX_f extends FooX_f[A]:
     f
 
 #[ ]#
-trait Mix__feFooX_fwBar___ extends FooX_f[A], Bar___ :
+abstract class Mix__feFooX_fwBar___ extends FooX_f[A], Bar___ :
     override def f: I =
         mix
         None
@@ -731,7 +731,7 @@ trait Mix__feFooX_fwBar___ extends FooX_f[A], Bar___ :
     f
 
 #[ ]#
-trait Mix__feFooX_fwBar__f extends FooX_f[A], Bar__f:
+abstract class Mix__feFooX_fwBar__f extends FooX_f[A], Bar__f:
     override def f: I =
         mix
         None
@@ -757,7 +757,7 @@ class Mix__feFooX_fwBar_If extends FooX_f[A], Bar_If:
     f
 
 #[ ]#
-trait Mix__feFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
+abstract class Mix__feFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
     override def f: I =
         mix
         None
@@ -765,7 +765,7 @@ trait Mix__feFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
     f
 
 #[ ]#
-trait Mix__feFooX_fwBarY_f extends FooX_f[A], BarY_f[B]:
+abstract class Mix__feFooX_fwBarY_f extends FooX_f[A], BarY_f[B]:
     override def f: I =
         mix
         None
@@ -890,12 +890,12 @@ class Mix__feFooXIfwBarY_f extends FooXIf[A], BarY_f[B]:
 # *//*    */ class Mix__feFooXIfwBarYIf     extends FooXIf[A] with BarYIf[B] {        ; override def f: I = {mix; null}; f; }
 
 #[ ]#
-trait Mix_I_eFoo___ extends Foo___ :
+abstract class Mix_I_eFoo___ extends Foo___ :
     class I
     f
 
 #[ ]#
-trait Mix_I_eFoo___wBar___ extends Foo___, Bar___ :
+abstract class Mix_I_eFoo___wBar___ extends Foo___, Bar___ :
     class I
     f
 
@@ -908,7 +908,7 @@ class Mix_I_eFoo___wBar__f extends Foo___, Bar__f:
 # */abstract class Mix_I_eFoo___wBar_I_     extends Foo___    with Bar_I_    { class I;                                ; f; }
 # *//*    */ class Mix_I_eFoo___wBar_If     extends Foo___    with Bar_If    { class I;                                ; f; }
 #[ ]#
-trait Mix_I_eFoo___wBarY__ extends Foo___, BarY__[B]:
+abstract class Mix_I_eFoo___wBarY__ extends Foo___, BarY__[B]:
     class I
     f
 
@@ -963,12 +963,12 @@ class Mix_I_eFoo__fwBarY__ extends Foo__f, BarY__[B]:
 # *//*    */ class Mix_I_eFoo_IfwBarYI_     extends Foo_If    with BarYI_[B] { class I;                                ; f; }
 # *//*    */ class Mix_I_eFoo_IfwBarYIf     extends Foo_If    with BarYIf[B] { class I;                                ; f; }
 #[ ]#
-trait Mix_I_eFooX__ extends FooX__[A]:
+abstract class Mix_I_eFooX__ extends FooX__[A]:
     class I
     f
 
 #[ ]#
-trait Mix_I_eFooX__wBar___ extends FooX__[A], Bar___ :
+abstract class Mix_I_eFooX__wBar___ extends FooX__[A], Bar___ :
     class I
     f
 
@@ -981,7 +981,7 @@ class Mix_I_eFooX__wBar__f extends FooX__[A], Bar__f:
 # */abstract class Mix_I_eFooX__wBar_I_     extends FooX__[A] with Bar_I_    { class I;                                ; f; }
 # *//*    */ class Mix_I_eFooX__wBar_If     extends FooX__[A] with Bar_If    { class I;                                ; f; }
 #[ ]#
-trait Mix_I_eFooX__wBarY__ extends FooX__[A], BarY__[B]:
+abstract class Mix_I_eFooX__wBarY__ extends FooX__[A], BarY__[B]:
     class I
     f
 
@@ -1310,19 +1310,19 @@ class Mix_IfeFooX_fwBarY_f extends FooX_f[A], BarY_f[B]:
 # *//*    */ class Mix_IfeFooXIfwBarYIf     extends FooXIf[A] with BarYIf[B] { class I; override def f: I = {mix; null}; f; }
 
 #[ ]#
-trait MixZ__eFoo___[Z] extends Foo___ :
+abstract class MixZ__eFoo___[Z] extends Foo___ :
     f
 
 #[ ]#
-trait MixZ__eFoo___wBar___[Z] extends Foo___, Bar___ :
+abstract class MixZ__eFoo___wBar___[Z] extends Foo___, Bar___ :
     f
 
 #[ ]#
-trait MixZ__eFoo___wBar__f[Z] extends Foo___, Bar__f:
+abstract class MixZ__eFoo___wBar__f[Z] extends Foo___, Bar__f:
     f
 
 #[ ]#
-trait MixZ__eFoo___wBar_I_[Z] extends Foo___, Bar_I_ :
+abstract class MixZ__eFoo___wBar_I_[Z] extends Foo___, Bar_I_ :
     f
 
 #[ ]#
@@ -1331,15 +1331,15 @@ class MixZ__eFoo___wBar_If[Z] extends Foo___, Bar_If:
     f
 
 #[ ]#
-trait MixZ__eFoo___wBarY__[Z] extends Foo___, BarY__[B]:
+abstract class MixZ__eFoo___wBarY__[Z] extends Foo___, BarY__[B]:
     f
 
 #[ ]#
-trait MixZ__eFoo___wBarY_f[Z] extends Foo___, BarY_f[B]:
+abstract class MixZ__eFoo___wBarY_f[Z] extends Foo___, BarY_f[B]:
     f
 
 #[ ]#
-trait MixZ__eFoo___wBarYI_[Z] extends Foo___, BarYI_[B]:
+abstract class MixZ__eFoo___wBarYI_[Z] extends Foo___, BarYI_[B]:
     f
 
 #[ ]#
@@ -1348,11 +1348,11 @@ class MixZ__eFoo___wBarYIf[Z] extends Foo___, BarYIf[B]:
     f
 
 #[ ]#
-trait MixZ__eFoo__f[Z] extends Foo__f:
+abstract class MixZ__eFoo__f[Z] extends Foo__f:
     f
 
 #[ ]#
-trait MixZ__eFoo__fwBar___[Z] extends Foo__f, Bar___ :
+abstract class MixZ__eFoo__fwBar___[Z] extends Foo__f, Bar___ :
     f
 
 # */abstract class MixZ__eFoo__fwBar__f[Z]  extends Foo__f    with Bar__f    {        ;                                ; f; }
@@ -1363,7 +1363,7 @@ class MixZ__eFoo__fwBar_I_[Z] extends Foo__f, Bar_I_ :
 
 # *//*    */ class MixZ__eFoo__fwBar_If[Z]  extends Foo__f    with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait MixZ__eFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
+abstract class MixZ__eFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
     f
 
 # */abstract class MixZ__eFoo__fwBarY_f[Z]  extends Foo__f    with BarY_f[B] {        ;                                ; f; }
@@ -1374,11 +1374,11 @@ class MixZ__eFoo__fwBarYI_[Z] extends Foo__f, BarYI_[B]:
 
 # *//*    */ class MixZ__eFoo__fwBarYIf[Z]  extends Foo__f    with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait MixZ__eFoo_I_[Z] extends Foo_I_ :
+abstract class MixZ__eFoo_I_[Z] extends Foo_I_ :
     f
 
 #[ ]#
-trait MixZ__eFoo_I_wBar___[Z] extends Foo_I_, Bar___ :
+abstract class MixZ__eFoo_I_wBar___[Z] extends Foo_I_, Bar___ :
     f
 
 #[ ]#
@@ -1389,7 +1389,7 @@ class MixZ__eFoo_I_wBar__f[Z] extends Foo_I_, Bar__f:
 # */abstract class MixZ__eFoo_I_wBar_I_[Z]  extends Foo_I_    with Bar_I_    {        ;                                ; f; }
 # *//*    */ class MixZ__eFoo_I_wBar_If[Z]  extends Foo_I_    with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait MixZ__eFoo_I_wBarY__[Z] extends Foo_I_, BarY__[B]:
+abstract class MixZ__eFoo_I_wBarY__[Z] extends Foo_I_, BarY__[B]:
     f
 
 #[ ]#
@@ -1421,19 +1421,19 @@ class MixZ__eFoo_IfwBarY__[Z] extends Foo_If, BarY__[B]:
 # *//*    */ class MixZ__eFoo_IfwBarYI_[Z]  extends Foo_If    with BarYI_[B] {        ;                                ; f; }
 # *//*    */ class MixZ__eFoo_IfwBarYIf[Z]  extends Foo_If    with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait MixZ__eFooX__[Z] extends FooX__[A]:
+abstract class MixZ__eFooX__[Z] extends FooX__[A]:
     f
 
 #[ ]#
-trait MixZ__eFooX__wBar___[Z] extends FooX__[A], Bar___ :
+abstract class MixZ__eFooX__wBar___[Z] extends FooX__[A], Bar___ :
     f
 
 #[ ]#
-trait MixZ__eFooX__wBar__f[Z] extends FooX__[A], Bar__f:
+abstract class MixZ__eFooX__wBar__f[Z] extends FooX__[A], Bar__f:
     f
 
 #[ ]#
-trait MixZ__eFooX__wBar_I_[Z] extends FooX__[A], Bar_I_ :
+abstract class MixZ__eFooX__wBar_I_[Z] extends FooX__[A], Bar_I_ :
     f
 
 #[ ]#
@@ -1442,15 +1442,15 @@ class MixZ__eFooX__wBar_If[Z] extends FooX__[A], Bar_If:
     f
 
 #[ ]#
-trait MixZ__eFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
+abstract class MixZ__eFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
     f
 
 #[ ]#
-trait MixZ__eFooX__wBarY_f[Z] extends FooX__[A], BarY_f[B]:
+abstract class MixZ__eFooX__wBarY_f[Z] extends FooX__[A], BarY_f[B]:
     f
 
 #[ ]#
-trait MixZ__eFooX__wBarYI_[Z] extends FooX__[A], BarYI_[B]:
+abstract class MixZ__eFooX__wBarYI_[Z] extends FooX__[A], BarYI_[B]:
     f
 
 #[ ]#
@@ -1459,11 +1459,11 @@ class MixZ__eFooX__wBarYIf[Z] extends FooX__[A], BarYIf[B]:
     f
 
 #[ ]#
-trait MixZ__eFooX_f[Z] extends FooX_f[A]:
+abstract class MixZ__eFooX_f[Z] extends FooX_f[A]:
     f
 
 #[ ]#
-trait MixZ__eFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
+abstract class MixZ__eFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
     f
 
 # */abstract class MixZ__eFooX_fwBar__f[Z]  extends FooX_f[A] with Bar__f    {        ;                                ; f; }
@@ -1474,7 +1474,7 @@ class MixZ__eFooX_fwBar_I_[Z] extends FooX_f[A], Bar_I_ :
 
 # *//*    */ class MixZ__eFooX_fwBar_If[Z]  extends FooX_f[A] with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait MixZ__eFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
+abstract class MixZ__eFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
     f
 
 # */abstract class MixZ__eFooX_fwBarY_f[Z]  extends FooX_f[A] with BarY_f[B] {        ;                                ; f; }
@@ -1485,11 +1485,11 @@ class MixZ__eFooX_fwBarYI_[Z] extends FooX_f[A], BarYI_[B]:
 
 # *//*    */ class MixZ__eFooX_fwBarYIf[Z]  extends FooX_f[A] with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait MixZ__eFooXI_[Z] extends FooXI_[A]:
+abstract class MixZ__eFooXI_[Z] extends FooXI_[A]:
     f
 
 #[ ]#
-trait MixZ__eFooXI_wBar___[Z] extends FooXI_[A], Bar___ :
+abstract class MixZ__eFooXI_wBar___[Z] extends FooXI_[A], Bar___ :
     f
 
 #[ ]#
@@ -1500,7 +1500,7 @@ class MixZ__eFooXI_wBar__f[Z] extends FooXI_[A], Bar__f:
 # */abstract class MixZ__eFooXI_wBar_I_[Z]  extends FooXI_[A] with Bar_I_    {        ;                                ; f; }
 # *//*    */ class MixZ__eFooXI_wBar_If[Z]  extends FooXI_[A] with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait MixZ__eFooXI_wBarY__[Z] extends FooXI_[A], BarY__[B]:
+abstract class MixZ__eFooXI_wBarY__[Z] extends FooXI_[A], BarY__[B]:
     f
 
 #[ ]#
@@ -1533,7 +1533,7 @@ class MixZ__eFooXIfwBarY__[Z] extends FooXIf[A], BarY__[B]:
 # *//*    */ class MixZ__eFooXIfwBarYIf[Z]  extends FooXIf[A] with BarYIf[B] {        ;                                ; f; }
 
 #[ ]#
-trait MixZ_feFoo___[Z] extends Foo___ :
+abstract class MixZ_feFoo___[Z] extends Foo___ :
     def f: I =
         mix
         None
@@ -1541,7 +1541,7 @@ trait MixZ_feFoo___[Z] extends Foo___ :
     f
 
 #[ ]#
-trait MixZ_feFoo___wBar___[Z] extends Foo___, Bar___ :
+abstract class MixZ_feFoo___wBar___[Z] extends Foo___, Bar___ :
     def f: I =
         mix
         None
@@ -1549,7 +1549,7 @@ trait MixZ_feFoo___wBar___[Z] extends Foo___, Bar___ :
     f
 
 #[ ]#
-trait MixZ_feFoo___wBar__f[Z] extends Foo___, Bar__f:
+abstract class MixZ_feFoo___wBar__f[Z] extends Foo___, Bar__f:
     override def f: I =
         mix
         None
@@ -1575,7 +1575,7 @@ class MixZ_feFoo___wBar_If[Z] extends Foo___, Bar_If:
     f
 
 #[ ]#
-trait MixZ_feFoo___wBarY__[Z] extends Foo___, BarY__[B]:
+abstract class MixZ_feFoo___wBarY__[Z] extends Foo___, BarY__[B]:
     def f: I =
         mix
         None
@@ -1583,7 +1583,7 @@ trait MixZ_feFoo___wBarY__[Z] extends Foo___, BarY__[B]:
     f
 
 #[ ]#
-trait MixZ_feFoo___wBarY_f[Z] extends Foo___, BarY_f[B]:
+abstract class MixZ_feFoo___wBarY_f[Z] extends Foo___, BarY_f[B]:
     override def f: I =
         mix
         None
@@ -1609,7 +1609,7 @@ class MixZ_feFoo___wBarYIf[Z] extends Foo___, BarYIf[B]:
     f
 
 #[ ]#
-trait MixZ_feFoo__f[Z] extends Foo__f:
+abstract class MixZ_feFoo__f[Z] extends Foo__f:
     override def f: I =
         mix
         None
@@ -1617,7 +1617,7 @@ trait MixZ_feFoo__f[Z] extends Foo__f:
     f
 
 #[ ]#
-trait MixZ_feFoo__fwBar___[Z] extends Foo__f, Bar___ :
+abstract class MixZ_feFoo__fwBar___[Z] extends Foo__f, Bar___ :
     override def f: I =
         mix
         None
@@ -1625,7 +1625,7 @@ trait MixZ_feFoo__fwBar___[Z] extends Foo__f, Bar___ :
     f
 
 #[ ]#
-trait MixZ_feFoo__fwBar__f[Z] extends Foo__f, Bar__f:
+abstract class MixZ_feFoo__fwBar__f[Z] extends Foo__f, Bar__f:
     override def f: I =
         mix
         None
@@ -1651,7 +1651,7 @@ class MixZ_feFoo__fwBar_If[Z] extends Foo__f, Bar_If:
     f
 
 #[ ]#
-trait MixZ_feFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
+abstract class MixZ_feFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
     override def f: I =
         mix
         None
@@ -1659,7 +1659,7 @@ trait MixZ_feFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
     f
 
 #[ ]#
-trait MixZ_feFoo__fwBarY_f[Z] extends Foo__f, BarY_f[B]:
+abstract class MixZ_feFoo__fwBarY_f[Z] extends Foo__f, BarY_f[B]:
     override def f: I =
         mix
         None
@@ -1783,7 +1783,7 @@ class MixZ_feFoo_IfwBarY_f[Z] extends Foo_If, BarY_f[B]:
 # *//*    */ class MixZ_feFoo_IfwBarYI_[Z]  extends Foo_If    with BarYI_[B] {        ; override def f: I = {mix; null}; f; }
 # *//*    */ class MixZ_feFoo_IfwBarYIf[Z]  extends Foo_If    with BarYIf[B] {        ; override def f: I = {mix; null}; f; }
 #[ ]#
-trait MixZ_feFooX__[Z] extends FooX__[A]:
+abstract class MixZ_feFooX__[Z] extends FooX__[A]:
     def f: I =
         mix
         None
@@ -1791,7 +1791,7 @@ trait MixZ_feFooX__[Z] extends FooX__[A]:
     f
 
 #[ ]#
-trait MixZ_feFooX__wBar___[Z] extends FooX__[A], Bar___ :
+abstract class MixZ_feFooX__wBar___[Z] extends FooX__[A], Bar___ :
     def f: I =
         mix
         None
@@ -1799,7 +1799,7 @@ trait MixZ_feFooX__wBar___[Z] extends FooX__[A], Bar___ :
     f
 
 #[ ]#
-trait MixZ_feFooX__wBar__f[Z] extends FooX__[A], Bar__f:
+abstract class MixZ_feFooX__wBar__f[Z] extends FooX__[A], Bar__f:
     override def f: I =
         mix
         None
@@ -1825,7 +1825,7 @@ class MixZ_feFooX__wBar_If[Z] extends FooX__[A], Bar_If:
     f
 
 #[ ]#
-trait MixZ_feFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
+abstract class MixZ_feFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
     def f: I =
         mix
         None
@@ -1833,7 +1833,7 @@ trait MixZ_feFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
     f
 
 #[ ]#
-trait MixZ_feFooX__wBarY_f[Z] extends FooX__[A], BarY_f[B]:
+abstract class MixZ_feFooX__wBarY_f[Z] extends FooX__[A], BarY_f[B]:
     override def f: I =
         mix
         None
@@ -1859,7 +1859,7 @@ class MixZ_feFooX__wBarYIf[Z] extends FooX__[A], BarYIf[B]:
     f
 
 #[ ]#
-trait MixZ_feFooX_f[Z] extends FooX_f[A]:
+abstract class MixZ_feFooX_f[Z] extends FooX_f[A]:
     override def f: I =
         mix
         None
@@ -1867,7 +1867,7 @@ trait MixZ_feFooX_f[Z] extends FooX_f[A]:
     f
 
 #[ ]#
-trait MixZ_feFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
+abstract class MixZ_feFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
     override def f: I =
         mix
         None
@@ -1875,7 +1875,7 @@ trait MixZ_feFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
     f
 
 #[ ]#
-trait MixZ_feFooX_fwBar__f[Z] extends FooX_f[A], Bar__f:
+abstract class MixZ_feFooX_fwBar__f[Z] extends FooX_f[A], Bar__f:
     override def f: I =
         mix
         None
@@ -1901,7 +1901,7 @@ class MixZ_feFooX_fwBar_If[Z] extends FooX_f[A], Bar_If:
     f
 
 #[ ]#
-trait MixZ_feFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
+abstract class MixZ_feFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
     override def f: I =
         mix
         None
@@ -1909,7 +1909,7 @@ trait MixZ_feFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
     f
 
 #[ ]#
-trait MixZ_feFooX_fwBarY_f[Z] extends FooX_f[A], BarY_f[B]:
+abstract class MixZ_feFooX_fwBarY_f[Z] extends FooX_f[A], BarY_f[B]:
     override def f: I =
         mix
         None
@@ -2034,12 +2034,12 @@ class MixZ_feFooXIfwBarY_f[Z] extends FooXIf[A], BarY_f[B]:
 # *//*    */ class MixZ_feFooXIfwBarYIf[Z]  extends FooXIf[A] with BarYIf[B] {        ; override def f: I = {mix; null}; f; }
 
 #[ ]#
-trait MixZI_eFoo___[Z] extends Foo___ :
+abstract class MixZI_eFoo___[Z] extends Foo___ :
     class I
     f
 
 #[ ]#
-trait MixZI_eFoo___wBar___[Z] extends Foo___, Bar___ :
+abstract class MixZI_eFoo___wBar___[Z] extends Foo___, Bar___ :
     class I
     f
 
@@ -2052,7 +2052,7 @@ class MixZI_eFoo___wBar__f[Z] extends Foo___, Bar__f:
 # */abstract class MixZI_eFoo___wBar_I_[Z]  extends Foo___    with Bar_I_    { class I;                                ; f; }
 # *//*    */ class MixZI_eFoo___wBar_If[Z]  extends Foo___    with Bar_If    { class I;                                ; f; }
 #[ ]#
-trait MixZI_eFoo___wBarY__[Z] extends Foo___, BarY__[B]:
+abstract class MixZI_eFoo___wBarY__[Z] extends Foo___, BarY__[B]:
     class I
     f
 
@@ -2107,12 +2107,12 @@ class MixZI_eFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
 # *//*    */ class MixZI_eFoo_IfwBarYI_[Z]  extends Foo_If    with BarYI_[B] { class I;                                ; f; }
 # *//*    */ class MixZI_eFoo_IfwBarYIf[Z]  extends Foo_If    with BarYIf[B] { class I;                                ; f; }
 #[ ]#
-trait MixZI_eFooX__[Z] extends FooX__[A]:
+abstract class MixZI_eFooX__[Z] extends FooX__[A]:
     class I
     f
 
 #[ ]#
-trait MixZI_eFooX__wBar___[Z] extends FooX__[A], Bar___ :
+abstract class MixZI_eFooX__wBar___[Z] extends FooX__[A], Bar___ :
     class I
     f
 
@@ -2125,7 +2125,7 @@ class MixZI_eFooX__wBar__f[Z] extends FooX__[A], Bar__f:
 # */abstract class MixZI_eFooX__wBar_I_[Z]  extends FooX__[A] with Bar_I_    { class I;                                ; f; }
 # *//*    */ class MixZI_eFooX__wBar_If[Z]  extends FooX__[A] with Bar_If    { class I;                                ; f; }
 #[ ]#
-trait MixZI_eFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
+abstract class MixZI_eFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
     class I
     f
 
@@ -2454,19 +2454,19 @@ class MixZIfeFooX_fwBarY_f[Z] extends FooX_f[A], BarY_f[B]:
 # *//*    */ class MixZIfeFooXIfwBarYIf[Z]  extends FooXIf[A] with BarYIf[B] { class I; override def f: I = {mix; null}; f; }
 
 #[ ]#
-trait Mix___wFoo___ extends Foo___ :
+abstract class Mix___wFoo___ extends Foo___ :
     f
 
 #[ ]#
-trait Mix___wFoo___wBar___ extends Foo___, Bar___ :
+abstract class Mix___wFoo___wBar___ extends Foo___, Bar___ :
     f
 
 #[ ]#
-trait Mix___wFoo___wBar__f extends Foo___, Bar__f:
+abstract class Mix___wFoo___wBar__f extends Foo___, Bar__f:
     f
 
 #[ ]#
-trait Mix___wFoo___wBar_I_ extends Foo___, Bar_I_ :
+abstract class Mix___wFoo___wBar_I_ extends Foo___, Bar_I_ :
     f
 
 #[ ]#
@@ -2475,15 +2475,15 @@ class Mix___wFoo___wBar_If extends Foo___, Bar_If:
     f
 
 #[ ]#
-trait Mix___wFoo___wBarY__ extends Foo___, BarY__[B]:
+abstract class Mix___wFoo___wBarY__ extends Foo___, BarY__[B]:
     f
 
 #[ ]#
-trait Mix___wFoo___wBarY_f extends Foo___, BarY_f[B]:
+abstract class Mix___wFoo___wBarY_f extends Foo___, BarY_f[B]:
     f
 
 #[ ]#
-trait Mix___wFoo___wBarYI_ extends Foo___, BarYI_[B]:
+abstract class Mix___wFoo___wBarYI_ extends Foo___, BarYI_[B]:
     f
 
 #[ ]#
@@ -2492,11 +2492,11 @@ class Mix___wFoo___wBarYIf extends Foo___, BarYIf[B]:
     f
 
 #[ ]#
-trait Mix___wFoo__f extends Foo__f:
+abstract class Mix___wFoo__f extends Foo__f:
     f
 
 #[ ]#
-trait Mix___wFoo__fwBar___ extends Foo__f, Bar___ :
+abstract class Mix___wFoo__fwBar___ extends Foo__f, Bar___ :
     f
 
 # */abstract class Mix___wFoo__fwBar__f     extends Foo__f    with Bar__f    {        ;                                ; f; }
@@ -2507,7 +2507,7 @@ class Mix___wFoo__fwBar_I_ extends Foo__f, Bar_I_ :
 
 # *//*    */ class Mix___wFoo__fwBar_If     extends Foo__f    with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait Mix___wFoo__fwBarY__ extends Foo__f, BarY__[B]:
+abstract class Mix___wFoo__fwBarY__ extends Foo__f, BarY__[B]:
     f
 
 # */abstract class Mix___wFoo__fwBarY_f     extends Foo__f    with BarY_f[B] {        ;                                ; f; }
@@ -2518,11 +2518,11 @@ class Mix___wFoo__fwBarYI_ extends Foo__f, BarYI_[B]:
 
 # *//*    */ class Mix___wFoo__fwBarYIf     extends Foo__f    with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait Mix___wFoo_I_ extends Foo_I_ :
+abstract class Mix___wFoo_I_ extends Foo_I_ :
     f
 
 #[ ]#
-trait Mix___wFoo_I_wBar___ extends Foo_I_, Bar___ :
+abstract class Mix___wFoo_I_wBar___ extends Foo_I_, Bar___ :
     f
 
 #[ ]#
@@ -2533,7 +2533,7 @@ class Mix___wFoo_I_wBar__f extends Foo_I_, Bar__f:
 # */abstract class Mix___wFoo_I_wBar_I_     extends Foo_I_    with Bar_I_    {        ;                                ; f; }
 # *//*    */ class Mix___wFoo_I_wBar_If     extends Foo_I_    with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait Mix___wFoo_I_wBarY__ extends Foo_I_, BarY__[B]:
+abstract class Mix___wFoo_I_wBarY__ extends Foo_I_, BarY__[B]:
     f
 
 #[ ]#
@@ -2565,19 +2565,19 @@ class Mix___wFoo_IfwBarY__ extends Foo_If, BarY__[B]:
 # *//*    */ class Mix___wFoo_IfwBarYI_     extends Foo_If    with BarYI_[B] {        ;                                ; f; }
 # *//*    */ class Mix___wFoo_IfwBarYIf     extends Foo_If    with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait Mix___wFooX__ extends FooX__[A]:
+abstract class Mix___wFooX__ extends FooX__[A]:
     f
 
 #[ ]#
-trait Mix___wFooX__wBar___ extends FooX__[A], Bar___ :
+abstract class Mix___wFooX__wBar___ extends FooX__[A], Bar___ :
     f
 
 #[ ]#
-trait Mix___wFooX__wBar__f extends FooX__[A], Bar__f:
+abstract class Mix___wFooX__wBar__f extends FooX__[A], Bar__f:
     f
 
 #[ ]#
-trait Mix___wFooX__wBar_I_ extends FooX__[A], Bar_I_ :
+abstract class Mix___wFooX__wBar_I_ extends FooX__[A], Bar_I_ :
     f
 
 #[ ]#
@@ -2586,15 +2586,15 @@ class Mix___wFooX__wBar_If extends FooX__[A], Bar_If:
     f
 
 #[ ]#
-trait Mix___wFooX__wBarY__ extends FooX__[A], BarY__[B]:
+abstract class Mix___wFooX__wBarY__ extends FooX__[A], BarY__[B]:
     f
 
 #[ ]#
-trait Mix___wFooX__wBarY_f extends FooX__[A], BarY_f[B]:
+abstract class Mix___wFooX__wBarY_f extends FooX__[A], BarY_f[B]:
     f
 
 #[ ]#
-trait Mix___wFooX__wBarYI_ extends FooX__[A], BarYI_[B]:
+abstract class Mix___wFooX__wBarYI_ extends FooX__[A], BarYI_[B]:
     f
 
 #[ ]#
@@ -2603,11 +2603,11 @@ class Mix___wFooX__wBarYIf extends FooX__[A], BarYIf[B]:
     f
 
 #[ ]#
-trait Mix___wFooX_f extends FooX_f[A]:
+abstract class Mix___wFooX_f extends FooX_f[A]:
     f
 
 #[ ]#
-trait Mix___wFooX_fwBar___ extends FooX_f[A], Bar___ :
+abstract class Mix___wFooX_fwBar___ extends FooX_f[A], Bar___ :
     f
 
 # */abstract class Mix___wFooX_fwBar__f     extends FooX_f[A] with Bar__f    {        ;                                ; f; }
@@ -2618,7 +2618,7 @@ class Mix___wFooX_fwBar_I_ extends FooX_f[A], Bar_I_ :
 
 # *//*    */ class Mix___wFooX_fwBar_If     extends FooX_f[A] with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait Mix___wFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
+abstract class Mix___wFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
     f
 
 # */abstract class Mix___wFooX_fwBarY_f     extends FooX_f[A] with BarY_f[B] {        ;                                ; f; }
@@ -2629,11 +2629,11 @@ class Mix___wFooX_fwBarYI_ extends FooX_f[A], BarYI_[B]:
 
 # *//*    */ class Mix___wFooX_fwBarYIf     extends FooX_f[A] with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait Mix___wFooXI_ extends FooXI_[A]:
+abstract class Mix___wFooXI_ extends FooXI_[A]:
     f
 
 #[ ]#
-trait Mix___wFooXI_wBar___ extends FooXI_[A], Bar___ :
+abstract class Mix___wFooXI_wBar___ extends FooXI_[A], Bar___ :
     f
 
 #[ ]#
@@ -2644,7 +2644,7 @@ class Mix___wFooXI_wBar__f extends FooXI_[A], Bar__f:
 # */abstract class Mix___wFooXI_wBar_I_     extends FooXI_[A] with Bar_I_    {        ;                                ; f; }
 # *//*    */ class Mix___wFooXI_wBar_If     extends FooXI_[A] with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait Mix___wFooXI_wBarY__ extends FooXI_[A], BarY__[B]:
+abstract class Mix___wFooXI_wBarY__ extends FooXI_[A], BarY__[B]:
     f
 
 #[ ]#
@@ -2677,7 +2677,7 @@ class Mix___wFooXIfwBarY__ extends FooXIf[A], BarY__[B]:
 # *//*    */ class Mix___wFooXIfwBarYIf     extends FooXIf[A] with BarYIf[B] {        ;                                ; f; }
 
 #[ ]#
-trait Mix__fwFoo___ extends Foo___ :
+abstract class Mix__fwFoo___ extends Foo___ :
     def f: I =
         mix
         None
@@ -2685,7 +2685,7 @@ trait Mix__fwFoo___ extends Foo___ :
     f
 
 #[ ]#
-trait Mix__fwFoo___wBar___ extends Foo___, Bar___ :
+abstract class Mix__fwFoo___wBar___ extends Foo___, Bar___ :
     def f: I =
         mix
         None
@@ -2693,7 +2693,7 @@ trait Mix__fwFoo___wBar___ extends Foo___, Bar___ :
     f
 
 #[ ]#
-trait Mix__fwFoo___wBar__f extends Foo___, Bar__f:
+abstract class Mix__fwFoo___wBar__f extends Foo___, Bar__f:
     override def f: I =
         mix
         None
@@ -2719,7 +2719,7 @@ class Mix__fwFoo___wBar_If extends Foo___, Bar_If:
     f
 
 #[ ]#
-trait Mix__fwFoo___wBarY__ extends Foo___, BarY__[B]:
+abstract class Mix__fwFoo___wBarY__ extends Foo___, BarY__[B]:
     def f: I =
         mix
         None
@@ -2727,7 +2727,7 @@ trait Mix__fwFoo___wBarY__ extends Foo___, BarY__[B]:
     f
 
 #[ ]#
-trait Mix__fwFoo___wBarY_f extends Foo___, BarY_f[B]:
+abstract class Mix__fwFoo___wBarY_f extends Foo___, BarY_f[B]:
     override def f: I =
         mix
         None
@@ -2753,7 +2753,7 @@ class Mix__fwFoo___wBarYIf extends Foo___, BarYIf[B]:
     f
 
 #[ ]#
-trait Mix__fwFoo__f extends Foo__f:
+abstract class Mix__fwFoo__f extends Foo__f:
     override def f: I =
         mix
         None
@@ -2761,7 +2761,7 @@ trait Mix__fwFoo__f extends Foo__f:
     f
 
 #[ ]#
-trait Mix__fwFoo__fwBar___ extends Foo__f, Bar___ :
+abstract class Mix__fwFoo__fwBar___ extends Foo__f, Bar___ :
     override def f: I =
         mix
         None
@@ -2769,7 +2769,7 @@ trait Mix__fwFoo__fwBar___ extends Foo__f, Bar___ :
     f
 
 #[ ]#
-trait Mix__fwFoo__fwBar__f extends Foo__f, Bar__f:
+abstract class Mix__fwFoo__fwBar__f extends Foo__f, Bar__f:
     override def f: I =
         mix
         None
@@ -2795,7 +2795,7 @@ class Mix__fwFoo__fwBar_If extends Foo__f, Bar_If:
     f
 
 #[ ]#
-trait Mix__fwFoo__fwBarY__ extends Foo__f, BarY__[B]:
+abstract class Mix__fwFoo__fwBarY__ extends Foo__f, BarY__[B]:
     override def f: I =
         mix
         None
@@ -2803,7 +2803,7 @@ trait Mix__fwFoo__fwBarY__ extends Foo__f, BarY__[B]:
     f
 
 #[ ]#
-trait Mix__fwFoo__fwBarY_f extends Foo__f, BarY_f[B]:
+abstract class Mix__fwFoo__fwBarY_f extends Foo__f, BarY_f[B]:
     override def f: I =
         mix
         None
@@ -2927,7 +2927,7 @@ class Mix__fwFoo_IfwBarY_f extends Foo_If, BarY_f[B]:
 # *//*    */ class Mix__fwFoo_IfwBarYI_     extends Foo_If    with BarYI_[B] {        ; override def f: I = {mix; null}; f; }
 # *//*    */ class Mix__fwFoo_IfwBarYIf     extends Foo_If    with BarYIf[B] {        ; override def f: I = {mix; null}; f; }
 #[ ]#
-trait Mix__fwFooX__ extends FooX__[A]:
+abstract class Mix__fwFooX__ extends FooX__[A]:
     def f: I =
         mix
         None
@@ -2935,7 +2935,7 @@ trait Mix__fwFooX__ extends FooX__[A]:
     f
 
 #[ ]#
-trait Mix__fwFooX__wBar___ extends FooX__[A], Bar___ :
+abstract class Mix__fwFooX__wBar___ extends FooX__[A], Bar___ :
     def f: I =
         mix
         None
@@ -2943,7 +2943,7 @@ trait Mix__fwFooX__wBar___ extends FooX__[A], Bar___ :
     f
 
 #[ ]#
-trait Mix__fwFooX__wBar__f extends FooX__[A], Bar__f:
+abstract class Mix__fwFooX__wBar__f extends FooX__[A], Bar__f:
     override def f: I =
         mix
         None
@@ -2969,7 +2969,7 @@ class Mix__fwFooX__wBar_If extends FooX__[A], Bar_If:
     f
 
 #[ ]#
-trait Mix__fwFooX__wBarY__ extends FooX__[A], BarY__[B]:
+abstract class Mix__fwFooX__wBarY__ extends FooX__[A], BarY__[B]:
     def f: I =
         mix
         None
@@ -2977,7 +2977,7 @@ trait Mix__fwFooX__wBarY__ extends FooX__[A], BarY__[B]:
     f
 
 #[ ]#
-trait Mix__fwFooX__wBarY_f extends FooX__[A], BarY_f[B]:
+abstract class Mix__fwFooX__wBarY_f extends FooX__[A], BarY_f[B]:
     override def f: I =
         mix
         None
@@ -3003,7 +3003,7 @@ class Mix__fwFooX__wBarYIf extends FooX__[A], BarYIf[B]:
     f
 
 #[ ]#
-trait Mix__fwFooX_f extends FooX_f[A]:
+abstract class Mix__fwFooX_f extends FooX_f[A]:
     override def f: I =
         mix
         None
@@ -3011,7 +3011,7 @@ trait Mix__fwFooX_f extends FooX_f[A]:
     f
 
 #[ ]#
-trait Mix__fwFooX_fwBar___ extends FooX_f[A], Bar___ :
+abstract class Mix__fwFooX_fwBar___ extends FooX_f[A], Bar___ :
     override def f: I =
         mix
         None
@@ -3019,7 +3019,7 @@ trait Mix__fwFooX_fwBar___ extends FooX_f[A], Bar___ :
     f
 
 #[ ]#
-trait Mix__fwFooX_fwBar__f extends FooX_f[A], Bar__f:
+abstract class Mix__fwFooX_fwBar__f extends FooX_f[A], Bar__f:
     override def f: I =
         mix
         None
@@ -3045,7 +3045,7 @@ class Mix__fwFooX_fwBar_If extends FooX_f[A], Bar_If:
     f
 
 #[ ]#
-trait Mix__fwFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
+abstract class Mix__fwFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
     override def f: I =
         mix
         None
@@ -3053,7 +3053,7 @@ trait Mix__fwFooX_fwBarY__ extends FooX_f[A], BarY__[B]:
     f
 
 #[ ]#
-trait Mix__fwFooX_fwBarY_f extends FooX_f[A], BarY_f[B]:
+abstract class Mix__fwFooX_fwBarY_f extends FooX_f[A], BarY_f[B]:
     override def f: I =
         mix
         None
@@ -3178,12 +3178,12 @@ class Mix__fwFooXIfwBarY_f extends FooXIf[A], BarY_f[B]:
 # *//*    */ class Mix__fwFooXIfwBarYIf     extends FooXIf[A] with BarYIf[B] {        ; override def f: I = {mix; null}; f; }
 
 #[ ]#
-trait Mix_I_wFoo___ extends Foo___ :
+abstract class Mix_I_wFoo___ extends Foo___ :
     class I
     f
 
 #[ ]#
-trait Mix_I_wFoo___wBar___ extends Foo___, Bar___ :
+abstract class Mix_I_wFoo___wBar___ extends Foo___, Bar___ :
     class I
     f
 
@@ -3196,7 +3196,7 @@ class Mix_I_wFoo___wBar__f extends Foo___, Bar__f:
 # */abstract class Mix_I_wFoo___wBar_I_     extends Foo___    with Bar_I_    { class I;                                ; f; }
 # *//*    */ class Mix_I_wFoo___wBar_If     extends Foo___    with Bar_If    { class I;                                ; f; }
 #[ ]#
-trait Mix_I_wFoo___wBarY__ extends Foo___, BarY__[B]:
+abstract class Mix_I_wFoo___wBarY__ extends Foo___, BarY__[B]:
     class I
     f
 
@@ -3251,12 +3251,12 @@ class Mix_I_wFoo__fwBarY__ extends Foo__f, BarY__[B]:
 # *//*    */ class Mix_I_wFoo_IfwBarYI_     extends Foo_If    with BarYI_[B] { class I;                                ; f; }
 # *//*    */ class Mix_I_wFoo_IfwBarYIf     extends Foo_If    with BarYIf[B] { class I;                                ; f; }
 #[ ]#
-trait Mix_I_wFooX__ extends FooX__[A]:
+abstract class Mix_I_wFooX__ extends FooX__[A]:
     class I
     f
 
 #[ ]#
-trait Mix_I_wFooX__wBar___ extends FooX__[A], Bar___ :
+abstract class Mix_I_wFooX__wBar___ extends FooX__[A], Bar___ :
     class I
     f
 
@@ -3269,7 +3269,7 @@ class Mix_I_wFooX__wBar__f extends FooX__[A], Bar__f:
 # */abstract class Mix_I_wFooX__wBar_I_     extends FooX__[A] with Bar_I_    { class I;                                ; f; }
 # *//*    */ class Mix_I_wFooX__wBar_If     extends FooX__[A] with Bar_If    { class I;                                ; f; }
 #[ ]#
-trait Mix_I_wFooX__wBarY__ extends FooX__[A], BarY__[B]:
+abstract class Mix_I_wFooX__wBarY__ extends FooX__[A], BarY__[B]:
     class I
     f
 
@@ -3598,19 +3598,19 @@ class Mix_IfwFooX_fwBarY_f extends FooX_f[A], BarY_f[B]:
 # *//*    */ class Mix_IfwFooXIfwBarYIf     extends FooXIf[A] with BarYIf[B] { class I; override def f: I = {mix; null}; f; }
 
 #[ ]#
-trait MixZ__wFoo___[Z] extends Foo___ :
+abstract class MixZ__wFoo___[Z] extends Foo___ :
     f
 
 #[ ]#
-trait MixZ__wFoo___wBar___[Z] extends Foo___, Bar___ :
+abstract class MixZ__wFoo___wBar___[Z] extends Foo___, Bar___ :
     f
 
 #[ ]#
-trait MixZ__wFoo___wBar__f[Z] extends Foo___, Bar__f:
+abstract class MixZ__wFoo___wBar__f[Z] extends Foo___, Bar__f:
     f
 
 #[ ]#
-trait MixZ__wFoo___wBar_I_[Z] extends Foo___, Bar_I_ :
+abstract class MixZ__wFoo___wBar_I_[Z] extends Foo___, Bar_I_ :
     f
 
 #[ ]#
@@ -3619,15 +3619,15 @@ class MixZ__wFoo___wBar_If[Z] extends Foo___, Bar_If:
     f
 
 #[ ]#
-trait MixZ__wFoo___wBarY__[Z] extends Foo___, BarY__[B]:
+abstract class MixZ__wFoo___wBarY__[Z] extends Foo___, BarY__[B]:
     f
 
 #[ ]#
-trait MixZ__wFoo___wBarY_f[Z] extends Foo___, BarY_f[B]:
+abstract class MixZ__wFoo___wBarY_f[Z] extends Foo___, BarY_f[B]:
     f
 
 #[ ]#
-trait MixZ__wFoo___wBarYI_[Z] extends Foo___, BarYI_[B]:
+abstract class MixZ__wFoo___wBarYI_[Z] extends Foo___, BarYI_[B]:
     f
 
 #[ ]#
@@ -3636,11 +3636,11 @@ class MixZ__wFoo___wBarYIf[Z] extends Foo___, BarYIf[B]:
     f
 
 #[ ]#
-trait MixZ__wFoo__f[Z] extends Foo__f:
+abstract class MixZ__wFoo__f[Z] extends Foo__f:
     f
 
 #[ ]#
-trait MixZ__wFoo__fwBar___[Z] extends Foo__f, Bar___ :
+abstract class MixZ__wFoo__fwBar___[Z] extends Foo__f, Bar___ :
     f
 
 # */abstract class MixZ__wFoo__fwBar__f[Z]  extends Foo__f    with Bar__f    {        ;                                ; f; }
@@ -3651,7 +3651,7 @@ class MixZ__wFoo__fwBar_I_[Z] extends Foo__f, Bar_I_ :
 
 # *//*    */ class MixZ__wFoo__fwBar_If[Z]  extends Foo__f    with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait MixZ__wFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
+abstract class MixZ__wFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
     f
 
 # */abstract class MixZ__wFoo__fwBarY_f[Z]  extends Foo__f    with BarY_f[B] {        ;                                ; f; }
@@ -3662,11 +3662,11 @@ class MixZ__wFoo__fwBarYI_[Z] extends Foo__f, BarYI_[B]:
 
 # *//*    */ class MixZ__wFoo__fwBarYIf[Z]  extends Foo__f    with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait MixZ__wFoo_I_[Z] extends Foo_I_ :
+abstract class MixZ__wFoo_I_[Z] extends Foo_I_ :
     f
 
 #[ ]#
-trait MixZ__wFoo_I_wBar___[Z] extends Foo_I_, Bar___ :
+abstract class MixZ__wFoo_I_wBar___[Z] extends Foo_I_, Bar___ :
     f
 
 #[ ]#
@@ -3677,7 +3677,7 @@ class MixZ__wFoo_I_wBar__f[Z] extends Foo_I_, Bar__f:
 # */abstract class MixZ__wFoo_I_wBar_I_[Z]  extends Foo_I_    with Bar_I_    {        ;                                ; f; }
 # *//*    */ class MixZ__wFoo_I_wBar_If[Z]  extends Foo_I_    with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait MixZ__wFoo_I_wBarY__[Z] extends Foo_I_, BarY__[B]:
+abstract class MixZ__wFoo_I_wBarY__[Z] extends Foo_I_, BarY__[B]:
     f
 
 #[ ]#
@@ -3709,19 +3709,19 @@ class MixZ__wFoo_IfwBarY__[Z] extends Foo_If, BarY__[B]:
 # *//*    */ class MixZ__wFoo_IfwBarYI_[Z]  extends Foo_If    with BarYI_[B] {        ;                                ; f; }
 # *//*    */ class MixZ__wFoo_IfwBarYIf[Z]  extends Foo_If    with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait MixZ__wFooX__[Z] extends FooX__[A]:
+abstract class MixZ__wFooX__[Z] extends FooX__[A]:
     f
 
 #[ ]#
-trait MixZ__wFooX__wBar___[Z] extends FooX__[A], Bar___ :
+abstract class MixZ__wFooX__wBar___[Z] extends FooX__[A], Bar___ :
     f
 
 #[ ]#
-trait MixZ__wFooX__wBar__f[Z] extends FooX__[A], Bar__f:
+abstract class MixZ__wFooX__wBar__f[Z] extends FooX__[A], Bar__f:
     f
 
 #[ ]#
-trait MixZ__wFooX__wBar_I_[Z] extends FooX__[A], Bar_I_ :
+abstract class MixZ__wFooX__wBar_I_[Z] extends FooX__[A], Bar_I_ :
     f
 
 #[ ]#
@@ -3730,15 +3730,15 @@ class MixZ__wFooX__wBar_If[Z] extends FooX__[A], Bar_If:
     f
 
 #[ ]#
-trait MixZ__wFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
+abstract class MixZ__wFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
     f
 
 #[ ]#
-trait MixZ__wFooX__wBarY_f[Z] extends FooX__[A], BarY_f[B]:
+abstract class MixZ__wFooX__wBarY_f[Z] extends FooX__[A], BarY_f[B]:
     f
 
 #[ ]#
-trait MixZ__wFooX__wBarYI_[Z] extends FooX__[A], BarYI_[B]:
+abstract class MixZ__wFooX__wBarYI_[Z] extends FooX__[A], BarYI_[B]:
     f
 
 #[ ]#
@@ -3747,11 +3747,11 @@ class MixZ__wFooX__wBarYIf[Z] extends FooX__[A], BarYIf[B]:
     f
 
 #[ ]#
-trait MixZ__wFooX_f[Z] extends FooX_f[A]:
+abstract class MixZ__wFooX_f[Z] extends FooX_f[A]:
     f
 
 #[ ]#
-trait MixZ__wFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
+abstract class MixZ__wFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
     f
 
 # */abstract class MixZ__wFooX_fwBar__f[Z]  extends FooX_f[A] with Bar__f    {        ;                                ; f; }
@@ -3762,7 +3762,7 @@ class MixZ__wFooX_fwBar_I_[Z] extends FooX_f[A], Bar_I_ :
 
 # *//*    */ class MixZ__wFooX_fwBar_If[Z]  extends FooX_f[A] with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait MixZ__wFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
+abstract class MixZ__wFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
     f
 
 # */abstract class MixZ__wFooX_fwBarY_f[Z]  extends FooX_f[A] with BarY_f[B] {        ;                                ; f; }
@@ -3773,11 +3773,11 @@ class MixZ__wFooX_fwBarYI_[Z] extends FooX_f[A], BarYI_[B]:
 
 # *//*    */ class MixZ__wFooX_fwBarYIf[Z]  extends FooX_f[A] with BarYIf[B] {        ;                                ; f; }
 #[ ]#
-trait MixZ__wFooXI_[Z] extends FooXI_[A]:
+abstract class MixZ__wFooXI_[Z] extends FooXI_[A]:
     f
 
 #[ ]#
-trait MixZ__wFooXI_wBar___[Z] extends FooXI_[A], Bar___ :
+abstract class MixZ__wFooXI_wBar___[Z] extends FooXI_[A], Bar___ :
     f
 
 #[ ]#
@@ -3788,7 +3788,7 @@ class MixZ__wFooXI_wBar__f[Z] extends FooXI_[A], Bar__f:
 # */abstract class MixZ__wFooXI_wBar_I_[Z]  extends FooXI_[A] with Bar_I_    {        ;                                ; f; }
 # *//*    */ class MixZ__wFooXI_wBar_If[Z]  extends FooXI_[A] with Bar_If    {        ;                                ; f; }
 #[ ]#
-trait MixZ__wFooXI_wBarY__[Z] extends FooXI_[A], BarY__[B]:
+abstract class MixZ__wFooXI_wBarY__[Z] extends FooXI_[A], BarY__[B]:
     f
 
 #[ ]#
@@ -3821,7 +3821,7 @@ class MixZ__wFooXIfwBarY__[Z] extends FooXIf[A], BarY__[B]:
 # *//*    */ class MixZ__wFooXIfwBarYIf[Z]  extends FooXIf[A] with BarYIf[B] {        ;                                ; f; }
 
 #[ ]#
-trait MixZ_fwFoo___[Z] extends Foo___ :
+abstract class MixZ_fwFoo___[Z] extends Foo___ :
     def f: I =
         mix
         None
@@ -3829,7 +3829,7 @@ trait MixZ_fwFoo___[Z] extends Foo___ :
     f
 
 #[ ]#
-trait MixZ_fwFoo___wBar___[Z] extends Foo___, Bar___ :
+abstract class MixZ_fwFoo___wBar___[Z] extends Foo___, Bar___ :
     def f: I =
         mix
         None
@@ -3837,7 +3837,7 @@ trait MixZ_fwFoo___wBar___[Z] extends Foo___, Bar___ :
     f
 
 #[ ]#
-trait MixZ_fwFoo___wBar__f[Z] extends Foo___, Bar__f:
+abstract class MixZ_fwFoo___wBar__f[Z] extends Foo___, Bar__f:
     override def f: I =
         mix
         None
@@ -3863,7 +3863,7 @@ class MixZ_fwFoo___wBar_If[Z] extends Foo___, Bar_If:
     f
 
 #[ ]#
-trait MixZ_fwFoo___wBarY__[Z] extends Foo___, BarY__[B]:
+abstract class MixZ_fwFoo___wBarY__[Z] extends Foo___, BarY__[B]:
     def f: I =
         mix
         None
@@ -3871,7 +3871,7 @@ trait MixZ_fwFoo___wBarY__[Z] extends Foo___, BarY__[B]:
     f
 
 #[ ]#
-trait MixZ_fwFoo___wBarY_f[Z] extends Foo___, BarY_f[B]:
+abstract class MixZ_fwFoo___wBarY_f[Z] extends Foo___, BarY_f[B]:
     override def f: I =
         mix
         None
@@ -3897,7 +3897,7 @@ class MixZ_fwFoo___wBarYIf[Z] extends Foo___, BarYIf[B]:
     f
 
 #[ ]#
-trait MixZ_fwFoo__f[Z] extends Foo__f:
+abstract class MixZ_fwFoo__f[Z] extends Foo__f:
     override def f: I =
         mix
         None
@@ -3905,7 +3905,7 @@ trait MixZ_fwFoo__f[Z] extends Foo__f:
     f
 
 #[ ]#
-trait MixZ_fwFoo__fwBar___[Z] extends Foo__f, Bar___ :
+abstract class MixZ_fwFoo__fwBar___[Z] extends Foo__f, Bar___ :
     override def f: I =
         mix
         None
@@ -3913,7 +3913,7 @@ trait MixZ_fwFoo__fwBar___[Z] extends Foo__f, Bar___ :
     f
 
 #[ ]#
-trait MixZ_fwFoo__fwBar__f[Z] extends Foo__f, Bar__f:
+abstract class MixZ_fwFoo__fwBar__f[Z] extends Foo__f, Bar__f:
     override def f: I =
         mix
         None
@@ -3939,7 +3939,7 @@ class MixZ_fwFoo__fwBar_If[Z] extends Foo__f, Bar_If:
     f
 
 #[ ]#
-trait MixZ_fwFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
+abstract class MixZ_fwFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
     override def f: I =
         mix
         None
@@ -3947,7 +3947,7 @@ trait MixZ_fwFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
     f
 
 #[ ]#
-trait MixZ_fwFoo__fwBarY_f[Z] extends Foo__f, BarY_f[B]:
+abstract class MixZ_fwFoo__fwBarY_f[Z] extends Foo__f, BarY_f[B]:
     override def f: I =
         mix
         None
@@ -4071,7 +4071,7 @@ class MixZ_fwFoo_IfwBarY_f[Z] extends Foo_If, BarY_f[B]:
 # *//*    */ class MixZ_fwFoo_IfwBarYI_[Z]  extends Foo_If    with BarYI_[B] {        ; override def f: I = {mix; null}; f; }
 # *//*    */ class MixZ_fwFoo_IfwBarYIf[Z]  extends Foo_If    with BarYIf[B] {        ; override def f: I = {mix; null}; f; }
 #[ ]#
-trait MixZ_fwFooX__[Z] extends FooX__[A]:
+abstract class MixZ_fwFooX__[Z] extends FooX__[A]:
     def f: I =
         mix
         None
@@ -4079,7 +4079,7 @@ trait MixZ_fwFooX__[Z] extends FooX__[A]:
     f
 
 #[ ]#
-trait MixZ_fwFooX__wBar___[Z] extends FooX__[A], Bar___ :
+abstract class MixZ_fwFooX__wBar___[Z] extends FooX__[A], Bar___ :
     def f: I =
         mix
         None
@@ -4087,7 +4087,7 @@ trait MixZ_fwFooX__wBar___[Z] extends FooX__[A], Bar___ :
     f
 
 #[ ]#
-trait MixZ_fwFooX__wBar__f[Z] extends FooX__[A], Bar__f:
+abstract class MixZ_fwFooX__wBar__f[Z] extends FooX__[A], Bar__f:
     override def f: I =
         mix
         None
@@ -4113,7 +4113,7 @@ class MixZ_fwFooX__wBar_If[Z] extends FooX__[A], Bar_If:
     f
 
 #[ ]#
-trait MixZ_fwFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
+abstract class MixZ_fwFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
     def f: I =
         mix
         None
@@ -4121,7 +4121,7 @@ trait MixZ_fwFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
     f
 
 #[ ]#
-trait MixZ_fwFooX__wBarY_f[Z] extends FooX__[A], BarY_f[B]:
+abstract class MixZ_fwFooX__wBarY_f[Z] extends FooX__[A], BarY_f[B]:
     override def f: I =
         mix
         None
@@ -4147,7 +4147,7 @@ class MixZ_fwFooX__wBarYIf[Z] extends FooX__[A], BarYIf[B]:
     f
 
 #[ ]#
-trait MixZ_fwFooX_f[Z] extends FooX_f[A]:
+abstract class MixZ_fwFooX_f[Z] extends FooX_f[A]:
     override def f: I =
         mix
         None
@@ -4155,7 +4155,7 @@ trait MixZ_fwFooX_f[Z] extends FooX_f[A]:
     f
 
 #[ ]#
-trait MixZ_fwFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
+abstract class MixZ_fwFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
     override def f: I =
         mix
         None
@@ -4163,7 +4163,7 @@ trait MixZ_fwFooX_fwBar___[Z] extends FooX_f[A], Bar___ :
     f
 
 #[ ]#
-trait MixZ_fwFooX_fwBar__f[Z] extends FooX_f[A], Bar__f:
+abstract class MixZ_fwFooX_fwBar__f[Z] extends FooX_f[A], Bar__f:
     override def f: I =
         mix
         None
@@ -4189,7 +4189,7 @@ class MixZ_fwFooX_fwBar_If[Z] extends FooX_f[A], Bar_If:
     f
 
 #[ ]#
-trait MixZ_fwFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
+abstract class MixZ_fwFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
     override def f: I =
         mix
         None
@@ -4197,7 +4197,7 @@ trait MixZ_fwFooX_fwBarY__[Z] extends FooX_f[A], BarY__[B]:
     f
 
 #[ ]#
-trait MixZ_fwFooX_fwBarY_f[Z] extends FooX_f[A], BarY_f[B]:
+abstract class MixZ_fwFooX_fwBarY_f[Z] extends FooX_f[A], BarY_f[B]:
     override def f: I =
         mix
         None
@@ -4322,12 +4322,12 @@ class MixZ_fwFooXIfwBarY_f[Z] extends FooXIf[A], BarY_f[B]:
 # *//*    */ class MixZ_fwFooXIfwBarYIf[Z]  extends FooXIf[A] with BarYIf[B] {        ; override def f: I = {mix; null}; f; }
 
 #[ ]#
-trait MixZI_wFoo___[Z] extends Foo___ :
+abstract class MixZI_wFoo___[Z] extends Foo___ :
     class I
     f
 
 #[ ]#
-trait MixZI_wFoo___wBar___[Z] extends Foo___, Bar___ :
+abstract class MixZI_wFoo___wBar___[Z] extends Foo___, Bar___ :
     class I
     f
 
@@ -4340,7 +4340,7 @@ class MixZI_wFoo___wBar__f[Z] extends Foo___, Bar__f:
 # */abstract class MixZI_wFoo___wBar_I_[Z]  extends Foo___    with Bar_I_    { class I;                                ; f; }
 # *//*    */ class MixZI_wFoo___wBar_If[Z]  extends Foo___    with Bar_If    { class I;                                ; f; }
 #[ ]#
-trait MixZI_wFoo___wBarY__[Z] extends Foo___, BarY__[B]:
+abstract class MixZI_wFoo___wBarY__[Z] extends Foo___, BarY__[B]:
     class I
     f
 
@@ -4395,12 +4395,12 @@ class MixZI_wFoo__fwBarY__[Z] extends Foo__f, BarY__[B]:
 # *//*    */ class MixZI_wFoo_IfwBarYI_[Z]  extends Foo_If    with BarYI_[B] { class I;                                ; f; }
 # *//*    */ class MixZI_wFoo_IfwBarYIf[Z]  extends Foo_If    with BarYIf[B] { class I;                                ; f; }
 #[ ]#
-trait MixZI_wFooX__[Z] extends FooX__[A]:
+abstract class MixZI_wFooX__[Z] extends FooX__[A]:
     class I
     f
 
 #[ ]#
-trait MixZI_wFooX__wBar___[Z] extends FooX__[A], Bar___ :
+abstract class MixZI_wFooX__wBar___[Z] extends FooX__[A], Bar___ :
     class I
     f
 
@@ -4413,7 +4413,7 @@ class MixZI_wFooX__wBar__f[Z] extends FooX__[A], Bar__f:
 # */abstract class MixZI_wFooX__wBar_I_[Z]  extends FooX__[A] with Bar_I_    { class I;                                ; f; }
 # *//*    */ class MixZI_wFooX__wBar_If[Z]  extends FooX__[A] with Bar_If    { class I;                                ; f; }
 #[ ]#
-trait MixZI_wFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
+abstract class MixZI_wFooX__wBarY__[Z] extends FooX__[A], BarY__[B]:
     class I
     f
 

@@ -1,4 +1,5 @@
 # package dotty.tools.backend.jvm
+from .BTypes import ClassBType
 from .dotty.tools.backend.jvm.BTypes import InternalName
 from .dotty.tools.backend.jvm.opt import GlobalOptimizer, LocalOptimizer
 from .dotty.tools.dotc.ast.Trees import PackageDef
@@ -8,7 +9,7 @@ from .dotty.tools.dotc.core.Decorators import em
 from .dotty.tools.dotc.core.Phases import Phase, sbtExtractDependenciesPhase
 from .dotty.tools.dotc.core.StdNames import nme
 from .dotty.tools.dotc.core.Symbols import ClassSymbol
-from .dotty.tools.dotc.core import TypeError
+from .dotty.tools.dotc.core.TypeErrors import TypeError
 from .dotty.tools.dotc.core.tasty import TastyUnpickler
 from .dotty.tools.dotc.interfaces import CompilerCallback
 from .dotty.tools.dotc.profile import ProfiledThreadPool
@@ -270,28 +271,3 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
         case cb: ()
 
     private def dotted(name: String): String = name.replace(c'/', c'.')
-
-private class ClassNodeMetadata(val fullName: String, val isLocal: Boolean, val position: SourcePosition, val serializedTasty: Option[Array[Byte]])
-""" Metadata required for callbacks"""
-
-private class ClassWriterWithBTypeLub(cache: ClassBType.Cache) extends ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES):
-    """An `asm.ClassWriter` that uses `jvmWiseLUB()`
-       The internal name of the least common ancestor of the types given by inameA and inameB.
-       It's what ASM needs to know in order to compute stack map frames, http://asm.ow2.org/doc/developer-guide.html#controlflow
-       Background:
-       http://gallium.inria.fr/~xleroy/publi/bytecode-verification-JAR.pdf
-       the jvm-languages thread gmane.comp.java.vm.languages/2293 (no longer online)
-       https://github.com/scala/bug/issues/3872
-    """
-    private val objectBType =
-        cache.previouslyConstructedClassBType(ClassBType.javaLangObjectInternalName).get
-
-    override def getCommonSuperClass(inameA: String, inameB: String): String =
-        # All types that appear in a class node need to have their ClassBType cached,
-        # i.e., have been loaded either from symbols or from class files.
-        a = cache.previouslyConstructedClassBType(inameA).get
-        b = cache.previouslyConstructedClassBType(inameB).get
-        lub = a.jvmWiseLUB(b, objectBType)
-        lubName = lub.internalName
-        assert(lubName != "scala/Any")
-        lubName  # ASM caches the answer during the lifetime of a ClassWriter. We outlive that. Not sure whether caching on our side would improve things.

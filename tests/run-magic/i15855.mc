@@ -3,7 +3,7 @@ class MyFunction(args: *String)
 trait MyFunction0[+R] extends MyFunction:
     def apply(): R
 
-trait MyFunction1[R](args: *R):
+abstract class MyFunction1[R](args: *R):
     def apply(): R
 
 def fromFunction0[R](f: Function0[R]): MyFunction0[R] = () => f()

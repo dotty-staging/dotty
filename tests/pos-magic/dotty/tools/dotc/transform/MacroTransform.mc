@@ -1,11 +1,12 @@
 # package dotty.tools.dotc
 # package transform
 from .core import *
+from .core.TypeErrors import TypeError
 from .Phases import *
 from .ast.Trees import *
 from .Contexts import *
 
-trait MacroTransform extends Phase:
+abstract class MacroTransform extends Phase:
     """ A base class for transforms.
         A transform contains a compiler phase which applies a tree transformer.
     """

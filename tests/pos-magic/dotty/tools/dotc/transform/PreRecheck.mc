@@ -4,7 +4,7 @@ from .core.Phases import Phase
 from .core.DenotTransformers import DenotTransformer
 from .core.Contexts import Context, ctx
 
-trait PreRecheck extends Phase, DenotTransformer:
+abstract class PreRecheck extends Phase, DenotTransformer:
     """ A base class for a phase that precedes a rechecker and that allows installing
         new types for local symbols.
     """

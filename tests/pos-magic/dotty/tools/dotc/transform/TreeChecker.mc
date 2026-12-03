@@ -16,6 +16,7 @@ from .core.Phases import *
 from .core import Mode
 from .typer import *
 from .reporting import *
+from .reporting.messages import TypeMismatch
 from .ast.Trees import *
 from .ast import tpd, untpd
 from .util.Chars import *

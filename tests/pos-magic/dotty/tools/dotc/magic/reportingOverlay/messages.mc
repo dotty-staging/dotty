@@ -2,6 +2,7 @@
 # package magic
 # package reportingOverlay
 from .reporting import *
+from .reporting.messages import ReferenceMsg, SyntaxMsg
 from .core import *
 from .Names import *
 from .typer.Typer import BindingPrec
@@ -15,10 +16,10 @@ object messages:
     val byID: Map[ErrorMessageID, Message => Message] =
         Map:
             (AmbiguousReferenceID, local:
-                case (msg: reporting.AmbiguousReference): new AmbiguousReference(msg)
+                case (msg: reporting.messages.AmbiguousReference): new AmbiguousReference(msg)
             )
 
-    open class AmbiguousReference(original: reporting.AmbiguousReference) extends ReferenceMsg(AmbiguousReferenceID)(using original.msgContext), NoDisambiguation:
+    open class AmbiguousReference(original: reporting.messages.AmbiguousReference) extends ReferenceMsg(AmbiguousReferenceID)(using original.msgContext), NoDisambiguation:
         from .original import *
         open def msg(using Context) = original.msg
 

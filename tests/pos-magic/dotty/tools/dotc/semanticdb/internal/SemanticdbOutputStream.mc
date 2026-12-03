@@ -416,6 +416,3 @@ open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byt
                 position := length
             else: output.write(value, offset, length)
             totalBytesWritten += length
-
-object Internal:
-    val EMPTY_BYTE_ARRAY: Array[Byte] = Array()

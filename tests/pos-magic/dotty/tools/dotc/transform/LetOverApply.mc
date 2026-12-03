@@ -13,7 +13,7 @@ open class LetOverApply extends MiniPhase:
         but leave closures alone. This is necessary to be able to
         collapse applies of IFTs (this is done in Erasure).
     """
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = LetOverApply.name
     override open def description: String = LetOverApply.description
 

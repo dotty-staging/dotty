@@ -12,7 +12,7 @@ from .NameOps import *
 from .NameKinds import *
 from .NullOpsDecorator import *
 from .ResolveSuper import *
-from .reporting import IllegalSuperAccessor
+from .reporting.messages import IllegalSuperAccessor
 
 open class ResolveSuper extends MiniPhase, IdentityDenotTransformer:
     """ This phase implements super accessors in classes that need them.
@@ -32,7 +32,7 @@ open class ResolveSuper extends MiniPhase, IdentityDenotTransformer:
         Mixin, which runs after erasure.
     """
     private val thisPhase: {self} = self
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = ResolveSuper.name
     override open def description: String = ResolveSuper.description
     override open def runsAfter: Set[String] = Set(ElimByName.name, #[ verified empirically, need to figure out what the reason is. ]# PruneErasedDefs.name)  # Erased decls make `isCurrent` work incorrectly

@@ -1,5 +1,5 @@
 # package dotty.tools.dotc.util
-trait MutableSet[T]:
+abstract class MutableSet[T]:
     """ A common class for lightweight mutable sets."""
     def lookup(x: T): T | Null
     """ The entry in the set such that `isEqual(x, entry)`, or else `null`."""

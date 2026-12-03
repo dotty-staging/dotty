@@ -3,7 +3,10 @@
 # package typer
 from .backend.sjs import JSDefinitions
 from .core import *
+from .core.GadtConstraint import GadtState
+from .core.TypeErrors import CyclicReference, TypeError
 from .ast import *
+from .ast.Desugar import desugar
 from .Trees import *
 from .Constants import *
 from .StdNames import *
@@ -45,9 +48,11 @@ from .rewrites import Rewrites
 from .Rewrites import patch
 from .staging import StagingLevel
 from .reporting import *
+from .reporting.messages import AmbiguousExtensionMethod, AmbiguousOverload, AmbiguousReference, AnonymousFunctionMissingParamType, CannotHaveSameNameAs, CannotInstantiateQuotedTypeVar, ClosureCannotHaveInternalParameterDependencies, ConstrProxyShadows, DeprecatedAssignmentSyntax, DuplicateBind, IllegalVariableInPatternAlternative, InlineGivenShouldNotBeFunction, LossyWideningConstantConversion, MatchTypeScrutineeCannotBeHigherKinded, MethodDoesNotTakeParameters, MissingEmptyArgumentList, MissingIdent, MissingReturnTypeWithReturnStatement, NoMatchingOverload, NoReturnFromInlineable, OverloadInRefinement, PackageNameAlreadyDefined, PolymorphicMethodMissingTypeInParent, PureExpressionInStatementPosition, PureUnitExpression, ReassignmentToVal, ReturnOutsideMethodDefinition, StableIdentPattern, SuperCallsNotAllowedInlineable, SymbolIsNotAValue, TypeDoesNotTakeParameters, UnnecessaryNN, ValueDiscarding, WildcardOnTypeArgumentNotAllowedOnNew, WrongNumberOfParameters
 from .Nullables import *
 from .NullOpsDecorator import *
-from .cc import Setup, CheckCaptures, isRetainsLike, derivesFromCapSet, adaptCapSet
+from .cc import Setup, CheckCaptures
+from .cc.CaptureOps import isRetainsLike, derivesFromCapSet, adaptCapSet
 from .config import MigrationVersion
 from .dotty.tools.dotc.core.Mode import Interactive
 from .transform.CheckUnused import withOriginalName
@@ -3260,7 +3265,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                             new TreeMap:
                                 override def transform(tree: Tree)(using Context): Tree =
                                     match tree:
-                                    case (id: Ident) if usingParamAccessors.contains(id.symbol): cpy.Select(id)(This(cls), id.name)
+                                    case (id: Ident) if usingParamAccessors.contains(id.symbol): self.cpy.Select(id)(This(cls), id.name)
                                     case _: super.transform(tree)
 
                         match rhs.tpe:

@@ -36,7 +36,7 @@ private[profile] object FileUtils:
 
     private val NO_OPTIONS = new Array[OpenOption](0)
 
-    sealed trait LineWriter extends Writer:
+    sealed abstract class LineWriter extends Writer:
         def newLine(): Unit
 
     private class ThreadsafeWriter(val underlying: AsyncBufferedWriter) extends LineWriter:

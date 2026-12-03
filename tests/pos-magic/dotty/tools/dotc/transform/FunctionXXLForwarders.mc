@@ -21,7 +21,7 @@ open class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
           `def apply(xs: Array[Object]): R = this.apply(xs(0).asInstanceOf[T1], ..., xs(n-1).asInstanceOf[Tn]).asInstanceOf[R]`
         is generated.
     """
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = FunctionXXLForwarders.name
     override open def description: String = FunctionXXLForwarders.description
 

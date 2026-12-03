@@ -25,7 +25,7 @@ open class ElimRepeated extends MiniPhase, InfoTransformer:
         the transformed type if needed.
     """
     private val thisPhase: {self} = self
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = ElimRepeated.name
     override open def description: String = ElimRepeated.description
     override open def changesMembers: Boolean = True  # the phase adds vararg forwarders

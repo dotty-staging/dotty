@@ -2,6 +2,7 @@
 # package dotc
 # package core
 # package tasty
+from .TypeErrors import TypeError
 from .dotty.tools.tasty.TastyFormat import *
 from .dotty.tools.tasty.besteffort.BestEffortTastyFormat import ERRORtype
 from .dotty.tools.tasty.TastyBuffer import *
@@ -21,7 +22,7 @@ from .StdNames import nme
 from .config import Config
 from .config.Feature import sourceVersion
 from .collection import mutable
-from .reporting import Profile, NoProfile
+from .reporting import Profile
 from .dotty.tools.tasty.TastyFormat import ASTsSection
 from scala.util.control import NonFatal
 
@@ -50,7 +51,7 @@ open class TreePickler(pickler: TastyPickler, attributes: Attributes):
         in doing so).
     """
 
-    private var profile: Profile := NoProfile
+    private var profile: Profile := Profile.`None`
     private val isOutlinePickle: Boolean = attributes.isOutline
     private val isJavaPickle: Boolean = attributes.isJava
 

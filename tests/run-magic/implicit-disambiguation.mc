@@ -1,4 +1,4 @@
-trait A:
+abstract class A:
     def show: String
 
 class B extends A:

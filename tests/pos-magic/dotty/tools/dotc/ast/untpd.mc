@@ -20,12 +20,12 @@ from .Decorators import *
 object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
     # ----- Tree cases that exist in untyped form only ------------------
 
-    trait OpTree(using @constructorOnly src: SourceFile) extends Tree:
+    abstract class OpTree(using @constructorOnly src: SourceFile) extends Tree:
         def op: Ident
         override open def isTerm: Boolean = op.isTerm
         override open def isType: Boolean = op.isType
 
-    #[abstract]# case class TypedSplice(splice: tpd.Tree)(val owner: Symbol, val isExtensionReceiver: Boolean)(using @constructorOnly src: SourceFile) extends ProxyTree:
+    abstract case class TypedSplice(splice: tpd.Tree)(val owner: Symbol, val isExtensionReceiver: Boolean)(using @constructorOnly src: SourceFile) extends ProxyTree:
         """ A typed subtree of an untyped tree needs to be wrapped in a TypedSplice
             @param owner               The current owner at the time the tree was defined
             @param isExtensionReceiver The splice was created from the receiver `e` in an extension
@@ -188,7 +188,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
     # ----- Modifiers -----------------------------------------------------
 
-    sealed trait Mod(val flags: FlagSet)(using @constructorOnly src: SourceFile) extends Positioned
+    sealed abstract class Mod(val flags: FlagSet)(using @constructorOnly src: SourceFile) extends Positioned
     """ Mod is intended to record syntactic information about modifiers, it's
        NOT a replacement of FlagSet.
 
@@ -314,7 +314,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
     # ----- TypeTrees that refer to other tree's symbols -------------------
 
-    trait DerivedTypeTree(using @constructorOnly src: SourceFile) extends TypeTree:
+    abstract class DerivedTypeTree(using @constructorOnly src: SourceFile) extends TypeTree:
         """ A type tree that gets its type from some other tree's symbol. Enters the
             type tree in the References attachment of the `from` tree as a side effect.
         """
@@ -833,7 +833,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             case (tree: MacroTree) if expr `eq` tree.expr: tree
             case _: finalize(tree, untpd.MacroTree(expr)(using tree.source))
 
-    trait UntypedTreeMap(cpy: UntypedTreeCopier = untpd.cpy) extends TreeMap(cpy), MagicUntypedTreeMap:
+    abstract class UntypedTreeMap(cpy: UntypedTreeCopier = untpd.cpy) extends TreeMap(cpy), MagicUntypedTreeMap:
         override open def transformMoreCases(tree: Tree)(using Context): Tree =
             match tree:
             case ModuleDef(name, impl): cpy.ModuleDef(tree)(name, transformSub(impl))
@@ -879,7 +879,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             case UseRef(ref, initially): cpy.UseRef(tree)(transform(ref), initially)
             case _: super.transformMoreCases(tree)
 
-    trait UntypedTreeAccumulator[X] extends TreeAccumulator[X], MagicUntypedTreeAccumulator[X]:
+    abstract class UntypedTreeAccumulator[X] extends TreeAccumulator[X], MagicUntypedTreeAccumulator[X]:
         private val _self_ : {self} = self
 
         override open def foldMoreCases(x: X, tree: Tree)(using Context): X =
@@ -914,7 +914,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             case UseRef(ref, _): self(x, ref)
             case _: super.foldMoreCases(x, tree)
 
-    trait UntypedTreeTraverser extends UntypedTreeAccumulator[Unit]:
+    abstract class UntypedTreeTraverser extends UntypedTreeAccumulator[Unit]:
         def traverse(tree: Tree)(using Context): Unit
         open def apply(x: Unit, tree: Tree)(using Context): Unit = traverse(tree)
         #[protected]# open def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)

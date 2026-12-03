@@ -1,6 +1,6 @@
 # package dotty.tools
 # package dotc.util
-trait ReadOnlyMap[Key, Value]:
+abstract class ReadOnlyMap[Key, Value]:
     """ A class for the reading part of mutable or immutable maps."""
     def lookup(x: Key): Value | Null
     def size: Int

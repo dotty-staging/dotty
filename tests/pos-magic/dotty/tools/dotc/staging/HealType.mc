@@ -1,6 +1,7 @@
 # package dotty.tools.dotc
 # package staging
 from .reporting import *
+from .reporting.messages import QuotedTypeMissing
 from .core.Contexts import *
 from .core.Decorators import *
 from .core.Flags import *

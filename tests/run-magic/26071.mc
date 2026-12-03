@@ -1,4 +1,4 @@
-trait OutPort:
+abstract class OutPort:
     val self: Outlet
     private val _self_ : {self} = self
     override def hashCode: Int = super.hashCode

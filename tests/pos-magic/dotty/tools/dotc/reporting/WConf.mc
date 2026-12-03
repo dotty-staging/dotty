@@ -4,57 +4,57 @@
 from .dotty.tools.dotc.core.Contexts import *
 from .dotty.tools.dotc.util import NoSourcePosition, SourcePosition
 from .dotty.tools.dotc.interfaces import SourceFile
-from .dotty.tools.dotc.reporting.MessageFilter import SourcePattern
 from java.util.regex import PatternSyntaxException
 from scala.PartialFunction import cond
 from scala.annotation.internal import sharable
 from scala.util.matching import Regex
 
-enum MessageFilter:
-    def matches(message: Diagnostic): Boolean =
-        from .Diagnostic import *
-        match self:
-        case Any: True
-        case Configuration: message.isInstanceOf[ConfigurationWarning]
-        case Deprecated: message.isInstanceOf[DeprecationWarning]
-        case Feature: message.isInstanceOf[FeatureWarning]
-        case Unchecked: message.isInstanceOf[UncheckedWarning]
-        case MessageID(errorId): message.msg.errorId == errorId
-        case MessagePattern(pattern):
-            noHighlight = message.msg.message.replaceAll("\\e\\[[\\d;]*[^\\d;]", "")
-            pattern.findFirstIn(noHighlight).nonEmpty
-        case SourcePattern(pattern):
-            source = message.position.orElse(NoSourcePosition).source()
-
-            path =
-                source.jfile().map(_.toPath.toAbsolutePath.toUri.normalize().getRawPath).orElse(source.path())
-
-            pattern.findFirstIn(path).nonEmpty
-        case Origin(pattern):
-            match message:
-            case (message: OriginWarning) if message.origin != OriginWarning.NoOrigin:
-                pattern.findFirstIn(message.origin).nonEmpty
-            case _: False
-        case `None`: False
-
-    case Any, Configuration, Deprecated, Feature, Unchecked, `None`
-    case MessagePattern(pattern: Regex)
-    case MessageID(errorId: ErrorMessageID)
-    case SourcePattern(pattern: Regex)
-    case Origin(pattern: Regex)
-
-enum Action:
-    case Error, Warning, Verbose, Info, Silent, Default
-
-case class WConf(confs: List[(List[MessageFilter], Action)]):
-    def action(message: Diagnostic): Action =
+case class WConf(confs: List[(List[WConf.MessageFilter], WConf.Action)]):
+    def action(message: Diagnostic): WConf.Action =
         confs.collectFirst:
             case (filters, action) if filters.forall(_.matches(message)): action
-        .getOrElse(Action.Default)
+        .getOrElse(WConf.Action.Default)
 
 object WConf:
     from .Action import *
     from .MessageFilter import *
+
+    enum MessageFilter:
+        def matches(message: Diagnostic): Boolean =
+            from .Diagnostic import *
+            match self:
+            case Any: True
+            case Configuration: message.isInstanceOf[ConfigurationWarning]
+            case Deprecated: message.isInstanceOf[DeprecationWarning]
+            case Feature: message.isInstanceOf[FeatureWarning]
+            case Unchecked: message.isInstanceOf[UncheckedWarning]
+            case MessageID(errorId): message.msg.errorId == errorId
+            case MessagePattern(pattern):
+                noHighlight = message.msg.message.replaceAll("\\e\\[[\\d;]*[^\\d;]", "")
+                pattern.findFirstIn(noHighlight).nonEmpty
+            case SourcePattern(pattern):
+                source = message.position.orElse(NoSourcePosition).source()
+
+                path =
+                    source.jfile().map(_.toPath.toAbsolutePath.toUri.normalize().getRawPath).orElse(source.path())
+
+                pattern.findFirstIn(path).nonEmpty
+            case Origin(pattern):
+                match message:
+                case (message: OriginWarning) if message.origin != OriginWarning.NoOrigin:
+                    pattern.findFirstIn(message.origin).nonEmpty
+                case _: False
+            case `None`: False
+
+        case Any, Configuration, Deprecated, Feature, Unchecked, `None`
+        case MessagePattern(pattern: Regex)
+        case MessageID(errorId: ErrorMessageID)
+        case SourcePattern(pattern: Regex)
+        case Origin(pattern: Regex)
+
+    enum Action:
+        case Error, Warning, Verbose, Info, Silent, Default
+
     private type Conf = (List[MessageFilter], Action)
 
     def parseAction(s: String): Either[List[String], Action] =
@@ -142,25 +142,25 @@ object WConf:
             val (parseErrorss, configs) = parsedConfs.partitionMap(identity)
             if (parseErrorss.nonEmpty): Left(parseErrorss.flatten) else: Right(WConf(configs))
 
-open class Suppression(open val annotPos: SourcePosition, open val filters: List[MessageFilter], open val start: Int, open val end: Int, open val verbose: Boolean):
-    inline def unusedState = 0
-    inline def usedState = 1
-    inline def supersededState = 2
-    private var _used := unusedState
-    open def used: Boolean = _used == usedState
-    open def superseded: Boolean = _used == supersededState
-    open def markUsed(): Unit = _used := usedState
-    open def markSuperseded(): Unit = _used := supersededState
+    open class Suppression(open val annotPos: SourcePosition, open val filters: List[MessageFilter], open val start: Int, open val end: Int, open val verbose: Boolean):
+        inline def unusedState = 0
+        inline def usedState = 1
+        inline def supersededState = 2
+        private var _used := unusedState
+        open def used: Boolean = _used == usedState
+        open def superseded: Boolean = _used == supersededState
+        open def markUsed(): Unit = _used := usedState
+        open def markSuperseded(): Unit = _used := supersededState
 
-    open def matches(dia: Diagnostic): Boolean =
-        pos = dia.pos
+        open def matches(dia: Diagnostic): Boolean =
+            pos = dia.pos
 
-        def posMatches =
-            start <= pos.start and pos.end <= end
-            or pos.inlinePosStack.exists(p => start <= p.start and p.end <= end)
+            def posMatches =
+                start <= pos.start and pos.end <= end
+                or pos.inlinePosStack.exists(p => start <= p.start and p.end <= end)
 
-        pos.exists and posMatches and filters.forall(_.matches(dia))
+            pos.exists and posMatches and filters.forall(_.matches(dia))
 
-    override open def toString =
-        s"Suppress in {annotPos.source} {start}..{end} [{filters.mkString(", ")}]"
-end Suppression
+        override open def toString =
+            s"Suppress in {annotPos.source} {start}..{end} [{filters.mkString(", ")}]"
+end WConf

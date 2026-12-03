@@ -26,61 +26,40 @@ private sealed trait ZipAndJarFileLookupFactory:
 
     #[protected]# def createForZipFile(zipFile: AbstractFile, jFile: File | Null, release: String): ClassPath
 
-private object ZipAndJarClassPathFactory extends ZipAndJarFileLookupFactory:
-    """Manages creation of classpath for class files placed in zip and jar files.
-       It should be the only way of creating them as it provides caching.
-    """
-    private class ZipArchiveClassPath(#[protected]# override val zipFile: File, #[protected]# override val release: String) extends ZipArchiveFileLookup[BinaryFileEntry]:
-        override def findClassFile(className: String): Option[AbstractFile] = file(className).map(_.file)
-        override def classes(inPackage: String): Iterable[BinaryFileEntry] = files(inPackage)
+object ZipAndJarFileLookupFactory:
+    private[classpath] object ZipAndJarClassPathFactory extends ZipAndJarFileLookupFactory:
+        """Manages creation of classpath for class files placed in zip and jar files.
+           It should be the only way of creating them as it provides caching.
+        """
+        private class ZipArchiveClassPath(#[protected]# override val zipFile: File, #[protected]# override val release: String) extends ZipArchiveFileLookup[BinaryFileEntry]:
+            override def findClassFile(className: String): Option[AbstractFile] = file(className).map(_.file)
+            override def classes(inPackage: String): Iterable[BinaryFileEntry] = files(inPackage)
 
-        override #[protected]# def createFileEntry(file: AbstractFile): BinaryFileEntry =
-            BinaryFileEntry(file)
+            override #[protected]# def createFileEntry(file: AbstractFile): BinaryFileEntry =
+                BinaryFileEntry(file)
 
-        override #[protected]# def isRequiredFileType(file: AbstractFile): Boolean =
-            file.exists and (file.ext.isTasty or (file.ext.isClass and not file.hasSiblingTasty))
+            override #[protected]# def isRequiredFileType(file: AbstractFile): Boolean =
+                file.exists and (file.ext.isTasty or (file.ext.isClass and not file.hasSiblingTasty))
 
-    override #[protected]# def createForZipFile(zipFile: AbstractFile, jFile: File | Null, release: String): ClassPath =
-        if (jFile == None):
-            raise:
-                new IllegalArgumentException(s"Abstract files which don't have an underlying file are not supported. There was {zipFile}")
-        else: ZipArchiveClassPath(jFile, release)
+        override #[protected]# def createForZipFile(zipFile: AbstractFile, jFile: File | Null, release: String): ClassPath =
+            if (jFile == None):
+                raise:
+                    new IllegalArgumentException(s"Abstract files which don't have an underlying file are not supported. There was {zipFile}")
+            else: ZipArchiveClassPath(jFile, release)
 
-private object ZipAndJarSourcePathFactory extends ZipAndJarFileLookupFactory:
-    """Manages creation of classpath for source files placed in zip and jar files.
-       It should be the only way of creating them as it provides caching.
-    """
-    private class ZipArchiveSourcePath(#[protected]# override val zipFile: File, #[protected]# override val release: String) extends ZipArchiveFileLookup[SourceFileEntry]:
-        override def sources(inPackage: String): Iterable[SourceFileEntry] = files(inPackage)
+    private[classpath] object ZipAndJarSourcePathFactory extends ZipAndJarFileLookupFactory:
+        """Manages creation of classpath for source files placed in zip and jar files.
+           It should be the only way of creating them as it provides caching.
+        """
+        private class ZipArchiveSourcePath(#[protected]# override val zipFile: File, #[protected]# override val release: String) extends ZipArchiveFileLookup[SourceFileEntry]:
+            override def sources(inPackage: String): Iterable[SourceFileEntry] = files(inPackage)
 
-        override #[protected]# def createFileEntry(file: AbstractFile): SourceFileEntry =
-            SourceFileEntry(file)
+            override #[protected]# def createFileEntry(file: AbstractFile): SourceFileEntry =
+                SourceFileEntry(file)
 
-        override #[protected]# def isRequiredFileType(file: AbstractFile): Boolean =
-            file.ext.isSourceExtension
+            override #[protected]# def isRequiredFileType(file: AbstractFile): Boolean =
+                file.ext.isSourceExtension
 
-    override #[protected]# def createForZipFile(zipFile: AbstractFile, jFile: File | Null, release: String): ClassPath =
-        assert(jFile != None, "Zip file in ZipAndJarSourcePathFactory cannot be null")
-        ZipArchiveSourcePath(jFile, release)
-
-private class FileBasedCache[T]:
-    private case class Stamp(lastModified: FileTime, fileKey: Object)
-    private val cache = collection.mutable.Map.empty[java.nio.file.Path, (Stamp, T)]
-
-    def getOrCreate(path: java.nio.file.Path, create: () => T): T =
-        cache.synchronized:
-            attrs = Files.readAttributes(path, classOf[BasicFileAttributes])
-            lastModified = attrs.lastModifiedTime()
-            # only null on some platforms, but that's okay, we just use the last modified timestamp as our stamp
-            fileKey = attrs.fileKey()
-            stamp = Stamp(lastModified, fileKey)
-            match cache.get(path):
-            case Some((cachedStamp, cached)) if cachedStamp == stamp: cached
-            case _:
-                value = create()
-                cache.put(path, (stamp, value))
-                value
-
-    # TODO support closing
-    # cache.valuesIterator.foreach(_.close())
-    def clear(): Unit = cache.synchronized(cache.clear())
+        override #[protected]# def createForZipFile(zipFile: AbstractFile, jFile: File | Null, release: String): ClassPath =
+            assert(jFile != None, "Zip file in ZipAndJarSourcePathFactory cannot be null")
+            ZipArchiveSourcePath(jFile, release)

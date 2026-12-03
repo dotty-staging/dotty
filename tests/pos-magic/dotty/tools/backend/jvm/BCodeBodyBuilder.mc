@@ -1,6 +1,7 @@
 # package dotty.tools
 # package backend
 # package jvm
+from .BTypes import ArrayBType, BOOL, BType, BYTE, CHAR, ClassBType, DOUBLE, FLOAT, INT, LONG, MethodBType, RefBType, SHORT, UNIT
 from scala.annotation import switch, tailrec
 from scala.collection.mutable import SortedMap
 from .org.objectweb import asm
@@ -35,7 +36,7 @@ trait BCodeBodyBuilder(open val primitives: ScalaPrimitives) extends BCodeSkelBu
     #[
      * Functionality to build the body of ASM MethodNode, except for `synchronized` and `try` expressions.
     ]#
-    trait PlainBodyBuilder extends PlainSkelBuilder:
+    abstract class PlainBodyBuilder extends PlainSkelBuilder:
         private object DesugaredSelect:
             private val desugared = new java.util.IdentityHashMap[Type, tpd.Select]
 

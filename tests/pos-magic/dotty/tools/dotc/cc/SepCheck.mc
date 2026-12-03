@@ -1,6 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .Capability import Capabilities
+from .CaptureOps import boxedCaptureSet, captureSet, classifier, deepCaptureSet, isConsume, isTrackableRef, needsResultRefinement, spanCaptureSet, useSet, widenOwner
 from .ast import tpd
 from .collection import mutable
 from .core import *
@@ -83,7 +85,7 @@ object SepCheck:
             case TypeRole.RHS(_, mvar): i"consumed in an assignment to {mvar}"
     end TypeRole
 
-    trait ConsumedSet:
+    abstract class ConsumedSet:
         """ A class for segmented sets of consumed references.
             References are associated with the source positions where they first appeared.
             References are compared with `eq`.

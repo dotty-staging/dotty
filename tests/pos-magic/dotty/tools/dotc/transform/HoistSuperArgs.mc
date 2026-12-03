@@ -46,7 +46,7 @@ open class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
         or, if that is a package, it is made a static method of the class itself.
     """
     private val thisPhase: {self} = self
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = HoistSuperArgs.name
     override open def description: String = HoistSuperArgs.description
     override open def runsAfter: Set[String] = Set(ElimByName.name)

@@ -16,6 +16,7 @@ from .core.Types import *
 from .core.Symbols import isLocalToBlock
 from .util.Spans import Span
 from .reporting import *
+from .reporting.messages import AmbiguousOverload, NoMatchingOverload, TypeMismatch
 
 object Signatures:
     case class Signature(name: String, paramss: List[List[Param]], returnType: Option[String], doc: Option[String] = `None`, denot: Option[SingleDenotation] = `None`)

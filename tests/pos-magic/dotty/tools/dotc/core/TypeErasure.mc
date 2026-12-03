@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
+from .TypeErrors import MissingType, TypeError
 from .Symbols import *
 from .Types import *
 from .Contexts import *
@@ -21,41 +22,6 @@ from .Definitions import MaxImplementedFunctionArity
 from scala.annotation import tailrec
 from .dotty.tools.dotc.transform import DesugarSpecializedTraits
 from .dotty.tools.dotc.util import Property
-
-enum SourceLanguage:
-    """ The language in which the definition being erased was written."""
-    case Java, Scala2, Scala3
-    def isJava: Boolean = self `eq` Java
-    def isScala2: Boolean = self `eq` Scala2
-    def isScala3: Boolean = self `eq` Scala3
-
-object SourceLanguage:
-    def apply(sym: Symbol)(using Context): SourceLanguage =
-        """ The language in which `sym` was defined."""
-        # We might be using this method while recalculating the denotation,
-        # so let's use `lastKnownDenotation`.
-        # This is ok as the source of the symbol and whether it is inline should
-        # not change between runs/phases.
-        denot = sym.lastKnownDenotation
-        # Scala 2 methods don't have Inline set, except for the ones injected with `patchStdlibClass`
-        # which are really Scala 3 methods.
-        if denot.`is`(JavaDefined): SourceLanguage.Java
-        else if denot.isClass and denot.`is`(Scala2x) or (denot.maybeOwner.lastKnownDenotation.`is`(Scala2x) and not denot.`is`(Inline)) or denot.`is`(Param) and denot.maybeOwner.`is`(Method) and denot.maybeOwner.maybeOwner.lastKnownDenotation.`is`(Scala2x):
-            SourceLanguage.Scala2
-        else: SourceLanguage.Scala3
-
-    def bits: Int =
-        """ Number of bits needed to represent this enum."""
-        len = values.length
-        log2 = 31 - Integer.numberOfLeadingZeros(len)
-        if len == 1 << log2: log2 else: log2 + 1
-
-    def commonLanguage(x: SourceLanguage, y: SourceLanguage): SourceLanguage =
-        """ A common language to use when matching definitions written in different
-            languages.
-        """
-        if x.ordinal > y.ordinal: x else: y
-end SourceLanguage
 
 object TypeErasure:
     """ Erased types are:
@@ -140,7 +106,7 @@ object TypeErasure:
         case NoType | NoPrefix | WildcardType | (_: ErrorType) | SuperType(_, _): True
         case _: False
 
-    #[abstract]# case class ErasedValueType(tycon: TypeRef, erasedUnderlying: Type) extends CachedGroundType, ValueType:
+    abstract case class ErasedValueType(tycon: TypeRef, erasedUnderlying: Type) extends CachedGroundType, ValueType:
         " A type representing the semi-erasure of a derived value class, see SIP-15\n where it's called \"C\\$unboxed\" for a class C.\n Derived value classes are erased to this type during Erasure (when\n semiEraseVCs = true) and subsequently erased to their underlying type\n during ElimErasedValueType. This type is outside the normal Scala class\n hierarchy: it is a subtype of no other type and is a supertype only of\n Nothing. This is because this type is only useful for type adaptation (see\n `Erasure.Boxing#adaptToType`).\n\n @param   tycon             A TypeRef referring to the value class symbol\n @param   erasedUnderlying  The erased type of the single field of the value class"
         override def computeHash(bs: Hashable.Binders): Int = doHash(bs, tycon, erasedUnderlying)
 

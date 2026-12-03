@@ -51,7 +51,7 @@ open class ElimByName extends MiniPhase, InfoTransformer:
         and up to erasure.
     """
     private val thisPhase: {self} = self
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = ElimByName.name
     override open def description: String = ElimByName.description
 

@@ -1,6 +1,7 @@
 # package dotty.tools.dotc
 from .ast import *
 from .core import *
+from .core.TypeErrors import TypeError
 from .Contexts import *
 from .Flags import *
 from .Symbols import *

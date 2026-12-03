@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
+from .TypeErrors import TypeError
 from java.io import IOException, File
 from java.nio.channels import ClosedByInterruptException
 from .dotty.tools.dotc.classpath import ClassPath, ClassRepresentation, PackageNameUtils
@@ -18,7 +19,7 @@ from .classfile import ClassfileParser
 from .Decorators import *
 from .util import NoSourcePosition, Stats
 from .reporting import Diagnostic, Message, trace
-from .ast import desugar
+from .ast.Desugar import desugar
 from .parsing.JavaParsers import OutlineJavaParser
 from .parsing.Parsers import OutlineParser
 from .dotty.tools.tasty import UnpickleException
@@ -345,171 +346,3 @@ object SymbolLoaders:
 
             mergeNewEntries(subPackage.asSymDenotation.moduleClass.asClass, p, jarClasspath, fullClasspath)
     end mergeNewEntries
-
-trait SymbolLoader extends LazyType:
-    """ A lazy type that completes itself by calling parameter doComplete.
-        Any linked modules/classes or module classes are also initialized.
-    """
-    private val _self_ : {self} = self
-
-    def doComplete(root: SymDenotation)(using Context): Unit
-    """ Load source or class file for `root`, return"""
-
-    def compilationUnitInfo: CompilationUnitInfo | Null
-
-    def description(using Context): String
-    """ Description of the resource (ClassPath, AbstractFile)
-        being processed by this loader
-    """
-
-    open def proxy: SymbolLoader =
-        """ A proxy to this loader that keeps the doComplete operation
-            but provides fresh slots for scope/sourceModule/moduleClass
-        """
-        new SymbolLoader:
-            from _self_ export doComplete, compilationUnitInfo
-            def description(using Context): String = s"proxy to {_self_.description}"
-
-    private inline def profileCompletion[T](root: SymDenotation)(inline body: T)(using Context): T =
-        sym = root.symbol
-
-        def associatedFileName =
-            match root.symbol.associatedFile:
-            case (file: AbstractFile): Some(file.name)
-            case None: `None`
-
-        ctx.profiler.onCompletion(sym, associatedFileName)(body)
-
-    override open def complete(root: SymDenotation)(using Context): Unit =
-        profileCompletion(root):
-            def loadingMessage(ex: IOException): Message =
-                if (ctx.debug): ex.printStackTrace()
-                msg = ex.getMessage()
-                if msg == None: em"i/o error while loading {root.name}"
-                else: em"error while loading {root.name},\n               |{msg}"
-
-            var failure: Option[Diagnostic.LoadingFailure] := `None`
-            try:
-                start = System.currentTimeMillis
-                trace.onDebug("loading")(doComplete(root))
-                report.informTime("loaded " + description, start)
-            except ClosedByInterruptException as ex: raise new InterruptedException
-            except IOException as ex:
-                message = loadingMessage(ex)
-                if ctx.retainedSymbolLoadingFailures != None:
-                    loadFailure = Diagnostic.LoadingFailure(message)
-                    failure := Some(loadFailure)
-                    report.loadingError(loadFailure)
-                else: report.error(message)
-            except TypeError as ex:
-                println(s"exception caught when loading {root}: {ex.toMessage}")
-                raise ex
-            except Exception as ex:
-                println(s"exception caught when loading {root}: {ex}")
-                raise ex
-            finally:
-                def postProcess(denot: SymDenotation, other: Symbol) =
-                    if not denot.isCompleted and not denot.completer.isInstanceOf[SymbolLoaders.SecondCompleter]:
-                        match failure:
-                        case Some(failure): denot.markLoadFailed(failure)
-                        case `None`:
-                            if denot.`is`(ModuleClass) and NamerOps.needsConstructorProxies(other):
-                                NamerOps.makeConstructorCompanion(denot.sourceModule.asTerm, other.asClass)
-                                denot.resetFlag(Touched)
-                            else: denot.markAbsent()
-
-                other = if root.isRoot: NoSymbol else: root.scalacLinkedClass
-                postProcess(root, other)
-                if (not root.isRoot): postProcess(other, root.symbol)
-
-    #[protected]# open def rootDenots(rootDenot: ClassDenotation)(using Context): (ClassDenotation, ClassDenotation) =
-        linkedDenot =
-            match rootDenot.scalacLinkedClass.denot:
-            case (d: ClassDenotation): d
-            case d:
-                # this can happen if the companion if shadowed by a val or type
-                # in a package object; in this case, we make up some dummy denotation
-                # as a stand in for loading.
-                # An example for this situation is scala.reflect.Manifest, which exists
-                # as a class in scala.reflect and as a val in scala.reflect.package.
-                if (rootDenot.`is`(ModuleClass)):
-                    newClassSymbol(rootDenot.owner, rootDenot.name.stripModuleClassSuffix.asTypeName, Synthetic, _ => NoType).classDenot
-                else:
-                    newModuleSymbol(rootDenot.owner, rootDenot.name.toTermName, Synthetic, Synthetic, (module, _) => NoLoader().withDecls(newScope).withSourceModule(module)).moduleClass.denot.asClass
-
-        if (rootDenot.`is`(ModuleClass)): (linkedDenot, rootDenot) else: (rootDenot, linkedDenot)
-
-open class ClassfileLoader(open val classfile: AbstractFile) extends SymbolLoader:
-    open def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(classfile)
-    open def description(using Context): String = "class file " + classfile.toString
-
-    override open def doComplete(root: SymDenotation)(using Context): Unit =
-        val (classRoot, moduleRoot) = rootDenots(root.asClass)
-        classfileParser = new ClassfileParser(classfile, classRoot, moduleRoot)(ctx)
-        classfileParser.run()
-
-open class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
-    private val isBestEffortTasty = tastyFile.ext.isBetasty
-
-    private lazy val unpickler: tasty.DottyUnpickler =
-        handleUnpicklingExceptions(new tasty.DottyUnpickler(tastyFile, isBestEffortTasty))
-    # reads header and name table
-
-    open def compilationUnitInfo: CompilationUnitInfo =
-        # It's important for performance that we only materialize `unpickler` if tasty info is actually requested,
-        # not for every compilation unit info
-        CompilationUnitInfo(tastyFile, () => unpickler.compilationUnitInfo.tastyInfo)
-
-    open def description(using Context): String =
-        if isBestEffortTasty: "Best Effort TASTy file " + tastyFile.toString
-        else: "TASTy file " + tastyFile.toString
-
-    override open def doComplete(root: SymDenotation)(using Context): Unit =
-        handleUnpicklingExceptions:
-            val (classRoot, moduleRoot) = rootDenots(root.asClass)
-            if (not isBestEffortTasty or ctx.withBestEffortTasty):
-                unpickler.enter(roots = Set(classRoot, moduleRoot, moduleRoot.sourceModule))(using ctx.withSource(util.NoSource))
-                if mayLoadTreesFromTasty or isBestEffortTasty:
-                    classRoot.classSymbol.rootTreeOrProvider := unpickler
-                    moduleRoot.classSymbol.rootTreeOrProvider := unpickler
-                if isBestEffortTasty: ctx.setUsedBestEffortTasty()
-            else:
-                report.error:
-                    em"Cannot read Best Effort TASTy {tastyFile} without the {ctx.settings.YwithBestEffortTasty.name} option"
-
-    private def handleUnpicklingExceptions[T](thunk: => T): T =
-        try: thunk
-        except Throwable as _ex_ :
-            match _ex_ :
-            case (e: RuntimeException) if False:
-                tastyType = if (isBestEffortTasty): "Best Effort TASTy" else: "TASTy"
-
-                message =
-                    match e:
-                    case (e: UnpickleException):
-                        s"{tastyType} file {tastyFile.path} could not be read, failing with:\n            |  {Option(e.getMessage).getOrElse("")}".stripMargin
-                    case _:
-                        s"{tastyFile} file {tastyFile.path} is broken, reading aborted with {e.getClass}\n            |  {Option(e.getMessage).getOrElse("")}".stripMargin
-
-                raise IOException(message, e)
-            case _: raise
-
-    private def mayLoadTreesFromTasty(using Context): Boolean =
-        ctx.settings.YretainTrees.value or ctx.settings.fromTasty.value
-
-open class SourcefileLoader(srcfile: AbstractFile) extends SymbolLoader:
-    open def description(using Context): String = "source file " + srcfile.toString
-    open def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(srcfile)
-
-    open def doComplete(root: SymDenotation)(using Context): Unit =
-        ctx.run.nn.lateCompile(srcfile, typeCheck = ctx.settings.YretainTrees.value)
-
-open class NoLoader extends SymbolLoader, NoCompleter:
-    """ A NoCompleter which is also a SymbolLoader."""
-    open def description(using Context): String = "NoLoader"
-    open def compilationUnitInfo: CompilationUnitInfo | Null = None
-
-    override open def complete(root: SymDenotation)(using Context): Unit =
-        super[NoCompleter].complete(root)
-
-    open def doComplete(root: SymDenotation)(using Context): Unit = unsupported("doComplete")

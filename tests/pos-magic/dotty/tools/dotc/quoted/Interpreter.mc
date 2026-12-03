@@ -23,7 +23,7 @@ from .dotty.tools.dotc.typer.ImportInfo import withRootImports
 from .dotty.tools.dotc.util import SrcPos
 from .dotty.tools.dotc.reporting import Message
 from .dotty.tools.io import AbstractFileClassLoader
-from .dotty.tools.dotc.core import CyclicReference
+from .dotty.tools.dotc.core.TypeErrors import CyclicReference
 
 open class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     """ Tree interpreter for metaprogramming constructs"""

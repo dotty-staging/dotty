@@ -15,7 +15,8 @@ from .config.Printers import constr
 from .reflect import ClassTag
 from .annotation import tailrec
 from .annotation.internal import sharable
-from .cc import CapturingType, derivedCapturingType
+from .cc import CapturingType
+from .cc.CaptureOps import derivedCapturingType
 from scala.compiletime import uninitialized
 
 object OrderingConstraint:
@@ -45,7 +46,7 @@ object OrderingConstraint:
     private type ParamOrdering = ArrayValuedMap[List[TypeParamRef]]
     """ The type of `OrderingConstraint#lowerMap`, `OrderingConstraint#upperMap`"""
 
-    private trait ConstraintLens[T <: AnyRef: ClassTag]:
+    private abstract class ConstraintLens[T <: AnyRef: ClassTag]:
         """ A lens for updating a single entry array in one of the three constraint maps"""
         def entries(c: OrderingConstraint, poly: TypeLambda): Array[T] | Null
         def updateEntries(c: OrderingConstraint, poly: TypeLambda, entries: Array[T])(using Context): OrderingConstraint

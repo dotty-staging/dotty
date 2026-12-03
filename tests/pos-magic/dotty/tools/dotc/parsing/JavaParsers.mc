@@ -17,6 +17,7 @@ from .ast.Trees import *
 from .Decorators import *
 from .StdNames import *
 from .reporting import *
+from .reporting.messages import IdentifierExpected
 from .dotty.tools.dotc.util import SourceFile
 from .util.Spans import *
 from scala.collection.mutable import ListBuffer, LinkedHashMap

@@ -32,7 +32,7 @@ enum EQ:
     case J extends EQ, Mixin
     case K(arg: Int) extends EQ, Mixin
 
-trait Tag[T] extends reflect.Enum
+abstract class Tag[T] extends reflect.Enum
 
 object Tag:
     private class IntTagImpl extends Tag[Int], runtime.EnumValue:

@@ -1,15 +1,15 @@
 trait F:
     def f: Unit
 
-trait C0 extends F:
+abstract class C0 extends F:
     def f = println("c0")
 
-trait C1[A](val a: A) extends F:
+abstract class C1[A](val a: A) extends F:
     def f =
         println("c1")
         println(a)
 
-trait C2[A, B](val a: A, val b: B) extends F:
+abstract class C2[A, B](val a: A, val b: B) extends F:
     def f =
         println("c2")
         println(a)

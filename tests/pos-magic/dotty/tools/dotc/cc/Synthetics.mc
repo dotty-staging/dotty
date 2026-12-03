@@ -1,6 +1,8 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .Capability import Capabilities
+from .CaptureOps import FunctionOrMethod, captureSet, capturing, derivedFunctionOrMethod, stripCapturing
 from .core import *
 from .Symbols import *
 from .SymDenotations import *

@@ -51,7 +51,7 @@ object Scopes:
 
         override open def toString: String = sym.toString
 
-    trait Scope extends printing.Showable:
+    abstract class Scope extends printing.Showable:
         """ A scope contains a set of symbols. It can be an extension
             of some outer scope, from which it inherits all symbols.
             This class does not have any methods to add symbols to a scope

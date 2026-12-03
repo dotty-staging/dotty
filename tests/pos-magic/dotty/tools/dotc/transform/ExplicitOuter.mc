@@ -421,7 +421,7 @@ object ExplicitOuter:
                 @tailrec def loop(tree: Tree, count: Int): Tree =
                     treeCls = tree.tpe.classSymbol
                     report.log:
-                        i"outer to {toCls} of {tree}: {tree.tpe}, looking for {atPhaseNoLater(lambdaLiftPhase)(outerAccName(treeCls.asClass))} in {treeCls}"
+                        i"outer to {toCls} of {tree}: {tree.tpe}, looking for {atPhaseNoLater(lambdaLiftPhase)(outerAccName(treeCls.asClass)).show} in {treeCls}"
                     if (count == 0 or count < 0 and treeCls == toCls): tree
                     else:
                         enclClass = ctx.owner.lexicallyEnclosingClass.asClass

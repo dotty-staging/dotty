@@ -2,7 +2,7 @@
 from .annotation.unchecked import uncheckedVariance
 from .compiletime import uninitialized
 
-trait LazyList[+T]:
+abstract class LazyList[+T]:
     private var myHead: T := uninitialized
     private var myTail: LazyList[T] := uninitialized
     private var myForced: LazyList[T] | Null := None

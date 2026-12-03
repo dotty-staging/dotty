@@ -14,8 +14,9 @@ from .TypeErasure import *
 from .core.Flags import *
 from .util.Spans import *
 from .reporting import *
+from .reporting.messages import MatchCaseUnreachable, TypeTestAlwaysDiverges, UncheckedTypePattern
 from .config.Printers import transforms as debug
-from .patmat import Typ
+from .patmat.Space import Typ
 from .dotty.tools.dotc.util import SrcPos
 
 object TypeTestsCasts:

@@ -1,5 +1,6 @@
 # package dotty.tools.dotc
 # package plugins
+from .Plugin import ResearchPlugin, StandardPlugin
 from .core import *
 from .Contexts import *
 from .Decorators import em

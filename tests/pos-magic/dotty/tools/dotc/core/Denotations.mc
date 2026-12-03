@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
+from .TypeErrors import MissingType, TypeError
 from .SymDenotations import SymDenotation, ClassDenotation, NoDenotation, LazyType, stillValid, acceptStale, traceInvalid
 from .Contexts import *
 from .Names import *
@@ -73,7 +74,7 @@ object Denotations:
     """
     witness def eqDenotation: CanEqual[Denotation, Denotation] = CanEqual.derived
 
-    trait PreDenotation:
+    abstract class PreDenotation:
         """ A PreDenotation represents a group of single denotations or a single multi-denotation
             It is used as an optimization to avoid forming MultiDenotations too eagerly.
         """
@@ -145,7 +146,7 @@ object Denotations:
             else if (not that.exists): self
             else: DenotUnion(self, that)
 
-    trait Denotation(open val symbol: Symbol, #[protected]# var myInfo: Type, open val isType: Boolean) extends PreDenotation, printing.Showable:
+    abstract class Denotation(open val symbol: Symbol, #[protected]# var myInfo: Type, open val isType: Boolean) extends PreDenotation, printing.Showable:
         """ A denotation is the result of resolving
             a name (either simple identifier or select) during a given period.
 
@@ -569,7 +570,7 @@ object Denotations:
                 case _: tp1 & tp2.widenExpr
     end infoMeet
 
-    trait SingleDenotation(symbol: Symbol, initInfo: Type, isType: Boolean) extends Denotation(symbol, initInfo, isType):
+    abstract class SingleDenotation(symbol: Symbol, initInfo: Type, isType: Boolean) extends Denotation(symbol, initInfo, isType):
         """ A non-overloaded denotation"""
         #[protected]# def newLikeThis(symbol: Symbol, info: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation
         def name(using Context): Name = symbol.name
@@ -1142,7 +1143,7 @@ object Denotations:
 
             acc(False, symbol.info)
 
-    trait NonSymSingleDenotation(symbol: Symbol, initInfo: Type, override open val prefix: Type) extends SingleDenotation(symbol, initInfo, initInfo.isInstanceOf[TypeType]):
+    abstract class NonSymSingleDenotation(symbol: Symbol, initInfo: Type, override open val prefix: Type) extends SingleDenotation(symbol, initInfo, initInfo.isInstanceOf[TypeType]):
         open def infoOrCompleter: Type = initInfo
 
     open class UniqueRefDenotation(symbol: Symbol, initInfo: Type, initValidFor: Period, prefix: Type) extends NonSymSingleDenotation(symbol, initInfo, prefix):

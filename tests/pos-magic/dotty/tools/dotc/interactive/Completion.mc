@@ -15,7 +15,7 @@ from .dotty.tools.dotc.core.Scopes import *
 from .dotty.tools.dotc.core.Symbols import NoSymbol, Symbol, defn, newSymbol
 from .dotty.tools.dotc.core.StdNames import nme
 from .dotty.tools.dotc.core.SymDenotations import SymDenotation
-from .dotty.tools.dotc.core import TypeError
+from .dotty.tools.dotc.core.TypeErrors import TypeError
 from .dotty.tools.dotc.core import Phases
 from .dotty.tools.dotc.core.Types import AppliedType, ExprType, MethodOrPoly, NameFilter, NoType, RefinedType, TermRef, Type, TypeProxy
 from .dotty.tools.dotc.parsing import Tokens

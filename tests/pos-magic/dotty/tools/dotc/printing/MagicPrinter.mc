@@ -169,7 +169,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             case (tree: ValOrDefDef): tree.tpt
             case _: EmptyTree
 
-        if impl.isEmpty: nameStr(tree.name) else: nameStr(ast.desugar.inventGivenName(impl))
+        if impl.isEmpty: nameStr(tree.name) else: nameStr(ast.Desugar.desugar.inventGivenName(impl))
 
     private def nameStr(tree: NamedArg): String =
         if tree.hasAttachment(Trees.Backquoted): s"`{tree.name}`" else: nameStr(tree.name)
@@ -317,7 +317,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
                     if isUsingParam and fromScala: `None`
                     else if isWitness and fromScala: Some("witness")
                     else: Some(commented("implicit"))
-                case (_: Mod.Abstract) if isAbstractCaseClassOrOverride(mods): Some(commented("abstract"))
+                case (_: Mod.Abstract): Some(if mods.`is`(AbsOverride): commented("abstract") else: "abstract")
                 case (_: Mod.Infix): Some(commented("infix"))
                 case (_: Mod.Tracked): Some(commented("tracked"))
                 case _: `None`  # `var` and `case` are printed with the definition keyword
@@ -819,8 +819,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
     private def needsOpen(tree: TypeDef): Boolean =
         """ Should the Scala class `tree` be printed as `open`? A Scala class can be extended
             in other compilation units unless it is final or sealed, whereas Magic requires
-            such a class to be `open` (see `Namer`). Traits and abstract classes, which are
-            printed as traits, need no `open`.
+            such a class to be `open` (see `Namer`). Traits and abstract classes need no `open`.
         """
         isExtensibleElsewhere(tree.mods) and not tree.mods.isOneOf(Trait | Open | Abstract)
 
@@ -844,7 +843,6 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
                     if tree.mods.`is`(Trait): "trait "
                     else if tree.mods.`is`(Enum): "enum "
                     else if tree.mods.`is`(Case): "case class "
-                    else if fromScala and tree.mods.`is`(Abstract): "trait "
                     else: "class "
 
                 openStr = if needsOpen(tree): "open " else: ""
@@ -1991,12 +1989,6 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         match tree:
         case (tree: DefDef) if tree.name == nme.CONSTRUCTOR: False  # secondary constructor
         case _: True
-
-    private def isAbstractCaseClassOrOverride(mods: Modifiers): Boolean =
-        """ Is `mods` the modifiers of an `abstract case class` or of an `abstract override`?
-            Other abstract classes are printed as traits.
-        """
-        mods.`is`(Case) or mods.`is`(AbsOverride)
 
     private def scalaOpStr(op: Ident): String =
         """ A Scala operator. `&&` and `||` become `and` and `or`, and alphanumeric

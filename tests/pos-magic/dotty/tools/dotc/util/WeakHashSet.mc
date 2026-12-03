@@ -5,7 +5,7 @@ from java.lang.ref import ReferenceQueue, WeakReference
 from scala.annotation import constructorOnly, tailrec
 from .dotty.tools import *
 
-trait WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.5) extends MutableSet[A]:
+abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Double = 0.5) extends MutableSet[A]:
     """A HashSet where the elements are stored weakly. Elements in this set are eligible for GC if no other
        hard references are associated with them. Its primary use case is as a canonical reference
        identity holder (aka "hash-consing") via findEntryOrUpdate

@@ -1,19 +1,20 @@
 # package dotty.tools
 # package dotc
 # package reporting
+from .messages import TypeMismatch
 from .core import *
 from .Contexts import *
 from .Decorators import *
 from .Symbols import *
 from .Types import *
 from .Flags import *
-from .printing import RefinedPrinter, MessageLimiter, ErrorMessageLimiter
+from .printing import RefinedPrinter, MessageLimiter
 from .printing.Texts import Text, Str
 from .printing.Formatting import hl
 from .config import SourceVersion
 from .util import SimpleIdentitySet
 from .cc import CaptureSet
-from .cc.Capabilities import *
+from .cc.Capability.Capabilities import *
 from scala.annotation import threadUnsafe
 
 object Message:
@@ -46,7 +47,7 @@ object Message:
             i"\n{what} can be rewritten automatically under -rewrite {optionStr}."
         else: ""
 
-    trait Note:
+    abstract class Note:
         """ A note can produce an added string for an error message"""
         open def showAsPrefix(using Context): Boolean = False
         """ Should the note be shown before the actual message or after?
@@ -305,7 +306,7 @@ object Message:
     end Printer
 end Message
 
-trait Message(open val errorId: ErrorMessageID)(using Context):
+abstract class Message(open val errorId: ErrorMessageID)(using Context):
     """ A `Message` contains all semantic information necessary to easily
        comprehend what caused the message to be logged. Each message can be turned
        into a `Diagnostic` which contains the log level and can later be
@@ -424,7 +425,7 @@ trait Message(open val errorId: ErrorMessageID)(using Context):
                     seen = Seen(disambiguate)
                     ctx1 = ctx.fresh.setPrinterFn(Message.Printer(seen, self, _))
                     if not ctx1.property(MessageLimiter).isDefined:
-                        ctx1.setProperty(MessageLimiter, ErrorMessageLimiter())
+                        ctx1.setProperty(MessageLimiter, MessageLimiter.Error())
                     ctx1
 
             op(using msgContext)
@@ -484,30 +485,3 @@ trait Message(open val errorId: ErrorMessageID)(using Context):
     """
 
     override open def toString = msg
-
-trait NoDisambiguation extends Message:
-    """ A marker trait that suppresses generation of `where` clause for disambiguations"""
-    withoutDisambiguation()
-
-class NoExplanation(msgFn: Context ?=> String, actions: List[CodeAction] = List.empty)(using Context) extends Message(ErrorMessageID.NoExplanationID):
-    """ The fallback `Message` containing no explanation and having no `kind`"""
-    def msg(using Context): String = msgFn
-    def explain(using Context): String = ""
-    val kind: MessageKind = MessageKind.NoKind
-    override def actions(using Context): List[CodeAction] = actions
-    override def toString(): String = msg
-    def withActions(actions: *CodeAction): NoExplanation = new NoExplanation(msgFn, actions.toList)
-
-object NoExplanation:
-    """ The extractor for `NoExplanation` can be used to check whether any error
-       lacks an explanation
-    """
-    def unapply(m: Message): Option[Message] = if (m.explanation == ""): Some(m) else: `None`
-
-class InferUnionWarning(tp: Type)(using Context) extends Message(ErrorMessageID.InferUnionWarningID):
-    def kind: MessageKind = MessageKind.Type
-
-    def msg(using Context): String =
-        i"A type argument was inferred to be union type {tp}\n       |This may indicate a programming error.\n       |"
-
-    def explain(using Context): String = ""

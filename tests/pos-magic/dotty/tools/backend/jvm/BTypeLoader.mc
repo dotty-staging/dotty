@@ -1,6 +1,7 @@
 # package dotty.tools
 # package backend
 # package jvm
+from .BTypes import ArrayBType, BOOL, BType, BYTE, CHAR, ClassBType, DOUBLE, FLOAT, INT, LONG, MethodBType, SHORT, UNIT
 from java.util.concurrent import ConcurrentHashMap
 from .BTypes import InternalName
 from .dotty.tools.backend.jvm.BCodeUtils import isAnonymousOrLocalClass

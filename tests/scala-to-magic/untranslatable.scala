@@ -7,7 +7,6 @@ abstract class Base[F[_], +A] {
 object Main {
   given Ordering[Base[List, Int]] = Ordering.by(_.f)
   trait U { abstract override def toString = "" }
-  abstract case class AC(x: Int)
   implicit val i: Int = 3
   implicit def notAConversion(x: Int)(y: Int): String = (x + y).toString
   override implicit def overridingConversion(x: Int): String = x.toString

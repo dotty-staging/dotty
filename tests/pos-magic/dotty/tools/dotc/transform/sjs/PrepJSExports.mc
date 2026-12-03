@@ -22,7 +22,7 @@ from .dotty.tools.sjs.ir.Trees.TopLevelExportDef import isValidTopLevelExportNam
 object PrepJSExports:
     from .tpd import *
     from .PrepJSInterop import checkSetterSignature, isJSAny, isPrivateMaybeWithin
-    private sealed trait ExportDestination
+    private sealed abstract class ExportDestination
 
     private object ExportDestination:
         case object Normal extends ExportDestination

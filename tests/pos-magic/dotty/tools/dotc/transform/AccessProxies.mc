@@ -13,7 +13,7 @@ from .util.Spans import Span
 from .config.Printers import transforms
 from .Annotations import ExperimentalAnnotation
 
-trait AccessProxies:
+abstract class AccessProxies:
     """ A utility class for generating access proxies. Currently used for
         inline accessors and protected accessors.
     """

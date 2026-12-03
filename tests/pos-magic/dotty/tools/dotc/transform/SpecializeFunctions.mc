@@ -20,7 +20,7 @@ open class SpecializeFunctions extends MiniPhase:
     """ Specializes classes that inherit from `FunctionN` where there exists a
         specialized form.
     """
-    from .ast.tpd import *
+    from .ast.tpd import cpy as _, *
     override open def phaseName: String = SpecializeFunctions.name
     override open def description: String = SpecializeFunctions.description
     override open def runsAfter = Set(ElimByName.name)

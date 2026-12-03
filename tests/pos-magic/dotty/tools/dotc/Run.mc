@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 from .core import *
+from .core.TypeErrors import CyclicReference
 from .Contexts import *
 from .Periods import *
 from .Symbols import *
@@ -14,9 +15,11 @@ from .io import AbstractFile
 from .Phases import unfusedPhases, Phase
 from .sbt.interfaces import ProgressCallback
 from .util import *
-from .reporting import Suppression, Action, Profile, ActiveProfile, MessageFilter, NoProfile, WConf
+from .reporting import WConf
+from .WConf import Suppression, Action, MessageFilter
 from .reporting import Diagnostic
 from .Diagnostic import Warning
+from .reporting import Profile
 from .rewrites import Rewrites
 from .profile import Profiler
 from .quoted import QuotesCache
@@ -327,7 +330,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
         units := us
         compileUnits()(using ctx)
 
-    var profile: Profile := NoProfile
+    var profile: Profile := Profile.`None`
 
     private def compileUnits()(using Context) =
         Stats.maybeMonitored:
@@ -336,8 +339,8 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
             Feature.checkDeprecatedSettingFeatures
             profile :=
                 if ctx.settings.Vprofile.value or not ctx.settings.VprofileSortedBy.value.isEmpty or ctx.settings.VprofileDetails.value != 0:
-                    ActiveProfile(ctx.settings.VprofileDetails.value.max(0).min(1000))
-                else: NoProfile
+                    Profile.Active(ctx.settings.VprofileDetails.value.max(0).min(1000))
+                else: Profile.`None`
 
             # If testing pickler, make sure to stop after pickling phase:
             stopAfter =
