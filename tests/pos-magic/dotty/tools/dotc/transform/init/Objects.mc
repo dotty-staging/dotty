@@ -213,6 +213,8 @@ open class Objects(using Context @constructorOnly):
         def show(using Context) = "ObjectRef(" + klass.show + ")"
 
     object ObjectRef:
+        private def apply(klass: ClassSymbol)(using Trace): ObjectRef = new ObjectRef(klass)
+
         def apply(klass: ClassSymbol)(using Context, Heap.MutableData, Trace): ObjectRef =
             obj = new ObjectRef(klass)
             obj.initOuter(klass, Bottom)
@@ -228,6 +230,9 @@ open class Objects(using Context @constructorOnly):
             "InstanceRef(" + klass.show + ", ctor = " + ctor.show + ", owner = " + owner + ")"
 
     object InstanceRef:
+        private def apply(klass: ClassSymbol, owner: ClassSymbol, ctor: Symbol, regions: Regions.Data)(using Trace): InstanceRef =
+            new InstanceRef(klass, owner, ctor, regions)
+
         def apply(klass: ClassSymbol, outer: Value, outerEnv: Env.EnvSet, ctor: Symbol)(using Context, Heap.MutableData, State.Data, Regions.Data, Trace): InstanceRef =
             owner = State.currentObject
             instance = new InstanceRef(klass, owner, ctor, summon[Regions.Data])
@@ -256,6 +261,9 @@ open class Objects(using Context @constructorOnly):
             Heap.writeJoinVal(self, elementSymbol, value)
 
     object ArrayRef:
+        private def apply(owner: ClassSymbol, regions: Regions.Data)(using Trace): ArrayRef =
+            new ArrayRef(owner, regions)
+
         def apply(owner: ClassSymbol, regions: Regions.Data)(using Context, Trace, Heap.MutableData): ArrayRef =
             arr = new ArrayRef(owner, regions)
             arr.initVal(arr.elementSymbol, Bottom)

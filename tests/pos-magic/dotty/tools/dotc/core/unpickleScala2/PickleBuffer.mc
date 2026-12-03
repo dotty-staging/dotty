@@ -125,13 +125,12 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         readIndex := 0
         readNat(); readNat()  # discarding version
         result = new Array[(Int, Array[Byte])](readNat())
-        result.indices `foreach` local:
-            index =>
-                tag = readNat()
-                len = readNat()
-                bytes = data.slice(readIndex, len + readIndex)
-                readIndex += len
-                result(index) := (tag, bytes)
+        result.indices.foreach: index =>
+            tag = readNat()
+            len = readNat()
+            bytes = data.slice(readIndex, len + readIndex)
+            readIndex += len
+            result(index) := (tag, bytes)
         readIndex := saved
         result.toIndexedSeq
 

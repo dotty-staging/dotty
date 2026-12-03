@@ -60,10 +60,9 @@ trait PatternTypeConstrainer:
                         def allParentsSharedWithPat(tp: Type, tpClassSym: ClassSymbol): List[Symbol] =
                             var parents := tpClassSym.info.parents
                             if parents.nonEmpty and parents.head.classSymbol == defn.ObjectClass: parents := parents.tail
-                            parents `flatMap` local:
-                                tp =>
-                                    sym = tp.classSymbol.asClass
-                                    if patCls.derivesFrom(sym): List(sym) else: allParentsSharedWithPat(tp, sym)
+                            parents.flatMap: tp =>
+                                sym = tp.classSymbol.asClass
+                                if patCls.derivesFrom(sym): List(sym) else: allParentsSharedWithPat(tp, sym)
 
                         allSyms = allParentsSharedWithPat(tycon, tycon.symbol.asClass)
                         baseClasses = allSyms `map` scrut.baseType

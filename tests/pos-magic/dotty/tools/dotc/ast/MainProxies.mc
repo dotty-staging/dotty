@@ -55,19 +55,18 @@ object MainProxies:
                 call
             else:
                 args =
-                    mt.paramInfos.zipWithIndex `map` local:
-                        (formal, n) =>
-                            val (parserSym, formalElem) =
-                                if (formal.isRepeatedParam): (defn.CLP_parseRemainingArguments, formal.argTypes.head)
-                                else: (defn.CLP_parseArgument, formal)
+                    mt.paramInfos.zipWithIndex.map: (formal, n) =>
+                        val (parserSym, formalElem) =
+                            if (formal.isRepeatedParam): (defn.CLP_parseRemainingArguments, formal.argTypes.head)
+                            else: (defn.CLP_parseArgument, formal)
 
-                            arg =
-                                Apply(
-                                    TypeApply(ref(parserSym.termRef), TypeTree(formalElem) :: Nil),
-                                    argsRef :: Literal(Constant(idx + n)) :: Nil
-                                )
+                        arg =
+                            Apply(
+                                TypeApply(ref(parserSym.termRef), TypeTree(formalElem) :: Nil),
+                                argsRef :: Literal(Constant(idx + n)) :: Nil
+                            )
 
-                            if (formal.isRepeatedParam): repeated(arg) else: arg
+                        if (formal.isRepeatedParam): repeated(arg) else: arg
 
                 call1 = Apply(call, args)
                 match mt.resType:

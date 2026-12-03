@@ -135,10 +135,9 @@ object Plugin:
 
         # scan plugin dirs for jars containing plugins, ignoring dirs with none and other jars
         val fromDirs: PDResults =
-            dirs `filter` (_.isDirectory) `flatMap` local:
-                d =>
-                    scan(d.toDirectory).collect:
-                        case (j, Success(pd)): Success((pd, loaderFor(Seq(j))))
+            (dirs `filter` (_.isDirectory)).flatMap: d =>
+                scan(d.toDirectory).collect:
+                    case (j, Success(pd)): Success((pd, loaderFor(Seq(j))))
 
         # scan jar paths for plugins, taking the first plugin you find.
         # a path element can be either a plugin.jar or an exploded dir.
@@ -154,11 +153,10 @@ object Plugin:
             loop(ps)
 
         val fromPaths: PDResults =
-            paths `map` local:
-                p =>
-                    match findDescriptor(p):
-                    case Success(classname): Success((classname, loaderFor(p)))
-                    case Failure(e): Failure(e)
+            paths.map: p =>
+                match findDescriptor(p):
+                case Success(classname): Success((classname, loaderFor(p)))
+                case Failure(e): Failure(e)
 
         seen = mutable.Set.empty[String]
 

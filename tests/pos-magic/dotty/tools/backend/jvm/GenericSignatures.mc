@@ -397,10 +397,9 @@ object GenericSignatures:
                 required = not leaves.exists(t => t.typeSymbol.isSubClass(candidateSym))
                 if (required):
                     leaves :=
-                        leaves `filter` local:
-                            t =>
-                                ts = t.typeSymbol
-                                not (ts.`is`(Trait) or ts.`is`(PureInterface)) or not candidateSym.isSubClass(ts)
+                        leaves.filter: t =>
+                            ts = t.typeSymbol
+                            not (ts.`is`(Trait) or ts.`is`(PureInterface)) or not candidateSym.isSubClass(ts)
                     leaves += candidate
             leaves
 

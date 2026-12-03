@@ -444,27 +444,26 @@ object Inferencing:
         vs = variances(tp)
         patternBindings = new mutable.ListBuffer[(Symbol, TypeParamRef)]
         gadtBounds = ctx.gadt.symbols.map(ctx.gadt.bounds(_).nn)
-        vs.underlying `foreachBinding` local:
-            (tvar, v) =>
-                if not tvar.isInstantiated:
-                    # if the tvar is covariant/contravariant (v == 1/-1, respectively) in the input type tp
-                    # then it is safe to instantiate if it doesn't occur in any of the GADT bounds.
-                    # Eg neg/i14983 the C in Node[+C] occurs in GADT bound X >: List[C] so maximising to Node[Any] is unsound
-                    # Eg pos/precise-pattern-type the T in Tree[-T] doesn't occur in any GADT bound so can maximise to Tree[Type]
-                    safeToInstantiate = v != 0 and gadtBounds.forall(not tvar.occursIn(_))
-                    if safeToInstantiate: tvar.instantiate(fromBelow = v == -1)
+        vs.underlying.foreachBinding: (tvar, v) =>
+            if not tvar.isInstantiated:
+                # if the tvar is covariant/contravariant (v == 1/-1, respectively) in the input type tp
+                # then it is safe to instantiate if it doesn't occur in any of the GADT bounds.
+                # Eg neg/i14983 the C in Node[+C] occurs in GADT bound X >: List[C] so maximising to Node[Any] is unsound
+                # Eg pos/precise-pattern-type the T in Tree[-T] doesn't occur in any GADT bound so can maximise to Tree[Type]
+                safeToInstantiate = v != 0 and gadtBounds.forall(not tvar.occursIn(_))
+                if safeToInstantiate: tvar.instantiate(fromBelow = v == -1)
+                else:
+                    bounds = TypeComparer.fullBounds(tvar.origin)
+                    if (bounds.hi `frozen_<:<` bounds.lo) or bounds.hi.classSymbol.`is`(Final):
+                        tvar.instantiate(fromBelow = False)
                     else:
-                        bounds = TypeComparer.fullBounds(tvar.origin)
-                        if (bounds.hi `frozen_<:<` bounds.lo) or bounds.hi.classSymbol.`is`(Final):
-                            tvar.instantiate(fromBelow = False)
-                        else:
-                            # We do not add the created symbols to GADT constraint immediately, since they may have inter-dependencies.
-                            # Instead, we simultaneously add them later on.
-                            wildCard =
-                                newPatternBoundSymbol(UniqueName.fresh(tvar.origin.paramName), bounds, span, addToGadt = False)
+                        # We do not add the created symbols to GADT constraint immediately, since they may have inter-dependencies.
+                        # Instead, we simultaneously add them later on.
+                        wildCard =
+                            newPatternBoundSymbol(UniqueName.fresh(tvar.origin.paramName), bounds, span, addToGadt = False)
 
-                            tvar.instantiateWith(wildCard.typeRef)
-                            patternBindings += (wildCard, tvar.origin)
+                        tvar.instantiateWith(wildCard.typeRef)
+                        patternBindings += (wildCard, tvar.origin)
 
         res =
             patternBindings.toList.map: (boundSym, origin) =>

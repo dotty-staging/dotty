@@ -247,13 +247,12 @@ object Decorators:
                 match phase:
                 case (phase: MegaPhase): phase.miniPhases.exists(x => names.containsPhase(x))
                 case _:
-                    names `exists` local:
-                        name =>
-                            name == "all" or:
-                                strippedName = name.stripSuffix("+")
-                                logNextPhase = name != strippedName
-                                phase.phaseName.startsWith(strippedName)
-                                or (logNextPhase and phase.prev.phaseName.startsWith(strippedName))
+                    names.exists: name =>
+                        name == "all" or:
+                            strippedName = name.stripSuffix("+")
+                            logNextPhase = name != strippedName
+                            phase.phaseName.startsWith(strippedName)
+                            or (logNextPhase and phase.prev.phaseName.startsWith(strippedName))
 
     extension [T](x: T):
         def showing[U](op: WrappedResult[U] ?=> String, printer: config.Printers.Printer = config.Printers.default)(using c: Conversion[T, U] | Null = None): T =

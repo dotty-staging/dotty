@@ -2040,6 +2040,13 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             recv = if operandPrec(left) >= SimplePrec: left else: Parens(left)(using left.source)
             fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
             expr(Apply(fn, partialFunction(right).get :: Nil)(using tree.source).withSpan(tree.span))
+        case InfixOp(left, op, right) as tree if not op.name.isOperatorName and not op.name.isRightAssocOperatorName and not inType and not inPattern and multiLineLambda(right).isDefined:
+            # `xs map { x => ... }` is `xs.map: x =>` followed by the body. As the operand of
+            # an infix call, the lambda would be in a `local:` block, whose type parameter
+            # keeps the lambda's result type from being inferred.
+            recv = if operandPrec(left) >= SimplePrec: left else: Parens(left)(using left.source)
+            fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
+            expr(Apply(fn, multiLineLambda(right).get :: Nil)(using tree.source).withSpan(tree.span))
         case InfixOp(left, op, Tuple(args) as right) if isMultiArgTuple(right) and not inType and not inPattern and not op.name.isRightAssocOperatorName:
             # Scala's `l op (a, b)` passes two arguments, Magic's passes one tuple
             recv = if operandPrec(left) >= SimplePrec: left else: Parens(left)(using left.source)
@@ -2223,6 +2230,15 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         case Parens(t): partialFunction(t)
         case Block(Nil, t): partialFunction(t)
         case Match(EmptyTree, _) as m: Some(m)
+        case _: `None`
+
+    private def multiLineLambda(tree: Tree): Option[Function] =
+        """ `tree` without parentheses if it is a lambda that spans several lines"""
+        match tree:
+        case Parens(t): multiLineLambda(t)
+        case Block(Nil, t): multiLineLambda(t)
+        case (fn: Function) if not fn.isInstanceOf[WildcardFunction] and not fn.isType and not expr(fn).isSingleLine:
+            Some(fn)
         case _: `None`
 
     private def isAscription(tree: Tree): Boolean =

@@ -167,10 +167,9 @@ object MarkupParsers:
             if (preserveWS): append(txt)
             else:
                 sb = new StringBuilder
-                txt `foreach` local:
-                    c =>
-                        if (not isSpace(c)): sb `append` c
-                        else if (sb.isEmpty or not isSpace(sb.last)): sb `append` c' '
+                txt.foreach: c =>
+                    if (not isSpace(c)): sb `append` c
+                    else if (sb.isEmpty or not isSpace(sb.last)): sb `append` c' '
                 trimmed = sb.toString.trim
                 if (not trimmed.isEmpty): append(trimmed)
 

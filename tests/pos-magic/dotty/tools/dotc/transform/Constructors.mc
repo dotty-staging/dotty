@@ -274,37 +274,36 @@ open class Constructors extends MiniPhase, IdentityDenotTransformer:
 
         # The initializers for the retained accessors */
         copyParams =
-            accessors `flatMap` local:
-                acc =>
-                    if (not isRetained(acc)):
-                        dropped += acc
-                        Nil
-                    else if (not isRetained(acc.field)):
-                        # It may happen for unit fields, tests/run/i6987.scala
-                        dropped += acc.field
-                        Nil
+            accessors.flatMap: acc =>
+                if (not isRetained(acc)):
+                    dropped += acc
+                    Nil
+                else if (not isRetained(acc.field)):
+                    # It may happen for unit fields, tests/run/i6987.scala
+                    dropped += acc.field
+                    Nil
+                else:
+                    param = acc.subst(accessors, paramSyms)
+                    if (param.hasAnnotation(defn.ConstructorOnlyAnnot)):
+                        report.error(
+                            em"{acc.name} is marked `@constructorOnly` but it is retained as a field in {acc.owner}",
+                            acc.srcPos
+                        )
+                    target = if (acc.`is`(Method)): acc.field else: acc
+                    if (not target.exists): Nil  # this case arises when the parameter accessor is an alias
                     else:
-                        param = acc.subst(accessors, paramSyms)
-                        if (param.hasAnnotation(defn.ConstructorOnlyAnnot)):
-                            report.error(
-                                em"{acc.name} is marked `@constructorOnly` but it is retained as a field in {acc.owner}",
-                                acc.srcPos
-                            )
-                        target = if (acc.`is`(Method)): acc.field else: acc
-                        if (not target.exists): Nil  # this case arises when the parameter accessor is an alias
+                        assigns = Assign(ref(target), ref(param)).withSpan(tree.span) :: Nil
+                        if (acc.name != nme.OUTER): assigns
                         else:
-                            assigns = Assign(ref(target), ref(param)).withSpan(tree.span) :: Nil
-                            if (acc.name != nme.OUTER): assigns
-                            else:
-                                # insert test: if ($outer eq null) throw new NullPointerException
-                                nullTest =
-                                    If(
-                                        ref(param).select(defn.Object_eq).appliedTo(nullLiteral),
-                                        Throw(New(defn.NullPointerExceptionClass.typeRef, Nil)),
-                                        unitLiteral
-                                    )
+                            # insert test: if ($outer eq null) throw new NullPointerException
+                            nullTest =
+                                If(
+                                    ref(param).select(defn.Object_eq).appliedTo(nullLiteral),
+                                    Throw(New(defn.NullPointerExceptionClass.typeRef, Nil)),
+                                    unitLiteral
+                                )
 
-                                nullTest :: assigns
+                            nullTest :: assigns
 
         # Drop accessors that are not retained from class scope
         if (dropped.nonEmpty):
