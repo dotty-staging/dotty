@@ -3758,7 +3758,7 @@ final class NamedPatternNotApplicable(selectorType: Type)(using Context) extends
 /**  @param reason            The reason for the unnecessary null. The warning given to the user will be i""""Unnecessary .nn: \$reason"""
    *  @param sourcePosition   The sourcePosition of the qualifier
    */
-class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Context) extends SyntaxMsg(UnnecessaryNN) {
+class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Context) extends SyntaxMsg(UnnecessaryNNID) {
   override def msg(using Context) = i"""Unnecessary .nn: $reason"""
 
   override def explain(using Context) = ""
