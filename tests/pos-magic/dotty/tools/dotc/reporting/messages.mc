@@ -2388,7 +2388,7 @@ class NamedPatternNotApplicable(selectorType: Type)(using Context) extends Patte
 
     override #[protected]# def explain(using Context): String = ""
 
-open class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Context) extends SyntaxMsg(UnnecessaryNN):
+open class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Context) extends SyntaxMsg(UnnecessaryNNID):
     "  @param reason            The reason for the unnecessary null. The warning given to the user will be i\"\"\"\"Unnecessary .nn: \\$reason\"\"\"\n @param sourcePosition   The sourcePosition of the qualifier"
     override open def msg(using Context) = i"Unnecessary .nn: {reason}"
     override open def explain(using Context) = ""

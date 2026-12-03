@@ -116,7 +116,7 @@ trait CommonScalaSettings:
 end CommonScalaSettings
 
 /** -P "plugin" settings. Various tools might support plugins. */
-private sealed trait PluginSettings:
+private[config] sealed trait PluginSettings:
   self: SettingGroup =>
   val plugin: Setting[List[String]]        = MultiStringSetting  (AdvancedSetting, "Xplugin", "paths", "Load a plugin from each classpath.")
   val disable: Setting[List[String]]       = MultiStringSetting  (AdvancedSetting, "Xplugin-disable", "plugin", "Disable plugins by name.")
@@ -126,7 +126,7 @@ private sealed trait PluginSettings:
   val pluginOptions: Setting[List[String]] = MultiStringSetting  (RootSetting, "P", "plugin:opt", "Pass an option to a plugin, e.g. -P:<plugin>:<opt>")
 
 /** -V "Verbose" settings */
-private sealed trait VerboseSettings:
+private[config] sealed trait VerboseSettings:
   self: SettingGroup =>
   val Vhelp: Setting[Boolean] = BooleanSetting(VerboseSetting, "V", "Print a synopsis of verbose options.")
   val Vprint: Setting[List[String]] = PhasesSetting(VerboseSetting, "Vprint", "Print out program after", aliases = SettingAlias("-Xprint", Deprecation()) :: Nil)
@@ -138,7 +138,7 @@ private sealed trait VerboseSettings:
 
 /** -W "Warnings" settings
  */
-private sealed trait WarningSettings:
+private[config] sealed trait WarningSettings:
   self: SettingGroup =>
 
   val Whelp: Setting[Boolean] = BooleanSetting(WarningSetting, "W", "Print a synopsis of warning options.")
@@ -303,7 +303,7 @@ private sealed trait WarningSettings:
     def unreasonableCatch(using Context): Boolean = allOr(WunreasonableCatch)
 
 /** "Optimizer" settings */
-private sealed trait OptimizerSettings:
+private[config] sealed trait OptimizerSettings:
   self: SettingGroup =>
 
   val opt = BooleanSetting(RootSetting, "opt", "Optimize generated JVM bytecode.")
@@ -410,7 +410,7 @@ private sealed trait OptimizerSettings:
 
 
 /** -X "Extended" or "Advanced" settings */
-private sealed trait XSettings:
+private[config] sealed trait XSettings:
   self: SettingGroup =>
 
   val Xhelp: Setting[Boolean] = BooleanSetting(AdvancedSetting, "X", "Print a synopsis of advanced options.")
@@ -482,7 +482,7 @@ private sealed trait XSettings:
 end XSettings
 
 /** -Y "Forking" as in forked tongue or "Private" settings */
-private sealed trait YSettings:
+private[config] sealed trait YSettings:
   self: SettingGroup =>
 
   val Yhelp: Setting[Boolean] = BooleanSetting(ForkSetting, "Y", "Print a synopsis of private options.")

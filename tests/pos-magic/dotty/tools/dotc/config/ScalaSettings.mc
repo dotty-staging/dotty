@@ -436,7 +436,7 @@ trait CommonScalaSettings:
         )
 end CommonScalaSettings
 
-private sealed trait PluginSettings:
+private[config] sealed trait PluginSettings:
     """ -P "plugin" settings. Various tools might support plugins."""
     val self: SettingGroup
     private val _self_ : {self} = self
@@ -475,7 +475,7 @@ private sealed trait PluginSettings:
             "Pass an option to a plugin, e.g. -P:<plugin>:<opt>"
         )
 
-private sealed trait VerboseSettings:
+private[config] sealed trait VerboseSettings:
     """ -V "Verbose" settings"""
     val self: SettingGroup
     private val _self_ : {self} = self
@@ -524,7 +524,7 @@ private sealed trait VerboseSettings:
             0
         )
 
-private sealed trait WarningSettings:
+private[config] sealed trait WarningSettings:
     """ -W "Warnings" settings"""
     val self: SettingGroup
     private val _self_ : {self} = self
@@ -743,7 +743,7 @@ private sealed trait WarningSettings:
         def safeInit(using Context): Boolean = allOr(WsafeInit)
         def unreasonableCatch(using Context): Boolean = allOr(WunreasonableCatch)
 
-private sealed trait OptimizerSettings:
+private[config] sealed trait OptimizerSettings:
     """ "Optimizer" settings"""
     val self: SettingGroup
     private val _self_ : {self} = self
@@ -847,7 +847,7 @@ private sealed trait OptimizerSettings:
             ""
         )
 
-private sealed trait XSettings:
+private[config] sealed trait XSettings:
     """ -X "Extended" or "Advanced" settings"""
     val self: SettingGroup
     private val _self_ : {self} = self
@@ -1131,7 +1131,7 @@ private sealed trait XSettings:
         )
 end XSettings
 
-private sealed trait YSettings:
+private[config] sealed trait YSettings:
     """ -Y "Forking" as in forked tongue or "Private" settings"""
     val self: SettingGroup
     private val _self_ : {self} = self
