@@ -250,11 +250,13 @@ object ErrorReporting:
         open def selectErrorAddendum(tree: untpd.RefTree, qual1: Tree, qualType: Type, suggestImports: Type => String, foundWithoutNull: Boolean = False)(using Context): String =
             attempts = mutable.ListBuffer[(Tree, String)]()
             nested = mutable.ListBuffer[NestedFailure]()
+            inapplicable = mutable.ListBuffer[Implicits.InapplicableConversions]()
             for failures in qual1.getAttachment(Typer.HiddenSearchFailure):
                 for failure in failures:
                     match failure.reason:
                     case (fail: NestedFailure): nested += fail
                     case (fail: FailedExtension): attempts += (failure.tree, whyFailedStr(fail))
+                    case (fail: Implicits.InapplicableConversions): inapplicable += fail
                     case (fail: Implicits.NoMatchingImplicits): ()  # do nothing
                     case _: attempts += (failure.tree, "")
             if foundWithoutNull:
@@ -270,6 +272,7 @@ object ErrorReporting:
                 i".\n           |{extMethods} tried, but could not be fully constructed:\n           |{attemptStrings}%\n%"
             else if nested.nonEmpty:
                 i".\n           |Extension methods were tried, but the search failed with:\n           |\n           |{nested.head.explanation.indented(4)}"
+            else if inapplicable.nonEmpty: i".\n           |{inapplicable.head.whyNotTried}"
             else if tree.hasAttachment(desugar.MultiLineInfix):
                 i".\n           |Note that `{tree.name}` is treated as an infix operator in Scala 3.\n           |If you do not want that, insert a `;` or empty line in front\n           |or drop any spaces behind the operator."
             else if qualType.isExactlyNothing: ""

@@ -482,7 +482,9 @@ object Flags:
             SelfName,
             JavaDefined,
             JavaAnnotation,
-            Transparent
+            Transparent,
+            CaptureChecked,
+            Magic
         )
 
     val UnstableValueFlags: FlagSet = Mutable | Method

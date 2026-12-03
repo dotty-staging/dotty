@@ -37,6 +37,7 @@ from .Message import Note
 from .transform import Splicer
 from .annotation import tailrec
 from .NullOpsDecorator import stripNull
+from .magic.MagicTyper import withoutInapplicableConversions
 from scala.annotation.internal import sharable
 from scala.annotation import nowarn, threadUnsafe
 from scala.compiletime import uninitialized
@@ -489,6 +490,28 @@ object Implicits:
 
         override def toString = s"TooUnspecific"
     end TooUnspecific
+
+    open class InapplicableConversions(open val convs: List[TermRef], expectedType: Type, argument: Tree, constraint: Constraint) extends NoMatchingImplicits(expectedType, argument, constraint):
+        """ A failure of a search for a view to `expectedType` in Magic, where the conversions
+            `convs` were eligible but not tried, since `expectedType` is not an into type.
+        """
+        open def whyNotTried(using Context): String =
+            """ An explanation why `convs` were not tried"""
+            convsStr =
+                match convs.distinctBy(_.symbol):
+                case conv :: Nil: i"The implicit conversion {conv.symbol.showLocated}\nwas"
+                case uniqueConvs:
+                    lines = uniqueConvs.map(conv => i"\n  {conv.symbol.showLocated}")
+                    i"The implicit conversions{lines.mkString}\nwere"
+
+            match expectedType:
+            case SelectionProto(name, _, _, _, _):
+                i"{convsStr} not tried since implicit conversions are not applied to the qualifiers\nof selections such as `.{name}`."
+            case _: i"{convsStr} not tried since {clarify(expectedType)} is not an `into[...]` type."
+
+        override open def notes(using Context) = Note(i"\n\nNote: {whyNotTried}") :: Nil
+        override open def toString = s"InapplicableConversions({convs}, {expectedType}, {argument})"
+    end InapplicableConversions
 
     open class AmbiguousImplicits(open val alt1: SearchSuccess, open val alt2: SearchSuccess, open val expectedType: Type, open val argument: Tree, open val nested: Boolean = False) extends SearchFailureType:
         """ An ambiguous implicits failure"""
@@ -1318,6 +1341,7 @@ trait Implicits:
                         else: ctxImplicits.eligible(wildProto)
                     else: implicitScope(wildProto).eligible
 
+                preEligible := restrictForMagic(preEligible)
                 if not ignored.isEmpty:
                     preEligible :=
                         preEligible.filter(candidate => not ignored.contains(candidate.implicitRef.underlyingRef.symbol))
@@ -1417,15 +1441,40 @@ trait Implicits:
                     else if sourceVersion.isAtLeast(SourceVersion.`3.5`): SearchMode.CompareErr
                     else if sourceVersion.isAtLeast(SourceVersion.`3.4`): SearchMode.CompareWarn
                     else: SearchMode.Old
-                )
+                ).recoverWith: failure =>
+                    match failure.reason:
+                    case (_: (AmbiguousImplicits | DivergingImplicit)): failure
+                    case _ if excludedConversions.isEmpty: failure
+                    case _:
+                        SearchFailure(
+                            InapplicableConversions(excludedConversions.toList, pt, argument, ctx.typerState.constraint),
+                            span
+                        )
         end bestImplicit
 
         open def implicitScope(tp: Type): OfTypeImplicits = ctx.run.nn.implicitScope(tp)
 
+        private val excludedConversions = new mutable.ListBuffer[TermRef]
+        """ The conversions that were dropped by `restrictForMagic` in this search"""
+
+        private def restrictForMagic(cands: List[Candidate]): List[Candidate] =
+            """ In a Magic compilation unit, the eligible candidates `cands` of a search for a view
+                to `pt` without the conversions that are not applicable for `pt`. This is done here,
+                at the search site, since eligible candidates are cached independently of
+                compilation units.
+            """
+            if ctx.compilationUnit.isMagic and not argument.isEmpty:
+                withoutInapplicableConversions(cands, pt, excludedConversions)
+            else: cands
+
         open def allImplicits: Set[SearchSuccess] =
             """ All available implicits, without ranking"""
-            contextuals = ctx.implicits.eligible(wildProto).map(tryImplicit(_, contextual = True))
-            inscope = implicitScope(wildProto).eligible.map(tryImplicit(_, contextual = False))
+            contextuals =
+                restrictForMagic(ctx.implicits.eligible(wildProto)).map(tryImplicit(_, contextual = True))
+
+            inscope =
+                restrictForMagic(implicitScope(wildProto).eligible).map(tryImplicit(_, contextual = False))
+
             (contextuals.toSet ++ inscope).collect:
                 case (success: SearchSuccess): success
 

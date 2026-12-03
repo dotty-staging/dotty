@@ -189,6 +189,8 @@ object Symbols extends SymUtils:
             """ Special cased here, because it may be used on naked symbols in substituters"""
             lastDenot.initial.isStatic
 
+        def isMagic(using Context): Boolean = lastDenot.enclosingClass.`is`(Magic)
+
         def entered(using Context): {self} =
             """ This symbol entered into owner's scope (owner must be a class)."""
             if (self.owner.isClass):

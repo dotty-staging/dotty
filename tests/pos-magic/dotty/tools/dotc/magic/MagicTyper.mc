@@ -64,6 +64,50 @@ object MagicTyper:
         private[MagicTyper] var topCtx: Context := NoContext
         private[MagicTyper] val defined: mutable.Set[TermName] = mutable.Set()
 
+    private def isNumericConversion(conv: Symbol)(using Context): Boolean =
+        numericClasses = defn.ScalaExtendedNumericClasses()
+        numericClasses.contains(conv.maybeOwner.companionClass)
+        and numericClasses.contains(conv.info.finalResultType.classSymbol)
+
+    private def isStdlibConversion(conv: Symbol)(using Context): Boolean =
+        """ Is `conv` a conversion defined in the standard library, in package `scala` or one of
+            its subpackages? Such conversions are extension methods in an older style, which
+            user code can't add to. Deprecated conversions are excluded.
+        """
+        conv.ownersIterator.contains(defn.ScalaPackageClass) and not conv.hasAnnotation(defn.DeprecatedAnnot)
+        and not disabledPredefConversionNames.contains(conv.name)
+
+    private def conversionOf(ref: TermRef)(using Context): Symbol =
+        """ The conversion referred to by `ref`: the symbol of `ref` if it is a given or
+            implicit, otherwise the conversion instance whose `apply` method `ref` is.
+        """
+        sym = ref.symbol
+        if sym.isOneOf(GivenOrImplicit): sym else: ref.prefix.termSymbol.orElse(sym.owner)
+
+    def isApplicableConversion(ref: Type, expected: Type)(using Context): Boolean =
+        """ Can the conversion `ref` be applied for expected type `expected`? This is the case
+            if `expected` is an into type, or the conversion is a numeric widening or comes
+            from the standard library.
+        """
+        expected.isConversionTargetType or ref.matchWith:
+            case (ref: TermRef):
+                conv = conversionOf(ref)
+                isNumericConversion(conv) or isStdlibConversion(conv)
+            case _: True
+
+    def withoutInapplicableConversions(cands: List[Implicits.Candidate], resType: Type, excluded: mutable.ListBuffer[TermRef])(using Context): List[Implicits.Candidate] =
+        """ The candidates `cands` of a search for a view to `resType`, without the conversions
+            that are not applicable for `resType`. If such a candidate is also an extension,
+            it is kept as an extension only.
+            The inapplicable conversions are added to the `excluded` buffer.
+        """
+        cands.mapConserve: cand =>
+            if not cand.isConversion or isApplicableConversion(cand.ref, resType): cand
+            else:
+                excluded += cand.ref
+                cand.copy(kind = cand.kind & ~Implicits.Candidate.Conversion)
+        .filterConserve(_.kind != Implicits.Candidate.`None`)
+
 open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache = TopLevelNameCache()) extends Typer(nestingLevel):
     from .MagicTyper import *
     from .Typer import *
@@ -504,23 +548,16 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
             For a conversion instance, the test looks at the instance, not at its `apply`
             method, since the latter can be inherited from `scala.Conversion`.
         """
-        sym = tree.symbol
-
-        def conv =
-            if sym.`is`(Implicit): sym
-            else:
-                match methPart(tree):
-                case Select(qual, _): qual.symbol.orElse(sym.owner)
-                case _: sym.owner
-
-        if expected.isConversionTargetType: True
-        else if isNumericConversion(conv) or isStdlibConversion(conv): True
+        convRef = methPart(tree).tpe
+        if isApplicableConversion(convRef, expected): True
         else:
-            if not sym.info.isErroneous:
+            match convRef:
+            case (convRef: TermRef) if not tree.symbol.info.isErroneous:
                 report.error(
-                    em"Implicit conversion to type {expected} is not to an `into[...]` type.\n              |Therefore, the implicit conversion {conv.showLocated} cannot be used",
+                    em"Implicit conversion to type {expected} is not to an `into[...]` type.\n                |Therefore, the implicit conversion {conversionOf(convRef).showLocated} cannot be used",
                     tree.srcPos
                 )
+            case _: ()
             False
 
     override open def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =

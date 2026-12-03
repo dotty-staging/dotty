@@ -146,7 +146,7 @@ object Denotations:
             else if (not that.exists): self
             else: DenotUnion(self, that)
 
-    abstract class Denotation(open val symbol: Symbol, #[protected]# var myInfo: Type, open val isType: Boolean) extends PreDenotation, printing.Showable:
+    abstract into class Denotation(open val symbol: Symbol, #[protected]# var myInfo: Type, open val isType: Boolean) extends PreDenotation, printing.Showable:
         """ A denotation is the result of resolving
             a name (either simple identifier or select) during a given period.
 
@@ -570,7 +570,7 @@ object Denotations:
                 case _: tp1 & tp2.widenExpr
     end infoMeet
 
-    abstract class SingleDenotation(symbol: Symbol, initInfo: Type, isType: Boolean) extends Denotation(symbol, initInfo, isType):
+    abstract into class SingleDenotation(symbol: Symbol, initInfo: Type, isType: Boolean) extends Denotation(symbol, initInfo, isType):
         """ A non-overloaded denotation"""
         #[protected]# def newLikeThis(symbol: Symbol, info: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation
         def name(using Context): Name = symbol.name

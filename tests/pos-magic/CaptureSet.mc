@@ -65,18 +65,18 @@ sealed trait CaptureSet extends Showable:
         my_mut := x
 
     def associate_with_stateful()(using Context): CaptureSet
-        """Mark this capture set as belonging to a Stateful type. Called when a new
+    """ Mark this capture set as belonging to a Stateful type. Called when a new
         CapturingType is formed. This is different from the setter `mutability_:=`
         in that it can be defined with different behaviors:
 
-         - set mutability to Writer (for normal Vars)
-         - take mutability from the set's sources (for DerivedVars)
-         - compute mutability on demand based on mutability of elements (for Consts)
-        """
+        - set mutability to Writer (for normal Vars)
+        - take mutability from the set's sources (for DerivedVars)
+        - compute mutability on demand based on mutability of elements (for Consts)
+    """
 
     def is_const(using Context): Boolean
-    """Is this capture set constant (i.e. not an unsolved capture variable)?
-    Solved capture variables count as constant.
+    """ Is this capture set constant (i.e. not an unsolved capture variable)?
+        Solved capture variables count as constant.
     """
 
     def is_always_empty(using Context): Boolean
