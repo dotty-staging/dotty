@@ -166,24 +166,23 @@ open class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromCla
                             if f.peekStack(numParams).getType == None: call.owner else: peekedType.getInternalName
 
                     val callee: Either[OptimizerWarning, Callee] =
-                        byteCodeRepository.methodNode(preciseOwner, call.name, call.desc).traverse:
-                            case (method, declarationClass):
-                                for ((declarationClassNode, declarationModuleNode), calleeSourceFilePath) in byteCodeRepository.classNodeAndSourceFilePath(declarationClass):
-                                    for declarationClassBType in bTypesFromClassfile.classBTypeFromClassNode(declarationClassNode, declarationModuleNode):
-                                        yield:
-                                            info =
-                                                analyzeCallsite(method, declarationClassBType, call, paramTps, calleeSourceFilePath, definingClass)
+                        byteCodeRepository.methodNode(preciseOwner, call.name, call.desc).flatMap: (method, declarationClass) =>
+                            byteCodeRepository.classNodeAndSourceFilePath(declarationClass).flatMap:
+                                case ((declarationClassNode, declarationModuleNode), calleeSourceFilePath):
+                                    bTypesFromClassfile.classBTypeFromClassNode(declarationClassNode, declarationModuleNode).map: declarationClassBType =>
+                                        info =
+                                            analyzeCallsite(method, declarationClassBType, call, paramTps, calleeSourceFilePath, definingClass)
 
-                                            Callee(
-                                                callee = method,
-                                                calleeDeclarationClass = declarationClassBType,
-                                                isStaticallyResolved = info.isStaticallyResolved,
-                                                sourceFilePath = info.sourceFilePath,
-                                                annotatedInline = info.annotatedInline,
-                                                annotatedNoInline = info.annotatedNoInline,
-                                                samParamTypes = info.samParamTypes,
-                                                calleeInfoWarning = info.warning
-                                            )
+                                        Callee(
+                                            callee = method,
+                                            calleeDeclarationClass = declarationClassBType,
+                                            isStaticallyResolved = info.isStaticallyResolved,
+                                            sourceFilePath = info.sourceFilePath,
+                                            annotatedInline = info.annotatedInline,
+                                            annotatedNoInline = info.annotatedNoInline,
+                                            samParamTypes = info.samParamTypes,
+                                            calleeInfoWarning = info.warning
+                                        )
 
                     argInfos = computeArgInfos(callee, call, paramTps, typeAnalyzer)
                     # A nullness analysis could be used to prevent emitting unnecessary receiver null checks

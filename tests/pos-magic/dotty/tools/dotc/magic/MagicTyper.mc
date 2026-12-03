@@ -456,6 +456,19 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
         case _: ()
         tree1
 
+    override open def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree =
+        """ An application `local(e)` of `magic.local` is typed as `e`. Typing it as a call
+            of the generic method would lose type information: in `xs.map(local(x => f(x)))`,
+            the element type of the result would be inferred as `Any`, since the result type
+            of the lambda does not propagate through the type parameter of `local`.
+        """
+        match tree:
+        case untpd.Apply(untpd.Ident(nme.local) as fn, arg :: Nil) if not arg.isInstanceOf[untpd.NamedArg]:
+            fn1 = typedUnadapted(fn, WildcardType)
+            if fn1.symbol == defn.Magic_local: typed(arg, pt)
+            else: super.typedApply(cpy.Apply(tree)(untpd.TypedSplice(fn1), arg :: Nil), pt)
+        case _: super.typedApply(tree, pt)
+
     override #[protected]# open def infixOperandIsSingle(using Context): Boolean = True
     """ In Magic, `l op (a, b)` always passes the tuple `(a, b)` as a single argument"""
 

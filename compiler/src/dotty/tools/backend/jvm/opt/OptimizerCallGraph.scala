@@ -176,24 +176,21 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
               else peekedType.getInternalName
             }
 
-          val callee: Either[OptimizerWarning, Callee] = {
-            for {
-              (method, declarationClass) <- byteCodeRepository.methodNode(preciseOwner, call.name, call.desc)
-              ((declarationClassNode, declarationModuleNode), calleeSourceFilePath) <- byteCodeRepository.classNodeAndSourceFilePath(declarationClass)
-              declarationClassBType <- bTypesFromClassfile.classBTypeFromClassNode(declarationClassNode, declarationModuleNode)
-            } yield {
-              val info = analyzeCallsite(method, declarationClassBType, call, paramTps, calleeSourceFilePath, definingClass)
-              Callee(
-                callee = method,
-                calleeDeclarationClass = declarationClassBType,
-                isStaticallyResolved = info.isStaticallyResolved,
-                sourceFilePath = info.sourceFilePath,
-                annotatedInline = info.annotatedInline,
-                annotatedNoInline = info.annotatedNoInline,
-                samParamTypes = info.samParamTypes,
-                calleeInfoWarning = info.warning)
-            }
-          }
+          val callee: Either[OptimizerWarning, Callee] =
+            byteCodeRepository.methodNode(preciseOwner, call.name, call.desc).flatMap: (method, declarationClass) =>
+              byteCodeRepository.classNodeAndSourceFilePath(declarationClass).flatMap:
+                case ((declarationClassNode, declarationModuleNode), calleeSourceFilePath) =>
+                  bTypesFromClassfile.classBTypeFromClassNode(declarationClassNode, declarationModuleNode).map: declarationClassBType =>
+                    val info = analyzeCallsite(method, declarationClassBType, call, paramTps, calleeSourceFilePath, definingClass)
+                    Callee(
+                      callee = method,
+                      calleeDeclarationClass = declarationClassBType,
+                      isStaticallyResolved = info.isStaticallyResolved,
+                      sourceFilePath = info.sourceFilePath,
+                      annotatedInline = info.annotatedInline,
+                      annotatedNoInline = info.annotatedNoInline,
+                      samParamTypes = info.samParamTypes,
+                      calleeInfoWarning = info.warning)
 
           val argInfos = computeArgInfos(callee, call, paramTps, typeAnalyzer)
 
