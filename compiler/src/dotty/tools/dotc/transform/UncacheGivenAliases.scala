@@ -23,7 +23,7 @@ object UncacheGivenAliases:
  */
 class UncacheGivenAliases extends MiniPhase with IdentityDenotTransformer:
   thisPhase =>
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   override def phaseName: String = UncacheGivenAliases.name
 

@@ -20,7 +20,7 @@ import scala.compiletime.uninitialized
  *  It does this by generating a call to dotty.tools.dotc.util.Stats.doRecord.
  */
 class Instrumentation extends MiniPhase { thisPhase =>
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = Instrumentation.name
 

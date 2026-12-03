@@ -46,7 +46,7 @@ import dotty.tools.backend.sjs.JSDefinitions.jsdefn
  */
 class AddLocalJSFakeNews extends MiniPhase { thisPhase =>
   import ExplicitOuter.outer
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = AddLocalJSFakeNews.name
 

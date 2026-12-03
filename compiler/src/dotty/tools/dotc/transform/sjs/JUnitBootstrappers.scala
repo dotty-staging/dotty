@@ -107,7 +107,7 @@ import dotty.tools.backend.sjs.JSDefinitions.jsdefn
  */
 class JUnitBootstrappers extends MiniPhase {
   import JUnitBootstrappers.*
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = JUnitBootstrappers.name
 

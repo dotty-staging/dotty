@@ -49,7 +49,7 @@ object Memoize {
  */
 class Memoize extends MiniPhase with IdentityDenotTransformer { thisPhase =>
   import Memoize.MyState
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = Memoize.name
 

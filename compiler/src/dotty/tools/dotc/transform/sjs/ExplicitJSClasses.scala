@@ -228,7 +228,7 @@ import dotty.tools.dotc.core.Phases.picklerPhase
  */
 class ExplicitJSClasses extends MiniPhase with InfoTransformer { thisPhase =>
   import ExplicitJSClasses.*
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = ExplicitJSClasses.name
 

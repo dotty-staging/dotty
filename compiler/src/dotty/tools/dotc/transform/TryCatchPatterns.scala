@@ -45,7 +45,7 @@ import scala.annotation.tailrec
  *
  */
 class TryCatchPatterns extends MiniPhase {
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
   import TryCatchPatterns.SimpleMultiCatch
 
   override def phaseName: String = TryCatchPatterns.name

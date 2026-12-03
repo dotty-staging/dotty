@@ -14,7 +14,7 @@ import core.TypeError
  *  This incudes implicits defined in scope as well as imported implicits.
  */
 class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts {
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   def transformSelf(vd: ValDef)(using Context): ValDef =
     cpy.ValDef(vd)(tpt = transform(vd.tpt))

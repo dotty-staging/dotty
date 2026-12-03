@@ -48,7 +48,7 @@ object HoistSuperArgs {
  *  or, if that is a package, it is made a static method of the class itself.
  */
 class HoistSuperArgs extends MiniPhase with IdentityDenotTransformer { thisPhase =>
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = HoistSuperArgs.name
 

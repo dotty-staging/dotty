@@ -19,7 +19,7 @@ import scala.collection.mutable
  *  different standard library.
  */
 class SpecializeApplyMethods extends MiniPhase with InfoTransformer {
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = SpecializeApplyMethods.name
 

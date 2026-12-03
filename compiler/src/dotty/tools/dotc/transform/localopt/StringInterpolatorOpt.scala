@@ -22,7 +22,7 @@ import scala.Conversion.into
  *  https://medium.com/@dkomanov/scala-string-interpolation-performance-21dc85e83afd
  */
 class StringInterpolatorOpt extends MiniPhase:
-  import tpd.*
+  import tpd.{cpy as _, *}
   import StringInterpolatorOpt.*
 
   override def phaseName: String = name

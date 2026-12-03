@@ -39,7 +39,7 @@ import Decorators.*
  */
 class ExtensionMethods extends MiniPhase with DenotTransformer with FullParameterization { thisPhase =>
 
-  import tpd.*
+  import tpd.{cpy as _, *}
   import ExtensionMethods.*
 
   override def phaseName: String = ExtensionMethods.name

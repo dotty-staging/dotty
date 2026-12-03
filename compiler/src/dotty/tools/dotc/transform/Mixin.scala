@@ -139,7 +139,7 @@ object Mixin {
  *  are symbolic.
  */
 class Mixin extends MiniPhase with SymTransformer { thisPhase =>
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   /** Infos before erasure of generated mixin trees.
    *

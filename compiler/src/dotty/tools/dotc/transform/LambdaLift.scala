@@ -263,7 +263,7 @@ end LambdaLift
  */
 class LambdaLift extends MiniPhase with IdentityDenotTransformer { thisPhase =>
   import LambdaLift.*
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = LambdaLift.name
 

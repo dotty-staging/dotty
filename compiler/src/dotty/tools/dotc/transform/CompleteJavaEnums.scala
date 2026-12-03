@@ -30,7 +30,7 @@ object CompleteJavaEnums {
  */
 class CompleteJavaEnums extends MiniPhase with InfoTransformer { thisPhase =>
   import CompleteJavaEnums.*
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = CompleteJavaEnums.name
 

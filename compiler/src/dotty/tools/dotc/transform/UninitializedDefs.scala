@@ -19,7 +19,7 @@ import ast.tpd
  *  @syntax markdown
  */
 class UninitializedDefs extends MiniPhase:
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   override def phaseName: String = UninitializedDefs.name
 

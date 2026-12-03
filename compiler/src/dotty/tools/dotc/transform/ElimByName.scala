@@ -53,7 +53,7 @@ import dotty.tools.dotc.core.Names.Name
 class ElimByName extends MiniPhase, InfoTransformer:
   thisPhase =>
 
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = ElimByName.name
 

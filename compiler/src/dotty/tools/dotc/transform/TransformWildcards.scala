@@ -12,7 +12,7 @@ import ast.tpd
   *
   */
 class TransformWildcards extends MiniPhase with IdentityDenotTransformer {
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   override def phaseName: String = TransformWildcards.name
 

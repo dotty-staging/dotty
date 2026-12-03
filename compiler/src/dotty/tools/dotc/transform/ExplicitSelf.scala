@@ -20,7 +20,7 @@ import Contexts.*, Types.*, MegaPhase.*, ast.Trees.*, Symbols.*, Decorators.*, F
  *  Also replaces idents referring to the self type with ThisTypes.
  */
 class ExplicitSelf extends MiniPhase {
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = ExplicitSelf.name
 
