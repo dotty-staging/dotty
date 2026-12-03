@@ -28,7 +28,7 @@ class NonLocalReturns extends MiniPhase {
   override def description: String = NonLocalReturns.description
 
   import NonLocalReturns.*
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def runsAfter: Set[String] = Set(ElimByName.name)
 

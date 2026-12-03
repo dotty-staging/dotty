@@ -3491,7 +3491,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
           def anchorParams = new TreeMap:
             override def transform(tree: Tree)(using Context): Tree = tree match
               case id: Ident if usingParamAccessors.contains(id.symbol) =>
-                cpy.Select(id)(This(cls), id.name)
+                this.cpy.Select(id)(This(cls), id.name)
               case _ =>
                 super.transform(tree)
 

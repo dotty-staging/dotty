@@ -25,7 +25,7 @@ object ElimRepeated {
  *  the transformed type if needed.
  */
 class ElimRepeated extends MiniPhase with InfoTransformer { thisPhase =>
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = ElimRepeated.name
 

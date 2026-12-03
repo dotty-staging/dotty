@@ -52,7 +52,7 @@ import dotty.tools.dotc.util.SrcPos
  *
  */
 class CrossStageSafety extends TreeMapWithStages {
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   private val InAnnotation = Property.Key[Unit]()
 

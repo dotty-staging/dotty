@@ -40,7 +40,7 @@ object ExpandSAMs:
       case _ => false
 
 class ExpandSAMs extends MiniPhase:
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = ExpandSAMs.name
 

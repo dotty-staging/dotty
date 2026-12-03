@@ -16,7 +16,7 @@ import inlines.Inliner.isElideableExpr
  * 2. Replaces `(_: Tuple2[Int, Int])._1` with `(_: Tuple2[Int, Int])._1$mcI$sp`
  */
 class SpecializeTuples extends MiniPhase:
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   override def phaseName: String                 = SpecializeTuples.name
   override def description: String               = SpecializeTuples.description

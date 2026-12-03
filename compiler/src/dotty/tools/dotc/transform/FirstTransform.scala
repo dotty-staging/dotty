@@ -44,7 +44,7 @@ object FirstTransform {
  *          if (false) A else B   ==> B
  */
 class FirstTransform extends MiniPhase with SymTransformer { thisPhase =>
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
   import FirstTransform.*
 
   override def phaseName: String = FirstTransform.name

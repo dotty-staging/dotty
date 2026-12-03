@@ -618,7 +618,7 @@ trait UntypedTreeInfo extends TreeInfo[Untyped] { self: Trees.Instance[Untyped] 
 
 trait TypedTreeInfo extends TreeInfo[Type] { self: Trees.Instance[Type] =>
   import TreeInfo.*
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   /** The purity level of this statement.
    *  @return   Pure        if statement has no side effects

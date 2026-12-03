@@ -11,7 +11,7 @@ import MegaPhase.MiniPhase
  *  specialized form.
  */
 class SpecializeFunctions extends MiniPhase {
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = SpecializeFunctions.name
 

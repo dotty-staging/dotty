@@ -23,7 +23,7 @@ import Types.*
  *  is generated.
  */
 class FunctionXXLForwarders extends MiniPhase with IdentityDenotTransformer {
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = FunctionXXLForwarders.name
 

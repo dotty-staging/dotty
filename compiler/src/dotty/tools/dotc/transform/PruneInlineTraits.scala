@@ -12,7 +12,7 @@ import ast.tpd
 import dotty.tools.dotc.core.StdNames.str
 
 class PruneInlineTraits extends MiniPhase with SymTransformer { thisTransform =>
-  import tpd._
+  import tpd.{cpy as _, *}
   import PruneInlineTraits._
 
   override def phaseName: String = PruneInlineTraits.name

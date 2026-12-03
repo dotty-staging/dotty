@@ -33,7 +33,7 @@ import reporting.IllegalSuperAccessor
  *  Mixin, which runs after erasure.
  */
 class ResolveSuper extends MiniPhase with IdentityDenotTransformer { thisPhase =>
-  import ast.tpd.*
+  import ast.tpd.{cpy as _, *}
 
   override def phaseName: String = ResolveSuper.name
 

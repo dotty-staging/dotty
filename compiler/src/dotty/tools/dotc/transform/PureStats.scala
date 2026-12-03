@@ -15,7 +15,7 @@ object PureStats {
 /** Remove pure statements in blocks */
 class PureStats extends MiniPhase {
 
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   override def phaseName: String = PureStats.name
 

@@ -24,7 +24,7 @@ object DropOuterAccessors:
  */
 class DropOuterAccessors extends MiniPhase with IdentityDenotTransformer:
   thisPhase =>
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   override def phaseName: String = DropOuterAccessors.name
 

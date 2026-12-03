@@ -22,7 +22,7 @@ import scala.compiletime.uninitialized
 
 class LazyVals extends MiniPhase with IdentityDenotTransformer {
   import LazyVals.*
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   /**
    * The map contains the list of the offset trees.

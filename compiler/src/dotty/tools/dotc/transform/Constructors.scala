@@ -29,7 +29,7 @@ object Constructors {
  *     into the constructor if possible.
  */
 class Constructors extends MiniPhase with IdentityDenotTransformer { thisPhase =>
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   override def phaseName: String = Constructors.name
 

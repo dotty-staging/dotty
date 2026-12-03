@@ -20,7 +20,7 @@ import TypeErasure.ErasedValueType, ValueClasses.*
  */
 class ElimPolyFunction extends MiniPhase with DenotTransformer {
 
-  import tpd.*
+  import tpd.{cpy as _, *}
 
   override def phaseName: String = ElimPolyFunction.name
 
