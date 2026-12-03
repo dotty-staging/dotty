@@ -2460,14 +2460,15 @@ object MagicPrinter:
                 fn = Select(selector, nme.matchWith)(using src).withSpan(tree.span.withEnd(tree.span.point))
                 casesFn = Match(EmptyTree, cases)(using src).withSpan(tree.span)
                 transform(Apply(fn, casesFn :: Nil)(using src).withSpan(tree.span))
-            case (tree: WildcardFunction) if isInfixMatch(tree.body) or isPair(tree.body):
+            case (tree: WildcardFunction) if isInfixMatch(tree.body) or isPair(tree.body) or isAscribedCall(tree.body):
                 # In `_.f match { cases }`, the placeholder function is the whole match. In Magic,
                 # a placeholder in the selector of `match _.f:` would bind only to the selector,
                 # so the match becomes `_.f.matchWith:`, which keeps the cases in the function.
                 # If the selector would need parentheses, as in `(_: T).matchWith:`, the
                 # placeholder would bind only to the selector as well, so the function becomes
                 # a lambda with named parameters instead. So does a pair `_.f -> y`, which
-                # becomes `(_.f, y)` in Magic.
+                # becomes `(_.f, y)` in Magic, and an ascription `f(_): T`, where in Magic
+                # the placeholder would bind only to `f(_)`.
                 witness val given_SourceFile: util.SourceFile = tree.source
                 params = tree.args.asInstanceOf[List[ValDef]]
                 match tree.body:
@@ -2483,6 +2484,12 @@ object MagicPrinter:
             """ Is `tree` a pair `a -> b`?"""
             match tree:
             case InfixOp(_, op, _): op.name == nme.PUREARROW
+            case _: False
+
+        private def isAscribedCall(tree: Tree)(using Context): Boolean =
+            """ Is `tree` an ascription `e: T` of an expression other than a placeholder?"""
+            match tree:
+            case Typed(e, _): not isSpread(tree) and not e.isInstanceOf[Ident]
             case _: False
 
         private def isInfixMatch(tree: Tree)(using Context): Boolean =

@@ -201,7 +201,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
           val receiverNotNull = call.getOpcode == Opcodes.INVOKESTATIC
 
           val pos = callsitePositions.getOrElse(call, NoSourcePosition)
-          methodCallsites += (call, callee.fold(
+          methodCallsites += call -> callee.fold(
             w => UnknownCallsite(
               callsiteInstruction = call,
               callsiteMethod = methodNode,
@@ -222,7 +222,7 @@ class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromClassfil
                    annotatedInline = inlineAnnotatedCallsites(call),
                    annotatedNoInline = noInlineAnnotatedCallsites(call)
                  )
-          ))
+          )
 
         case LambdaMetaFactoryCall(indy, samMethodType, implMethod, instantiatedMethodType, indyParamTypes) if typeAnalyzer.frameAt(indy) != null =>
           val lmf = LambdaMetaFactoryCall(indy, samMethodType, implMethod, instantiatedMethodType)

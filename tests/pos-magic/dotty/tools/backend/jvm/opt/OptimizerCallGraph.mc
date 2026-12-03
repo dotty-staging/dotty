@@ -191,7 +191,7 @@ open class OptimizerCallGraph(byteCodeRepository: BCodeRepository, bTypesFromCla
                     # graph (or when inlining).
                     receiverNotNull = call.getOpcode == Opcodes.INVOKESTATIC
                     pos = callsitePositions.getOrElse(call, NoSourcePosition)
-                    methodCallsites.+=(call, callee.fold(
+                    methodCallsites += (call, callee.fold(
                         w => UnknownCallsite(
                             callsiteInstruction = call,
                             callsiteMethod = methodNode,
