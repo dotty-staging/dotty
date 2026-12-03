@@ -124,19 +124,32 @@ object Nullables:
      *    tree == null, tree eq null, null == tree, null eq tree
      *    tree != null, tree ne null, null != tree, null ne tree
      *
-     *  The second boolean result is true for equality tests, false for inequality tests
+     *  The second boolean result is true for equality tests, false for inequality tests.
+     *  The operands of `==`, `!=`, `eq` and `ne` may be cast to `AnyRef`, as in
+     *  `tree.asInstanceOf[AnyRef] eq null.asInstanceOf[AnyRef]`, the expansion of
+     *  Magic's `tree is None`.
      */
     def unapply(tree: Tree)(using Context): Option[(Tree, Boolean)] = tree match
-      case Apply(Select(l, _), Literal(Constant(null)) :: Nil) =>
-        testSym(tree.symbol, l)
-      case Apply(Select(Literal(Constant(null)), _), r :: Nil) =>
-        testSym(tree.symbol, r)
+      case Apply(Select(l, _), r :: Nil) =>
+        (stripAnyRefCast(l), stripAnyRefCast(r)) match
+          case (l1, Literal(Constant(null))) => testSym(tree.symbol, l1)
+          case (Literal(Constant(null)), r1) => testSym(tree.symbol, r1)
+          case _ => None
       case Apply(Apply(op, l :: Nil), Literal(Constant(null)) :: Nil) =>
         testPredefSym(op.symbol, l)
       case Apply(Apply(op, Literal(Constant(null)) :: Nil), r :: Nil) =>
         testPredefSym(op.symbol, r)
       case _ =>
         None
+
+    /** `tree` without a cast to `AnyRef`. Such a cast preserves null, unlike
+     *  a cast to a value type. Inline proxies and type ascriptions of the cast
+     *  operand are dropped as well.
+     */
+    private def stripAnyRefCast(tree: Tree)(using Context): Tree = tree match
+      case TypeApply(Select(e, nme.asInstanceOf_), tpt :: Nil) if tpt.tpe.dealias.isRef(defn.ObjectClass) =>
+        stripTyped(stripInlined(e)) // TODO: unify the 3 stripTyped in the codebase
+      case _ => tree
 
     private def testSym(sym: Symbol, operand: Tree)(using Context) =
       if sym == defn.Any_== || sym == defn.Object_eq then Some((operand, true))
@@ -381,12 +394,17 @@ object Nullables:
 
     /** The context to use for the arguments of the function represented by `tree`.
     *  This is the current context, augmented with nullability information
-    *  of the left argument, if the application is a boolean `&&` or `||`.
+    *  of the left argument, if the application is a boolean `&&` or `||`,
+    *  or Magic's `and` or `or`, which are applied to their arguments one at a time.
     */
     def nullableInArgContext(using Context): Context = tree match
       case Select(x, _) if !ctx.erasedTypes =>
         if tree.symbol == defn.Boolean_&& then x.nullableContextIf(true)
         else if tree.symbol == defn.Boolean_|| then x.nullableContextIf(false)
+        else ctx
+      case Apply(_, x :: Nil) if !ctx.erasedTypes =>
+        if tree.symbol == defn.Magic_and then x.nullableContextIf(true)
+        else if tree.symbol == defn.Magic_or then x.nullableContextIf(false)
         else ctx
       case _ => ctx
 
@@ -396,6 +414,7 @@ object Nullables:
     *  1. Null tests using `==`, `!=`, `eq`, `ne`, if the compared entity is
     *     a path (i.e. a stable TermRef)
     *  2. Boolean &&, ||, !
+    *  3. Magic's `and`, `or`, `not`
     */
     def computeNullable()(using Context): tree.type =
       def setConditional(ifTrue: Set[TermRef], ifFalse: Set[TermRef]) =
@@ -414,6 +433,18 @@ object Nullables:
               else if tree.symbol == defn.Boolean_|| then
                 setConditional(xc.ifTrue & yc.ifTrue, xc.ifFalse | yc.ifFalse)
           case Select(x, _) if tree.symbol == defn.Boolean_! =>
+            val xc = x.notNullConditional
+            if !xc.isEmpty then
+              setConditional(xc.ifFalse, xc.ifTrue)
+          case Apply(Apply(_, x :: Nil), y :: Nil) =>
+            val xc = x.notNullConditional
+            val yc = y.notNullConditional
+            if !(xc.isEmpty && yc.isEmpty) then
+              if tree.symbol == defn.Magic_and then
+                setConditional(xc.ifTrue | yc.ifTrue, xc.ifFalse & yc.ifFalse)
+              else if tree.symbol == defn.Magic_or then
+                setConditional(xc.ifTrue & yc.ifTrue, xc.ifFalse | yc.ifFalse)
+          case Apply(_, x :: Nil) if tree.symbol == defn.Magic_not =>
             val xc = x.notNullConditional
             if !xc.isEmpty then
               setConditional(xc.ifFalse, xc.ifTrue)
@@ -449,7 +480,8 @@ object Nullables:
       tree.withNotNullInfo(nnInfo)
   end extension
 
-  private val analyzedOps = Set(nme.EQ, nme.NE, nme.eq, nme.ne, nme.ZAND, nme.ZOR, nme.UNARY_!)
+  private val analyzedOps = Set(nme.EQ, nme.NE, nme.eq, nme.ne, nme.ZAND, nme.ZOR, nme.UNARY_!,
+    nme.and, nme.or, nme.not)
 
   /** A map from (name-) offsets of all local variables in this compilation unit
    *  that can be tracked for being not null to the list of spans of assignments
@@ -509,7 +541,7 @@ object Nullables:
                 else candidates -= name
               case None =>
             traverseChildren(tree)
-          case _: (If | WhileDo | Typed | Match | CaseDef | untpd.ParsedTry) =>
+          case _: (If | WhileDo | Typed | Match | CaseDef | untpd.ParsedTry | untpd.TryExcept | untpd.Except) =>
             traverseChildren(tree)      // assignments to candidate variables are OK here ...
           case _ =>
             reachable = Set.empty       // ... but not here
