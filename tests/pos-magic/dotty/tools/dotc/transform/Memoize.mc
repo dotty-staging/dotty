@@ -43,7 +43,7 @@ open class Memoize extends MiniPhase, IdentityDenotTransformer:
             --> <accessor> <mods> def x_=(y: T): Unit = x = y
     """
     private val thisPhase: {self} = self
-    from .Memoize import MyState
+    from .Memoize import *
     from .ast.tpd import cpy as _, *
     override open def phaseName: String = Memoize.name
     override open def description: String = Memoize.description
