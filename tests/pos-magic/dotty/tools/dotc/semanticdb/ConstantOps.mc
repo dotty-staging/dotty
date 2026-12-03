@@ -3,8 +3,7 @@
 # package semanticdb
 from .dotty.tools.dotc import semanticdb as s
 from .core.Contexts import Context
-from .core.Constants import *
-from .core.Constants import Constant
+from .core.Constants import Constant, *
 
 private[semanticdb] object ConstantOps:
     extension (const: Constant):

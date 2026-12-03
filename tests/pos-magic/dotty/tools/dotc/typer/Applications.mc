@@ -672,7 +672,7 @@ trait Applications extends Compatibility:
                 paramss = if sym.hasAnnotation(defn.MappedAlternativeAnnot): sym.rawParamss else: sym.paramSymss
                 match paramss.find(_.exists(_.isTerm)):
                 case Some(ps) if ps.exists(_.hasAnnotation(defn.DeprecatedNameAnnot)):
-                    ps.flatMap(p => p.getAnnotation(defn.DeprecatedNameAnnot).map((p.name, _))).toMap
+                    ps.flatMap(p => p.getAnnotation(defn.DeprecatedNameAnnot).map(x => (p.name, x))).toMap
                 case _: Map.empty
 
             extension (name: Name):

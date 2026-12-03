@@ -7,8 +7,7 @@ from .core.Contexts import *
 from .core import Names
 from .core.Names import Name
 from .core.Types import Type, TypeBounds
-from .core.Flags import *
-from .core.Flags import Synthetic
+from .core.Flags import Synthetic, *
 from .core import NameKinds
 from .core.StdNames import nme
 from .SymbolInformation import Kind as k

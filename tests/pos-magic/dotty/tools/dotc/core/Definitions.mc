@@ -879,17 +879,17 @@ open class Definitions:
     @tu open lazy val Boolean_|| : Symbol = BooleanClass.requiredMethod(nme.ZOR)
 
     @tu open lazy val Boolean_== : Symbol =
-        BooleanClass.info.member(nme.EQ).suchThat: _ =>
-            match _.info.firstParamTypes:
-            case List(pt): pt.isRef(BooleanClass)
-            case _: False
+        BooleanClass.info.member(nme.EQ).suchThat:
+            _.info.firstParamTypes.matchWith:
+                case List(pt): pt.isRef(BooleanClass)
+                case _: False
         .symbol
 
     @tu open lazy val Boolean_!= : Symbol =
-        BooleanClass.info.member(nme.NE).suchThat: _ =>
-            match _.info.firstParamTypes:
-            case List(pt): pt.isRef(BooleanClass)
-            case _: False
+        BooleanClass.info.member(nme.NE).suchThat:
+            _.info.firstParamTypes.matchWith:
+                case List(pt): pt.isRef(BooleanClass)
+                case _: False
         .symbol
 
     @tu open lazy val ByteType: TypeRef =
@@ -978,10 +978,10 @@ open class Definitions:
         enterMethod(StringClass, nme.raw.PLUS, methOfAny(StringType), Final)
 
     @tu open lazy val String_valueOf_Object: Symbol =
-        StringModule.info.member(nme.valueOf).suchThat: _ =>
-            match _.info.firstParamTypes:
-            case List(pt): pt.isAny or pt.stripNull().isAnyRef
-            case _: False
+        StringModule.info.member(nme.valueOf).suchThat:
+            _.info.firstParamTypes.matchWith:
+                case List(pt): pt.isAny or pt.stripNull().isAnyRef
+                case _: False
         .symbol
 
     @tu open lazy val JavaCloneableClass: ClassSymbol = requiredClass("java.lang.Cloneable")
@@ -995,10 +995,10 @@ open class Definitions:
     @tu open lazy val IndexOutOfBoundsExceptionType: Type = IndexOutOfBoundsException.typeRef
 
     @tu open lazy val IndexOutOfBoundsException_IntConstructor: TermSymbol =
-        IndexOutOfBoundsException.info.member(nme.CONSTRUCTOR).suchThat: _ =>
-            match _.info.firstParamTypes:
-            case List(pt): pt.isRef(IntClass)
-            case _: False
+        IndexOutOfBoundsException.info.member(nme.CONSTRUCTOR).suchThat:
+            _.info.firstParamTypes.matchWith:
+                case List(pt): pt.isRef(IntClass)
+                case _: False
         .symbol.asTerm
 
     @tu open lazy val ClassClass: ClassSymbol = requiredClass("java.lang.Class")
@@ -1008,20 +1008,20 @@ open class Definitions:
         requiredClass("java.lang.ClassCastException")
 
     @tu open lazy val ClassCastExceptionClass_stringConstructor: TermSymbol =
-        ClassCastExceptionClass.info.member(nme.CONSTRUCTOR).suchThat: _ =>
-            match _.info.firstParamTypes:
-            case List(pt): pt.stripNull().isRef(StringClass)
-            case _: False
+        ClassCastExceptionClass.info.member(nme.CONSTRUCTOR).suchThat:
+            _.info.firstParamTypes.matchWith:
+                case List(pt): pt.stripNull().isRef(StringClass)
+                case _: False
         .symbol.asTerm
 
     @tu open lazy val ArithmeticExceptionClass: ClassSymbol =
         requiredClass("java.lang.ArithmeticException")
 
     @tu open lazy val ArithmeticExceptionClass_stringConstructor: TermSymbol =
-        ArithmeticExceptionClass.info.member(nme.CONSTRUCTOR).suchThat: _ =>
-            match _.info.firstParamTypes:
-            case List(pt): pt.stripNull().isRef(StringClass)
-            case _: False
+        ArithmeticExceptionClass.info.member(nme.CONSTRUCTOR).suchThat:
+            _.info.firstParamTypes.matchWith:
+                case List(pt): pt.stripNull().isRef(StringClass)
+                case _: False
         .symbol.asTerm
 
     @tu open lazy val JavaSerializableClass: ClassSymbol = requiredClass("java.io.Serializable")

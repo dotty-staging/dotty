@@ -65,9 +65,8 @@ object RefChecks:
 
                 defaultMethodNames =
                     defaultGetterNames `map` local:
-                        _ =>
-                            _.replace:
-                                case DefaultGetterName(methName, _): methName
+                        _.replace:
+                            case DefaultGetterName(methName, _): methName
 
                 for name in defaultMethodNames:
                     methods = clazz.thisType.member(name).alternatives.map(_.symbol)

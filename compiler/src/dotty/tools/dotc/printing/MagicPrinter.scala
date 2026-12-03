@@ -2257,7 +2257,56 @@ object MagicPrinter:
         val fn = Select(selector, nme.matchWith)(using src).withSpan(tree.span.withEnd(tree.span.point))
         val casesFn = Match(EmptyTree, cases)(using src).withSpan(tree.span)
         transform(Apply(fn, casesFn :: Nil)(using src).withSpan(tree.span))
+      case tree: WildcardFunction if isInfixMatch(tree.body) || isPair(tree.body) =>
+        // In `_.f match { cases }`, the placeholder function is the whole match. In Magic,
+        // a placeholder in the selector of `match _.f:` would bind only to the selector,
+        // so the match becomes `_.f.matchWith:`, which keeps the cases in the function.
+        // If the selector would need parentheses, as in `(_: T).matchWith:`, the
+        // placeholder would bind only to the selector as well, so the function becomes
+        // a lambda with named parameters instead. So does a pair `_.f -> y`, which
+        // becomes `(_.f, y)` in Magic.
+        given util.SourceFile = tree.source
+        val params = tree.args.asInstanceOf[List[ValDef]]
+        tree.body match
+          case body @ Match(selector: (Ident | Select | Apply | TypeApply), cases) =>
+            val fn = Select(selector, nme.matchWith).withSpan(body.span.withEnd(body.span.point))
+            val casesFn = Match(EmptyTree, cases).withSpan(body.span)
+            val body1 = Apply(fn, casesFn :: Nil).withSpan(body.span)
+            transform(WildcardFunction(params, body1).withSpan(tree.span))
+          case body =>
+            transform(withNamedParams(params, body).withSpan(tree.span))
       case _ => super.transform(tree)
+
+    /** Is `tree` a pair `a -> b`? */
+    private def isPair(tree: Tree)(using Context): Boolean = tree match
+      case InfixOp(_, op, _) => op.name == nme.PUREARROW
+      case _ => false
+
+    /** Is `tree` a match `e match { cases }` with a selector, where `e` is not followed by a dot? */
+    private def isInfixMatch(tree: Tree)(using Context): Boolean = tree match
+      case tree: Match => !tree.selector.isEmpty && !tree.isInline && !isPostfixMatch(tree)
+      case _ => false
+
+    /** The lambda `(x1, ..., xn) => body'`, where `body'` is `body` with references to the
+     *  placeholder parameters `params` replaced by references to fresh names `xi`
+     */
+    private def withNamedParams(params: List[ValDef], body: Tree)(using Context): Function =
+      val used = collection.mutable.Set[Name]()
+      val collectNames = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case Ident(name) => used += name.toTermName
+            case tree: MemberDef => used += tree.name.toTermName
+            case _ =>
+          traverseChildren(tree)
+      collectNames.traverse(body)
+      val fresh = Iterator.from(0).map(i => termName(if i == 0 then "x" else s"x$i")).filterNot(used.contains)
+      val renaming = params.map(_.name -> fresh.next()).toMap
+      val rename = new UntypedTreeMap:
+        override def transform(tree: Tree)(using Context): Tree = tree match
+          case Ident(name: TermName) if renaming.contains(name) => cpy.Ident(tree)(renaming(name))
+          case _ => super.transform(tree)
+      Function(params.map(p => cpy.ValDef(p)(name = renaming(p.name))), rename.transform(body))
 
     /** Is `tree` a match `e.match { cases }`, where the selector is followed by a dot? */
     private def isPostfixMatch(tree: Match)(using Context): Boolean =

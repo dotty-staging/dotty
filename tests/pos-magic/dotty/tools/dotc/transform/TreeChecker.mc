@@ -655,7 +655,7 @@ object TreeChecker:
             withDefinedSyms(ddef.paramss.flatten):
                 if (not sym.isClassConstructor and not (sym.name `eq` nme.STATIC_CONSTRUCTOR)):
                     assert(isValidJVMMethodName(sym.name.encode), s"{sym.name.debugString} name is invalid on jvm")
-                ddef.termParamss.foreach: _ =>
+                ddef.termParamss.foreach:
                     _.foreach: vparam =>
                         assert(
                             vparam.symbol.`is`(Param),

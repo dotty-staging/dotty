@@ -777,7 +777,7 @@ open class SyntheticMembers(thisPhase: DenotTransformer):
 
     private def checkInlining(syntheticMembers: List[Tree])(using Context): Unit =
         if:
-            syntheticMembers.exists: _ =>
+            syntheticMembers.exists:
                 _.existsSubTree:
                     case (tree: GenericApply): tree.symbol.isAllOf(InlineMethod)
                     case (tree: Select): tree.symbol.isAllOf(InlineMethod)

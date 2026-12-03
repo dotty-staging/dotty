@@ -231,7 +231,7 @@ trait ImportSuggestions:
             # filter whether the head of the implicit can match
 
             # partition into full matches and head matches
-            match roots.flatMap(_ => _.implicitMembers.filter(ref => not alreadyAvailableCandidates(ref.symbol) and shallowTest(ref))).partition(deepTest):
+            match roots.flatMap(_.implicitMembers.filter(ref => not alreadyAvailableCandidates(ref.symbol) and shallowTest(ref))).partition(deepTest):
             case (Nil, partials): (extensionImports, partials)
             case givenImports: givenImports
         except Exception as ex:
