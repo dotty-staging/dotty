@@ -45,7 +45,7 @@ object Trees:
     val CaptureVar: Property.StickyKey[Unit] = Property.StickyKey()
     """ Property key for marking capture-set variables and members"""
 
-    abstract class Tree[+T <: Untyped](using @constructorOnly src: SourceFile) extends Positioned, SrcPos, Product, Attachment.Container, printing.Showable:
+    abstract class Tree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends Positioned, SrcPos, Product, Attachment.Container, printing.Showable:
         """ Trees take a parameter indicating what the type of their `tpe` field
             is. Two choices: `Type` or `Untyped`.
             Untyped trees have type `Tree[Untyped]`.
@@ -244,7 +244,7 @@ object Trees:
         type ThisTree[#[+]#T <: Untyped] <: PatternTree[T]
         override open def isPattern: Boolean = True
 
-    abstract class DenotingTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends Tree[T]:
+    abstract class DenotingTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ Tree's denotation can be derived from its type"""
         type ThisTree[#[+]#T <: Untyped] <: DenotingTree[T]
 
@@ -254,7 +254,7 @@ object Trees:
             case (tpe: ThisType): tpe.cls.denot
             case _: NoDenotation
 
-    abstract class ProxyTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends Tree[T]:
+    abstract class ProxyTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ Tree's denot/isType/isTerm properties come from a subtree
             identified by `forwardTo`.
         """
@@ -264,12 +264,12 @@ object Trees:
         override open def isTerm: Boolean = forwardTo.isTerm
         override open def isType: Boolean = forwardTo.isType
 
-    abstract class NameTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends DenotingTree[T]:
+    abstract class NameTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends DenotingTree[T]:
         """ Tree has a name"""
         type ThisTree[#[+]#T <: Untyped] <: NameTree[T]
         def name: Name
 
-    abstract class RefTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends NameTree[T]:
+    abstract class RefTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends NameTree[T]:
         """ Tree refers by name to a denotation"""
         type ThisTree[#[+]#T <: Untyped] <: RefTree[T]
         def qualifier: Tree[T]
@@ -346,7 +346,7 @@ object Trees:
         """
     end WithEndMarker
 
-    abstract class NamedDefTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends NameTree[T], DefTree[T], WithEndMarker[T]:
+    abstract class NamedDefTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends NameTree[T], DefTree[T], WithEndMarker[T]:
         type ThisTree[#[+]#T <: Untyped] <: NamedDefTree[T]
 
         #[protected]# open def srcName(using Context): Name =
@@ -378,7 +378,7 @@ object Trees:
             if the definition comes from source.
         """
 
-    abstract class MemberDef[+T <: Untyped](using @constructorOnly src: SourceFile) extends NamedDefTree[T]:
+    abstract class MemberDef[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends NamedDefTree[T]:
         """ Tree defines a new symbol and carries modifiers.
             The position of a MemberDef contains only the defined identifier or pattern.
             The envelope of a MemberDef contains the whole definition and has its point
@@ -393,7 +393,7 @@ object Trees:
 
         def name: Name
 
-    abstract class ValOrDefDef[+T <: Untyped](using @constructorOnly src: SourceFile) extends MemberDef[T], WithLazyFields:
+    abstract class ValOrDefDef[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends MemberDef[T], WithLazyFields:
         """ A ValDef or DefDef tree"""
         type ThisTree[#[+]#T <: Untyped] <: ValOrDefDef[T]
         def name: TermName
@@ -461,7 +461,7 @@ object Trees:
         type ThisTree[#[+]#T <: Untyped] = Super[T]
         def forwardTo: Tree[T] = qual
 
-    abstract class GenericApply[+T <: Untyped](using @constructorOnly src: SourceFile) extends ProxyTree[T], TermTree[T]:
+    abstract class GenericApply[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends ProxyTree[T], TermTree[T]:
         type ThisTree[#[+]#T <: Untyped] <: GenericApply[T]
         val fun: Tree[T]
         val args: List[Tree[T]]
@@ -724,7 +724,7 @@ object Trees:
         type ThisTree[#[+]#T <: Untyped] <: Hole[T]
         override def isType: Boolean = not isTerm
 
-    open class InferredTypeTree[+T <: Untyped](using @constructorOnly src: SourceFile) extends TypeTree[T]:
+    open class InferredTypeTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends TypeTree[T]:
         """ A type tree whose type is inferred. These trees appear in two contexts
               - as an argument of a TypeApply. In that case its type is always a TypeVar
               - as a (result-)type of an inferred ValDef or DefDef.
@@ -895,7 +895,7 @@ object Trees:
         def parents(using Context): List[Tree[T]] = parentsOrDerived  # overridden by DerivingTemplate
         def derived: List[untpd.Tree] = Nil  # overridden by DerivingTemplate
 
-    abstract class ImportOrExport[+T <: Untyped](using @constructorOnly src: SourceFile) extends DenotingTree[T]:
+    abstract class ImportOrExport[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends DenotingTree[T]:
         type ThisTree[#[+]#T <: Untyped] <: ImportOrExport[T]
         val expr: Tree[T]
         val selectors: List[untpd.ImportSelector]

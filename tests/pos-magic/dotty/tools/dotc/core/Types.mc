@@ -5597,7 +5597,7 @@ object Types extends TypeUtils, TypeApplications:
                 if t2 `ne` t1: t2 else: t
             else: mapOver(t)
 
-    abstract class TypeMap(using #[protected]# var mapCtx: Context) extends VariantTraversal, (Type => Type):
+    abstract class TypeMap()(using #[protected]# var mapCtx: Context) extends VariantTraversal, (Type => Type):
         private val thisMap: {self} = self
         def apply(tp: Type): Type
         #[protected]# open def derivedSelect(tp: NamedType, pre: Type): Type = tp.derivedSelect(pre)
@@ -6179,7 +6179,7 @@ object Types extends TypeUtils, TypeApplications:
 
     # ----- TypeAccumulators ----------------------------------------------------
 
-    abstract class TypeAccumulator[T](using #[protected]# val accCtx: Context) extends VariantTraversal, ((T, Type) => T):
+    abstract class TypeAccumulator[T]()(using #[protected]# val accCtx: Context) extends VariantTraversal, ((T, Type) => T):
         def apply(x: T, tp: Type): T
         #[protected]# open def applyToAnnot(x: T, annot: Annotation): T = x  # don't go into annotations
 

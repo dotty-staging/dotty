@@ -105,13 +105,13 @@ object desugar:
 
     # ----- DerivedTypeTrees -----------------------------------
 
-    open class SetterParamTree(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+    open class SetterParamTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
         open def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.info.resultType)
 
-    open class TypeRefTree(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+    open class TypeRefTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
         open def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.typeRef)
 
-    open class TermRefTree(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+    open class TermRefTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
         open def derivedTree(sym: Symbol)(using Context): tpd.Tree = tpd.ref(sym)
 
     open class DerivedFromParamTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:

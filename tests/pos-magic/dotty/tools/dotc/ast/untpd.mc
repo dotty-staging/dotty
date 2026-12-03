@@ -20,7 +20,7 @@ from .Decorators import *
 object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
     # ----- Tree cases that exist in untyped form only ------------------
 
-    abstract class OpTree(using @constructorOnly src: SourceFile) extends Tree:
+    abstract class OpTree()(using @constructorOnly src: SourceFile) extends Tree:
         def op: Ident
         override open def isTerm: Boolean = op.isTerm
         override open def isType: Boolean = op.isType
@@ -314,7 +314,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
     # ----- TypeTrees that refer to other tree's symbols -------------------
 
-    abstract class DerivedTypeTree(using @constructorOnly src: SourceFile) extends TypeTree:
+    abstract class DerivedTypeTree()(using @constructorOnly src: SourceFile) extends TypeTree:
         """ A type tree that gets its type from some other tree's symbol. Enters the
             type tree in the References attachment of the `from` tree as a side effect.
         """

@@ -52,8 +52,8 @@ open class JSCodeGen()(using genCtx: Context):
     from .tpd import *
     open val sjsPlatform = dotty.tools.dotc.config.SJSPlatform.sjsPlatform
     open val jsdefn = JSDefinitions.jsdefn
-    private val primitives = new JSPrimitives(using genCtx)
-    open val positionConversions = new JSPositions(using genCtx)
+    private val primitives = new JSPrimitives()(using genCtx)
+    open val positionConversions = new JSPositions()(using genCtx)
     from .positionConversions import *, witness *
     private val jsExportsGen = new JSExportsGen(self)
     # Some state --------------------------------------------------------------
