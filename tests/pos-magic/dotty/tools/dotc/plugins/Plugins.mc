@@ -38,11 +38,10 @@ trait Plugins:
         val (goods, errors) = maybes `partition` (_.isSuccess)
         # Explicit parameterization of recover to avoid -Wshadow warning about inferred Any
         errors `foreach` local:
-            _ =>
-                _.recover[Any]:
-                    # legacy behavior ignores altogether, so at least warn devs
-                    case (e: MissingPluginException): report.warning(e.getMessage)
-                    case (e: Exception): report.inform(e.getMessage)
+            _.recover[Any]:
+                # legacy behavior ignores altogether, so at least warn devs
+                case (e: MissingPluginException): report.warning(e.getMessage)
+                case (e: Exception): report.inform(e.getMessage)
         goods `map` (_.get)
 
     private var _roughPluginsList: List[Plugin] | Null := None

@@ -329,7 +329,7 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
 
                 new Conversion(m, i, xn).tap(_.verify)
             case `None`:
-                new Conversion(m, i, ErrorXn).tap: _ =>
+                new Conversion(m, i, ErrorXn).tap:
                     _.errorAt(Spec)(s"Missing conversion operator in '{m.matched}'; {literalHelp}")
         end apply
 

@@ -1782,10 +1782,10 @@ object Trees:
                         case _: 0
 
                     allAlts =
-                        denot.alternatives.map(denot => TermRef(receiver.tpe, denot.symbol)).filter(tr => typeParamCount(tr) == targs.length).filter: _ =>
-                            match _.widen:
-                            case MethodTpe(_, _, x: MethodType): not x.isImplicitMethod
-                            case _: True
+                        denot.alternatives.map(denot => TermRef(receiver.tpe, denot.symbol)).filter(tr => typeParamCount(tr) == targs.length).filter:
+                            _.widen.matchWith:
+                                case MethodTpe(_, _, x: MethodType): not x.isImplicitMethod
+                                case _: True
 
                     alternatives = ctx.typer.resolveOverloaded(allAlts, proto)
                     assert(

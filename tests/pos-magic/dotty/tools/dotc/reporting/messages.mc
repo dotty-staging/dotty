@@ -1865,8 +1865,8 @@ open class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, param
             idx = paramNames.indexOf(name)
             if (idx >= 0): Some(i"{args(idx)}") else: `None`
 
-        "\\$\\{\\s*([^}\\s]+)\\s*\\}".r.replaceAllIn(raw, (_: Regex.Match) =>
-            match (_: Regex.Match):
+        "\\$\\{\\s*([^}\\s]+)\\s*\\}".r.replaceAllIn(raw, (x: Regex.Match) =>
+            match (x: Regex.Match):
             case Regex.Groups(v: String): quoteReplacement(translate(v).getOrElse("?" + v)).nn
         )
 

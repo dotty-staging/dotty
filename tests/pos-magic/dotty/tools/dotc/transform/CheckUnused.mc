@@ -869,7 +869,7 @@ object CheckUnused:
                         # Reminder that first clause span includes the keyword, so delete point-to-start instead.
                         existing = sortedImps.slice(index, nextImport)
                         val (keeping, deleting) =
-                            existing.iterator.flatMap(imp => imp.selectors.map((imp, _))).toList.partition: (imp, sel) =>
+                            existing.iterator.flatMap(imp => imp.selectors.map(x => (imp, x))).toList.partition: (imp, sel) =>
                                 isUsed(sel)
                         if keeping.isEmpty:
                             editPos =

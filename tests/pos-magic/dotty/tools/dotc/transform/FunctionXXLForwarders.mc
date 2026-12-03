@@ -31,7 +31,7 @@ open class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
             var idx := -1
 
             argss =
-                receiver.tpe.widenDealias.paramInfoss.map: _ =>
+                receiver.tpe.widenDealias.paramInfoss.map:
                     _.map: param =>
                         idx += 1
                         argsApply.appliedToTermArgs(List(Literal(Constant(idx)))).cast(param)

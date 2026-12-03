@@ -2380,7 +2380,64 @@ object MagicPrinter:
                 fn = Select(selector, nme.matchWith)(using src).withSpan(tree.span.withEnd(tree.span.point))
                 casesFn = Match(EmptyTree, cases)(using src).withSpan(tree.span)
                 transform(Apply(fn, casesFn :: Nil)(using src).withSpan(tree.span))
+            case (tree: WildcardFunction) if isInfixMatch(tree.body) or isPair(tree.body):
+                # In `_.f match { cases }`, the placeholder function is the whole match. In Magic,
+                # a placeholder in the selector of `match _.f:` would bind only to the selector,
+                # so the match becomes `_.f.matchWith:`, which keeps the cases in the function.
+                # If the selector would need parentheses, as in `(_: T).matchWith:`, the
+                # placeholder would bind only to the selector as well, so the function becomes
+                # a lambda with named parameters instead. So does a pair `_.f -> y`, which
+                # becomes `(_.f, y)` in Magic.
+                witness val given_SourceFile: util.SourceFile = tree.source
+                params = tree.args.asInstanceOf[List[ValDef]]
+                match tree.body:
+                case Match(selector: (Ident | Select | Apply | TypeApply), cases) as body:
+                    fn = Select(selector, nme.matchWith).withSpan(body.span.withEnd(body.span.point))
+                    casesFn = Match(EmptyTree, cases).withSpan(body.span)
+                    body1 = Apply(fn, casesFn :: Nil).withSpan(body.span)
+                    transform(WildcardFunction(params, body1).withSpan(tree.span))
+                case body: transform(withNamedParams(params, body).withSpan(tree.span))
             case _: super.transform(tree)
+
+        private def isPair(tree: Tree)(using Context): Boolean =
+            """ Is `tree` a pair `a -> b`?"""
+            match tree:
+            case InfixOp(_, op, _): op.name == nme.PUREARROW
+            case _: False
+
+        private def isInfixMatch(tree: Tree)(using Context): Boolean =
+            """ Is `tree` a match `e match { cases }` with a selector, where `e` is not followed by a dot?"""
+            match tree:
+            case (tree: Match): not tree.selector.isEmpty and not tree.isInline and not isPostfixMatch(tree)
+            case _: False
+
+        private def withNamedParams(params: List[ValDef], body: Tree)(using Context): Function =
+            """ The lambda `(x1, ..., xn) => body'`, where `body'` is `body` with references to the
+                placeholder parameters `params` replaced by references to fresh names `xi`
+            """
+            used = collection.mutable.Set[Name]()
+
+            collectNames =
+                new UntypedTreeTraverser:
+                    def traverse(tree: Tree)(using Context): Unit =
+                        match tree:
+                        case Ident(name): used += name.toTermName
+                        case (tree: MemberDef): used += tree.name.toTermName
+                        case _: ()
+                        traverseChildren(tree)
+
+            collectNames.traverse(body)
+            fresh = Iterator.`from`(0).map(i => termName(if i == 0: "x" else: s"x{i}")).filterNot(used.contains)
+            renaming = params.map(x => (x.name, fresh.next())).toMap
+
+            rename =
+                new UntypedTreeMap:
+                    override def transform(tree: Tree)(using Context): Tree =
+                        match tree:
+                        case Ident(name: TermName) if renaming.contains(name): cpy.Ident(tree)(renaming(name))
+                        case _: super.transform(tree)
+
+            Function(params.map(p => cpy.ValDef(p)(name = renaming(p.name))), rename.transform(body))
 
         private def isPostfixMatch(tree: Match)(using Context): Boolean =  # not so for sub-cases
             """ Is `tree` a match `e.match { cases }`, where the selector is followed by a dot?"""

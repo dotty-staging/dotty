@@ -719,6 +719,8 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
                 tree1 =
                     match tree:
                     case (tree: FunctionWithMods): untpd.FunctionWithMods(args, body, tree.mods)(using tree.source)
+                    case (tree: WildcardFunction):
+                        WildcardFunction(args.asInstanceOf[List[ValDef]], body)(using tree.source)
                     case _: untpd.Function(args, body)(using tree.source)
 
                 finalize(tree, tree1)

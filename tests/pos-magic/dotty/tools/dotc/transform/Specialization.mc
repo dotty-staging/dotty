@@ -187,9 +187,9 @@ object Specialization:
     def classSpecializedTypeParams(classSym: Symbol)(using Context): List[Type] =
         if not classSym.isClass or classSym.`is`(Flags.JavaDefined): List.empty
         else:
-            classSym.unforcedDecls.implicitDecls.collect: _ =>
-                match _.info:
-                case SpecializedEvidence(typeVar): typeVar
+            classSym.unforcedDecls.implicitDecls.collect:
+                _.info.matchWith:
+                    case SpecializedEvidence(typeVar): typeVar
 
     def methodSpecializedTypeParams(methodSym: Symbol)(using Context): List[Type] =
         methodSym.paramSymss.flatten.collect: denot =>

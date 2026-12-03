@@ -140,7 +140,7 @@ class SearchRoot extends SearchHistory:
                         val (_ as `in`, out) =
                             ps.partition:
                                 case (vref, rhs):
-                                    trees.exists: _ =>
+                                    trees.exists:
                                         _.existsSubTree:
                                             case (id: Ident): id.symbol == vref.symbol
                                             case _: False

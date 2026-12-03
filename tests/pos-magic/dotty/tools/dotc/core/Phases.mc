@@ -86,7 +86,7 @@ object Phases:
                 and p.isEnabled
 
             filteredPhases =
-                phasess.map: _ =>
+                phasess.map:
                     _.filter: p =>
                         try: isEnabled(p)
                         finally: stop |= stopBeforePhases.contains(p.phaseName)

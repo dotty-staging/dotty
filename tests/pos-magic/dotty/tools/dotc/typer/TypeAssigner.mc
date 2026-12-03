@@ -55,7 +55,7 @@ trait TypeAssigner:
 
     open def avoidingType(tpe: Type, bindings: List[Tree])(using Context): Type =
         syms = localSyms(bindings).filterConserve(_.isTerm)
-        replacements = bindings.flatMap(b => b.getAttachment(InlineProxySkolem).map((b.symbol, _)))
+        replacements = bindings.flatMap(b => b.getAttachment(InlineProxySkolem).map(x => (b.symbol, x)))
         if replacements.isEmpty: TypeOps.avoid(tpe, syms) else: TypeOps.avoid(tpe, syms, replacements.toMap)
 
     open def avoidPrivateLeaks(sym: Symbol)(using Context): Type =

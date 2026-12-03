@@ -164,19 +164,18 @@ object Plugin:
 
         enabled =
             (fromPaths ::: fromDirs) `map` local:
-                _ =>
-                    _.flatMap:
-                        case (classname, loader):
-                            Plugin.load(classname, loader).flatMap: clazz =>
-                                plugin = instantiate(clazz)
-                                if (seen.contains(classname)):
-                                    #[ a nod to scala/bug#7494, take the plugin classes distinctly ]# Failure:
-                                        new PluginLoadException(plugin.name, s"Ignoring duplicate plugin {plugin.name} ({classname})")
-                                else if (ignoring `contains` plugin.name):
-                                    Failure(new PluginLoadException(plugin.name, s"Disabling plugin {plugin.name}"))
-                                else:
-                                    seen += classname
-                                    Success(plugin)
+                _.flatMap:
+                    case (classname, loader):
+                        Plugin.load(classname, loader).flatMap: clazz =>
+                            plugin = instantiate(clazz)
+                            if (seen.contains(classname)):
+                                #[ a nod to scala/bug#7494, take the plugin classes distinctly ]# Failure:
+                                    new PluginLoadException(plugin.name, s"Ignoring duplicate plugin {plugin.name} ({classname})")
+                            else if (ignoring `contains` plugin.name):
+                                Failure(new PluginLoadException(plugin.name, s"Disabling plugin {plugin.name}"))
+                            else:
+                                seen += classname
+                                Success(plugin)
 
         enabled  # distinct and not disabled
 
