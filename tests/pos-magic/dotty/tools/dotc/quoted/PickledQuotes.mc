@@ -31,13 +31,13 @@ object PickledQuotes:
             pickled = pickle(tree)
             TastyString.pickle(pickled)
 
-    def quotedExprToTree[T](expr: quoted.Expr[T])(using Context): Tree =
+    def quotedExprToTree[T](expr: scala.quoted.Expr[T])(using Context): Tree =
         """ Transform the expression into its fully spliced Tree"""
         expr1 = expr.asInstanceOf[ExprImpl]
         ScopeException.checkInCorrectScope(expr1.scope, SpliceScope.getCurrent, expr1.tree, "Expr")
         changeOwnerOfTree(expr1.tree, ctx.owner)
 
-    def quotedTypeToTree(tpe: quoted.Type[?])(using Context): Tree =
+    def quotedTypeToTree(tpe: scala.quoted.Type[?])(using Context): Tree =
         """ Transform the expression into its fully spliced TypeTree"""
         tpe1 = tpe.asInstanceOf[TypeImpl]
         ScopeException.checkInCorrectScope(tpe1.scope, SpliceScope.getCurrent, tpe1.typeTree, "Type")
