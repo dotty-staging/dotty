@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package cc
-from .CaptureOps import IllegalCaptureRef, derivesFromCapSet, derivesFromCapability, derivesFromStateful, inheritedClassifier, isBoxed, isCaptureChecking, isCaptureCheckingOrSetup
+from .CaptureOps import IllegalCaptureRef, boxed, derivesFromCapSet, derivesFromCapability, derivesFromStateful, inheritedClassifier, isBoxed, isCaptureChecking, isCaptureCheckingOrSetup
 from .core import *
 from .Types import *
 from .Symbols import *

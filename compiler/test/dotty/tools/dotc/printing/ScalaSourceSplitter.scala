@@ -103,10 +103,12 @@ object ScalaSourceSplitter:
    *  An extension method counts as used if the source selects a member with its name.
    *  A package is recognized by its name, relative to a package of a package clause
    *  or absolute. Moved definitions that the source defines or imports by name are not
-   *  imported, and neither are those whose names a wildcard import of the source may
-   *  bind, according to `members`, since such an import takes precedence over the
-   *  definitions of a package in other sources. Nor are the definitions that the
-   *  source moves itself and uses without a prefix, which `split` imports where needed.
+   *  imported, where for an extension method other definitions count only if they
+   *  are class members that the source uses where they may be inherited. Neither are
+   *  those whose names a wildcard import of the source may bind, according to
+   *  `members`, since such an import takes precedence over the definitions of a
+   *  package in other sources. Nor are the definitions that the source moves itself
+   *  and uses without a prefix, which `split` imports where needed.
    */
   def withMovedReferences(name: String, tree: Tree, moved: Moved, members: Members)(using Context): Tree =
     MovedReferences(name, tree, moved, members).result
@@ -422,6 +424,32 @@ object ScalaSourceSplitter:
       collect.traverse(tree)
       names.toSet
 
+    /** The names that the source imports by name or defines as extension methods or
+     *  at package level. Only these hide a moved extension method of the same name,
+     *  since extension methods are resolved ignoring other definitions, as in
+     *  `self.superType.derivesFromCapTrait(cls)` in a class with a method
+     *  `derivesFromCapTrait`.
+     */
+    private val namesHidingExtensions: Set[String] =
+      val names = collection.mutable.Set[String]()
+      val collect = new UntypedTreeTraverser:
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case PackageDef(_, stats) =>
+              for case stat: MemberDef <- stats do names += stat.name.toString
+            case ExtMethods(_, methods) =>
+              for case meth: MemberDef <- methods do names += meth.name.toString
+            case Import(_, sels) =>
+              for sel <- sels if !sel.isWildcard && !sel.isGiven do
+                names += sel.imported.name.toString
+                sel.renamed match
+                  case Ident(rename) => names += rename.toString
+                  case _ =>
+            case _ =>
+          traverseChildren(tree)
+      collect.traverse(tree)
+      names.toSet
+
     /** The names that the wildcard imports of the source may bind. An imported path
      *  is resolved relative to the packages of the package clauses, to the paths of
      *  preceding imports, or as an absolute path.
@@ -479,6 +507,41 @@ object ScalaSourceSplitter:
     private def isUsed(defName: String, move: Move): Boolean =
       unqualifiedNames.contains(defName) || move.isExtension && selectedNames.contains(defName)
 
+    /** The names of the members of the classes and traits of the source that the
+     *  source uses without a prefix outside of the classes and traits that define
+     *  them. These are references to members that may be inherited.
+     */
+    private val inheritedMemberNames: Set[String] =
+      val memberNames = collection.mutable.Set[String]()
+      val uses = collection.mutable.ListBuffer[(String, List[Set[String]])]()
+      val collect = new UntypedTreeTraverser:
+        var enclosing: List[Set[String]] = Nil // the members of the enclosing classes
+        def traverse(tree: Tree)(using Context): Unit =
+          tree match
+            case TypeDef(_, impl: Template) =>
+              val members = impl.body.collect { case stat: MemberDef => stat.name.toString }.toSet
+              memberNames ++= members
+              val saved = enclosing
+              enclosing = members :: enclosing
+              try traverseChildren(tree) finally enclosing = saved
+            case Ident(name) =>
+              uses += ((name.toString, enclosing))
+            case _ =>
+              traverseChildren(tree)
+      collect.traverse(tree)
+      uses.collect { case (name, enclosing) if !enclosing.exists(_.contains(name)) => name }
+        .filter(memberNames.contains).toSet
+
+    /** Does a definition or named import of the source hide the moved definition
+     *  `defName`? Of the other definitions of the source, a class member hides a
+     *  moved extension method only if the source uses it where it may be inherited,
+     *  since an import would clash with the inherited member there.
+     */
+    private def isHidden(defName: String, move: Move): Boolean =
+      if move.isExtension then
+        namesHidingExtensions.contains(defName) || inheritedMemberNames.contains(defName)
+      else localNames.contains(defName)
+
     /** The names imported by the imports added after wildcard imports */
     private val importedAfterWildcard = collection.mutable.Set[String]()
 
@@ -487,7 +550,7 @@ object ScalaSourceSplitter:
      */
     private def importsOfUsed(qual: Option[Tree], movedHere: Map[String, Move]): List[Tree] =
       val used = movedHere.filter: (defName, move) =>
-        isUsed(defName, move) && !localNames.contains(defName) && !importedAfterWildcard.contains(defName)
+        isUsed(defName, move) && !isHidden(defName, move) && !importedAfterWildcard.contains(defName)
       used.keys.toList.groupBy(movedHere(_).obj).toList.sortBy(_._1).map: (companion, names) =>
         val companionRef = qual.fold(Ident(companion.toTermName))(Select(_, companion.toTermName))
         Import(companionRef, names.sorted.map(n => ImportSelector(Ident(n.toTermName))))

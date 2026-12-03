@@ -328,12 +328,12 @@ object Trees:
             code by `end this`, so its `srcName` should return `this`.
         """
 
-        def withEndMarker(): {_self_} = _self_.withAttachment(HasEndMarker, ())
+        def withEndMarker(): {self} = _self_.withAttachment(HasEndMarker, ())
 
-        def withEndMarker(copyFrom: WithEndMarker[?]): {_self_} =
+        def withEndMarker(copyFrom: WithEndMarker[?]): {self} =
             if copyFrom.hasEndMarker: self.withEndMarker() else: self
 
-        def dropEndMarker(): {_self_} =
+        def dropEndMarker(): {self} =
             _self_.removeAttachment(HasEndMarker)
             self
 

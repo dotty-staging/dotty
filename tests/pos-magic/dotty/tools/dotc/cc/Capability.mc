@@ -1,7 +1,7 @@
 # package dotty.tools
 # package dotc
 # package cc
-from .CaptureOps import ExceptCapability, FunctionOrMethod, MaybeCapability, OnlyCapability, ReadOnlyCapability, captureSet, ccState, derivesFromCapSet, derivesFromCapability, inheritedClassifier, isAliasFun, isCaptureChecking, isClassifiedCapabilityClass, isTopClassifier, isTrackableRef, marksExistentialScope, stripCapturing, widenOwner
+from .CaptureOps import ExceptCapability, FunctionOrMethod, MaybeCapability, OnlyCapability, ReadOnlyCapability, captureSet, ccState, derivesFromCapSet, derivesFromCapTrait, derivesFromCapability, inheritedClassifier, isAliasFun, isCaptureChecking, isClassifiedCapabilityClass, isTopClassifier, isTrackableRef, marksExistentialScope, stripCapturing, widenOwner
 from .core import *
 from .Types import *
 from .Symbols import *

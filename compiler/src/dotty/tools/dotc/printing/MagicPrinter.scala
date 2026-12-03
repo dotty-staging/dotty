@@ -98,6 +98,14 @@ extends MagicPrinterComments(sourceComments):
       enclosingClass = saved
       enclosingClasses = savedAll
 
+  /** The Scala self alias `x` of the innermost enclosing class, if it has one.
+   *  In a type, `x` is printed as `self`, since `x.type` is the same as `this.type`
+   *  there, and the private value `x` that defines the alias in Magic must not
+   *  appear in the signatures of public members. This does not apply in
+   *  refinements, where `self` would refer to the refinement.
+   */
+  private var selfAlias: Option[TermName] = None
+
   /** Can lines be broken to keep them short? This is the case in tail positions
    *  of statements, where nothing follows on the same line.
    */
@@ -122,7 +130,27 @@ extends MagicPrinterComments(sourceComments):
       inPattern = savedPattern
       inType = savedType
 
+  /** The scopes in the printed Scala tree that define an operator `&&` or `||`
+   *  themselves, as pairs of operator name and scope span. Within such a scope
+   *  the operator is not translated to `and` or `or`, since this would bypass
+   *  a definition such as `extension (s: String) def &&(t: String)`.
+   */
+  private var logicalOpScopes: List[(Name, util.Spans.Span)] = Nil
+
   def toText(tree: Tree): Text =
+    if fromScala then
+      def scopes(stats: List[Tree], span: util.Spans.Span): List[(Name, util.Spans.Span)] =
+        stats.flatMap:
+          case stat: DefDef if stat.name == nme.ZAND || stat.name == nme.ZOR => (stat.name, span) :: Nil
+          case ExtMethods(_, methods) => scopes(methods, span)
+          case _ => Nil
+      val collect = UntypedDeepFolder[List[(Name, util.Spans.Span)]]: (acc, t) =>
+        t match
+          case t: Block => scopes(t.stats, t.span) ++ acc
+          case t: Template => scopes(t.body, t.span) ++ acc
+          case t: PackageDef => scopes(t.stats, t.span) ++ acc
+          case _ => acc
+      logicalOpScopes = collect(Nil, tree)
     val tree1 = if fromScala then ScalaNormalizer.transform(tree) else tree
     initComments(tree1)
     val doc = tree1 match
@@ -880,7 +908,13 @@ extends MagicPrinterComments(sourceComments):
     val extensible = owner match
       case owner: TypeDef => isExtensibleElsewhere(owner.mods)
       case _ => false // objects, anonymous classes, and enum cases
-    val bodyDoc = inClass(owner)(inExtensible(extensible)(inStats(block = false)(statsDoc(body, end))))
+    val savedAlias = selfAlias
+    selfAlias =
+      if !fromScala || impl.self.isEmpty || impl.self.name == nme.WILDCARD then None
+      else Some(impl.self.name)
+    val bodyDoc =
+      try inClass(owner)(inExtensible(extensible)(inStats(block = false)(statsDoc(body, end))))
+      finally selfAlias = savedAlias
     val leading =
       if owner == null then Nil
       else leadingDoc(owner, isMultiLineInSource(body).getOrElse(!bodyDoc.isSingleLine))
@@ -1248,6 +1282,7 @@ extends MagicPrinterComments(sourceComments):
 
   private def exprCore(tree: Tree): Doc = tree match
     case EmptyTree => Doc("")
+    case tree: Ident if inType && selfAlias.contains(tree.name) => Doc("self")
     case tree: Ident => Doc(nameStr(tree))
     case _ if fromScala && isScalaOnly(tree) => scalaExpr(tree)
     case tree @ Select(qual, name) if inType && name.isTypeName && !qual.isEmpty && (fromScala || qual.isType) =>
@@ -1383,7 +1418,10 @@ extends MagicPrinterComments(sourceComments):
         case Typed(id: Ident, tpt) => ascribed(Doc(nameStr(id))) ~ typ(tpt)
         case EmptyTree if fromScala => Doc("_: AnyRef") // Scala's `{ decls }`
         case tpt => Doc("_: ") ~ typ(tpt)
-      val declDocs = decls.map(stat(_))
+      // `self` in a refinement refers to the refinement, not to the enclosing class
+      val savedAlias = selfAlias
+      selfAlias = None
+      val declDocs = try decls.map(stat(_)) finally selfAlias = savedAlias
       if declDocs.length == 1 && declDocs.head.isSingleLine then
         Doc("{") ~ prefixDoc ~ " with " ~ declDocs.head ~ "}"
       else
@@ -1453,7 +1491,7 @@ extends MagicPrinterComments(sourceComments):
     val opText = opStr(op)
     val fromSuite =
       isBlockLike(right)
-      || (operand(right, infixPrec(op.name), isLeft = false, op.name.isRightAssocOperatorName) ne right)
+      || (operand(right, infixPrec(op), isLeft = false, op.name.isRightAssocOperatorName) ne right)
     if fromSuite then suite(Doc(opText), right)
     else Doc(s"$opText ") ~ noBreaks(expr(right))
 
@@ -1895,13 +1933,20 @@ extends MagicPrinterComments(sourceComments):
     case tree: DefDef if tree.name == nme.CONSTRUCTOR => false // secondary constructor
     case _ => true
 
-  /** A Scala operator. `&&` and `||` become `and` and `or`, and alphanumeric
-   *  operators are backquoted.
+  /** Is `op` the Scala operator `name` (`&&` or `||`) with its standard meaning,
+   *  so that it can be translated to `and` or `or`?
+   */
+  private def isLogicalOp(op: Ident, name: Name): Boolean =
+    !inType && op.name == name
+    && !logicalOpScopes.exists((n, span) => n == name && span.contains(op.span))
+
+  /** A Scala operator. `&&` and `||` become `and` and `or`, unless they are
+   *  defined in an enclosing scope, and alphanumeric operators are backquoted.
    */
   private def scalaOpStr(op: Ident): String =
     val name = op.name
-    if !inType && name == nme.ZAND then "and"
-    else if !inType && name == nme.ZOR then "or"
+    if isLogicalOp(op, nme.ZAND) then "and"
+    else if isLogicalOp(op, nme.ZOR) then "or"
     else if Chars.isScalaLetter(name.firstCodePoint) then s"`$name`"
     else nameStr(op)
 
@@ -1960,7 +2005,7 @@ extends MagicPrinterComments(sourceComments):
       val fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
       expr(Apply(fn, args)(using tree.source).withSpan(tree.span))
     case InfixOp(left, op, right) =>
-      val prec = infixPrec(op.name)
+      val prec = infixPrec(op)
       val rightAssoc = op.name.isRightAssocOperatorName
       val left1 = operand(left, prec, isLeft = true, rightAssoc)
       val right1 = operand(if rightAssoc then right else tupleArg(right), prec, isLeft = false, rightAssoc)
@@ -2029,17 +2074,18 @@ extends MagicPrinterComments(sourceComments):
       else qualDoc ~ ("." + nameStr(tree))
 
   /** The Magic precedence of a Scala infix operator, where higher binds tighter */
-  private def infixPrec(op: Name): Int =
+  private def infixPrec(opId: Ident): Int =
+    val op = opId.name
     if inType then magic.Parsers.precedence(op)
-    else if op == nme.ZOR then OrPrec
-    else if op == nme.ZAND then AndPrec
+    else if isLogicalOp(opId, nme.ZOR) then OrPrec
+    else if isLogicalOp(opId, nme.ZAND) then AndPrec
     else if Tokens.symbolicCompareOperatorNames.contains(op.toTermName) then ComparisonPrec
     else if op.isOpAssignmentName then LowestPrec
     else magic.Parsers.precedence(op)
 
   /** The Magic precedence of a Scala operand */
   private def operandPrec(tree: Tree): Int = tree match
-    case InfixOp(_, op, _) => infixPrec(op.name)
+    case InfixOp(_, op, _) => infixPrec(op)
     case PrefixOp(op, _) => if op.name == nme.raw.BANG then NotPrec else PrefixPrec
     case Block(Nil, e) => operandPrec(e)
     case _: Function | _: If | _: Match | _: ParsedTry | _: WhileDo | _: ForDo

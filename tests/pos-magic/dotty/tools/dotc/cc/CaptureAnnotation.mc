@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package cc
+from .CaptureOps import boxed
 from .core import *
 from .Types import *
 from .Symbols import *

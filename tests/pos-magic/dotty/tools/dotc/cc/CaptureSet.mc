@@ -2,7 +2,7 @@
 # package dotc
 # package cc
 from .Capability import Capabilities
-from .CaptureOps import DeepTypeAccumulator, captureSet, ccState, derivesFromCapSet, derivesFromCapTrait, derivesFromStateful, isBoxed, isTopClassifier, qualString, unboxed
+from .CaptureOps import DeepTypeAccumulator, boxed, captureSet, ccState, classifier, derivesFromCapSet, derivesFromCapTrait, derivesFromStateful, isBoxed, isTopClassifier, qualString, unboxed
 from .core import *
 from .Types import *
 from .Symbols import *
