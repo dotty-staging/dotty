@@ -6,7 +6,7 @@ import core.Contexts.*
 import core.Names
 import core.Names.Name
 import core.Types.{Type, TypeBounds}
-import core.Flags.*
+import core.Flags.{Synthetic, *}
 import core.NameKinds
 import core.StdNames.nme
 import SymbolInformation.{Kind => k}

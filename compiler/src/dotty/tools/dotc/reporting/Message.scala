@@ -5,7 +5,8 @@ package reporting
 import core.*
 import Contexts.*, Decorators.*, Symbols.*, Types.*, Flags.*
 import printing.{RefinedPrinter, MessageLimiter}
-import printing.Texts.{Text, Str}
+import printing.Texts
+import printing.Texts.Text
 import printing.Formatting.hl
 import config.SourceVersion
 import util.SimpleIdentitySet
@@ -273,7 +274,7 @@ object Message:
 
     override def toTextCapability(c: Capability): Text =
       (c, super.toTextCapability(c)) match
-        case (c: RootCapability, Str(s)) if seen.isActive =>
+        case (c: RootCapability, Texts.Str(s)) if seen.isActive =>
           seen.record(s, isType = false, c)
         case (_, txt) =>
           txt
@@ -306,7 +307,7 @@ object Message:
     override def toText(tp: Type): Text =
       if !tp.exists || tp.isErroneous then seen.nonSensical = true
       tp match
-        case tp: TypeRef if useSourceModule(tp.symbol) => Str("object ") ~ super.toText(tp)
+        case tp: TypeRef if useSourceModule(tp.symbol) => this.Str("object ") ~ super.toText(tp)
         case _ => super.toText(tp)
 
     override def toText(sym: Symbol): Text =

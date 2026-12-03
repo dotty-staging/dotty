@@ -452,7 +452,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         if refs.isRefining && refs.elems.exists(isSkolemRooted) =>
           apply(parent)
         case t @ CapturingType(parent, refs) =>
-          derivedCapturingType(t, apply(parent), refs)
+          this.derivedCapturingType(t, apply(parent), refs)
         case _ =>
           mapOver(t)
 

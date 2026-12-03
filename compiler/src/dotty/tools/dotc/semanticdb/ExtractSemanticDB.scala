@@ -5,12 +5,12 @@ package semanticdb
 import core.*
 import Phases.*
 import ast.tpd.*
-import ast.Trees.{WithEndMarker, mods}
+import ast.Trees.{WithEndMarker, mods, *}
 import Contexts.*
 import Symbols.*
-import Flags.*
+import Flags.{Synthetic, *}
 import Names.Name
-import Types.*
+import Types.{Type, *}
 import StdNames.{nme, tpnme}
 import NameOps.*
 import Denotations.StaleSymbol

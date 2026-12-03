@@ -4,7 +4,7 @@ package semanticdb
 
 import core.Contexts.*
 import core.Symbols.*
-import core.Flags.*
+import core.Flags.{Synthetic, *}
 import core.MissingType
 import core.NameOps.*
 import core.Names.*
