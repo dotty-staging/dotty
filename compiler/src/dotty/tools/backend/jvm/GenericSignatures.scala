@@ -12,6 +12,7 @@ import dotty.tools.dotc.core.Names.Name
 import dotty.tools.dotc.core.NameOps.*
 import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.core.Types.*
+import dotty.tools.dotc.core.Types.ClassInfo
 import dotty.tools.dotc.core.TypeApplications.*
 import dotty.tools.dotc.core.TypeErasure.*
 import dotty.tools.dotc.core.classfile.ClassfileConstants

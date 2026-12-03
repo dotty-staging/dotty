@@ -1,6 +1,6 @@
 package dotty.tools.dotc.semanticdb
 
-import dotty.tools.dotc.ast.tpd.*
+import dotty.tools.dotc.ast.tpd.{Tree, *}
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.core.Flags.*
 import dotty.tools.dotc.core.StdNames.nme
