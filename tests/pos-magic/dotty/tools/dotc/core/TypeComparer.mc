@@ -2028,7 +2028,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
         case RefinedType(parent, rname, rinfo): decomposeRefinements(parent, (rname, rinfo) :: refines)
         case AndType(tp1, tp2):
             AndType(decomposeRefinements(tp1, refines), decomposeRefinements(tp2, refines))
-        case _: refines.map((RefinedType(tp, _, _): Type)).reduce(AndType(_, _))
+        case _: refines.map((x, x1) => (RefinedType(tp, x, x1): Type)).reduce(AndType(_, _))
 
     open def containsAnd(tp: Type): Boolean =
         """ Can comparing this type on the left lead to an either? This is the case if
