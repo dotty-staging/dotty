@@ -290,6 +290,7 @@ class Definitions {
 
   @tu lazy val MagicPackage: Symbol = requiredPackage("magic")
     @tu lazy val Magic_c: Symbol = MagicPackage.requiredMethod("c")
+    @tu lazy val Magic_local: Symbol = MagicPackage.requiredMethod("local")
 
   @tu lazy val MagicComptimePackage: Symbol = requiredPackage("magic.comptime")
   @tu lazy val MagicInternalModuleClass: Symbol = requiredModule("magic.comptime.internal").moduleClass
