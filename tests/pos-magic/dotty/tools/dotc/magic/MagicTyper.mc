@@ -47,13 +47,14 @@ object MagicTyper:
 
     case class BindingKind(prec: Typer.BindingPrec, priority: Int, isImport: Boolean = False):
         def exists = priority != 0
-        def isExplicit = priority == 2
+        def isExplicit = priority == 3
 
     val NothingBound = BindingKind(BindingPrec.NothingBound, 0)
+    val InPackage = BindingKind(BindingPrec.PackageClause, 1)
     val WildImport = BindingKind(BindingPrec.WildImport, 1, isImport = True)
-    val NamedImport = BindingKind(BindingPrec.NamedImport, 2, isImport = True)
-    val Inheritance = BindingKind(BindingPrec.Inheritance, 1)
-    val Definition = BindingKind(BindingPrec.Definition, 2)
+    val NamedImport = BindingKind(BindingPrec.NamedImport, 3, isImport = True)
+    val Inheritance = BindingKind(BindingPrec.Inheritance, 2)
+    val Definition = BindingKind(BindingPrec.Definition, 3)
 
     open class TopLevelNameCache:
         """ A class to cache toplevel names visible for name resolution once the
@@ -323,7 +324,11 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
 
                 foundPrec =
                     match found:
-                    case (found: NamedType) if isInherited(found.denot, curOwner): Inheritance
+                    case (found: NamedType):
+                        if isInherited(found.denot, curOwner): Inheritance
+                        else:
+                            foundFile = found.symbol.associatedFile
+                            if foundFile != None and foundFile != ctx.source.file: InPackage else: Definition
                     case _: Definition
 
                 disambiguate(found, foundPrec)
@@ -343,7 +348,9 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
                 curCtx := curCtx.outer
                 not isNewScope(curCtx, scopeCtx)
             : ()
-            if foundKind == Definition or foundKind == NamedImport and not extMethod: found
+            if foundKind == Definition or foundKind == NamedImport and not extMethod:
+                # highest priority, return found
+                found
             else:
                 if not foundKind.exists or not foundKind.isExplicit and foundHere:  # e.g. inherited in same scope
                     # Search wildcard imports

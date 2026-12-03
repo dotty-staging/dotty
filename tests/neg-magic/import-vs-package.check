@@ -1,0 +1,8 @@
+-- [E049] Reference Error: tests/neg-magic/import-vs-package/WithImport.mc:4:20 ----------------------------------------
+4 |    def describe(p: Path): String = p.toString                 # error, ambiguous
+  |                    ^^^^
+  |                    Reference to Path is ambiguous.
+  |                    It is both imported by from java.nio.file import ...
+  |                    and found subsequently in package <empty>
+  |
+  | longer explanation available when compiling with `-explain`
