@@ -15,7 +15,7 @@ import config.Feature
 import config.Printers.inlining
 import ErrorReporting.errorTree
 import util.{SimpleIdentitySet, SrcPos}
-import Nullables.computeNullableDeeply
+import Nullables.{computeNullable, computeNullableDeeply}
 
 import collection.mutable
 import reporting.trace
@@ -1051,7 +1051,7 @@ class Inliner(val call: tpd.Tree)(using Context):
           inlineIfNeeded(res, pt, locked)
         else
           ensureAccessible(res.tpe, tree.qualifier.isInstanceOf[untpd.Super], tree.srcPos)
-          res
+          res.computeNullable() // as in Typer.typedSelect, e.g. for `!x` with a null test `x`
     }
 
     override def typedIf(tree: untpd.If, pt: Type)(using Context): Tree =

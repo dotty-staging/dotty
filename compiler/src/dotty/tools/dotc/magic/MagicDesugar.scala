@@ -58,9 +58,9 @@ object MagicDesugar:
         if op.isBackquoted || op.name.isTypeName then tree
         else op.name match
         case nme.or =>
-            Apply(ref(defn.Magic_or).withSpan(op.span), l, r).withSpan(tree.span)
+            Apply(Apply(ref(defn.Magic_or).withSpan(op.span), l).withSpan(l.span.union(op.span)), r).withSpan(tree.span)
         case nme.and =>
-            Apply(ref(defn.Magic_and).withSpan(op.span), l, r).withSpan(tree.span)
+            Apply(Apply(ref(defn.Magic_and).withSpan(op.span), l).withSpan(l.span.union(op.span)), r).withSpan(tree.span)
         case nme.in =>
             tree
         case nme.not_in =>
@@ -68,7 +68,7 @@ object MagicDesugar:
                 PrefixOp(cpy.Ident(op)(nme.not),
                     cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.in), r)))
         case nme.is =>
-            Apply(ref(defn.Magic_is).withSpan(op.span), l, r).withSpan(tree.span)
+            Apply(Apply(ref(defn.Magic_is).withSpan(op.span), l).withSpan(l.span.union(op.span)), r).withSpan(tree.span)
         case nme.is_not =>
             cpy.InfixOp(tree)(l, cpy.Ident(op)(nme.ne), r)
         case _ if symbolicCompareOperatorNames.contains(op.name.asTermName) =>
