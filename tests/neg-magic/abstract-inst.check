@@ -1,12 +1,24 @@
 -- [E006] Not Found Error: tests/neg-magic/abstract-inst.mc:5:0 --------------------------------------------------------
 5 |Foo()  # error
   |^^^
-  |Foo is abstract, cannot be instantiated
+  |class Foo is abstract, cannot be instantiated
   |
   | longer explanation available when compiling with `-explain`
 -- [E006] Not Found Error: tests/neg-magic/abstract-inst.mc:7:0 --------------------------------------------------------
-7 |bar() # error
+7 |Bar()  # error
+  |^^^
+  |trait Bar is abstract, cannot be instantiated
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E006] Not Found Error: tests/neg-magic/abstract-inst.mc:9:0 --------------------------------------------------------
+9 |bar() # error
   |^^^
   |Not found: bar - did you mean Bar?
   |
   | longer explanation available when compiling with `-explain`
+-- [E006] Not Found Error: tests/neg-magic/abstract-inst.mc:11:8 -------------------------------------------------------
+11 |println(Foo) # error
+   |        ^^^
+   |        class Foo does not have a companion object
+   |
+   | longer explanation available when compiling with `-explain`

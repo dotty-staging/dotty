@@ -1,7 +1,7 @@
 -- [E006] Not Found Error: tests/neg-magic/abstract-modifier.mc:4:8 ----------------------------------------------------
 4 |val a = A()  # error
   |        ^
-  |        A is abstract, cannot be instantiated
+  |        class A is abstract, cannot be instantiated
   |
   | longer explanation available when compiling with `-explain`
 -- [E063] Syntax Error: tests/neg-magic/abstract-modifier.mc:6:13 ------------------------------------------------------
