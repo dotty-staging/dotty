@@ -4,8 +4,8 @@ package semanticdb
 
 import core.*
 import Phases.*
-import ast.tpd.*
-import ast.Trees.{WithEndMarker, mods, *}
+import ast.tpd.{Tree, *}
+import ast.Trees.{WithEndMarker, mods}
 import Contexts.*
 import Symbols.*
 import Flags.{Synthetic, *}
