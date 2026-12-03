@@ -103,6 +103,14 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             enclosingClass := saved
             enclosingClasses := savedAll
 
+    private var selfAlias: Option[TermName] := `None`
+    """ The Scala self alias `x` of the innermost enclosing class, if it has one.
+        In a type, `x` is printed as `self`, since `x.type` is the same as `this.type`
+        there, and the private value `x` that defines the alias in Magic must not
+        appear in the signatures of public members. This does not apply in
+        refinements, where `self` would refer to the refinement.
+    """
+
     private var breaksAllowed := True
     """ Can lines be broken to keep them short? This is the case in tail positions
         of statements, where nothing follows on the same line.
@@ -130,7 +138,30 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             inPattern := savedPattern
             inType := savedType
 
+    private var logicalOpScopes: List[(Name, util.Spans.Span)] := Nil
+    """ The scopes in the printed Scala tree that define an operator `&&` or `||`
+        themselves, as pairs of operator name and scope span. Within such a scope
+        the operator is not translated to `and` or `or`, since this would bypass
+        a definition such as `extension (s: String) def &&(t: String)`.
+    """
+
     open def toText(tree: Tree): Text =
+        if fromScala:
+            def scopes(stats: List[Tree], span: util.Spans.Span): List[(Name, util.Spans.Span)] =
+                stats.flatMap:
+                    case (stat: DefDef) if stat.name == nme.ZAND or stat.name == nme.ZOR: (stat.name, span) :: Nil
+                    case ExtMethods(_, methods): scopes(methods, span)
+                    case _: Nil
+
+            collect =
+                UntypedDeepFolder[List[(Name, util.Spans.Span)]]: (acc, t) =>
+                    match t:
+                    case (t: Block): scopes(t.stats, t.span) ++ acc
+                    case (t: Template): scopes(t.body, t.span) ++ acc
+                    case (t: PackageDef): scopes(t.stats, t.span) ++ acc
+                    case _: acc
+
+            logicalOpScopes := collect(Nil, tree)
         tree1 = if fromScala: ScalaNormalizer.transform(tree) else: tree
         initComments(tree1)
 
@@ -940,7 +971,14 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             case (owner: TypeDef): isExtensibleElsewhere(owner.mods)
             case _: False  # objects, anonymous classes, and enum cases
 
-        bodyDoc = inClass(owner)(inExtensible(extensible)(inStats(block = False)(statsDoc(body, end))))
+        savedAlias = selfAlias
+        selfAlias :=
+            if not fromScala or impl._self_.isEmpty or impl._self_.name == nme.WILDCARD: `None`
+            else: Some(impl._self_.name)
+
+        bodyDoc =
+            try: inClass(owner)(inExtensible(extensible)(inStats(block = False)(statsDoc(body, end))))
+            finally: selfAlias := savedAlias
 
         leading =
             if owner == None: Nil
@@ -1322,6 +1360,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
     private def exprCore(tree: Tree): Doc =
         match tree:
         case EmptyTree: Doc("")
+        case (tree: Ident) if inType and selfAlias.contains(tree.name): Doc("self")
         case (tree: Ident): Doc(nameStr(tree))
         case _ if fromScala and isScalaOnly(tree): scalaExpr(tree)
         case Select(qual, name) as tree if inType and name.isTypeName and not qual.isEmpty and (fromScala or qual.isType):
@@ -1452,7 +1491,14 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
                 case EmptyTree if fromScala: Doc("_: AnyRef")  # Scala's `{ decls }`
                 case tpt: Doc("_: ") ~ typ(tpt)
 
-            declDocs = decls.map(stat(_))
+            # `self` in a refinement refers to the refinement, not to the enclosing class
+            savedAlias = selfAlias
+            selfAlias := `None`
+
+            declDocs =
+                try: decls.map(stat(_))
+                finally: selfAlias := savedAlias
+
             if declDocs.length == 1 and declDocs.head.isSingleLine:
                 Doc("{") ~ prefixDoc ~ " with " ~ declDocs.head ~ "}"
             else: (Doc("{") ~ prefixDoc ~ " with:").block(Doc.lines(declDocs)).over(Doc("}"))
@@ -1525,7 +1571,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
 
         fromSuite =
             isBlockLike(right)
-            or (operand(right, infixPrec(op.name), isLeft = False, op.name.isRightAssocOperatorName) `ne` right)
+            or (operand(right, infixPrec(op), isLeft = False, op.name.isRightAssocOperatorName) `ne` right)
 
         if fromSuite: suite(Doc(opText), right) else: Doc(s"{opText} ") ~ noBreaks(expr(right))
 
@@ -1990,13 +2036,20 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         case (tree: DefDef) if tree.name == nme.CONSTRUCTOR: False  # secondary constructor
         case _: True
 
+    private def isLogicalOp(op: Ident, name: Name): Boolean =
+        """ Is `op` the Scala operator `name` (`&&` or `||`) with its standard meaning,
+            so that it can be translated to `and` or `or`?
+        """
+        not inType and op.name == name
+        and not logicalOpScopes.exists((n, span) => n == name and span.contains(op.span))
+
     private def scalaOpStr(op: Ident): String =
-        """ A Scala operator. `&&` and `||` become `and` and `or`, and alphanumeric
-            operators are backquoted.
+        """ A Scala operator. `&&` and `||` become `and` and `or`, unless they are
+            defined in an enclosing scope, and alphanumeric operators are backquoted.
         """
         name = op.name
-        if not inType and name == nme.ZAND: "and"
-        else if not inType and name == nme.ZOR: "or"
+        if isLogicalOp(op, nme.ZAND): "and"
+        else if isLogicalOp(op, nme.ZOR): "or"
         else if Chars.isScalaLetter(name.firstCodePoint): s"`{name}`"
         else: nameStr(op)
 
@@ -2053,7 +2106,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             fn = Select(recv, op.name)(using tree.source).withSpan(left.span.union(op.span))
             expr(Apply(fn, args)(using tree.source).withSpan(tree.span))
         case InfixOp(left, op, right):
-            prec = infixPrec(op.name)
+            prec = infixPrec(op)
             rightAssoc = op.name.isRightAssocOperatorName
             left1 = operand(left, prec, isLeft = True, rightAssoc)
             right1 = operand(if rightAssoc: right else: tupleArg(right), prec, isLeft = False, rightAssoc)
@@ -2126,11 +2179,12 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             qualStr = qualDoc.text
             if qualStr == "self": Doc(nameStr(tree)) else: qualDoc ~ ("." + nameStr(tree))
 
-    private def infixPrec(op: Name): Int =
+    private def infixPrec(opId: Ident): Int =
         """ The Magic precedence of a Scala infix operator, where higher binds tighter"""
+        op = opId.name
         if inType: magic.Parsers.precedence(op)
-        else if op == nme.ZOR: OrPrec
-        else if op == nme.ZAND: AndPrec
+        else if isLogicalOp(opId, nme.ZOR): OrPrec
+        else if isLogicalOp(opId, nme.ZAND): AndPrec
         else if Tokens.symbolicCompareOperatorNames.contains(op.toTermName): ComparisonPrec
         else if op.isOpAssignmentName: LowestPrec
         else: magic.Parsers.precedence(op)
@@ -2138,7 +2192,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
     private def operandPrec(tree: Tree): Int =
         """ The Magic precedence of a Scala operand"""
         match tree:
-        case InfixOp(_, op, _): infixPrec(op.name)
+        case InfixOp(_, op, _): infixPrec(op)
         case PrefixOp(op, _): if op.name == nme.raw.BANG: NotPrec else: PrefixPrec
         case Block(Nil, e): operandPrec(e)
         case (_: Function) | (_: If) | (_: Match) | (_: ParsedTry) | (_: WhileDo) | (_: ForDo) | (_: Throw) | (_: Return) | (_: Assign) | (_: Block):

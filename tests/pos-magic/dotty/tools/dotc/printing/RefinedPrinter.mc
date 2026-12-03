@@ -30,7 +30,7 @@ from .config.SourceVersion import *
 from .dotty.tools.dotc.util import SourcePosition
 from .dotty.tools.dotc.ast.untpd import MemberDef, Modifiers, PackageDef, RefTree, Template, TypeDef, ValOrDefDef
 from .cc import *
-from .cc.CaptureOps import IllegalCaptureRef, isRetains, retainedElements, retainedSet
+from .cc.CaptureOps import IllegalCaptureRef, captureSet, isRetains, retainedElements, retainedSet
 from .cc.Mutability import isUpdateMethod
 from .dotty.tools.dotc.parsing import JavaParsers
 from .dotty.tools.dotc.transform.TreeExtractors import BinaryOp

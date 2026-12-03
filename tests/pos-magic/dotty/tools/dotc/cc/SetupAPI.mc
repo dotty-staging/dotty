@@ -2,7 +2,7 @@
 # package dotc
 # package cc
 from .Capability import Capabilities
-from .CaptureOps import IllegalCaptureRef, baseClassHasExplicitNonUniversalSelfType, boxDeeply, captureSet, ccState, containsGlobalFreshDirectly, depFun, derivedCapturingType, derivesFromCapSet, derivesFromCapability, hasTrackedParts, isAlwaysPure, isBoxed, isClassifiedCapabilityClass, isPureClass, isRefiningParamAccessor, isRetains, isRetainsLike, marksExistentialScope, retainedElements
+from .CaptureOps import IllegalCaptureRef, baseClassHasExplicitNonUniversalSelfType, boxDeeply, boxed, captureSet, ccState, containsGlobalFreshDirectly, depFun, derivedCapturingType, derivesFromCapSet, derivesFromCapability, hasTrackedParts, isAlwaysPure, isBoxed, isClassifiedCapabilityClass, isPureClass, isRefiningParamAccessor, isRetains, isRetainsLike, marksExistentialScope, retainedElements
 from .core import *
 from .Phases import *
 from .DenotTransformers import *

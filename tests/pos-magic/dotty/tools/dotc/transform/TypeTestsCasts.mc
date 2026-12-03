@@ -121,7 +121,7 @@ object TypeTestsCasts:
                                 #   - T1 <:< T2 | T3
                                 #   - T1 & T2 <:< T3
                                 # See TypeComparer#either
-                                recur(tp1, P) and recur(tp2, P)
+                                recur(tp1, P) && recur(tp2, P)
                             case FlexibleType(hi): recur(hi, P)
                             case x:
                                 # always false test warnings are emitted elsewhere
@@ -131,14 +131,12 @@ object TypeTestsCasts:
                                     if tparams.isEmpty: x else: x.appliedTo(tparams.map(_ => WildcardType))
 
                                 (TypeComparer.provablyDisjoint(xApplied, tpe.derivedAppliedType(tycon, targs.map(_ => WildcardType))) or typeArgsDeterminable(X, tpe)) ||| i"its type arguments can't be determined from {X}"
-                        case AndType(tp1, tp2): recur(X, tp1) and recur(X, tp2)
-                        case OrType(tp1, tp2): recur(X, tp1) and recur(X, tp2)
+                        case AndType(tp1, tp2): recur(X, tp1) && recur(X, tp2)
+                        case OrType(tp1, tp2): recur(X, tp1) && recur(X, tp2)
                         case AnnotatedType(t, _): recur(X, t)
-                        case (tp2: RefinedType):
-                            recur(X, tp2.parent)
-                            and (TypeComparer.hasMatchingMember(tp2.refinedName, X, tp2) ||| i"it's a refinement type")
+                        case (tp2: RefinedType): recur(X, tp2.parent) && (TypeComparer.hasMatchingMember(tp2.refinedName, X, tp2) ||| i"it's a refinement type")
                         case (tp2: RecType): recur(X, tp2.parent)
-                        case _ if P.classSymbol.isLocal and effectiveClassSymbols(X).exists(P.classSymbol.isInaccessibleChildOf): #[ 8 ]# "it's a local class"
+                        case _ if P.classSymbol.isLocal && effectiveClassSymbols(X).exists(P.classSymbol.isInaccessibleChildOf): #[ 8 ]# "it's a local class"
                         case _: ""
 
             res = recur(X.widen, replaceP(P))

@@ -42,7 +42,7 @@ from .compiletime import uninitialized
 from .ContextOps import isRechecking
 from .cc import *
 from .cc.Capability import Capabilities
-from .cc.CaptureOps import isRetains, isRetainsLike, isTrackableRef
+from .cc.CaptureOps import derivedCapturingType, isRetains, isRetainsLike, isTrackableRef
 from .CaptureSet import IdentityCaptRefMap
 from .Capabilities import *
 from .transform.Recheck import currentRechecker
