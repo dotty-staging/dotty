@@ -102,12 +102,19 @@ object MagicTyper:
   /** The candidates `cands` of a search for a view to `resType`, without the conversions
    *  that are not applicable for `resType`. If such a candidate is also an extension,
    *  it is kept as an extension only.
+   *  The inapplicable conversions are added to the `excluded` buffer.
    */
-  def withoutInapplicableConversions(cands: List[Implicits.Candidate], resType: Type)(using Context): List[Implicits.Candidate] =
+  def withoutInapplicableConversions(
+      cands: List[Implicits.Candidate],
+      resType: Type,
+      excluded: mutable.ListBuffer[TermRef])(using Context)
+      : List[Implicits.Candidate] =
     cands
       .mapConserve: cand =>
         if !cand.isConversion || isApplicableConversion(cand.ref, resType) then cand
-        else cand.copy(kind = cand.kind & ~Implicits.Candidate.Conversion)
+        else
+          excluded += cand.ref
+          cand.copy(kind = cand.kind & ~Implicits.Candidate.Conversion)
       .filterConserve(_.kind != Implicits.Candidate.None)
 
 class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache = TopLevelNameCache()) extends Typer(nestingLevel):

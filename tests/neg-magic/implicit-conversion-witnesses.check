@@ -1,0 +1,60 @@
+-- [E007] Type Mismatch Error: tests/neg-magic/implicit-conversion-witnesses.mc:8:12 -----------------------------------
+8 |val a = len(3)          # error: not an into target
+  |            ^
+  |            Found:    (3 : Int)
+  |            Required: implicit-conversion-witnesses.Meters
+  |
+  |            Note: The implicit conversion witness toMeters in module implicit-conversion-witnesses
+  |            was not tried since implicit-conversion-witnesses.Meters is not an `into[...]` type.
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-magic/implicit-conversion-witnesses.mc:9:16 -----------------------------------
+9 |val b: Meters = 3       # error: not an into target
+  |                ^
+  |                Found:    (3 : Int)
+  |                Required: implicit-conversion-witnesses.Meters
+  |
+  |                Note: The implicit conversion witness toMeters in module implicit-conversion-witnesses
+  |                was not tried since implicit-conversion-witnesses.Meters is not an `into[...]` type.
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E008] Not Found Error: tests/neg-magic/implicit-conversion-witnesses.mc:10:10 --------------------------------------
+10 |val c = 3.v             # error: selections are not into targets
+   |        ^^^
+   |        value v is not a member of Int.
+   |        The implicit conversions
+   |          witness toMeters in module implicit-conversion-witnesses
+   |          witness inchConv in module implicit-conversion-witnesses
+   |        were not tried since implicit conversions are not applied to the qualifiers
+   |        of selections such as `.v`.
+-- [E007] Type Mismatch Error: tests/neg-magic/implicit-conversion-witnesses.mc:13:13 ----------------------------------
+13 |val d = len2("x")       # error: no applicable apply
+   |             ^^^
+   |             Found:    ("x" : String)
+   |             Required: Conversion.into[implicit-conversion-witnesses.Meters]
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-magic/implicit-conversion-witnesses.mc:19:11 ----------------------------------
+19 |val e = ft(3)           # error
+   |           ^
+   |           Found:    (3 : Int)
+   |           Required: Conversion.into[implicit-conversion-witnesses.Feet]
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-magic/implicit-conversion-witnesses.mc:26:11 ----------------------------------
+26 |val f = yd(3)           # error
+   |           ^
+   |           Found:    (3 : Int)
+   |           Required: Conversion.into[implicit-conversion-witnesses.Yards]
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-magic/implicit-conversion-witnesses.mc:32:13 ----------------------------------
+32 |val g = inch(3)         # error
+   |             ^
+   |             Found:    (3 : Int)
+   |             Required: implicit-conversion-witnesses.Inches
+   |
+   |             Note: The implicit conversion witness inchConv in module implicit-conversion-witnesses
+   |             was not tried since implicit-conversion-witnesses.Inches is not an `into[...]` type.
+   |
+   | longer explanation available when compiling with `-explain`
