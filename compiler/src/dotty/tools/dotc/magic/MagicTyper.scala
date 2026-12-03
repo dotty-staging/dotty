@@ -64,6 +64,52 @@ object MagicTyper:
     private[MagicTyper] var topCtx: Context = NoContext
     private[MagicTyper] val defined: mutable.Set[TermName] = mutable.Set()
 
+  private def isNumericConversion(conv: Symbol)(using Context): Boolean =
+    val numericClasses = defn.ScalaExtendedNumericClasses()
+    numericClasses.contains(conv.maybeOwner.companionClass)
+    && numericClasses.contains(conv.info.finalResultType.classSymbol)
+
+  /** Is `conv` a conversion defined in the standard library, in package `scala` or one of
+   *  its subpackages? Such conversions are extension methods in an older style, which
+   *  user code can't add to. Deprecated conversions are excluded.
+   */
+  private def isStdlibConversion(conv: Symbol)(using Context): Boolean =
+    conv.ownersIterator.contains(defn.ScalaPackageClass)
+    && !conv.hasAnnotation(defn.DeprecatedAnnot)
+    && !disabledPredefConversionNames.contains(conv.name)
+
+  /** The conversion referred to by `ref`: the symbol of `ref` if it is a given or
+   *  implicit, otherwise the conversion instance whose `apply` method `ref` is.
+   */
+  private def conversionOf(ref: TermRef)(using Context): Symbol =
+    val sym = ref.symbol
+    if sym.isOneOf(GivenOrImplicit) then sym
+    else ref.prefix.termSymbol.orElse(sym.owner)
+
+  /** Can the conversion `ref` be applied for expected type `expected`? This is the case
+   *  if `expected` is an into type, or the conversion is a numeric widening or comes
+   *  from the standard library.
+   */
+  def isApplicableConversion(ref: Type, expected: Type)(using Context): Boolean =
+    expected.isConversionTargetType
+    || ref.match
+      case ref: TermRef =>
+        val conv = conversionOf(ref)
+        isNumericConversion(conv) || isStdlibConversion(conv)
+      case _ =>
+        true
+
+  /** The candidates `cands` of a search for a view to `resType`, without the conversions
+   *  that are not applicable for `resType`. If such a candidate is also an extension,
+   *  it is kept as an extension only.
+   */
+  def withoutInapplicableConversions(cands: List[Implicits.Candidate], resType: Type)(using Context): List[Implicits.Candidate] =
+    cands
+      .mapConserve: cand =>
+        if !cand.isConversion || isApplicableConversion(cand.ref, resType) then cand
+        else cand.copy(kind = cand.kind & ~Implicits.Candidate.Conversion)
+      .filterConserve(_.kind != Implicits.Candidate.None)
+
 class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache = TopLevelNameCache()) extends Typer(nestingLevel):
   import MagicTyper.*
   import Typer.*
@@ -552,20 +598,16 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
    */
   override
   def checkImplicitConversionUseOK(tree: Tree, expected: Type)(using Context): Boolean =
-    val sym = tree.symbol
-    def conv =
-      if sym.is(Implicit) then sym
-      else methPart(tree) match
-        case Select(qual, _) => qual.symbol.orElse(sym.owner)
-        case _ => sym.owner
-    if expected.isConversionTargetType then true
-    else if isNumericConversion(conv) || isStdlibConversion(conv) then true
+    val convRef = methPart(tree).tpe
+    if isApplicableConversion(convRef, expected) then true
     else
-      if !sym.info.isErroneous then
-        report.error(
-          em"""Implicit conversion to type $expected is not to an `into[...]` type.
-              |Therefore, the implicit conversion ${conv.showLocated} cannot be used""",
-          tree.srcPos)
+      convRef match
+        case convRef: TermRef if !tree.symbol.info.isErroneous =>
+          report.error(
+            em"""Implicit conversion to type $expected is not to an `into[...]` type.
+                |Therefore, the implicit conversion ${conversionOf(convRef).showLocated} cannot be used""",
+            tree.srcPos)
+        case _ =>
       false
 
   override def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
