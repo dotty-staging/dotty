@@ -1709,6 +1709,6 @@ object tpd extends Trees.Instance[Type] with TypedTreeInfo {
       .appliedToVarargs(trees, tpt)
 
 
-  protected def FunProto(args: List[Tree], resType: Type)(using Context) =
+  protected def funProto(args: List[Tree], resType: Type)(using Context) =
     ProtoTypes.FunProtoTyped(args, resType)(ctx.typer, ApplyKind.Regular)
 }
