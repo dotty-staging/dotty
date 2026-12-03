@@ -14,7 +14,7 @@ import scala.annotation.internal.sharable
  *
  *  `outer` must not be `NoSourcePosition`. It should be `null` instead (the default).
  */
-case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition | Null = null)
+open case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosition | Null = null)
 extends SrcPos, interfaces.SourcePosition, Showable:
 
   def sourcePos(using Context) = WrappedSourceFile.sourcePos(source, span)

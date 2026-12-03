@@ -36,7 +36,7 @@ import org.objectweb.asm.*
  * (method names, method signatures) would exist in there anyway. So the
  * ScalaInlineAttribute remains relatively compact.
  */
-case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineInfoAttribute.attributeName) {
+open case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(InlineInfoAttribute.attributeName) {
   /**
    * Not sure what this method is good for, it is not invoked anywhere in the ASM framework. However,
    * the example in the ASM manual also overrides it to `false` for custom attributes, so it might be

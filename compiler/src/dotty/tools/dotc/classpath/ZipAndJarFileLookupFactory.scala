@@ -8,7 +8,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.attribute.{BasicFileAttributes, FileTime}
 
-import dotty.tools.io.{AbstractFile, FileZipArchive}
+import dotty.tools.io.AbstractFile
 import dotty.tools.dotc.core.Contexts.*
 import FileUtils.*
 
