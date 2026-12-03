@@ -1923,7 +1923,7 @@ object Trees {
       paramss.asInstanceOf[List[List[ValDef]]]
 
     /** Delegate to FunProto or FunProtoTyped depending on whether the prefix is `untpd` or `tpd`. */
-    protected def FunProto(args: List[Tree], resType: Type)(using Context): ProtoTypes.FunProto
+    protected def funProto(args: List[Tree], resType: Type)(using Context): ProtoTypes.FunProto
 
     /** Construct the application `$receiver.$method[$targs]($args)` using overloading resolution
      *  to find a matching overload of `$method` if necessary.
@@ -1939,7 +1939,7 @@ object Trees {
       import dotty.tools.dotc.ast.tpd.{select, appliedToTypes}
 
       val typer = ctx.typer
-      val proto = FunProto(args, expectedType)
+      val proto = funProto(args, expectedType)
       val denot = receiver.tpe.member(method)
       if !denot.exists then
         overload.println(i"members = ${receiver.tpe.decls}")
