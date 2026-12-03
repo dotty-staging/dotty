@@ -1104,8 +1104,9 @@ open class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         """ String representation of symbol's kind."""
         flags = sym.flagsUNSAFE
         if (flags.`is`(Package)): "package"
-        else if (sym.isPackageObject): "package object"
-        else if (flags.`is`(Module)): "object"
+        else if (sym.isPackageObject): s"package {moduleStr(sym)}"
+        else if flags.`is`(Given) and sym.isMagic: "witness"
+        else if (flags.`is`(Module)): moduleStr(sym)
         else if (sym.isClassConstructor): "constructor"
         else: super.kindString(sym)
 

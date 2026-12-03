@@ -4,7 +4,7 @@
 ]#
 
 # package dotty.tools
-object io:
-    type JFile = java.io.File
-    type JPath = java.nio.file.Path
-    def virtualDirectory(name: String): AbstractFile = new VirtualDirectory(name)
+# package io
+type JFile = java.io.File
+type JPath = java.nio.file.Path
+def virtualDirectory(name: String): AbstractFile = new VirtualDirectory(name)

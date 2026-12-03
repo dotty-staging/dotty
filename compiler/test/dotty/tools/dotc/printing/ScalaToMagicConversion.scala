@@ -127,18 +127,36 @@ class ScalaToMagicConversion extends DottyTest:
     moves.groupBy(_._1).view.mapValues(_.map((_, defName, move) => defName -> move).toMap).toMap
 
   /** Translate `src`, redirecting its references to the definitions in `moved`,
-   *  where `members` gives the members of the packages and objects of all sources
+   *  where `members` gives the members of the packages and objects of all sources.
+   *  If `crossSource` is set, a package object in a source `package.scala` is unwrapped,
+   *  see `unwrapPackageObject`.
    */
-  private def translate(src: Parsed, moved: ScalaSourceSplitter.Moved, members: ScalaSourceSplitter.Members): Result =
+  private def translate(src: Parsed, moved: ScalaSourceSplitter.Moved, members: ScalaSourceSplitter.Members,
+      crossSource: Boolean): Result =
     inContext(src.parseCtx):
       try
-        val tree = ScalaSourceSplitter.withMovedReferences(src.name, src.tree, moved, members)
+        val tree0 = ScalaSourceSplitter.withMovedReferences(src.name, src.tree, moved, members)
+        val tree = if crossSource && src.name == "package" then unwrapPackageObject(tree0) else tree0
         val scalaPrinter = RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
         val parts =
           for part <- ScalaSourceSplitter.split(src.name, tree, src.comments) yield
             part.name -> MagicPrinter(scalaPrinter, fromScala = true, part.comments).toText(part.tree).mkString()
         Result.Translated(parts, src.comments, src.pkg)
       catch case ex: (Exception | StackOverflowError) => Result.Crashed(ex)
+
+  /** `tree` with a package object `p` in a package clause replaced by a nested package
+   *  clause `p` with the statements of the object. The translation of a source
+   *  `package.scala` with a package object goes to the file `package.mc` in the directory
+   *  of the package of the object, and Magic makes the top-level definitions of a file
+   *  `package.mc` members of the package of its directory.
+   */
+  private def unwrapPackageObject(tree: untpd.Tree)(using Context): untpd.Tree = tree match
+    case tree @ untpd.PackageDef(pid, stats) =>
+      untpd.cpy.PackageDef(tree)(pid, stats.map:
+        case mdef: untpd.ModuleDef if mdef.mods.is(core.Flags.Package) && mdef.impl.parents.isEmpty =>
+          untpd.PackageDef(untpd.Ident(mdef.name), mdef.impl.body).withSpan(mdef.span)
+        case stat => unwrapPackageObject(stat))
+    case _ => tree
 
   /** The names of the package of the source with tree `tree`: the package of its
    *  nested package clauses, as in `package a.b; package c`, or Nil if it has none.
@@ -200,7 +218,7 @@ class ScalaToMagicConversion extends DottyTest:
       else Map.empty
     for (path, parsedOrResult) <- parsed do
       val result = parsedOrResult match
-        case src: Parsed => translate(src, moved, members)
+        case src: Parsed => translate(src, moved, members, crossSource)
         case result: Result => result
       result match
         case Result.Skipped(msg) =>

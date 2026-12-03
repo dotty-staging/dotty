@@ -216,9 +216,13 @@ open class MissingIdent(tree: untpd.Ident, treeKind: String, open val name: Name
                 extra = if wrongKind.exists(_._2.sym.denot.`is`(Module)): f" - did you mean {name}.type?" else: ""
                 i"Expected a type, but found a term: {name}{extra}"
             else:
-                match proto:
-                case (_: ApplyingProto) if wrongKind.exists(_._2.sym.isOneOf(AbstractOrTrait)):
-                    i"{name} is abstract, cannot be instantiated"
+                match wrongKind.find(_._2.sym.isClass):
+                case Some((_, binding)):
+                    cls = binding.sym
+                    match proto:
+                    case (_: ApplyingProto) if cls.isOneOf(AbstractOrTrait):
+                        i"{cls} is abstract, cannot be instantiated"
+                    case _: i"{cls} does not have a companion object"
                 case _: i"Expected a term, but found a type: {name}"
         else:
             candidates =

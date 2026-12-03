@@ -37,6 +37,7 @@ from .Message import Note
 from .transform import Splicer
 from .annotation import tailrec
 from .NullOpsDecorator import stripNull
+from .magic.MagicTyper import withoutInapplicableConversions
 from scala.annotation.internal import sharable
 from scala.annotation import nowarn, threadUnsafe
 from scala.compiletime import uninitialized
