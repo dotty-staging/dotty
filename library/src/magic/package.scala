@@ -1,5 +1,5 @@
 import scala.collection.{Seq, Set, Map}
-import scala.collection.IterableOps
+import scala.collection.{BuildFrom, IterableOps, LazyZip2}
 import scala.collection.mutable.{Growable, ListBuffer}
 
 package object magic:
@@ -70,6 +70,17 @@ package object magic:
             val scope = TraverseScope(buf)
             xs.foreach(x => f(x)(using scope))
             buf.headOption
+
+    extension [A1, A2, C1](xs: LazyZip2[A1, A2, C1])
+        /** Like `traverse` on collections, for pairs of elements of zipped collections.
+         *  As with `map` on `xs`, the result is built like the first collection, so
+         *  `xs.lazyZip(ys).traverse: (x, y) => ...` is a list if `xs` is a list.
+         */
+        def traverse[B, C](f: ((A1, A2)) => TraverseScope[B] ?=> Unit)(using bf: BuildFrom[C1, B, C]): C =
+            xs.flatMap: (x1, x2) =>
+                val buf = ListBuffer[B]()
+                f((x1, x2))(using TraverseScope(buf))
+                buf
 
     /** Add `elem` to the result of the enclosing `traverse` */
     def `yield`[B](elem: B)(using scope: TraverseScope[B]): Unit = scope.buf += elem
