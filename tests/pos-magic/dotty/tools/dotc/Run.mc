@@ -303,7 +303,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
 
     open def compile(files: List[AbstractFile]): Unit =
         try: compileSources(files.map(runContext.getSource(_)))
-        except Throwable as _ex_ :
+        except Exception as _ex_ :
             match _ex_ :
             case (ex: Exception) if not self.enrichedErrorMessage:
                 files1 = if units.isEmpty: files else: units.map(_.source)

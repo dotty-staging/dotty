@@ -59,9 +59,9 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
     """
 
     private var inLocalScope := False
-    """ Are we inside a block, possibly in a class nested in it? Classes and members
-        defined there are local, so they cannot be extended or overridden in other
-        compilation units.
+    """ Are we inside a block or the body of an anonymous class, possibly in a class
+        nested in it? Classes and members defined there are local, so they cannot be
+        extended or overridden in other compilation units.
     """
 
     private var inExtensibleClass := False
@@ -69,11 +69,11 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         compilation units can extend? Its overridable members are printed as `open`.
     """
 
-    private def inStats[T](block: Boolean)(op: => T): T =
+    private def inStats[T](block: Boolean, local: Boolean = False)(op: => T): T =
         saved = inBlock
         savedLocal = inLocalScope
         inBlock := block
-        if block: inLocalScope := True
+        if block or local: inLocalScope := True
         try: op
         finally:
             inBlock := saved
@@ -650,14 +650,12 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         case _: False
 
     private def isConstantLike(tree: Tree): Boolean =
-        """ Is `tree` a constant expression? This is the case for literals, possibly negated
-            or in parentheses. References and operations on them are not included, since
-            they need not be constant even if a `final val` refers to them, as in
-            `final val emitLines = debugLevel >= 2` or `final val Flags = A | B` for a
-            set of flags. Float literals and Long literals in the Int range are excluded,
-            since they are printed as ascriptions such as `(1: Long)`, which are not
-            constant. Larger Long literals are printed as plain numbers, which Magic types
-            as Long constants.
+        """ Could `tree` be a constant expression? This is the case for literals, references,
+            and operations on them, but not for calls, which might have side effects. Float
+            literals and Long literals in the Int range are excluded, since they are printed
+            as ascriptions such as `(1: Long)`, which are not constant. Larger Long literals
+            are printed as plain numbers, which Magic types as Long constants. A selection
+            on a literal, such as `"Int".N`, is a call and therefore not constant.
         """
         match tree:
         case Literal(const):
@@ -665,9 +663,18 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             case LongTag: not const.longValue.isValidInt
             case FloatTag: False
             case _: True
-        case (_: Number): True
+        case (_: Number) | (_: Ident): True
+        case Select(qual, _): not isLiteral(qual) and isConstantLike(qual)
+        case InfixOp(l, _, r): isConstantLike(l) and isConstantLike(r)
         case PrefixOp(_, od): isConstantLike(od)
         case Parens(t): isConstantLike(t)
+        case _: False
+
+    private def isLiteral(tree: Tree): Boolean =
+        """ Is `tree` a literal, possibly in parentheses?"""
+        match tree:
+        case (_: Literal) | (_: Number): True
+        case Parens(t): isLiteral(t)
         case _: False
 
     private def isSimpleLocal(tree: ValDef): Boolean =
@@ -986,7 +993,8 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             else: Some(impl._self_.name)
 
         bodyDoc =
-            try: inClass(owner)(inExtensible(extensible)(inStats(block = False)(statsDoc(body, end))))
+            try:
+                inClass(owner)(inExtensible(extensible)(inStats(block = False, local = isNew)(statsDoc(body, end))))
             finally: selfAlias := savedAlias
 
         leading =
@@ -2348,6 +2356,9 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
                     match _ex_:
                     case NonFatal(ex): ...
                     case _: raise
+
+            If all cases test for the same type `T`, as in `case ex: Exception if p =>`,
+            the exception caught is a `T` instead of a `Throwable`.
         """
         witness val given_SourceFile: util.SourceFile = handler.source
         exId = Ident(termName("_ex_"))
@@ -2358,7 +2369,19 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             case _: False
 
         reraise = if catchesAll: Nil else: CaseDef(Ident(nme.WILDCARD), EmptyTree, Throw(EmptyTree)) :: Nil
-        exceptDoc(Doc("Throwable"), exId, Match(exId, cases ++ reraise).withSpan(handler.span))
+
+        def testedType(cdef: CaseDef): Option[String] =
+            match cdef.pat:
+            case Typed(_: Ident, tpt): Some(typ(tpt).text)
+            case Bind(_, Typed(Ident(nme.WILDCARD), tpt)): Some(typ(tpt).text)
+            case _: `None`
+
+        caught =
+            match cases.map(testedType).distinct:
+            case Some(tpe) :: Nil: tpe
+            case _: "Throwable"
+
+        exceptDoc(Doc(caught), exId, Match(exId, cases ++ reraise).withSpan(handler.span))
 
     private def enumDoc(enumerator: Tree, multiLine: Boolean = False): Doc =
         match enumerator:

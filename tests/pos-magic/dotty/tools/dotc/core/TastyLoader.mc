@@ -56,7 +56,7 @@ open class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
 
     private def handleUnpicklingExceptions[T](thunk: => T): T =
         try: thunk
-        except Throwable as _ex_ :
+        except RuntimeException as _ex_ :
             match _ex_ :
             case (e: RuntimeException) if False:
                 tastyType = if (isBestEffortTasty): "Best Effort TASTy" else: "TASTy"

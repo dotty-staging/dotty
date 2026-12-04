@@ -8,7 +8,7 @@
 from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID((0: Long)) case class Documentation(message: _root_.scala.Predef.String = "", format: dotty.tools.dotc.semanticdb.Documentation.Format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML) extends SemanticdbGeneratedMessage:
+@SerialVersionUID(0) case class Documentation(message: _root_.scala.Predef.String = "", format: dotty.tools.dotc.semanticdb.Documentation.Format = dotty.tools.dotc.semanticdb.Documentation.Format.HTML) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -86,32 +86,32 @@ object Documentation extends SemanticdbGeneratedMessageCompanion[dotty.tools.dot
     object Format:
         sealed trait Recognized extends Format
 
-        @SerialVersionUID((0: Long)) case object HTML extends Format(0), Format.Recognized:
+        @SerialVersionUID(0) case object HTML extends Format(0), Format.Recognized:
             val index = 0
             val name = "HTML"
             override def isHtml: _root_.scala.Boolean = True
 
-        @SerialVersionUID((0: Long)) case object MARKDOWN extends Format(1), Format.Recognized:
+        @SerialVersionUID(0) case object MARKDOWN extends Format(1), Format.Recognized:
             val index = 1
             val name = "MARKDOWN"
             override def isMarkdown: _root_.scala.Boolean = True
 
-        @SerialVersionUID((0: Long)) case object JAVADOC extends Format(2), Format.Recognized:
+        @SerialVersionUID(0) case object JAVADOC extends Format(2), Format.Recognized:
             val index = 2
             val name = "JAVADOC"
             override def isJavadoc: _root_.scala.Boolean = True
 
-        @SerialVersionUID((0: Long)) case object SCALADOC extends Format(3), Format.Recognized:
+        @SerialVersionUID(0) case object SCALADOC extends Format(3), Format.Recognized:
             val index = 3
             val name = "SCALADOC"
             override def isScaladoc: _root_.scala.Boolean = True
 
-        @SerialVersionUID((0: Long)) case object KDOC extends Format(4), Format.Recognized:
+        @SerialVersionUID(0) case object KDOC extends Format(4), Format.Recognized:
             val index = 4
             val name = "KDOC"
             override def isKdoc: _root_.scala.Boolean = True
 
-        @SerialVersionUID((0: Long)) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Format(unrecognizedValue), SemanticdbUnrecognizedEnum
+        @SerialVersionUID(0) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Format(unrecognizedValue), SemanticdbUnrecognizedEnum
         lazy val values = scala.collection.immutable.Seq(HTML, MARKDOWN, JAVADOC, SCALADOC, KDOC)
 
         def fromValue(__value: _root_.scala.Int): Format =

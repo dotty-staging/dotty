@@ -18,7 +18,7 @@ object Spans:
     private inline val StartEndMask = ((1: Long) << StartEndBits) - 1
     private inline val SyntheticPointDelta = (1 << (64 - StartEndBits * 2)) - 1
 
-    val MaxOffset = StartEndMask.toInt
+    inline val MaxOffset = StartEndMask.toInt
     """ The maximal representable offset in a span"""
 
     def offsetToInt(x: Int): Int =

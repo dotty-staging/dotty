@@ -209,7 +209,7 @@ private[semanticdb] object SemanticSymbolBuilder:
                 sig = sym.signature
                 targetName = sym.targetName
                 find(sym => sym.signature == sig and sym.targetName == targetName)
-            except Throwable as _ex_ :
+            except MissingType as _ex_ :
                 # sym.signature might not exist
                 # this solves tests/best-effort/compiler-semanticdb-crash
                 match _ex_ :

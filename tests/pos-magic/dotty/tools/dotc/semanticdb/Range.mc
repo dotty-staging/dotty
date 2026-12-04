@@ -8,7 +8,7 @@
 from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 
-@SerialVersionUID((0: Long)) case class Range(startLine: _root_.scala.Int = 0, startCharacter: _root_.scala.Int = 0, endLine: _root_.scala.Int = 0, endCharacter: _root_.scala.Int = 0) extends SemanticdbGeneratedMessage:
+@SerialVersionUID(0) case class Range(startLine: _root_.scala.Int = 0, startCharacter: _root_.scala.Int = 0, endLine: _root_.scala.Int = 0, endCharacter: _root_.scala.Int = 0) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 

@@ -516,7 +516,7 @@ object Phases:
                 try:
                     body
                     True
-                except Throwable as _ex_ :
+                except Exception as _ex_ :
                     match _ex_ :
                     case (ex: Exception) if not ctx.run.enrichedErrorMessage:
                         report.echo(ctx.run.enrichErrorMessage(s"exception occurred while {doing} {ctx.compilationUnit}"))

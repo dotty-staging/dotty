@@ -1463,7 +1463,7 @@ object SymDenotations:
             """
             self.`is`(Deferred) or self.`is`(AbsOverride) and:
                 supersym = superSymbolIn(base)
-                supersym == NoSymbol or supersym.isIncompleteIn(base)
+                supersym == NoSymbol or supersym.denot.isIncompleteIn(base)
 
         def accessBoundary(base: Symbol)(using Context): Symbol =
             """ The class or term symbol up to which this symbol is accessible,

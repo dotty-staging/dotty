@@ -56,9 +56,9 @@ extends MagicPrinterComments(sourceComments):
    */
   private var keepVals = false
 
-  /** Are we inside a block, possibly in a class nested in it? Classes and members
-   *  defined there are local, so they cannot be extended or overridden in other
-   *  compilation units.
+  /** Are we inside a block or the body of an anonymous class, possibly in a class
+   *  nested in it? Classes and members defined there are local, so they cannot be
+   *  extended or overridden in other compilation units.
    */
   private var inLocalScope = false
 
@@ -67,11 +67,11 @@ extends MagicPrinterComments(sourceComments):
    */
   private var inExtensibleClass = false
 
-  private def inStats[T](block: Boolean)(op: => T): T =
+  private def inStats[T](block: Boolean, local: Boolean = false)(op: => T): T =
     val saved = inBlock
     val savedLocal = inLocalScope
     inBlock = block
-    if block then inLocalScope = true
+    if block || local then inLocalScope = true
     try op finally
       inBlock = saved
       inLocalScope = savedLocal
@@ -926,7 +926,7 @@ extends MagicPrinterComments(sourceComments):
       if !fromScala || impl.self.isEmpty || impl.self.name == nme.WILDCARD then None
       else Some(impl.self.name)
     val bodyDoc =
-      try inClass(owner)(inExtensible(extensible)(inStats(block = false)(statsDoc(body, end))))
+      try inClass(owner)(inExtensible(extensible)(inStats(block = false, local = isNew)(statsDoc(body, end))))
       finally selfAlias = savedAlias
     val leading =
       if owner == null then Nil
@@ -2224,6 +2224,9 @@ extends MagicPrinterComments(sourceComments):
    *          match _ex_:
    *          case NonFatal(ex): ...
    *          case _: raise
+   *
+   *  If all cases test for the same type `T`, as in `case ex: Exception if p =>`,
+   *  the exception caught is a `T` instead of a `Throwable`.
    */
   private def exceptMatch(handler: Tree, cases: List[CaseDef]): Doc =
     given util.SourceFile = handler.source
@@ -2234,7 +2237,14 @@ extends MagicPrinterComments(sourceComments):
     val reraise =
       if catchesAll then Nil
       else CaseDef(Ident(nme.WILDCARD), EmptyTree, Throw(EmptyTree)) :: Nil
-    exceptDoc(Doc("Throwable"), exId, Match(exId, cases ++ reraise).withSpan(handler.span))
+    def testedType(cdef: CaseDef): Option[String] = cdef.pat match
+      case Typed(_: Ident, tpt) => Some(typ(tpt).text)
+      case Bind(_, Typed(Ident(nme.WILDCARD), tpt)) => Some(typ(tpt).text)
+      case _ => None
+    val caught = cases.map(testedType).distinct match
+      case Some(tpe) :: Nil => tpe
+      case _ => "Throwable"
+    exceptDoc(Doc(caught), exId, Match(exId, cases ++ reraise).withSpan(handler.span))
 
   private def enumDoc(enumerator: Tree, multiLine: Boolean = false): Doc = enumerator match
     case GenFrom(pat, rhs, checkMode) => genFrom(pat, rhs, checkMode, multiLine)
