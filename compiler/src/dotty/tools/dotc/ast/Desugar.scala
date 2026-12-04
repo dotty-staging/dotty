@@ -420,7 +420,10 @@ object desugar {
             rhs = vparam.rhs
           )
           .withMods(Modifiers(
-            meth.mods.flags & (AccessFlags | Synthetic) | (vparam.mods.flags & Inline),
+            // In Magic, the default getters of `open` and abstract methods can be
+            // overridden as well
+            meth.mods.flags & (AccessFlags | Synthetic | Open) | (vparam.mods.flags & Inline)
+            | (if meth.rhs.isEmpty then Open else EmptyFlags),
             meth.mods.privateWithin))
           .withSpan(vparam.rhs.span)
         val rest = defaultGetters(vparams :: paramss1, n + 1)
