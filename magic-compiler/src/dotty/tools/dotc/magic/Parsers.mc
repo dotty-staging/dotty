@@ -2191,7 +2191,7 @@ object Parsers:
             case (md: ValOrDefDef):
                 match md.rhs:
                 case Block((Literal(Constant(str: String)) as lit) :: rest, expr):
-                    rhs1 = cpy.Block(md.rhs)(rest, expr)
+                    rhs1 = if rest.isEmpty: expr else: cpy.Block(md.rhs)(rest, expr)
 
                     md1 =
                         match md:

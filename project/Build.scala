@@ -165,7 +165,9 @@ object Build {
     addCommandAlias("tomagic-tests", toMagicCommand("tests")),
     addCommandAlias("tomagic-compiler", toMagicCommand("compiler")),
     // Translate the compiler to Magic and compile the translation, see `magic-compiler`.
-    addCommandAlias("gen-magic-compiler", "; tomagic-compiler ; magic-compiler/compile"),
+    // The translation is compiled from scratch, since incremental compilation does not
+    // recompile sources when only the compiler that compiles them has changed.
+    addCommandAlias("gen-magic-compiler", "; tomagic-compiler ; magic-compiler/clean ; magic-compiler/compile"),
     // Compile the Magic compiler with itself, see `magic-compiler-bootstrapped`.
     addCommandAlias("bootstrap-magic-compiler", "; gen-magic-compiler ; magic-compiler-bootstrapped/compile"),
   )

@@ -2421,7 +2421,7 @@ object Parsers {
       case md: ValOrDefDef =>
         md.rhs match
           case Block((lit @ Literal(Constant(str: String))) :: rest, expr) =>
-            val rhs1 = cpy.Block(md.rhs)(rest, expr)
+            val rhs1 = if rest.isEmpty then expr else cpy.Block(md.rhs)(rest, expr)
             val md1 = md match
               case md: ValDef => cpy.ValDef(md)(rhs = rhs1)
               case md: DefDef => cpy.DefDef(md)(rhs = rhs1)
