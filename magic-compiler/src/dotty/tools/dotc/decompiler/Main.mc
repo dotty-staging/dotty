@@ -9,7 +9,7 @@ object Main extends dotc.Driver:
 
        @author Nicolas Stucki
     """
-    override #[protected]# def newCompiler(using Context): dotc.Compiler =
+    override protected def newCompiler(using Context): dotc.Compiler =
         assert(ctx.settings.fromTasty.value)
         if (not ctx.settings.outputDir.isDefault):
             Files.deleteIfExists(ctx.settings.outputDir.value.fileNamed("decompiled.scala").jpath)

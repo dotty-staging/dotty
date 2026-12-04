@@ -31,7 +31,7 @@ class MultiRunRetentionTest:
         object driver extends Driver:
             var lastRun: Run | Null := None
 
-            override #[protected]# def newCompiler(using Context): Compiler =
+            override protected def newCompiler(using Context): Compiler =
                 new Compiler:
                     override def newRun(using Context): Run =
                         run = super.newRun

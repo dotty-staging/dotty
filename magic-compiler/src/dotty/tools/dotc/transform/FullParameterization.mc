@@ -54,13 +54,13 @@ trait FullParameterization:
     """
     from .tpd import *
 
-    #[protected]# def rewiredTarget(referenced: Symbol, derived: Symbol)(using Context): Symbol
+    protected def rewiredTarget(referenced: Symbol, derived: Symbol)(using Context): Symbol
     """ If references to original symbol `referenced` from within fully parameterized method
         `derived` should be rewired to some fully parameterized method, the rewiring target symbol,
         otherwise NoSymbol.
     """
 
-    #[protected]# def rewiredTarget(tree: Tree, derived: Symbol)(using Context): Symbol =
+    protected def rewiredTarget(tree: Tree, derived: Symbol)(using Context): Symbol =
         """ If references to some original symbol from given tree node within fully parameterized method
             `derived` should be rewired to some fully parameterized method, the rewiring target symbol,
             otherwise NoSymbol. By default implemented as

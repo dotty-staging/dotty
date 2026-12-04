@@ -35,9 +35,9 @@ object Hashable:
 
 trait Hashable:
     from .Hashable import *
-    #[protected]# def hashSeed: Int = getClass.hashCode
+    protected def hashSeed: Int = getClass.hashCode
 
-    #[protected]# def finishHash(hashCode: Int, arity: Int): Int =
+    protected def finishHash(hashCode: Int, arity: Int): Int =
         avoidSpecialHashes(hashing.finalizeHash(hashCode, arity))
 
     def typeHash(bs: Binders, tp: Type): Int =
@@ -45,17 +45,17 @@ trait Hashable:
 
     open def identityHash(bs: Binders): Int = avoidSpecialHashes(System.identityHashCode(self))
 
-    #[protected]# def finishHash(bs: Binders, seed: Int, arity: Int, tp: Type): Int =
+    protected def finishHash(bs: Binders, seed: Int, arity: Int, tp: Type): Int =
         elemHash = typeHash(bs, tp)
         if (elemHash == NotCached): return NotCached
         finishHash(hashing.mix(seed, elemHash), arity + 1)
 
-    #[protected]# def finishHash(bs: Binders, seed: Int, arity: Int, tp1: Type, tp2: Type): Int =
+    protected def finishHash(bs: Binders, seed: Int, arity: Int, tp1: Type, tp2: Type): Int =
         elemHash = typeHash(bs, tp1)
         if (elemHash == NotCached): return NotCached
         finishHash(bs, hashing.mix(seed, elemHash), arity + 1, tp2)
 
-    #[protected]# def finishHash(bs: Binders, seed: Int, arity: Int, tps: List[Type]): Int =
+    protected def finishHash(bs: Binders, seed: Int, arity: Int, tps: List[Type]): Int =
         var h := seed
         var xs := tps
         var len := arity
@@ -67,42 +67,41 @@ trait Hashable:
             len += 1
         finishHash(h, len)
 
-    #[protected]# def finishHash(bs: Binders, seed: Int, arity: Int, tp: Type, tps: List[Type]): Int =
+    protected def finishHash(bs: Binders, seed: Int, arity: Int, tp: Type, tps: List[Type]): Int =
         elemHash = typeHash(bs, tp)
         if (elemHash == NotCached): return NotCached
         finishHash(bs, hashing.mix(seed, elemHash), arity + 1, tps)
 
-    #[protected]# def doHash(x: AnyRef): Int = finishHash(hashing.mix(hashSeed, x.hashCode), 1)
-    #[protected]# def doHash(bs: Binders, tp: Type): Int = finishHash(bs, hashSeed, 0, tp)
+    protected def doHash(x: AnyRef): Int = finishHash(hashing.mix(hashSeed, x.hashCode), 1)
+    protected def doHash(bs: Binders, tp: Type): Int = finishHash(bs, hashSeed, 0, tp)
 
-    #[protected]# def doHash(bs: Binders, x1: AnyRef, tp2: Type): Int =
+    protected def doHash(bs: Binders, x1: AnyRef, tp2: Type): Int =
         finishHash(bs, hashing.mix(hashSeed, x1.hashCode), 1, tp2)
 
-    #[protected]# def doHash(bs: Binders, x1: Int, tp2: Type): Int =
+    protected def doHash(bs: Binders, x1: Int, tp2: Type): Int =
         finishHash(bs, hashing.mix(hashSeed, x1), 1, tp2)
 
-    #[protected]# def doHash(bs: Binders, x1: Int, tp2: Type, tp3: Type): Int =
+    protected def doHash(bs: Binders, x1: Int, tp2: Type, tp3: Type): Int =
         finishHash(bs, hashing.mix(hashSeed, x1), 1, tp2, tp3)
 
-    #[protected]# def doHash(bs: Binders, tp1: Type, tp2: Type): Int =
-        finishHash(bs, hashSeed, 0, tp1, tp2)
+    protected def doHash(bs: Binders, tp1: Type, tp2: Type): Int = finishHash(bs, hashSeed, 0, tp1, tp2)
 
-    #[protected]# def doHash(bs: Binders, x1: AnyRef, tp2: Type, tp3: Type): Int =
+    protected def doHash(bs: Binders, x1: AnyRef, tp2: Type, tp3: Type): Int =
         finishHash(bs, hashing.mix(hashSeed, x1.hashCode), 1, tp2, tp3)
 
-    #[protected]# def doHash(bs: Binders, tp1: Type, tps2: List[Type]): Int =
+    protected def doHash(bs: Binders, tp1: Type, tps2: List[Type]): Int =
         finishHash(bs, hashSeed, 0, tp1, tps2)
 
-    #[protected]# def doHash(bs: Binders, x1: AnyRef, tp2: Type, tps3: List[Type]): Int =
+    protected def doHash(bs: Binders, x1: AnyRef, tp2: Type, tps3: List[Type]): Int =
         finishHash(bs, hashing.mix(hashSeed, x1.hashCode), 1, tp2, tps3)
 
-    #[protected]# def doHash(x1: Int, x2: Int): Int =
+    protected def doHash(x1: Int, x2: Int): Int =
         finishHash(hashing.mix(hashing.mix(hashSeed, x1), x2), 1)
 
-    #[protected]# def addDelta(elemHash: Int, delta: Int): Int =
+    protected def addDelta(elemHash: Int, delta: Int): Int =
         if (elemHash == NotCached): NotCached else: avoidSpecialHashes(elemHash + delta)
 
-    #[protected]# def avoidSpecialHashes(h: Int): Int =
+    protected def avoidSpecialHashes(h: Int): Int =
         if (h == NotCached): NotCachedAlt
         else if (h == HashUnknown): HashUnknownAlt
         else: h

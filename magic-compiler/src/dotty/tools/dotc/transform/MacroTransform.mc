@@ -13,20 +13,20 @@ abstract class MacroTransform extends Phase:
     from .ast.tpd import *
     override open def isRunnable(using Context) = super.isRunnable and not ctx.usedBestEffortTasty
 
-    #[protected]# open def run(using Context): Unit =
+    protected open def run(using Context): Unit =
         unit = ctx.compilationUnit
         unit.tpdTree := atPhase(transformPhase)(newTransformer.transform(unit.tpdTree))
 
-    #[protected]# def newTransformer(using Context): Transformer
+    protected def newTransformer(using Context): Transformer
 
-    #[protected]# open def transformPhase(using Context): Phase = self
+    protected open def transformPhase(using Context): Phase = self
     """ The phase in which the transformation should be run.
         By default this is the phase given by the this macro transformer,
         but it could be overridden to be the phase following that one.
     """
 
     open class Transformer extends TreeMapWithPreciseStatContexts(cpy = cpyBetweenPhases):
-        #[protected]# def localCtx(tree: Tree)(using Context): FreshContext =
+        protected def localCtx(tree: Tree)(using Context): FreshContext =
             ctx.fresh.setTree(tree).setOwner(localOwner(tree))
 
         override open def transform(tree: Tree)(using Context): Tree =

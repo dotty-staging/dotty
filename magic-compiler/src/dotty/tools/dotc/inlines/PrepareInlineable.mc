@@ -91,7 +91,7 @@ object PrepareInlineable:
             override open def transform(tree: Tree)(using Context): Tree =
                 postTransform(super.transform(preTransform(tree)))
 
-            #[protected]# def checkUnstableAccessor(accessedTree: Tree, accessor: Symbol)(using Context): Unit =
+            protected def checkUnstableAccessor(accessedTree: Tree, accessor: Symbol)(using Context): Unit =
                 if ctx.settings.Whas.unstableInlineAccessors:
                     accessorTree = accessorDef(accessor, accessedTree.symbol)
                     report.warning(

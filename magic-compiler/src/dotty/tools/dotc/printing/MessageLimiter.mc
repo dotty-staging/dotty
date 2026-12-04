@@ -7,10 +7,10 @@ from .util import Property
 from .Texts import Text
 
 abstract class MessageLimiter:
-    #[protected]# def recurseLimit = 100
-    #[protected]# var recurseCount: Int := 0
+    protected def recurseLimit = 100
+    protected var recurseCount: Int := 0
     def register(str: String): Unit = ()
-    #[protected]# def recursionLimitExceeded()(using Context): Unit = ()
+    protected def recursionLimitExceeded()(using Context): Unit = ()
 
     def controlled(op: => Text)(using Context): Text =
         if recurseCount < recurseLimit:

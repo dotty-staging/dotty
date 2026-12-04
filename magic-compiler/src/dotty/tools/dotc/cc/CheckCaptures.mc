@@ -270,7 +270,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         case _: False
 
     def newRechecker()(using Context) = CaptureChecker(ctx)
-    override #[protected]# open def run(using Context): Unit = if Feature.ccEnabled: super.run
+    override protected open def run(using Context): Unit = if Feature.ccEnabled: super.run
     val ccState1 = new CCState  # Dotty problem: Rename to ccState ==> Crash in ExplicitOuter
 
     class CaptureChecker(ictx: Context) extends Rechecker(ictx), CheckerAPI:
@@ -791,7 +791,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 includeCallCaptures(meth, res, tree)
                 res
 
-        #[protected]# override def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
+        protected override def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
             """ Recheck argument against an instantiated version of `formal` where toplevel `any`
                 occurrences are replaced by LocalCap instances.
             """
@@ -816,7 +816,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             if formal.containsGlobalAny: sepCheckFormals(arg) := instantiatedFormal
             argType
 
-        #[protected]# override def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
+        protected override def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
             " Map existential captures in result to a new local `any` and implement the\n following rule:\n\n E |- q: Tq^Cq\n E |- q.f: Ta^Ca ->Cf Tr^Cr\n E |- a: Ta\n ---------------------\n E |- f(a): Tr^C\n\n Any unboxing of function `f` would be charged to the environment of the function\n so they have to appear in Cq. Since any capabilities of the result of the\n application must already be present in the application, an upper\n approximation of the result capture set is Cq \\union Ca, where `Ca`\n is the capture set of the argument.\n If the approximation might subcapture the declared result Cr, we pick it for C\n otherwise we pick Cr."
             instArgs =
                 # Improve the argument types with which the method type is instantiated.

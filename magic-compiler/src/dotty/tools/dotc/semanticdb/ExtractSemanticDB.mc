@@ -93,7 +93,7 @@ private[semanticdb] class ExtractSemanticDB #[private]# (phaseMode: ExtractSeman
             writeSemanticdbText = ctx.settings.semanticdbText.value
             [unitCtx.compilationUnit for unitCtx in unitContexts if extractSemanticDB(writeSemanticdbText)(using unitCtx)]
 
-    override #[protected]# open def run(using Context): Unit = unsupported("run")
+    override protected open def run(using Context): Unit = unsupported("run")
 end ExtractSemanticDB
 
 private[semanticdb] object ExtractSemanticDB:

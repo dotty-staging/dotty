@@ -138,7 +138,7 @@ object Denotations:
                 cachedAsSeenFrom
             else: computeAsSeenFrom(pre)
 
-        #[protected]# def computeAsSeenFrom(pre: Type)(using Context): AsSeenFromResult
+        protected def computeAsSeenFrom(pre: Type)(using Context): AsSeenFromResult
 
         def union(that: PreDenotation): PreDenotation =
             """ The union of two groups."""
@@ -146,7 +146,7 @@ object Denotations:
             else if (not that.exists): self
             else: DenotUnion(self, that)
 
-    abstract into class Denotation(open val symbol: Symbol, #[protected]# var myInfo: Type, open val isType: Boolean) extends PreDenotation, printing.Showable:
+    abstract into class Denotation(open val symbol: Symbol, protected var myInfo: Type, open val isType: Boolean) extends PreDenotation, printing.Showable:
         """ A denotation is the result of resolving
             a name (either simple identifier or select) during a given period.
 
@@ -572,7 +572,7 @@ object Denotations:
 
     abstract into class SingleDenotation(symbol: Symbol, initInfo: Type, isType: Boolean) extends Denotation(symbol, initInfo, isType):
         """ A non-overloaded denotation"""
-        #[protected]# def newLikeThis(symbol: Symbol, info: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation
+        protected def newLikeThis(symbol: Symbol, info: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation
         def name(using Context): Name = symbol.name
 
         open def prefix: Type = NoPrefix
@@ -665,7 +665,7 @@ object Denotations:
 
         # ------ Transformations -----------------------------------------
 
-        #[protected]# var nextInRun: SingleDenotation := self
+        protected var nextInRun: SingleDenotation := self
         """ The next SingleDenotation in this run, with wrap-around from last to first.
 
             There may be several `SingleDenotation`s with different validity
@@ -888,7 +888,7 @@ object Denotations:
         private def demandOutsideDefinedMsg(using Context): String =
             s"demanding denotation of {self} at phase {ctx.phase}({ctx.phaseId}) outside defined interval: defined periods are{definedPeriodsString}"
 
-        #[protected]# open def installAfter(phase: DenotTransformer)(using Context): Unit =
+        protected open def installAfter(phase: DenotTransformer)(using Context): Unit =
             """ Install this denotation to be the result of the given denotation transformer.
                 This is the implementation of the same-named method in SymDenotations.
                 It's placed here because it needs access to private fields of SingleDenotation.
@@ -913,7 +913,7 @@ object Denotations:
                     insertAfter(current)
                 # println(current.definedPeriodsString)
 
-        #[protected]# open def transformAfter(phase: DenotTransformer, f: SymDenotation => SymDenotation)(using Context): Unit =
+        protected open def transformAfter(phase: DenotTransformer, f: SymDenotation => SymDenotation)(using Context): Unit =
             """ Apply a transformation `f` to all denotations in this group that start at or after
                 given phase. Denotations are replaced while keeping the same validity periods.
             """
@@ -1074,7 +1074,7 @@ object Denotations:
         def aggregate[T](f: SingleDenotation => T, g: (T, T) => T): T = f(self)
         type AsSeenFromResult = SingleDenotation
 
-        #[protected]# open def computeAsSeenFrom(pre: Type)(using Context): SingleDenotation =
+        protected open def computeAsSeenFrom(pre: Type)(using Context): SingleDenotation =
             symbol = self.symbol
 
             owner =
@@ -1150,7 +1150,7 @@ object Denotations:
         validFor := initValidFor
         override open def hasUniqueSym: Boolean = True
 
-        #[protected]# open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
+        protected open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
             if isRefinedMethod: new JointRefDenotation(s, i, currentStablePeriod, pre, isRefinedMethod)
             else: new UniqueRefDenotation(s, i, currentStablePeriod, pre)
 
@@ -1158,7 +1158,7 @@ object Denotations:
         validFor := initValidFor
         override open def hasUniqueSym: Boolean = False
 
-        #[protected]# open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
+        protected open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
             new JointRefDenotation(s, i, currentStablePeriod, pre, isRefinedMethod)
 
     class ErrorDenotation(using Context) extends NonSymSingleDenotation(NoSymbol, NoType, NoType):
@@ -1166,7 +1166,7 @@ object Denotations:
         override open def hasUniqueSym: Boolean = False
         validFor := Period.allInRun(ctx.runId)
 
-        #[protected]# open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
+        protected open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
             self
 
     case class MissingRef(owner: SingleDenotation, name: Name)(using Context) extends ErrorDenotation:
@@ -1219,7 +1219,7 @@ object Denotations:
         def aggregate[T](f: SingleDenotation => T, g: (T, T) => T): T =
             g(denot1.aggregate(f, g), denot2.aggregate(f, g))
 
-        #[protected]# def derivedUnion(denot1: PreDenotation, denot2: PreDenotation) =
+        protected def derivedUnion(denot1: PreDenotation, denot2: PreDenotation) =
             if ((denot1 `eq` self.denot1) and (denot2 `eq` self.denot2)): self else: denot1 `union` denot2
 
     case class DenotUnion(denot1: PreDenotation, denot2: PreDenotation) extends MultiPreDenotation:

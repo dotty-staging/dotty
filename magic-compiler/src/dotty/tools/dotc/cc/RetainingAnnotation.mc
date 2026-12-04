@@ -15,7 +15,7 @@ class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
         We make sure that all annotations with these classes are represented
         as RetainingAnnotations.
     """
-    override #[protected]# def sanitize(tp: Type)(using Context): Type =
+    override protected def sanitize(tp: Type)(using Context): Type =
         """ Sanitize @retains arguments to approximate illegal types that could cause a compilation
             time blowup before they are dropped ot detected. This means mapping all all skolems
             (?n: T) to (?n: Any), and mapping all recursive captures that are not on CapSet to `^`.

@@ -4,9 +4,8 @@
 # package foo.bar
 from scala.collection import mutable  # for buffers
 
-#[ A block comment
- * spanning lines
-]#
+# A block comment
+# spanning lines
 open class C(x: Int #[ the x ]#, y: Int):  # C's body
     # before f
     open def f = x + 1  # trailing f

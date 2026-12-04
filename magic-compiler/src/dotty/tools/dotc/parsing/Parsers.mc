@@ -142,7 +142,7 @@ object Parsers:
 
         # ------------- ERROR HANDLING -------------------------------------------
 
-        #[protected]# var lastErrorOffset: Int := -1
+        protected var lastErrorOffset: Int := -1
         """ The offset where the last syntax error was reported, or if a skip to a
             safepoint occurred afterwards, the offset of the safe point.
         """

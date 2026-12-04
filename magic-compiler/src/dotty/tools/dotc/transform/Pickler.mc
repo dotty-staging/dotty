@@ -408,7 +408,7 @@ class Pickler extends Phase:
             if fastDoAsyncTasty: serialized.commit(internalName, pickled)
             pickled
 
-    #[protected]# open def run(using Context): Unit =
+    protected open def run(using Context): Unit =
         unit = ctx.compilationUnit
         isBestEffort = ctx.reporter.errorsReported or ctx.usedBestEffortTasty
         pickling.println(i"unpickling in run {ctx.runId}")

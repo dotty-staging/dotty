@@ -14,7 +14,7 @@ trait TraceSyntax:
         of overhead is unacceptable: boxing, closures, additional method calls are all out.
     """
     inline def isEnabled: Boolean
-    #[protected]# val isForced: Boolean
+    protected val isForced: Boolean
 
     inline def onDebug[TD](inline question: String)(inline op: TD)(using Context): TD =
         conditionally(ctx.settings.YdebugTrace.value, question, False)(op)

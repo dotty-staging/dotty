@@ -21,9 +21,9 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
                                  once the number of elements reaches the table's size.
     """
     from .GenericHashSet import DenseLimit
-    #[protected]# var used: Int := uninitialized
-    #[protected]# var limit: Int := uninitialized
-    #[protected]# var table: Array[AnyRef | Null] := uninitialized
+    protected var used: Int := uninitialized
+    protected var limit: Int := uninitialized
+    protected var table: Array[AnyRef | Null] := uninitialized
     clear()
 
     private def allocate(capacity: Int) =
@@ -39,18 +39,18 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
     open def size: Int = used
     """ The number of elements in the set"""
 
-    #[protected]# def isDense = limit < DenseLimit
+    protected def isDense = limit < DenseLimit
 
-    #[protected]# def hash(key: T): Int
+    protected def hash(key: T): Int
     """ Hashcode, to be implemented in subclass"""
 
-    #[protected]# def isEqual(x: T, y: T): Boolean
+    protected def isEqual(x: T, y: T): Boolean
     """ Equality, to be implemented in subclass"""
 
     private def index(x: Int): Int = x & (table.length - 1)
     """ Turn hashcode `x` into a table index"""
 
-    #[protected]# def currentTable: Array[AnyRef | Null] = table
+    protected def currentTable: Array[AnyRef | Null] = table
     private def firstIndex(x: T) = if isDense: 0 else: index(hash(x))
 
     private def nextIndex(idx: Int) =
@@ -147,7 +147,7 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
                 if e != None: addOld(e)
                 idx += 1
 
-    #[protected]# open def growTable(): Unit =
+    protected open def growTable(): Unit =
         oldTable = table
 
         newLength =
@@ -179,7 +179,7 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
 
     override open def toString: String = iterator.mkString("HashSet(", ", ", ")")
 
-    #[protected]# def statsItem(op: String) =
+    protected def statsItem(op: String) =
         prefix = if isDense: "HashSet(dense)." else: "HashSet."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"

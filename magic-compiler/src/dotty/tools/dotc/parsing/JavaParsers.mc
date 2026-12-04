@@ -45,7 +45,7 @@ object JavaParsers:
 
         # -------- error handling ---------------------------------------
 
-        #[protected]# def skip(): Unit =
+        protected def skip(): Unit =
             var nparens := 0
             var nbraces := 0
             while (True):

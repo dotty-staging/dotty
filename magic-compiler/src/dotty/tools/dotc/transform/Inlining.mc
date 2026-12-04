@@ -38,7 +38,7 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
         if ctx.runZincPhases: ctx.run.nn.asyncTasty.foreach(_.signalDependenciesSent())
         units1
 
-    override #[protected]# open def run(using Context): Unit =
+    override protected open def run(using Context): Unit =
         unit = ctx.compilationUnit
         if unit.needsInlining or unit.hasMacroAnnotations: super.run
         if ctx.runZincPhases: unit.depRecorder.sendToZinc()

@@ -108,7 +108,7 @@ class ExtractAPI extends Phase:
             registerProductNames(fullClassName, binaryClassName.stripSuffix(str.MODULE_SUFFIX))
     end recordNonLocalClass
 
-    #[protected]# open def run(using Context): Unit =
+    protected open def run(using Context): Unit =
         unit = ctx.compilationUnit
         sourceFile = unit.source
         ctx.withIncCallback(cb => cb.startSource(sourceFile))

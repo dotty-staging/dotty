@@ -246,7 +246,7 @@ object RefChecks:
             where no adaptation is necessary.
         """
 
-        #[protected]# open def additionalChecks(overriding: Symbol, overridden: Symbol)(using Context): Unit =
+        protected open def additionalChecks(overriding: Symbol, overridden: Symbol)(using Context): Unit =
             ()
 
         def checkAll(checkOverride: (Symbol, Symbol) => Unit) =

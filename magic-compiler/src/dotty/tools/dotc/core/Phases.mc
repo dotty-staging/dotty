@@ -36,7 +36,7 @@ object Phases:
     @sharable object NoPhase extends Phase:
         override def exists: Boolean = False
         def phaseName: String = "<no phase>"
-        #[protected]# def run(using Context): Unit = unsupported("run")
+        protected def run(using Context): Unit = unsupported("run")
         def transform(ref: SingleDenotation)(using Context): SingleDenotation = unsupported("transform")
 
     trait PhasesBase:
@@ -57,12 +57,12 @@ object Phases:
 
         object SomePhase extends Phase:
             def phaseName: String = "<some phase>"
-            #[protected]# def run(using Context): Unit = unsupported("run")
+            protected def run(using Context): Unit = unsupported("run")
 
         class TerminalPhase extends DenotTransformer:
             """ A sentinel transformer object"""
             open def phaseName: String = "terminal"
-            #[protected]# open def run(using Context): Unit = unsupported("run")
+            protected open def run(using Context): Unit = unsupported("run")
 
             open def transform(ref: SingleDenotation)(using Context): SingleDenotation =
                 unsupported("transform")
@@ -383,7 +383,7 @@ object Phases:
             lastJavaPhase = if ctx.settings.XjavaTasty.value: sbtExtractAPIPhase else: typerPhase
             lastJavaPhase <= self
 
-        #[protected]# def run(using Context): Unit
+        protected def run(using Context): Unit
         """Run for each compilation unit by `runOn`.
            @pre `isRunnable` returns true
         """
@@ -485,7 +485,7 @@ object Phases:
 
         # id of first phase where all symbols are guaranteed to have the same base tpyes as in this phase
 
-        #[protected[Phases]]# def init(base: ContextBase, start: PhaseId, end: PhaseId): Unit =
+        protected[Phases] def init(base: ContextBase, start: PhaseId, end: PhaseId): Unit =
             if (start >= FirstPhaseId):
                 assert(myPeriod == Nowhere, s"phase {self} has already been used once; cannot be reused")
             assert(start <= MaxPossiblePhaseId, s"Too many phases, Period bits overflow")
@@ -500,7 +500,7 @@ object Phases:
             mySameParentsStartId := if (changesParents): id else: prev.sameParentsStartId
             mySameBaseTypesStartId := if (changesBaseTypes): id else: prev.sameBaseTypesStartId
 
-        #[protected[Phases]]# def init(base: ContextBase, id: PhaseId): Unit = init(base, id, id)
+        protected[Phases] def init(base: ContextBase, id: PhaseId): Unit = init(base, id, id)
         def <=(that: Phase): Boolean = exists and id <= that.id
         def prev: Phase = if (id > FirstPhaseId): myBase.phases(start - 1) else: NoPhase
         def megaPhase(using Context): Phase = ctx.base.fusedContaining(self)

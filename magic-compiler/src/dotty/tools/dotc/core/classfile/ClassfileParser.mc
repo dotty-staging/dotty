@@ -94,10 +94,10 @@ object ClassfileParser:
         Header.Version(majorVersion, minorVersion)
 
     abstract class AbstractConstantPool(using `in`: DataReader):
-        #[protected]# val len = `in`.nextChar
-        #[protected]# val starts = new Array[Int](len)
-        #[protected]# val values = new Array[AnyRef | Null](len)
-        #[protected]# val internalized = new Array[NameOrString](len)
+        protected val len = `in`.nextChar
+        protected val starts = new Array[Int](len)
+        protected val values = new Array[AnyRef | Null](len)
+        protected val internalized = new Array[NameOrString](len)
         local:
             var i := 1
             while (i < starts.length):
@@ -213,15 +213,15 @@ object ClassfileParser:
                 values(indices.head) := value
             value
 
-        #[protected]# def errorBadIndex(index: Int)(using `in`: DataReader) =
+        protected def errorBadIndex(index: Int)(using `in`: DataReader) =
             """ Throws an exception signaling a bad constant index."""
             raise new RuntimeException("bad constant pool index: " + index + " at pos: " + `in`.bp)
 
-        #[protected]# def errorBadTag(start: Int)(using `in`: DataReader) =
+        protected def errorBadTag(start: Int)(using `in`: DataReader) =
             """ Throws an exception signaling a bad tag at given address."""
             raise new RuntimeException("bad constant pool tag " + `in`.getByte(start) + " at byte " + start)
 
-    #[protected]# class NameOrString(open val value: String):
+    protected class NameOrString(open val value: String):
         private var _name: SimpleName | Null := None
 
         open def name: SimpleName =
@@ -763,10 +763,10 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                 case (name, tree: untpd.Tree): untpd.NamedArg(name.name, tree).withSpan(NoSpan)
                 case (name, tag: EnumTag): untpd.NamedArg(name.name, tag.toTree).withSpan(NoSpan)
 
-        #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null :=
+        protected var mySym: Symbol | (Context ?=> Symbol) | Null :=
             (ctx: Context) ?=> annotType.classSymbol
 
-        #[protected]# var myTree: Tree | (Context ?=> Tree) | Null :=
+        protected var myTree: Tree | (Context ?=> Tree) | Null :=
             (ctx: Context) ?=> untpd.resolveConstructor(annotType, args)
 
         def untpdTree(using Context): untpd.Tree = untpd.New(untpd.TypeTree(annotType), List(args))
@@ -1302,10 +1302,10 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         ifaces = `in`.nextChar
         `in`.skip(2 * ifaces)
 
-    #[protected]# def getOwner(flags: Int): Symbol =
+    protected def getOwner(flags: Int): Symbol =
         if (isStatic(flags)): moduleRoot.symbol else: classRoot.symbol
 
-    #[protected]# def getScope(flags: Int): MutableScope =
+    protected def getScope(flags: Int): MutableScope =
         if (isStatic(flags)): staticScope else: instanceScope
 
     private def getPrivateWithin(jflags: Int)(using Context): Symbol =

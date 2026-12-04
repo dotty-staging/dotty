@@ -58,7 +58,7 @@ class ExtractDependencies extends Phase:
     # See the scripted test `constants` for an example where this matters.
     # TODO: Add a `Phase#runsBefore` method ?
 
-    #[protected]# open def run(using Context): Unit =
+    protected open def run(using Context): Unit =
         unit = ctx.compilationUnit
         rec = unit.depRecorder
         collector = ExtractDependenciesCollector(rec)

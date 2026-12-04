@@ -316,10 +316,9 @@ extends MagicPrinterComments(sourceComments):
       case _: Mod.Private =>
         if mods.privateWithin.isEmpty then Some("private")
         else Some(s"private[${nameStr(mods.privateWithin)}]")
-      case _: Mod.Protected if fromScala =>
-        Some(commented(
-          if mods.privateWithin.isEmpty then "protected"
-          else s"protected[${nameStr(mods.privateWithin)}]"))
+      case _: Mod.Protected =>
+        if mods.privateWithin.isEmpty then Some("protected")
+        else Some(s"protected[${nameStr(mods.privateWithin)}]")
       case _: Mod.Lazy => Some("lazy")
       case _: Mod.Opaque => Some("opaque")
       case _: Mod.Override => Some("override")
@@ -345,7 +344,7 @@ extends MagicPrinterComments(sourceComments):
       else
         // `open` follows access modifiers, commented modifiers and `override`, and precedes `lazy` and the like
         val (before, after) = keywords.span(kw =>
-          kw.startsWith("private") || kw.startsWith("#[") || kw == "override")
+          kw.startsWith("private") || kw.startsWith("protected") || kw.startsWith("#[") || kw == "override")
         before ++ ("open" :: after)
     (annots ++ keywords1).map(_ + " ").mkString
 

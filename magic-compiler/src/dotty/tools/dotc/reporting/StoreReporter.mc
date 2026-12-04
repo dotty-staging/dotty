@@ -17,7 +17,7 @@ open class StoreReporter(outer: Reporter | Null = Reporter.NoReporter, fromTyper
        - The reporter is not flushed and the message containers capture a
          `Context` (about 4MB)
     """
-    #[protected]# var infos: mutable.ListBuffer[Diagnostic] | Null := None
+    protected var infos: mutable.ListBuffer[Diagnostic] | Null := None
 
     override open def doReport(dia: Diagnostic)(using Context): Unit =
         typr.println(s">>>> StoredError: {dia.message}")  # !!! DEBUG

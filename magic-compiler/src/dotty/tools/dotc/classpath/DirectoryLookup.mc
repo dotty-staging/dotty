@@ -17,14 +17,14 @@ private[classpath] trait DirectoryLookup[FileEntryType] extends ClassPath:
        It abstracts over the file representation to work with both JFile and AbstractFile.
     """
     type F
-    #[protected]# val dir: F
-    #[protected]# def getSubDir(dirName: String): Option[F]
-    #[protected]# def listChildren(dir: F, filter: Option[F => Boolean] = `None`): Iterable[F]
-    #[protected]# def getName(f: F): String
-    #[protected]# def toAbstractFile(f: F): AbstractFile
-    #[protected]# def isPackage(f: F): Boolean
-    #[protected]# def createFileEntry(file: AbstractFile): FileEntryType
-    #[protected]# def isMatchingFile(f: F): Boolean
+    protected val dir: F
+    protected def getSubDir(dirName: String): Option[F]
+    protected def listChildren(dir: F, filter: Option[F => Boolean] = `None`): Iterable[F]
+    protected def getName(f: F): String
+    protected def toAbstractFile(f: F): AbstractFile
+    protected def isPackage(f: F): Boolean
+    protected def createFileEntry(file: AbstractFile): FileEntryType
+    protected def isMatchingFile(f: F): Boolean
 
     private def getDirectory(forPackage: String): Option[F] =
         if (forPackage == ClassPath.RootPackage): Some(dir)
@@ -39,7 +39,7 @@ private[classpath] trait DirectoryLookup[FileEntryType] extends ClassPath:
         case Some(directory):
             listChildren(directory, Some(isPackage)).map(f => PackageNameUtils.entryName(inPackage, getName(f)))
 
-    #[protected]# def files(inPackage: String): Iterable[FileEntryType] =
+    protected def files(inPackage: String): Iterable[FileEntryType] =
         dirForPackage = getDirectory(inPackage)
         match dirForPackage:
         case `None`: Iterable.empty

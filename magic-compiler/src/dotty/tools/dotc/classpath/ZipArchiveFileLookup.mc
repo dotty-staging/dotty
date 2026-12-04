@@ -9,8 +9,8 @@ private trait ZipArchiveFileLookup[FileEntryType] extends ClassPath:
        It provides common logic for classes handling class and source files.
        It's aware of things like e.g. META-INF directory which is correctly skipped.
     """
-    #[protected]# val zipFile: File
-    #[protected]# val release: String
+    protected val zipFile: File
+    protected val release: String
     private val archive = AbstractFile.getDirectory(zipFile.toPath, release).nn
 
     override def packages(inPackage: String): Iterable[String] =
@@ -19,12 +19,12 @@ private trait ZipArchiveFileLookup[FileEntryType] extends ClassPath:
         case Some(dirEntry):
             dirEntry.iterator.filter(_.isPackage).map(e => PackageNameUtils.entryName(inPackage, e.name)).toSeq
 
-    #[protected]# def files(inPackage: String): Iterable[FileEntryType] =
+    protected def files(inPackage: String): Iterable[FileEntryType] =
         match findDirEntry(inPackage):
         case `None`: Seq.empty
         case Some(dirEntry): dirEntry.iterator.filter(isRequiredFileType).map(createFileEntry).toSeq
 
-    #[protected]# def file(className: String): Option[FileEntryType] =
+    protected def file(className: String): Option[FileEntryType] =
         # no "isRequiredFileType" filter, we know exactly what we want
         archive.lookupPath(className, c'.', lastSuffix = ".class", directory = False).map(createFileEntry)
 
@@ -33,6 +33,6 @@ private trait ZipArchiveFileLookup[FileEntryType] extends ClassPath:
     private def findDirEntry(pkg: String): Option[AbstractFile] =
         archive.lookupPath(pkg, c'.', directory = True)
 
-    #[protected]# def createFileEntry(file: AbstractFile): FileEntryType
-    #[protected]# def isRequiredFileType(file: AbstractFile): Boolean
+    protected def createFileEntry(file: AbstractFile): FileEntryType
+    protected def isRequiredFileType(file: AbstractFile): Boolean
     override def searchLocations: Iterable[AbstractFile] = Iterable(archive)

@@ -31,7 +31,7 @@ class MagicTailRec extends TailRec:
             classesUnit := ctx.compilationUnit
         unitClasses
 
-    override #[protected]# def isNotOverridden(method: Symbol)(using Context): Boolean =
+    override protected def isNotOverridden(method: Symbol)(using Context): Boolean =
         super.isNotOverridden(method)
         or:
             owner = method.owner

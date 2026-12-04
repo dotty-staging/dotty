@@ -14,7 +14,7 @@ class SJSPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) ex
     val jsDefinitions: JSDefinitions = new JSDefinitions
     """ Scala.js-specific definitions."""
 
-    override #[protected]# def supportsJava25MainClassDiscovery: Boolean = False
+    override protected def supportsJava25MainClassDiscovery: Boolean = False
     override open def init()(using Context): Unit = jsDefinitions.init()
 
     override def isSam(cls: ClassSymbol)(using Context): Boolean =

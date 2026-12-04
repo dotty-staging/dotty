@@ -31,9 +31,9 @@ class Staging extends MacroTransform:
             case PackageDef(pid, _) if tree.symbol.owner == defn.RootClass:
                 checker =
                     new CrossStageSafety:
-                        override #[protected]# def healType(pos: SrcPos)(tpe: Type)(using Context) =
+                        override protected def healType(pos: SrcPos)(tpe: Type)(using Context) =
                             new HealType(pos):
-                                override #[protected]# def tryHeal(tp: TypeRef): TypeRef =
+                                override protected def tryHeal(tp: TypeRef): TypeRef =
                                     sym = tp.symbol
                                     def symStr = if (sym.`is`(ModuleClass)): sym.sourceModule.show else: i"{sym.name}.this"
                                     errMsg = s"\nin {ctx.owner.fullName}"
@@ -63,10 +63,10 @@ class Staging extends MacroTransform:
             # OK
     end checkPostCondition
 
-    override #[protected]# open def run(using Context): Unit =
+    override protected open def run(using Context): Unit =
         if (ctx.compilationUnit.needsStaging): super.run
 
-    #[protected]# open def newTransformer(using Context): Transformer =
+    protected open def newTransformer(using Context): Transformer =
         new Transformer:
             override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
                 (new CrossStageSafety).transform(tree)

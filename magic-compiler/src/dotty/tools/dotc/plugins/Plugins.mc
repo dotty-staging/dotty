@@ -21,7 +21,7 @@ trait Plugins:
     val self: ContextBase
     private val _self_ : {self} = self
 
-    #[protected]# def loadRoughPluginsList(using Context): List[Plugin] =
+    protected def loadRoughPluginsList(using Context): List[Plugin] =
         """ Load a rough list of the plugins.  For speed, it
             does not instantiate a compiler run.  Therefore it cannot
             test for same-named phases or other problems that are
@@ -46,11 +46,11 @@ trait Plugins:
 
     private var _roughPluginsList: List[Plugin] | Null := None
 
-    #[protected]# def roughPluginsList(using Context): List[Plugin] =
+    protected def roughPluginsList(using Context): List[Plugin] =
         if (_roughPluginsList == None): _roughPluginsList := loadRoughPluginsList
         _roughPluginsList.nn
 
-    #[protected]# def loadPlugins(using Context): List[Plugin] =
+    protected def loadPlugins(using Context): List[Plugin] =
         """ Load all available plugins. Skips plugins that
             either have the same name as another one, or which
             define a phase name that another one does.

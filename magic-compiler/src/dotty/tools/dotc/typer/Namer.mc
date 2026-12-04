@@ -814,7 +814,7 @@ open class Namer:
 
     open class Completer(val original: Tree)(ictx: Context) extends LazyType, SymbolLoaders.SecondCompleter:
         """ The completer of a symbol defined by a member def or import (except ClassSymbols)"""
-        #[protected]# def localContext(owner: Symbol): FreshContext =
+        protected def localContext(owner: Symbol): FreshContext =
             ctx.fresh.setOwner(owner).setTree(original)
 
         private var myNotNullInfos: List[NotNullInfo] | Null := None
@@ -833,7 +833,7 @@ open class Namer:
             by `typeSigOnly`
         """
 
-        #[protected]# def typeSig(sym: Symbol): Type =
+        protected def typeSig(sym: Symbol): Type =
             match original:
             case (original: ValDef):
                 if (sym.`is`(Module)): moduleValSig(sym)
@@ -893,7 +893,7 @@ open class Namer:
             case None: Nil
             case cpts: cpts
 
-        #[protected]# def addAnnotations(sym: Symbol): Unit =
+        protected def addAnnotations(sym: Symbol): Unit =
             match original:
             case (original: untpd.MemberDef):
                 lazy val annotCtx = annotContext(original, sym)
@@ -1130,7 +1130,7 @@ open class Namer:
 
     class ClassCompleter(cls: ClassSymbol, original: TypeDef)(ictx: Context) extends Completer(original)(ictx), CompleterWithCleanup:
         withDecls(newScope(using ictx))
-        #[protected]# witness val completerCtx: Context = localContext(cls)
+        protected witness val completerCtx: Context = localContext(cls)
         private var localCtx: Context := uninitialized
 
         private var tempInfo: TempClassInfo | Null := None

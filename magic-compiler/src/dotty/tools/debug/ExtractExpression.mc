@@ -69,9 +69,7 @@ private class ExtractExpression(config: ExpressionCompilerConfig, expressionStor
         case _: ref
 
     override def transformPhase(using Context): Phase = self.next
-
-    override #[protected]# def newTransformer(using Context): Transformer =
-        new ExtractExpressionTransformer
+    override protected def newTransformer(using Context): Transformer = new ExtractExpressionTransformer
 
     private class ExtractExpressionTransformer extends Transformer:
         private var expressionTree: Tree | Null := None

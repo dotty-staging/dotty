@@ -9,7 +9,7 @@ from .PlainFile import toPlainFile
 from scala.jdk.CollectionConverters import *
 from scala.collection import mutable
 
-private[classpath] class DirectorySourcePath(#[protected]# override open val dir: JFile) extends JFileDirectoryLookup[SourceFileEntry]:
-    #[protected]# open def createFileEntry(file: AbstractFile): SourceFileEntry = SourceFileEntry(file)
-    #[protected]# def isMatchingFile(f: JFile): Boolean = endsSourceExtension(f.getName)
+private[classpath] class DirectorySourcePath(protected override open val dir: JFile) extends JFileDirectoryLookup[SourceFileEntry]:
+    protected open def createFileEntry(file: AbstractFile): SourceFileEntry = SourceFileEntry(file)
+    protected def isMatchingFile(f: JFile): Boolean = endsSourceExtension(f.getName)
     override open def sources(inPackage: String): Iterable[SourceFileEntry] = files(inPackage)

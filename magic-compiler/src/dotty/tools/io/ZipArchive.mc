@@ -162,7 +162,7 @@ private[io] abstract class ZipArchive(override open val jpath: JPath) extends Ab
             dirs(path) := dir
             dir
 
-    #[protected]# def getDir(dirs: mutable.Map[String, DirEntry], entry: ZipEntry): DirEntry =
+    protected def getDir(dirs: mutable.Map[String, DirEntry], entry: ZipEntry): DirEntry =
         if (entry.isDirectory): ensureDir(dirs, entry.getName) else: ensureDir(dirs, dirName(entry.getName))
 
     def close(): Unit

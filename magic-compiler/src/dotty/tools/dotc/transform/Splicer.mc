@@ -233,7 +233,7 @@ object Splicer:
         """ Tree interpreter that evaluates the tree.
             Interpreter is assumed to start at quotation level -1.
         """
-        override #[protected]# def interpretTree(tree: Tree)(using env: Env): Object =
+        override protected def interpretTree(tree: Tree)(using env: Env): Object =
             match tree:
             # Interpret level -1 quoted code `'{...}` (assumed without level 0 splices)
             case Apply(Select(Quote(body, _), nme.apply), _):

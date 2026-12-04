@@ -41,17 +41,17 @@ object StdNames:
 
     abstract class DefinedNames[N <: Name]:
         extension (s: String) def N: N
-        #[protected]# def fromName(name: Name): N = name.toString.N
+        protected def fromName(name: Name): N = name.toString.N
         private val kws = mutable.Set.empty[N]
 
-        #[protected]# def kw(name: N): N =
+        protected def kw(name: N): N =
             kws += name
             name
 
         val keywords: collection.Set[N] = kws
 
     abstract class ScalaNames[N <: Name] extends DefinedNames[N]:
-        #[protected]# open def encode(s: String): N = fromName(s.N.encode)
+        protected open def encode(s: String): N = fromName(s.N.encode)
         # Keywords, need to come first -----------------------
 
         val ABSTRACTkw = kw("abstract".N)

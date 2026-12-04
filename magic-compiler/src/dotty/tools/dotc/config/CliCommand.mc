@@ -33,7 +33,7 @@ trait CliCommand:
         sg.processArguments(expandedArguments, processAll = True, settingsState = ss)
     end distill
 
-    #[protected]# def availableOptionsMsg(p: Setting[?] => Boolean, shortDescription: Boolean = True, showArgFileMsg: Boolean = True)(using settings: ConcreteSettings)(using SettingsState): String =
+    protected def availableOptionsMsg(p: Setting[?] => Boolean, shortDescription: Boolean = True, showArgFileMsg: Boolean = True)(using settings: ConcreteSettings)(using SettingsState): String =
         """ Creates a help message for a subset of options based on cond"""
         # result is (Option Name, descrption\ndefault: value\nchoices: x, y, z
         def help(s: Setting[?]): (String, String) =
@@ -59,53 +59,53 @@ trait CliCommand:
         formatter(List(msg))(using fresh)
     end availableOptionsMsg
 
-    #[protected]# def shortUsage: String = s"Usage: {cmdName} <options> <source files>"
+    protected def shortUsage: String = s"Usage: {cmdName} <options> <source files>"
 
-    #[protected]# def createUsageMsg(label: String, shouldExplain: Boolean, cond: Setting[?] => Boolean)(using settings: ConcreteSettings)(using SettingsState): String =
+    protected def createUsageMsg(label: String, shouldExplain: Boolean, cond: Setting[?] => Boolean)(using settings: ConcreteSettings)(using SettingsState): String =
         prefix =
             List(Some(shortUsage), Some(explainAdvanced).filter(_ => shouldExplain), Some(label + " options include:")).flatten.mkString:
                 "\n"
 
         prefix + "\n" + availableOptionsMsg(cond)
 
-    #[protected]# def isStandard(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    protected def isStandard(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         not isVerbose(s) and not isWarning(s) and not isAdvanced(s) and not isPrivate(s) or s.name == "-Werror"
         or s.name == "-Wconf"
 
-    #[protected]# def isVerbose(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    protected def isVerbose(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         s.name.startsWith("-V") and s.name != "-V"
 
-    #[protected]# open def isWarning(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    protected open def isWarning(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         s.name.startsWith("-W") and s.name != "-W"
 
-    #[protected]# def isAdvanced(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    protected def isAdvanced(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         s.name.startsWith("-X") and s.name != "-X"
 
-    #[protected]# def isPrivate(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    protected def isPrivate(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         s.name.startsWith("-Y") and s.name != "-Y"
 
-    #[protected]# def isHelping(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    protected def isHelping(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         cond(s.value):
             case (ss: List[_]): ss.contains("help")
             case (s: String): "help" == s
 
-    #[protected]# def usageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    protected def usageMessage(using settings: ConcreteSettings)(using SettingsState) =
         """ Messages explaining usage and options"""
         createUsageMsg("where possible standard", shouldExplain = False, isStandard)
 
-    #[protected]# def vusageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    protected def vusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible verbose", shouldExplain = True, isVerbose)
 
-    #[protected]# def wusageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    protected def wusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible warning", shouldExplain = True, isWarning)
 
-    #[protected]# def xusageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    protected def xusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible advanced", shouldExplain = True, isAdvanced)
 
-    #[protected]# def yusageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    protected def yusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible private", shouldExplain = True, isPrivate)
 
-    #[protected]# def phasesMessage(using Context): String =
+    protected def phasesMessage(using Context): String =
         """ Used for the formatted output of -Xshow-phases"""
         phases = (new Compiler).phases
         formatter = Columnator("phase name", "description", maxField = 25)
@@ -135,7 +135,7 @@ trait CliCommand:
             `None`
         else: Some(summary.arguments)
 
-    extension [T](setting: Setting[T]) #[protected]# open def value(using ss: SettingsState): T = setting.valueIn(ss)
+    extension [T](setting: Setting[T]) protected open def value(using ss: SettingsState): T = setting.valueIn(ss)
     extension (s: String) def padLeft(width: Int): String = String.format(s"%{width}s", s)
 
     # Formatting for -help and -Vphases in two columns, handling long field1 and wrapping long field2

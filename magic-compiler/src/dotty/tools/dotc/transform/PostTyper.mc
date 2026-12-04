@@ -806,7 +806,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                         cpy.TypeDef(tree)(rhs = impl1)
                 else: tree
 
-    #[protected]# override open def infoMayChange(sym: Symbol)(using Context): Boolean =
+    protected override open def infoMayChange(sym: Symbol)(using Context): Boolean =
         compilingScala2StdLib and sym.isAllOf(ModuleClass, butNot = Package)
 
     open def transformInfo(tp: Type, sym: Symbol)(using Context): Type =

@@ -7,8 +7,8 @@ trait WrappedProperties extends PropertiesTrait:
         on property lookups.
     """
     def wrap[T](body: => T): Option[T]
-    #[protected]# def propCategory: String = "wrapped"
-    #[protected]# def pickJarBasedOn: Class[?] = self.getClass
+    protected def propCategory: String = "wrapped"
+    protected def pickJarBasedOn: Class[?] = self.getClass
     override def propIsSet(name: String): Boolean = wrap(super.propIsSet(name)) `exists` (x => x)
 
     override def propOrElse(name: String, alt: => String): String =

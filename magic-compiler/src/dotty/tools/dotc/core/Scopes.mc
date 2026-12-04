@@ -165,7 +165,7 @@ object Scopes:
         def toText(printer: Printer): Text = printer.toText(self)
         def checkConsistent()(using Context): Unit = ()
 
-        #[protected]# open def ensureComplete()(using Context): Unit = ()
+        protected open def ensureComplete()(using Context): Unit = ()
         """ Ensure that all elements of this scope have been entered.
             Overridden by SymbolLoaders.PackageLoader#PackageScope, where it
             makes sure that all names with `$`'s have been added.
@@ -195,7 +195,7 @@ object Scopes:
         def useSynthesizer(s: SymbolSynthesizer): Unit = synthesize := s
         """ Use specified synthesize for this scope"""
 
-        #[protected]# open def newScopeLikeThis(): MutableScope = newScope(nestingLevel)
+        protected open def newScopeLikeThis(): MutableScope = newScope(nestingLevel)
 
         def cloneScope(using Context): MutableScope =
             """ Clone scope, taking care not to force the denotations of any symbols in the scope."""
@@ -211,7 +211,7 @@ object Scopes:
             scope.synthesize := synthesize
             scope
 
-        #[protected]# open def newScopeEntry(name: Name, sym: Symbol)(using Context): ScopeEntry =
+        protected open def newScopeEntry(name: Name, sym: Symbol)(using Context): ScopeEntry =
             """ create and enter a scope entry with given name and symbol"""
             ensureCapacity:
                 match hashTable:

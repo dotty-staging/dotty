@@ -45,10 +45,10 @@ class OutlinePrinter #[private]# (_ctx: Context) extends RefinedPrinter(_ctx):
             sys.error(s"Unexpected tree in OutlinePrinter: {tree.show}, {tree}")
             False
 
-    override #[protected]# def rhsValDef[T <: Untyped](tree: ValDef[T]): Text =
+    override protected def rhsValDef[T <: Untyped](tree: ValDef[T]): Text =
         if isElidableExpr(tree.rhs): " = " ~ "elided" ~ "[" ~ toText(tree.tpt) ~ "]"
         else: super.rhsValDef(tree)
 
-    override #[protected]# def rhsDefDef[T <: Untyped](tree: DefDef[T]): Text =
+    override protected def rhsDefDef[T <: Untyped](tree: DefDef[T]): Text =
         if isElidableExpr(tree.rhs): " = " ~ "elided" ~ "[" ~ toText(tree.tpt) ~ "]"
         else: super.rhsDefDef(tree)

@@ -75,10 +75,10 @@ class PickleQuotes extends MacroTransform:
         case (tree: Splice): assert(Inlines.inInlineMethod)
         case _: ()
 
-    override #[protected]# open def run(using Context): Unit =
+    override protected open def run(using Context): Unit =
         if (ctx.compilationUnit.needsStaging): super.run
 
-    #[protected]# open def newTransformer(using Context): Transformer =
+    protected open def newTransformer(using Context): Transformer =
         new Transformer:
             override def transform(tree: tpd.Tree)(using Context): tpd.Tree =
                 match tree:

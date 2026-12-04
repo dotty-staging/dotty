@@ -25,17 +25,17 @@ class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: String, pa
         if not entry.exists or entry.isDirectory: Some(entry)
         else: Option(AbstractFile.getDirectory(entry.path, jarVersion))
 
-    override #[protected]# def findClass(name: String): Class[?] =
+    override protected def findClass(name: String): Class[?] =
         searchLocations.iterator.flatMap(_.lookupPath(name, c'.', lastSuffix = ".class", directory = False)).nextOption().map(file => defineClass(name, file.toByteArray)).getOrElse:
             raise new ClassNotFoundException(name)
 
-    override #[protected]# def findResource(name: String): URL | Null =
+    override protected def findResource(name: String): URL | Null =
         all = findResources(name)
         if all.hasMoreElements: all.nextElement() else: None
 
     # on JDK 20 the URL constructor we're using is deprecated,
     # but the recommended replacement, URL.of, doesn't exist on JDK 17
-    @annotation.nowarn("cat=deprecation") override #[protected]# def findResources(name: String): java.util.Enumeration[URL] =
+    @annotation.nowarn("cat=deprecation") override protected def findResources(name: String): java.util.Enumeration[URL] =
         searchLocations.iterator.flatMap(_.lookupPath(name, c'/', directory = False)).map: file =>
             new URL(None, s"memory:{file.path}", url =>
                 new URLConnection(url):
@@ -45,5 +45,5 @@ class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: String, pa
         .asJavaEnumeration
 
     # overrideable for the REPL
-    #[protected]# def defineClass(name: String, bytes: Array[Byte]): Class[?] =
+    protected def defineClass(name: String, bytes: Array[Byte]): Class[?] =
         defineClass(name, bytes, 0, bytes.length)

@@ -508,11 +508,11 @@ object Inlines:
         # Tree copier that changes the source of all trees to `curSource`
         cpyWithNewSource =
             new TypedTreeCopier:
-                override #[protected]# def sourceFile(tree: tpd.Tree): SourceFile = curSource
+                override protected def sourceFile(tree: tpd.Tree): SourceFile = curSource
 
-                override #[protected]# val untpdCpy: untpd.UntypedTreeCopier =
+                override protected val untpdCpy: untpd.UntypedTreeCopier =
                     new untpd.UntypedTreeCopier:
-                        override #[protected]# def sourceFile(tree: untpd.Tree): SourceFile = curSource
+                        override protected def sourceFile(tree: untpd.Tree): SourceFile = curSource
 
         class Reposition extends TreeMap(cpyWithNewSource):
             """ Removes all Inlined trees, replacing them with blocks.
@@ -905,13 +905,13 @@ object Inlines:
 
             defs.map(ttmap(_))
 
-        #[protected]# class InlineTraitTypeMap extends InlinerTypeMap:
+        protected class InlineTraitTypeMap extends InlinerTypeMap:
             override open def apply(t: Type) =
                 match super.apply(t):
                 case (t: ThisType) if t.cls == parentSym: childThisType
                 case t: mapOver(t)
 
-        #[protected]# class InlineTraitTreeMap extends InlinerTreeMap:
+        protected class InlineTraitTreeMap extends InlinerTreeMap:
             override open def apply(tree: Tree) =
                 match super.apply(tree):
                 case (tree: This) if tree.symbol == parentSym:
@@ -946,12 +946,12 @@ object Inlines:
                     if mapped `ne` ident.tpe: TypeTree(mapped).withSpan(ident.span) else: ident
                 case tree: tree
 
-        override #[protected]# val inlinerTypeMap: InlinerTypeMap = InlineTraitTypeMap()
-        override #[protected]# val inlinerTreeMap: InlinerTreeMap = InlineTraitTreeMap()
-        override #[protected]# def computeThisBindings(): Unit = ()
-        override #[protected]# def canElideThis(tpe: ThisType): Boolean = True
+        override protected val inlinerTypeMap: InlinerTypeMap = InlineTraitTypeMap()
+        override protected val inlinerTreeMap: InlinerTreeMap = InlineTraitTreeMap()
+        override protected def computeThisBindings(): Unit = ()
+        override protected def canElideThis(tpe: ThisType): Boolean = True
 
-        override #[protected]# def inlineCtx(inlineTyper: InlineTyper)(using Context): Context =
+        override protected def inlineCtx(inlineTyper: InlineTyper)(using Context): Context =
             ctx.fresh.setTyper(inlineTyper).setNewScope
 
         extension (sym: Symbol) private def isTermParamAccessor: Boolean = not sym.isType and sym.`is`(ParamAccessor)

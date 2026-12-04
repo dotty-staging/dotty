@@ -356,7 +356,7 @@ abstract class Message(val errorId: ErrorMessageID)(using Context):
     def kind: MessageKind
     " The kind of the error message, e.g. \"Syntax\" or \"Type Mismatch\".\nThis will be printed as \"\\$kind Error\", \"\\$kind Warning\", etc, on the first\nline of the message."
 
-    #[protected]# def msg(using Context): String
+    protected def msg(using Context): String
     """ The `msg` contains the diagnostic message e.g:
 
        > expected: String
@@ -367,13 +367,13 @@ abstract class Message(val errorId: ErrorMessageID)(using Context):
         <nonsensical> tags.
     """
 
-    #[protected]# def explain(using Context): String
+    protected def explain(using Context): String
     """ The explanation should provide a detailed description of why the error
        occurred and use examples from the user's own code to illustrate how to
        avoid these errors. It might contain embedded <nonsensical> tags.
     """
 
-    #[protected]# open def msgPostscript(using Context): String =
+    protected open def msgPostscript(using Context): String =
         """ What gets printed after the message proper"""
         if ctx `eq` NoContext: ""
         else:

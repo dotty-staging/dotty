@@ -11,7 +11,7 @@ private[sbt] trait ThunkHolder:
     """
     private val thunks = new ListBuffer[api.Lazy[?]]
 
-    @tailrec #[protected]# def forceThunks(): Unit =
+    @tailrec protected def forceThunks(): Unit =
         """ Force all unevaluated thunks to prevent space leaks."""
         if (not thunks.isEmpty):
             toForce = thunks.toList

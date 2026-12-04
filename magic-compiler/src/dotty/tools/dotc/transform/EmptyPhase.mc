@@ -10,5 +10,5 @@ class EmptyPhase extends Phase:
     """
     open def phaseName: String = "dummy"
     override open def isEnabled(using Context) = prev.isEnabled
-    #[protected]# open def run(using Context) = ()
+    protected open def run(using Context) = ()
 end EmptyPhase

@@ -85,7 +85,7 @@ class GenBCode extends Phase:
             gen
         case cg: cg
 
-    #[protected]# override def run(using ctx: Context): Unit = getCodeGen().addCompilationUnit()
+    protected override def run(using ctx: Context): Unit = getCodeGen().addCompilationUnit()
 
     override def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
         try:

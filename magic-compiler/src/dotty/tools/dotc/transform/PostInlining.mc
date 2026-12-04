@@ -13,7 +13,7 @@ class PostInlining extends MacroTransform, IdentityDenotTransformer:
     override open def description: String = PostInlining.description
     override open def changesMembers = True
 
-    override #[protected]# open def run(using Context): Unit =
+    override protected open def run(using Context): Unit =
         if ctx.compilationUnit.needsMirrorSupport: super.run
 
     lazy val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)

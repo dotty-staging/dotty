@@ -57,7 +57,7 @@ sealed abstract class CaptureSet extends Showable:
         the elements known so far.
     """
 
-    #[protected]# var myMut: Mutability := Ignored
+    protected var myMut: Mutability := Ignored
 
     def mutability(using Context): Mutability = myMut
     """ The access kind of this CaptureSet."""
@@ -176,7 +176,7 @@ sealed abstract class CaptureSet extends Showable:
         TypeComparer.addErrorNote(note)
         False
 
-    #[protected]# def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
+    protected def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
         """ Try to include an element in this capture set.
             @param elem    The element to be added
             @param origin  The set that originated the request, or `empty` if the request came from outside.
@@ -198,16 +198,16 @@ sealed abstract class CaptureSet extends Showable:
         """
         reporting.trace(i"try include {elem} in {self} # {maybeId}")(accountsFor(elem) or addNewElem(elem))
 
-    #[protected]# def tryInclude(newElems: Refs, origin: CaptureSet)(using Context, VarState): Boolean =
+    protected def tryInclude(newElems: Refs, origin: CaptureSet)(using Context, VarState): Boolean =
         """ Try to include all elements in `refs` to this capture set."""
         if newElems.size == 0: True
         else if newElems.size == 1: tryInclude(newElems.nth(0), origin)
         else: TypeComparer.atomicOp(newElems.forall(tryInclude(_, origin)))
 
-    #[protected]# def mutableToReader(origin: CaptureSet)(using Context): Boolean =
+    protected def mutableToReader(origin: CaptureSet)(using Context): Boolean =
         if mutability == Writer: toReader() else: True
 
-    #[protected]# def addNewElem(elem: Capability)(using ctx: Context, vs: VarState): Boolean =
+    protected def addNewElem(elem: Capability)(using ctx: Context, vs: VarState): Boolean =
         """ Add an element to this capture set, assuming it is not already accounted for,
             and omitting any mapping or filtering.
 
@@ -221,22 +221,22 @@ sealed abstract class CaptureSet extends Showable:
             if res: underlying.addDependent(self)
             res
 
-    #[protected]# def addThisElem(elem: Capability)(using Context, VarState): Boolean
+    protected def addThisElem(elem: Capability)(using Context, VarState): Boolean
     """ Add a specific element, assuming it is not already accounted for,
         and omitting any mapping or filtering, without possibility to backtrack
         to the underlying capture set.
     """
 
-    #[protected]# def toReader()(using Context): Boolean
+    protected def toReader()(using Context): Boolean
 
-    #[protected]# def addIfHiddenOrFail(elem: Capability)(using ctx: Context, vs: VarState): Boolean =
+    protected def addIfHiddenOrFail(elem: Capability)(using ctx: Context, vs: VarState): Boolean =
         elems.exists(_.maxSubsumes(elem, canAddHidden = True)) or elem.isKnownEmpty
         or failWith(IncludeFailure(self, elem))
 
-    #[protected]# def addDependent(cs: CaptureSet)(using Context, VarState): Boolean
+    protected def addDependent(cs: CaptureSet)(using Context, VarState): Boolean
     """ If this is a variable, add `cs` as a dependent set"""
 
-    #[protected]# def addAsDependentTo(cs: CaptureSet)(using Context): {self} =
+    protected def addAsDependentTo(cs: CaptureSet)(using Context): {self} =
         """ If `cs` is a variable, add this capture set as one of its dependent sets"""
         cs.addDependent(self)(using ctx, VarState.Unrecorded)
         self
@@ -520,7 +520,7 @@ sealed abstract class CaptureSet extends Showable:
             case ResultCap(binder): binder `ne` mt
             case _: True
 
-    #[protected]# def isBadRoot(rootLimit: Symbol | Null, elem: Capability)(using Context): Boolean =
+    protected def isBadRoot(rootLimit: Symbol | Null, elem: Capability)(using Context): Boolean =
         """ A bad root `elem` is inadmissible as a member of this set. What is a bad roots depends
             on the value of `rootLimit`.
             If the limit is null, all capture roots are good.
@@ -556,7 +556,7 @@ sealed abstract class CaptureSet extends Showable:
         elems.foreach(handler(_))
         self
 
-    #[protected]# def upperApprox(origin: CaptureSet)(using Context): CaptureSet
+    protected def upperApprox(origin: CaptureSet)(using Context): CaptureSet
     """ An upper approximation of this capture set, i.e. a constant set that is
         subcaptured by this set. If the current set is a variable
         it is the intersection of all upper approximations of known supersets
@@ -566,7 +566,7 @@ sealed abstract class CaptureSet extends Showable:
         `upperApprox` is used in `solve`.
     """
 
-    #[protected]# def propagateSolved(provisional: Boolean)(using Context): Unit = ()
+    protected def propagateSolved(provisional: Boolean)(using Context): Unit = ()
     """ Assuming set this set dependds on was just solved to be constant, propagate this info
         to this set. This might result in the set being solved to be constant
         itself.
@@ -768,7 +768,7 @@ object CaptureSet:
             like their parents.
         """
 
-        #[protected]# var myElems: Refs := initialElems
+        protected var myElems: Refs := initialElems
         """ The elements currently known to be in the set"""
 
         if debugVars and id == debugTarget:
@@ -853,7 +853,7 @@ object CaptureSet:
                         i"Skipped map {tm.getClass} maps newly added {elem} to {elem1} in {self}"
                     )
 
-        #[protected]# def includeElem(elem: Capability)(using Context, VarState): Unit =
+        protected def includeElem(elem: Capability)(using Context, VarState): Unit =
             if not elems.contains(elem):
                 if debugVars and id == debugTarget: println(i"###INCLUDE {elem} in {self}")
                 #new Error().printStackTrace()
@@ -954,7 +954,7 @@ object CaptureSet:
                     else: approx
                 finally: computingApprox := False
 
-        #[protected]# def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
+        protected def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
             """ The intersection of all upper approximations of dependent sets"""
             deps.foldLeft(universal: CaptureSet)((acc, sup) => acc ** sup.upperApprox(self))
 
@@ -1009,7 +1009,7 @@ object CaptureSet:
             else if isConst: ids + "(solved)"
             else: ids
 
-        #[protected]# def ids(using Context): String =
+        protected def ids(using Context): String =
             """ Used for diagnostics and debugging: A string that traces the creation
                 history of a variable by following source links. Each variable on the
                 path is characterized by the variable's id and the first letter of the
@@ -1604,7 +1604,7 @@ object CaptureSet:
     private abstract class NarrowingCapabilityMap(using Context) extends BiTypeMap:
         """ A template for maps on capabilities where f(c) <: c and f(f(c)) = c"""
         def apply(t: Type) = mapOver(t)
-        #[protected]# def isSameMap(other: BiTypeMap) = other.getClass == getClass
+        protected def isSameMap(other: BiTypeMap) = other.getClass == getClass
 
         override def fuse(next: BiTypeMap)(using Context) =
             match next:

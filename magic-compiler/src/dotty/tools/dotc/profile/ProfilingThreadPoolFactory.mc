@@ -18,7 +18,7 @@ private[profile] class ProfilingThreadPoolFactory(phase: Phase, private val prof
             threadFactory
         )
 
-    override #[protected]# def wrapWorker(worker: Runnable, shortId: String): Runnable =
+    override protected def wrapWorker(worker: Runnable, shortId: String): Runnable =
         () =>
             data = new ThreadProfileData
             localData.set(data)

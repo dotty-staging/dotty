@@ -20,12 +20,12 @@ open class Driver:
         process, but in most cases you only need to call [[process]] on the
         existing object [[Main]].
     """
-    #[protected]# open def newCompiler(using Context): Compiler =
+    protected open def newCompiler(using Context): Compiler =
         if (ctx.settings.fromTasty.value): new TASTYCompiler else: new Compiler
 
-    #[protected]# def emptyReporter: Reporter = new StoreReporter(None)
+    protected def emptyReporter: Reporter = new StoreReporter(None)
 
-    @nowarn("msg=Catching StackOverflowError can lead to unexpected behavior") #[protected]# open def doCompile(compiler: Compiler, files: List[AbstractFile])(using Context): Reporter =  # yes, but we immediately exit
+    @nowarn("msg=Catching StackOverflowError can lead to unexpected behavior") protected open def doCompile(compiler: Compiler, files: List[AbstractFile])(using Context): Reporter =  # yes, but we immediately exit
         if files.nonEmpty:
             var runOrNull := ctx.run
             try:
@@ -59,7 +59,7 @@ open class Driver:
                 case _: raise
         ctx.reporter
 
-    #[protected]# def finish(compiler: Compiler, run: Run)(using Context): Unit =
+    protected def finish(compiler: Compiler, run: Run)(using Context): Unit =
         run.printSummary()
         if not ctx.reporter.errorsReported and run.suspendedUnits.nonEmpty:
             suspendedUnits = run.suspendedUnits.toList
@@ -72,9 +72,9 @@ open class Driver:
             run1.compileSuspendedUnits(suspendedUnits, not run.suspendedAtTyperPhase)
             finish(compiler, run1)(using MacroClassLoader.init(ctx.fresh))
 
-    #[protected]# open def initCtx: Context = (new ContextBase).initialCtx
-    #[protected]# open def sourcesRequired: Boolean = True
-    #[protected]# def command: CompilerCommand = ScalacCommand
+    protected open def initCtx: Context = (new ContextBase).initialCtx
+    protected open def sourcesRequired: Boolean = True
+    protected def command: CompilerCommand = ScalacCommand
 
     open def setup(args: Array[String], rootCtx: Context): Option[(List[AbstractFile], Context)] =
         """ Setup context with initialized settings from CLI arguments, then check if there are any settings that
@@ -107,7 +107,7 @@ open class Driver:
                 files = fileNames.flatMap(ctx.getFile)
                 (files, fromTastySetup(files))
 
-    #[protected]# def fromTastySetup(files: List[AbstractFile])(using Context): Context =
+    protected def fromTastySetup(files: List[AbstractFile])(using Context): Context =
         """ Setup extra classpath of tasty and jar files"""
         if ctx.settings.fromTasty.value:
             val newEntries: List[String] =

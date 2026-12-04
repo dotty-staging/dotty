@@ -116,7 +116,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
     from .untpd import cpy
     override open def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel, topNames)
 
-    override #[protected]# def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
+    override protected def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
         """ Magic has no `L` suffix for long literals. A whole number literal that
             does not fit in an `Int` is a `Long` instead, unless the expected type
             determines its type.
@@ -469,7 +469,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
             else: super.typedApply(cpy.Apply(tree)(untpd.TypedSplice(fn1), arg :: Nil), pt)
         case _: super.typedApply(tree, pt)
 
-    override #[protected]# def infixOperandIsSingle(using Context): Boolean = True
+    override protected def infixOperandIsSingle(using Context): Boolean = True
     """ In Magic, `l op (a, b)` always passes the tuple `(a, b)` as a single argument"""
 
     override def typedInfixOp(tree: untpd.InfixOp, pt: Type)(using Context): Tree =
@@ -653,7 +653,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
         """
         adaptStringToChar(tree, pt)
 
-    override #[protected]# open def checkEqualityEvidence(tree: Tree, pt: Type)(using Context): Tree =
+    override protected open def checkEqualityEvidence(tree: Tree, pt: Type)(using Context): Tree =
         """ Convert string character string literals to characters if required by
             expected type. Otherwise check equality evidence as usual.
         """

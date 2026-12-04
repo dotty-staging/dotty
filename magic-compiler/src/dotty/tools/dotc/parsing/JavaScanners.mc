@@ -47,7 +47,7 @@ object JavaScanners:
             self.copyFrom(prev)
 
         open class LookaheadScanner extends JavaScanner(source, startFrom = charOffset - 1):
-            override #[protected]# def initialize(): Unit = nextChar()
+            override protected def initialize(): Unit = nextChar()
 
         private def fetchToken(): Unit =
             """ read next token"""
@@ -265,7 +265,7 @@ object JavaScanners:
                         error(em"illegal character: {ch.toInt}")
                         nextChar()
 
-        #[protected]# def skipComment(): Boolean =
+        protected def skipComment(): Boolean =
             @tailrec def skipLineComment(): Unit =
                 match ch:
                 case CR | LF | SU: ()
@@ -320,7 +320,7 @@ object JavaScanners:
 
         # Literals -----------------------------------------------------------------
 
-        #[protected]# def getlitch(): Unit = getlitch(scanOnly = False, inTextBlock = False)
+        protected def getlitch(): Unit = getlitch(scanOnly = False, inTextBlock = False)
         """ Read next character in character or string literal."""
 
         def getlitch(scanOnly: Boolean, inTextBlock: Boolean): Unit =
@@ -461,7 +461,7 @@ object JavaScanners:
             nextChar()
         end getTextBlock
 
-        #[protected]# def getFraction(): Unit =
+        protected def getFraction(): Unit =
             """ read fractional part and exponent of floating point number
                if one is present.
             """
@@ -526,7 +526,7 @@ object JavaScanners:
                 error(em"malformed floating point number")
                 0.0
 
-        #[protected]# def getNumber(): Unit =
+        protected def getNumber(): Unit =
             """ read a number into name and set base"""
             while (digit2int(ch, if (base < 10): 10 else: base) >= 0):
                 putChar(ch)
@@ -568,7 +568,7 @@ object JavaScanners:
             case _: tokenString(token).nn
 
         # Initialization: read first char, then first token
-        #[protected]# def initialize(): Unit =
+        protected def initialize(): Unit =
             nextChar()
             nextToken()
 

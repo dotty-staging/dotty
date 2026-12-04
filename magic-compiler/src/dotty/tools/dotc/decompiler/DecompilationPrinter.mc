@@ -15,7 +15,7 @@ class DecompilationPrinter extends Phase:
     """
     override open def phaseName: String = "decompilationPrinter"
 
-    override #[protected]# open def run(using Context): Unit =
+    override protected open def run(using Context): Unit =
         if (ctx.settings.outputDir.isDefault): printToOutput(System.out)
         else:
             outputDir = ctx.settings.outputDir.value

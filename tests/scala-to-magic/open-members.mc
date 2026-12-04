@@ -5,7 +5,7 @@ open class C(open val p: Int, var q: Int, r: Int, private val s: Int):
     var w := 3
     def fin = 4
     private def priv = 5
-    #[protected]# open def prot = 7
+    protected open def prot = 7
     inline def inl = 8
     def abs: Int
     val absVal: Int

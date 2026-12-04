@@ -127,7 +127,7 @@ class Erasure extends Phase, DenotTransformer:
 
     private val eraser = new Erasure.Typer(self)
 
-    #[protected]# open def run(using Context): Unit =
+    protected open def run(using Context): Unit =
         unit = ctx.compilationUnit
         unit.tpdTree := eraser.typedExpr(unit.tpdTree)(using ctx.fresh.setTyper(eraser).setPhase(self.next))
 

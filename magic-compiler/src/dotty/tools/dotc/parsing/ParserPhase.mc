@@ -62,7 +62,7 @@ open class Parser extends Phase:
             printer = printing.MagicPrinter(scalaPrinter, fromScala = True, unit.comments)
             println(printer.toText(unit.untpdTree).mkString())
 
-    #[protected]# open def run(using Context): Unit = unsupported("run")
+    protected open def run(using Context): Unit = unsupported("run")
 
 object Parser:
     val name: String = "parser"

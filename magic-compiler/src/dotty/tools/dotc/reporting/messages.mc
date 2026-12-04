@@ -92,14 +92,14 @@ abstract class PatternMatchMsg(errorId: ErrorMessageID)(using Context) extends M
 abstract class CyclicMsg(errorId: ErrorMessageID)(using Context) extends Message(errorId):
     def kind = MessageKind.Cyclic
     val ex: CyclicReference
-    #[protected]# def cycleSym = ex.denot.symbol
+    protected def cycleSym = ex.denot.symbol
 
-    #[protected]# def debugInfo =
+    protected def debugInfo =
         if ctx.settings.YdebugCyclic.value:
             "\n\nStacktrace:" + ex.getStackTrace().mkString("\n    ", "\n    ", "")
         else: "\n\n Run with both -explain-cyclic and -Ydebug-cyclic to see full stack trace."
 
-    #[protected]# def context: String =
+    protected def context: String =
         trace = ex.optTrace
         if trace != None:  # map with identity will turn Context ?=> String elements to String elements
             s"\n\nThe error occurred while trying to {trace.map(identity).mkString("\n  which required to ")}{debugInfo}"
@@ -604,8 +604,8 @@ class UncheckedTypePattern(argType: Type, whyNot: String)(using Context) extends
 
 class MatchCaseUnreachable(why: => String = "")(using Context) extends Message(MatchCaseUnreachableID):
     def kind = MessageKind.MatchCaseUnreachable
-    override #[protected]# open def msg(using Context) = "Unreachable case"
-    override #[protected]# def explain(using Context) = why
+    override protected open def msg(using Context) = "Unreachable case"
+    override protected def explain(using Context) = why
 
 class MatchCaseOnlyNullWarning()(using Context) extends PatternMatchMsg(MatchCaseOnlyNullWarningID):
     open def msg(using Context) =
@@ -2198,28 +2198,27 @@ class UnstableInlineAccessor(accessed: Symbol, accessorTree: tpd.Tree)(using Con
         else: accessor.owner.name.stripModuleClassSuffix
 
 class VolatileOnVal()(using Context) extends SyntaxMsg(VolatileOnValID):
-    #[protected]# open def msg(using Context): String = "values cannot be volatile"
-    #[protected]# def explain(using Context): String = ""
+    protected open def msg(using Context): String = "values cannot be volatile"
+    protected def explain(using Context): String = ""
 
 class ConstructorProxyNotValue(sym: Symbol)(using Context) extends TypeMsg(PhantomSymbolNotValueID):
-    #[protected]# open def msg(using Context): String =
-        i"constructor proxy {sym} cannot be used as a value"
+    protected open def msg(using Context): String = i"constructor proxy {sym} cannot be used as a value"
 
-    #[protected]# def explain(using Context): String =
+    protected def explain(using Context): String =
         i"A constructor proxy is a symbol made up by the compiler to represent a non-existent\n       |factory method of a class. For instance, in\n       |\n       |   class C(x: Int)\n       |\n       |C does not have an apply method since it is not a case class. Yet one can\n       |still create instances with applications like `C(3)` which expand to `new C(3)`.\n       |The `C` in this call is a constructor proxy. It can only be used as applications\n       |but not as a stand-alone value."
 
 class ContextBoundCompanionNotValue(sym: Symbol)(using Context) extends TypeMsg(PhantomSymbolNotValueID):
-    #[protected]# open def msg(using Context): String =
+    protected open def msg(using Context): String =
         i"context bound companion {sym} cannot be used as a value"
 
-    #[protected]# def explain(using Context): String =
+    protected def explain(using Context): String =
         i"A context bound companion is a symbol made up by the compiler to represent the\n       |witness or witnesses generated for the context bound(s) of a type parameter or type.\n       |For instance, in\n       |\n       |   class Monoid extends SemiGroup:\n       |     type Self\n       |     def unit: Self\n       |\n       |   type A: Monoid\n       |\n       |there is just a type `A` declared but not a value `A`. Nevertheless, one can write\n       |the selection `A.unit`, which works because the compiler created a context bound\n       |companion value with the (term-)name `A`. However, these context bound companions\n       |are not values themselves, they can only be referred to in selections."
 
 class DummyCaptureParamNotValue(sym: Symbol)(using Context) extends TypeMsg(PhantomSymbolNotValueID):
-    #[protected]# open def msg(using Context): String =
+    protected open def msg(using Context): String =
         i"dummy term capture parameter {sym} cannot be used as a value"
 
-    #[protected]# def explain(using Context): String =
+    protected def explain(using Context): String =
         i"A term capture parameter is a symbol made up by the compiler to represent a reference\n       |to a real capture parameter in capture sets. For instance, in\n       |\n       |   class A:\n       |     type C^\n       |\n       |there is just a type `A` declared but not a value `A`. Nevertheless, one can write\n       |the selection `(a: A).C` and use a a value, which works because the compiler created a\n       |term capture parameter for `C`. However, these term capture parameters are not real values,\n       |they can only be referred in capture sets."
 
 class UnusedSymbol(errorText: String, open val actions: List[CodeAction] = Nil)(using Context) extends Message(UnusedSymbolID):
@@ -2263,34 +2262,34 @@ object UnusedSymbol:
         if sym.denot.owner.`is`(ExtensionMethod): i" in extension {sym.denot.owner}" else: ""
 
 class NonNamedArgumentInJavaAnnotation(using Context) extends SyntaxMsg(NonNamedArgumentInJavaAnnotationID):
-    override #[protected]# open def msg(using Context): String =
+    override protected open def msg(using Context): String =
         "Named arguments are required for Java defined annotations" + Message.rewriteNotice("This", version = SourceVersion.`3.6-migration`)
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         i"Starting from Scala 3.6.0, named arguments are required for Java defined annotations.\n        |Java defined annotations don't have an exact constructor representation\n        |and we previously relied on the order of the fields to create one.\n        |One possible issue with this representation is the reordering of the fields.\n        |Lets take the following example:\n        |\n        |  public @interface Annotation {{\n        |    int a() default 41;\n        |    int b() default 42;\n        |  }}\n        |\n        |Reordering the fields is binary-compatible but it might affect the meaning of @Annotation(1)\n        "
 end NonNamedArgumentInJavaAnnotation
 
 class QuotedTypeMissing(tpe: Type)(using Context) extends StagingMessage(QuotedTypeMissingID):
     private def witness = defn.QuotedTypeClass.typeRef.appliedTo(tpe)
 
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Reference to {tpe} within quotes requires a given {witness} in scope"
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         i"Referencing `{tpe}` inside a quoted expression requires a `{witness}` to be in scope.\n        |Since Scala is subject to erasure at runtime, the type information will be missing during the execution of the code.\n        |`{witness}` is therefore needed to carry `{tpe}`'s type information into the quoted code.\n        |Without an implicit `{witness}`, the type `{tpe}` cannot be properly referenced within the expression.\n        |To resolve this, ensure that a `{witness}` is available, either through a context-bound or explicitly.\n        |"
 end QuotedTypeMissing
 
 class CannotInstantiateQuotedTypeVar(symbol: Symbol)(using patternCtx: Context) extends StagingMessage(CannotInstantiateQuotedTypeVarID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Quoted pattern type variable `{symbol.name}` cannot be instantiated.\n      |If you meant to refer to a class named `{symbol.name}`, wrap it in backticks.\n      |If you meant to introduce a binding, this is not allowed after `new`. You might\n      |want to use the lower-level `quotes.reflect` API instead.\n      |Read more about type variables in quoted pattern in the Scala documentation:\n      |https://docs.scala-lang.org/scala3/guides/macros/quotes.html#type-variables-in-quoted-patterns\n    "
 
-    override #[protected]# def explain(using Context): String = ""
+    override protected def explain(using Context): String = ""
 
 class DeprecatedAssignmentSyntax(key: Name, value: untpd.Tree)(using Context) extends SyntaxMsg(DeprecatedAssignmentSyntaxID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Deprecated syntax: since 3.7 this is interpreted as a named tuple with one element,\n      |not as an assignment.\n      |\n      |To assign a value, use curly braces: `{{{key} = {value}}}`." + Message.rewriteNotice("This", version = SourceVersion.`3.6-migration`)
 
-    override #[protected]# def explain(using Context): String = ""
+    override protected def explain(using Context): String = ""
 
 class DeprecatedInfixNamedArgumentSyntax()(using Context) extends SyntaxMsg(DeprecatedInfixNamedArgumentSyntaxID):
     open def msg(using Context) =
@@ -2346,41 +2345,41 @@ end IllegalUnrollPlacement
 
 class BadFormatInterpolation(errorText: String)(using Context) extends Message(FormatInterpolationErrorID):
     def kind = MessageKind.Interpolation
-    #[protected]# open def msg(using Context) = errorText
-    #[protected]# def explain(using Context) = ""
+    protected open def msg(using Context) = errorText
+    protected def explain(using Context) = ""
 
 class MatchIsNotPartialFunction(using Context) extends SyntaxMsg(MatchIsNotPartialFunctionID):
-    #[protected]# open def msg(using Context) =
+    protected open def msg(using Context) =
         "match expression in result of block will not be used to synthesize partial function"
 
-    #[protected]# def explain(using Context) =
+    protected def explain(using Context) =
         i"A `PartialFunction` can be synthesized from a function literal if its body is just a pattern match.\n       |\n       |For example, `collect` takes a `PartialFunction`.\n       |  (1 to 10).collect(i => i match {{ case n if n % 2 == 0 => n }})\n       |is equivalent to using a \"pattern-matching anonymous function\" directly:\n       |  (1 to 10).collect {{ case n if n % 2 == 0 => n }}\n       |Compare an operation that requires a `Function1` instead:\n       |  (1 to 10).map {{ case n if n % 2 == 0 => n case n => n + 1 }}\n       |\n       |As a convenience, the \"selector expression\" of the match can be an arbitrary expression:\n       |  List(\"1\", \"two\", \"3\").collect(x => Try(x.toInt) match {{ case Success(i) => i }})\n       |In this example, `isDefinedAt` evaluates the selector expression and any guard expressions\n       |in the pattern match in order to report whether an input is in the domain of the function.\n       |\n       |However, blocks of statements are not supported by this idiom:\n       |  List(\"1\", \"two\", \"3\").collect: x =>\n       |    val maybe = Try(x.toInt) // statements preceding the match\n       |    maybe match\n       |    case Success(i) if i % 2 == 0 => i // throws MatchError on cases not covered\n       |\n       |This restriction is enforced to simplify the evaluation semantics of the partial function.\n       |Otherwise, it might not be clear what is computed by `isDefinedAt`.\n       |\n       |Efficient operations will use `applyOrElse` to avoid computing the match twice,\n       |but the `apply` body would be executed \"per element\" in the example."
 
 class PointlessAppliedConstructorType(tpt: untpd.Tree, args: List[untpd.Tree], tpe: Type)(using Context) extends TypeMsg(PointlessAppliedConstructorTypeID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         act = i"{tpt}({args.map(_.show).mkString(", ")})"
         i"|Applied constructor type {act} has no effect.\n        |The resulting type of {act} is the same as its base type, namely: {tpe}".stripMargin
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         i"|Applied constructor types are used to ascribe specialized types of constructor applications.\n        |To benefit from this feature, the constructor in question has to have a more specific type than the class itself.\n        |\n        |If you want to track a precise type of any of the class parameters, make sure to mark the parameter as `tracked`.\n        |Otherwise, you can safely remove the argument list from the type.\n        |"
 
 class OnlyFullyDependentAppliedConstructorType()(using Context) extends TypeMsg(OnlyFullyDependentAppliedConstructorTypeID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Applied constructor type can only be used with classes where all parameters in the first parameter list are tracked"
 
-    override #[protected]# def explain(using Context): String = ""
+    override protected def explain(using Context): String = ""
 
 class IllegalContextBounds(using Context) extends SyntaxMsg(IllegalContextBoundsID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Context bounds are not allowed in this position"
 
-    override #[protected]# def explain(using Context): String = ""
+    override protected def explain(using Context): String = ""
 
 class NamedPatternNotApplicable(selectorType: Type)(using Context) extends PatternMatchMsg(NamedPatternNotApplicableID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Named patterns cannot be used with {selectorType}, because it is not a named tuple or case class"
 
-    override #[protected]# def explain(using Context): String = ""
+    override protected def explain(using Context): String = ""
 
 class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Context) extends SyntaxMsg(UnnecessaryNNID):
     "  @param reason            The reason for the unnecessary null. The warning given to the user will be i\"\"\"\"Unnecessary .nn: \\$reason\"\"\"\n @param sourcePosition   The sourcePosition of the qualifier"
@@ -2404,9 +2403,9 @@ class ErasedNotPure(tree: tpd.Tree, isArgument: Boolean, isImplicit: Boolean)(us
         if isArgument: s"{if isImplicit: "implicit " else: ""}argument to an erased parameter"
         else: "right-hand-side of an erased value"
 
-    override #[protected]# def msg(using Context): String = i"{what} fails to be a pure expression"
+    override protected def msg(using Context): String = i"{what} fails to be a pure expression"
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         def alternatives =
             if tree.symbol == defn.Compiletime_erasedValue:
                 i"An accepted (but unsafe) alternative for this expression uses function\n           |\n           |      caps.unsafe.unsafeErasedValue\n           |\n           |instead."
@@ -2417,36 +2416,36 @@ class ErasedNotPure(tree: tpd.Tree, isArgument: Boolean, isImplicit: Boolean)(us
 end ErasedNotPure
 
 class IllegalErasedDef(sym: Symbol)(using Context) extends TypeMsg(IllegalErasedDefID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         def notAllowed = "`erased` is not allowed for this kind of definition."
         def result = if sym.`is`(Method): " result" else: ""
         if sym.`is`(Erased): notAllowed
         else:
             i"{sym} is implicitly `erased` since its{result} type extends trait `compiletime.Erased`.\n         |But {notAllowed}"
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         "Only non-lazy immutable values can be `erased`"
 end IllegalErasedDef
 
 class DefaultShadowsGiven(name: Name)(using Context) extends TypeMsg(DefaultShadowsGivenID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Argument for implicit parameter {name} was supplied using a default argument."
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         "Usually the given in scope is intended, but you must specify it after explicit `using`."
 
 class RecurseWithDefault(name: Name)(using Context) extends TypeMsg(RecurseWithDefaultID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Recursive call used a default argument for parameter {name}."
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         "It's more explicit to pass current or modified arguments in a recursion."
 
 class EncodedPackageName(name: Name)(using Context) extends SyntaxMsg(EncodedPackageNameID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"The package name `{name}` will be encoded on the classpath, and can lead to undefined behaviour."
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         i"Tools may not handle directories whose names differ from their corresponding package names.\n       |For example, `p-q` is encoded as `p$minusq` when written to the file system.\n       |\n       |Package objects derive their names from the file names, so files such as `myfile.test.scala`\n       |or `myfile-test.scala` can produce encoded names for the generated package objects.\n       |\n       |In this case, the name `{name}` is encoded as `{name.encode}`."
 
 class CannotBeIncluded(added: Capability | CaptureSet, target: CaptureSet, #[ The original set where elements cannot be included ]# realTarget: CaptureSet, #[ The underlying set of an IncludeFailure ]# notes: List[Note], targetOwner: Symbol, provenance: => String)(using Context) extends CapturesMessage(CannotBeIncludedID):
@@ -2497,52 +2496,52 @@ class CannotBeIncluded(added: Capability | CaptureSet, target: CaptureSet, #[ Th
     def explain(using Context) = ""
 
 class OverrideClass(using Context) extends SyntaxMsg(OverrideClassID):
-    override #[protected]# def msg(using Context) =
+    override protected def msg(using Context) =
         "`override` modifier is deprecated for classes and traits"
 
-    override #[protected]# def explain(using Context) =
+    override protected def explain(using Context) =
         i"Instead of overriding a type alias with a class type, use an alias of the class.\n       |For example, instead of `override class C`, use `override type C = CImpl; class CImpl`."
 
 class TypeParameterShadowsType(shadow: Symbol, parent: Symbol, shadowed: Symbol)(using Context) extends NamingMsg(TypeParameterShadowsTypeID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         if shadowed.exists:
             i"Type parameter {shadow.name} for {parent} shadows the type defined by {shadowed.showLocated}"
         else:
             i"Type parameter {shadow.name} for {parent} shadows an explicitly renamed type : {shadow.name}"
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         i"A type parameter shadows another type that is already in scope.\n       |This can lead to confusion and potential errors.\n       |Consider renaming the type parameter to avoid the shadowing."
 
 class PrivateShadowsType(shadow: Symbol, shadowed: Symbol)(using Context) extends NamingMsg(PrivateShadowsTypeID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"{shadow.showLocated} shadows field {shadowed.name} inherited from {shadowed.owner}"
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         i"A private field shadows an inherited field with the same name.\n       |This can lead to confusion as the inherited field becomes inaccessible.\n       |Consider renaming the private field to avoid the shadowing."
 
 class AmbiguousTemplateName(tree: NamedDefTree[?])(using Context) extends SyntaxMsg(AmbiguousTemplateNameID):
-    override #[protected]# open def msg(using Context) =
+    override protected open def msg(using Context) =
         i"name `{tree.name}` should be enclosed in backticks"
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         "Names with trailing operator characters may fuse with a subsequent colon if not set off by backquotes or spaces."
 
 class IndentationWarning(isLeft: Boolean = False, before: String = "", missing: *Token)(using Context) extends SyntaxMsg(IndentationWarningID):
-    override #[protected]# open def msg(using Context) =
+    override protected open def msg(using Context) =
         s"Line is indented too far to the {if isLeft: "left" else: "right"}, or a {missing.map(showToken).mkString(" or ")} is missing{if not before.isEmpty: i" before:\n\n{before}" else: ""}"
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         "Indentation that does not reflect syntactic nesting may be due to a typo such as missing punctuation."
 
 class IllegalIdentifier(name: Name)(using Context) extends SyntaxMsg(IllegalIdentifierID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         match name:
         case nme.CONSTRUCTOR | nme.STATIC_CONSTRUCTOR:
             "Illegal backquoted identifier: `<init>` and `<clinit>` are forbidden"
         case _:
             i"The identifier `{name}` should not contain `$`, which is reserved for internal compiler use."
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         match name:
         case nme.CONSTRUCTOR | nme.STATIC_CONSTRUCTOR:
             "Names can include unusual characters when enclosed in backquotes, but `<init>` and `<clinit>` are reserved."
@@ -2586,10 +2585,10 @@ class UseOfAnyMethodAsInterpolator(interpolator: Name)(using Context) extends Me
         i"String interpolation resolves to methods calls on {hl("StringContext")},\n       |which can target methods declared by {hl("Any")} such as {hl(i"{interpolator}")}.\n       |This is unlikely to be what you intended."
 
 class IllegalUseOfSpecialized(using Context) extends SyntaxMsg(IllegalUseOfSpecializedID):
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Specialized may only be used as a context bound"
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         i"Specialized allows for a performance improvement by specializing generic type parameters\n        to avoid boxing/unboxing. It should only be used as a context (typeclass) bound on a\n        generic type in inline traits or inline methods:\n\n        inline trait Vec[T: Specialized](val x: T)\n\n        inline def foo[T: Specialized](v: Vec[T]) = v.x\n\n        In this instance it was used in a way which is unsupported, such as\n        trying to create a type synonym or a value with explicit type Specialized[X].\n      "
 
 class IllegalVarianceInSpecializedTraitsNote(using Context) extends Note:
@@ -2605,10 +2604,10 @@ class IllegalVarianceInSpecializedTraitsNote(using Context) extends Note:
 class VarianceInSpecializedTraitsLimitation(using Context) extends Message(VarianceInSpecializedTraitsLimitationID):
     override def kind = MessageKind.PotentialIssue
 
-    override #[protected]# def msg(using Context): String =
+    override protected def msg(using Context): String =
         i"Type parameter is both Specialized and variant. This imposes additional typing restrictions."
 
-    override #[protected]# def explain(using Context): String =
+    override protected def explain(using Context): String =
         i"Specialized traits achieve a performance gain through a special erasure.\n    - Primitives are specialized: Foo[Int] erases to Foo$sp$Int\n    - Reference types are specialized to the highest non-top class: Foo[Lion] erases to Foo$sp$Animal\n    - Top classes are erased normally: Foo[Any] / Foo[AnyVal] / Foo[Object] / Foo[AnyRef] erase to Foo.\n    This means that certain variance patterns that cross these erasure categories will fail at\n    runtime due to a ClassCastException, so they are not permitted.\n\n    For example, treating Foo[Any] as Foo[Animal] via contravariance is not allowed with Specialized.\n\n    Please see the docs for more information on how specialized traits are erased.\n\n    If you accept this limitation you can silence this warning with @nowarn. For example:\n\n    @nowarn(\"id=E{VarianceInSpecializedTraitsLimitationID.errorNumber}\")\n    inline trait Foo[-T: Specialized]:\n\n    Otherwise, remove Specialized, or remove the variance.\n    "
 
 class UnreasonableCatch(tpe: Option[Type])(using Context) extends Message(UnreasonableCatchID):

@@ -19,6 +19,6 @@ from .reporting import *
 from .util import *
 
 private[interactive] class InteractiveContextBase(sourcePackage: CachedLogicalPackage) extends ContextBase:
-    override #[protected]# def newPlatform(using Context): Platform =
+    override protected def newPlatform(using Context): Platform =
         if (settings.scalajs.value): new SJSPlatform(sourcePackage.value)
         else: new JavaPlatform(sourcePackage.value)

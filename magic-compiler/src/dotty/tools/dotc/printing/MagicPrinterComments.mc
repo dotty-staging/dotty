@@ -34,7 +34,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
     private var commentSource: SourceFile := NoSource
     """ The source of the comments"""
 
-    #[protected]# def initComments(tree: Tree): Unit =
+    protected def initComments(tree: Tree): Unit =
         commentSource := tree.source
         allComments := sourceComments.sortBy(_.span.start).toIndexedSeq
         comments :=
@@ -64,7 +64,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         if comments.isEmpty or not tree.span.exists: doc
         else: Doc.Commented(tree.span.start, tree.span.end, limit, end, doc)
 
-    #[protected]# def commentedAll[T <: Tree](trees: List[T], end: Int)(print: T => Doc): List[Doc] =
+    protected def commentedAll[T <: Tree](trees: List[T], end: Int)(print: T => Doc): List[Doc] =
         """ The printed `trees`, each of which receives the comments around it.
             The comments after the last tree and before `end` are printed after it.
             A comment on the line where the last tree ends belongs to that tree even if
@@ -85,14 +85,14 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
             buf += doc
         buf.toList
 
-    #[protected]# def anchored(tree: Tree, doc: Doc): Doc =
+    protected def anchored(tree: Tree, doc: Doc): Doc =
         """ `doc`, the printed `tree`, as a node that receives the comments next to `tree`
             on the same line, see `assignComments`.
         """
         if comments.isEmpty or not tree.span.exists or tree.span.isZeroExtent or doc.isEmpty: doc
         else: Doc.Anchored(tree.span.start, tree.span.end, doc)
 
-    #[protected]# def hasOwnLineCommentBefore(tree: Tree): Boolean =
+    protected def hasOwnLineCommentBefore(tree: Tree): Boolean =
         """ Is there a comment on its own line between the code before `tree` and `tree`?
             Such a comment is printed on the line before `tree`, so `tree` cannot be printed
             on the same line as the code before it, as in `if c: tree`.
@@ -102,22 +102,22 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
             i = comments.indexWhere(_.span.start >= `from`)
             i >= 0 and comments(i).span.end <= tree.span.start and not sharesLineWithCode(comments(i))
 
-    #[protected]# def continuesLine(start: Int, end: Int): Boolean =
+    protected def continuesLine(start: Int, end: Int): Boolean =
         """ Is the source code from `start` to `end` on the line where the code before
             `start` ends? False if the offsets are not known.
         """
         commentSource.exists and 0 <= start and start < end and end <= commentSource.length
         and commentSource.offsetToLine(codeEndBefore(start)) == commentSource.offsetToLine(end - 1)
 
-    #[protected]# def sourceColumn(offset: Int): Int = commentSource.column(offset)
+    protected def sourceColumn(offset: Int): Int = commentSource.column(offset)
     """ The column of `offset` in the source of the comments"""
 
-    #[protected]# def isTripleQuoted(comment: Comment): Boolean =
+    protected def isTripleQuoted(comment: Comment): Boolean =
         """ Is `comment` a docstring in triple quotes?"""
         comment.span.exists and commentSource.exists
         and commentSource.textContent.startsWith("\"\"\"", comment.span.start)
 
-    #[protected]# def verbatim(tree: Tree, doc: Doc): Doc =
+    protected def verbatim(tree: Tree, doc: Doc): Doc =
         """ `doc`, the original source text of `tree`, as a node that drops the comments
             inside `tree`, since they are part of the text.
         """
@@ -151,7 +151,7 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
             else: `None`
         else: `None`
 
-    #[protected]# def assignComments(tree: Tree, doc: Doc): Doc =
+    protected def assignComments(tree: Tree, doc: Doc): Doc =
         """ `doc`, the printed `tree`, with all source comments assigned to the `Commented`
             nodes in it. Nodes are visited in the order in which they are printed, and claim
             the pending comments in source order:

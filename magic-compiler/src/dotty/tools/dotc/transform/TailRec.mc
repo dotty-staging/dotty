@@ -113,7 +113,7 @@ open class TailRec extends MiniPhase:
     override open def description: String = TailRec.description
     override open def runsAfter: Set[String] = Set(Erasure.name)  # tailrec assumes erased types
 
-    #[protected]# open def isNotOverridden(method: Symbol)(using Context): Boolean =
+    protected open def isNotOverridden(method: Symbol)(using Context): Boolean =
         """ Can `method` not be overridden, so that its recursive calls can be rewritten?"""
         method.isEffectivelyFinal
 

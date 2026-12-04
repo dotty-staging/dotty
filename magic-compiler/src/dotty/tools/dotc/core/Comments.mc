@@ -176,7 +176,7 @@ object Comments:
         private def replaceInheritDocToInheritdoc(docStr: String): String =
             docStr.replaceAll("\\{@inheritDoc\\p{Zs}*\\}", "@inheritdoc")
 
-        #[protected]# def superComment(sym: Symbol, findClasses: Boolean = False)(using Context): Option[String] =
+        protected def superComment(sym: Symbol, findClasses: Boolean = False)(using Context): Option[String] =
             """ The cooked doc comment of an overridden symbol"""
             searchList =
                 if sym.isClass and findClasses: sym.info.baseClasses.tail else: allInheritedOverriddenSymbols(sym)
@@ -319,7 +319,7 @@ object Comments:
                 out.append("*/")
                 out.toString
 
-        #[protected]# def expandVariables(initialStr: String, sym: Symbol, site: Symbol)(using Context): String =
+        protected def expandVariables(initialStr: String, sym: Symbol, site: Symbol)(using Context): String =
             expandLimit = 10
 
             @tailrec def expandInternal(str: String, depth: Int): String =

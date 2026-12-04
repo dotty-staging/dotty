@@ -105,7 +105,7 @@ object Scanners:
         var errOffset: Offset := NoOffset
         """ the last error offset"""
 
-        #[protected]# def error(msg: String, off: Offset): Unit =
+        protected def error(msg: String, off: Offset): Unit =
             """ Implements CharArrayReader's error method"""
             error(msg.toMessage, off)
 
@@ -126,12 +126,12 @@ object Scanners:
         def sourcePos(off: Offset = offset): SourcePosition = source.atSpan(Span(off))
         # Setting token data ----------------------------------------------------
 
-        #[protected]# open def initialCharBufferSize = 1024
+        protected open def initialCharBufferSize = 1024
 
-        #[protected]# val litBuf = java.lang.StringBuilder(initialCharBufferSize)
+        protected val litBuf = java.lang.StringBuilder(initialCharBufferSize)
         """ A character buffer for literals"""
 
-        #[protected]# def putChar(c: Char): Unit = litBuf.append(c)
+        protected def putChar(c: Char): Unit = litBuf.append(c)
         """ append Unicode character to "litBuf" buffer"""
 
         inline def finishNamed(): Unit = finishNamedToken(IDENTIFIER, self)
@@ -719,7 +719,7 @@ object Scanners:
             case EOF: if not source.maybeIncomplete: closeIndented()
             case _: ()
 
-        #[protected]# def isEndMarker: Boolean =
+        protected def isEndMarker: Boolean =
             if indentSyntax and isAfterLineEnd:
                 endLine = source.offsetToLine(offset)
 
@@ -790,7 +790,7 @@ object Scanners:
         inline def recognizeInterpolationId() =
             if (ch == c'"' or ch == c"'") and token == IDENTIFIER: token := INTERPOLATIONID
 
-        #[protected]# def fetchToken(): Unit =
+        protected def fetchToken(): Unit =
             """ read next token, filling TokenData fields of Scanner."""
             offset := charOffset - 1
             lineOffset := if (lastOffset < lineStartOffset): lineStartOffset else: -1
@@ -1011,7 +1011,7 @@ object Scanners:
             next
 
         class LookaheadScanner(allowIndent: Boolean = False) extends Scanner(source, offset, allowIndent = allowIndent):
-            override #[protected]# open def initialCharBufferSize = 8
+            override protected open def initialCharBufferSize = 8
             override open def languageImportContext = self[Scanner].languageImportContext
 
         def skipParens(multiple: Boolean = True): Unit =
@@ -1279,7 +1279,7 @@ object Scanners:
 
         # Literals -----------------------------------------------------------------
 
-        #[protected]# def getLitChar(): Unit =
+        protected def getLitChar(): Unit =
             """ Copy current character into cbuf, interpreting any escape sequences,
                 and advance to next character. Surrogate pairs are consumed (see check
                 at fetchSingleQuote), but orphan surrogate is allowed.
@@ -1346,7 +1346,7 @@ object Scanners:
             putChar(oct.toChar)
         end octalEscape
 
-        #[protected]# def invalidEscape(): Unit =
+        protected def invalidEscape(): Unit =
             error("invalid escape character", charOffset - 1)
             putChar(ch)
 
@@ -1354,7 +1354,7 @@ object Scanners:
             while (ch != delimiter and not isAtEnd and (ch != SU and ch != CR and ch != LF or isUnicodeEscape)):
                 getLitChar()
 
-        #[protected]# def getFraction(): Unit =
+        protected def getFraction(): Unit =
             """ read fractional part and exponent of floating point number
                 if one is present.
             """
@@ -1529,7 +1529,7 @@ object Scanners:
             case (_: Indented): not isOutermost and width <= indentWidth and enclosing.coversIndent(width)
             case _: enclosing.isClosedByUndentAt(width)
 
-        #[protected]# open def coversIndent(w: IndentWidth): Boolean =
+        protected open def coversIndent(w: IndentWidth): Boolean =
             """ A region "covers" an indentation with `width` if it has `width` as known
                 indentation width (either as primary, or in case of an Indent region as
                 alternate width).

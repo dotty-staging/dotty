@@ -270,5 +270,5 @@ trait ImplicitRunInfo:
                 result
     end implicitScope
 
-    #[protected]# open def reset(): Unit = implicitScopeCache.clear()
+    protected open def reset(): Unit = implicitScopeCache.clear()
 end ImplicitRunInfo

@@ -17,7 +17,7 @@ class PostSpecializeInlineTraits extends Phase:
     override open def description: String = PostSpecializeInlineTraits.description
     override open def isEnabled(using Context): Boolean = inlineTraitsEnabledSomewhere
 
-    override #[protected]# open def run(using Context): Unit =
+    override protected open def run(using Context): Unit =
         unit = ctx.compilationUnit
         if unit.hasSpecializations:
             inlinedMembers =

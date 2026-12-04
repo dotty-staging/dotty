@@ -25,9 +25,9 @@ abstract class GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple
                                  once the number of elements reaches the table's size.
     """
     from .GenericHashMap import DenseLimit
-    #[protected]# var used: Int := uninitialized
-    #[protected]# var limit: Int := uninitialized
-    #[protected]# var table: Array[AnyRef | Null] := uninitialized
+    protected var used: Int := uninitialized
+    protected var limit: Int := uninitialized
+    protected var table: Array[AnyRef | Null] := uninitialized
     clear()
 
     private def allocate(capacity: Int) =
@@ -51,12 +51,12 @@ abstract class GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple
     open def size: Int = used
     """ The number of elements in the set"""
 
-    #[protected]# def isDense = limit < DenseLimit
+    protected def isDense = limit < DenseLimit
 
-    #[protected]# def hash(x: Key): Int
+    protected def hash(x: Key): Int
     """ Hashcode, to be implemented in subclass"""
 
-    #[protected]# def isEqual(x: Key, y: Key): Boolean
+    protected def isEqual(x: Key, y: Key): Boolean
     """ Equality, to be implemented in subclass"""
 
     private def index(x: Int): Int = x & (table.length - 2)
@@ -160,7 +160,7 @@ abstract class GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple
                 if key != None: addOld(key.asInstanceOf[Key], oldTable(idx + 1).asInstanceOf[Value])
                 idx += 2
 
-    #[protected]# open def growTable(): Unit =
+    protected open def growTable(): Unit =
         oldTable = table
 
         newLength =
@@ -197,7 +197,7 @@ abstract class GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple
     override open def toString: String =
         iterator.map((k, v) => s"{k} -> {v}").mkString("HashMap(", ", ", ")")
 
-    #[protected]# def statsItem(op: String) =
+    protected def statsItem(op: String) =
         prefix = if isDense: "HashMap(dense)." else: "HashMap."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"

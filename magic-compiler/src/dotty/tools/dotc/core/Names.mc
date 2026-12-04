@@ -212,7 +212,7 @@ object Names:
 
         @sharable private var myMangledString: String | Null := None  # because it's just a cache for performance
         @sharable private var myMangled: ThisName | Null := None  # because it's just a cache for performance
-        #[protected[Names]]# def mangle: ThisName
+        protected[Names] def mangle: ThisName
         def mangled: ThisName = initialize(myMangled, myMangled := _, mangle)
 
         def mangledString: String =

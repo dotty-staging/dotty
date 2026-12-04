@@ -126,8 +126,8 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         # current class
         private var cnode: ClassNode1 := uninitialized
         private var thisName: String := uninitialized  # the internal name of the class being emitted
-        #[protected]# var serializableLambdas: List[Handle] := uninitialized
-        #[protected]# var claszSymbol: Symbol := uninitialized
+        protected var serializableLambdas: List[Handle] := uninitialized
+        protected var claszSymbol: Symbol := uninitialized
         private var isCZStaticModule := False
         # keep track of interfaces that are used in super calls, as they need to be directly inherited even if they are also indirectly inherited
         val superCallTargets = mutable.LinkedHashSet.empty[ClassBType]
@@ -464,7 +464,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         private var lastEmittedLineNr := -1
 
         object bc extends JCodeMethodN:
-            override #[protected]# def jmethod = self[PlainSkelBuilder].mnode
+            override protected def jmethod = self[PlainSkelBuilder].mnode
 
         # ---------------- Part 1 of program points, ie Labels in the ASM world ----------------
 

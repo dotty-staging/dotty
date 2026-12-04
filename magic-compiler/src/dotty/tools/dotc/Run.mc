@@ -535,7 +535,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
         myUnits := Nil
         myUnitsCached := Nil
 
-    #[protected]# def rootContext(using Context): Context =
+    protected def rootContext(using Context): Context =
         """ Produces the following contexts, from outermost to innermost
 
               bootStrap:   A context with next available runId and a scope consisting of

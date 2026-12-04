@@ -19,24 +19,24 @@ from scala.io import Codec
 from scala.jdk.CollectionConverters import *
 
 class TestReporter #[protected]# (outWriter: PrintWriter, logLevel: Int) extends Reporter, UniqueMessagePositions, HideNonSensicalMessages, MessageRendering:
-    #[protected]# val _diagnosticBuf = mutable.ArrayBuffer.empty[Diagnostic]
+    protected val _diagnosticBuf = mutable.ArrayBuffer.empty[Diagnostic]
     def diagnostics: Iterator[Diagnostic] = _diagnosticBuf.iterator
     def errors: Iterator[Diagnostic] = diagnostics.filter(_.level >= ERROR)
-    #[protected]# val _messageBuf = mutable.ArrayBuffer.empty[String]
+    protected val _messageBuf = mutable.ArrayBuffer.empty[String]
     def messages: Iterator[String] = _messageBuf.iterator
-    #[protected]# val _consoleBuf = new StringWriter
+    protected val _consoleBuf = new StringWriter
 
-    #[protected]# val _consoleReporter =
+    protected val _consoleReporter =
         new TestConsoleReporter(new PrintWriter(_consoleBuf)):
-            override #[protected]# def renderPath(path: String): String = TestReporter.renderPath(path)
+            override protected def renderPath(path: String): String = TestReporter.renderPath(path)
 
     def consoleOutput: String = _consoleBuf.toString
     private var _skip: Boolean := False
     def setSkip(): Unit = _skip := True
     def skipped: Boolean = _skip
-    override #[protected]# def renderPath(path: String): String = TestReporter.renderPath(path)
+    override protected def renderPath(path: String): String = TestReporter.renderPath(path)
 
-    #[protected]# def inlineInfo(pos: SourcePosition)(using Context): String =
+    protected def inlineInfo(pos: SourcePosition)(using Context): String =
         if (pos.exists):
             if (pos.outer != None): i"\ninlined at {pos.outer}:\n" + inlineInfo(pos.outer) else: ""
         else: ""

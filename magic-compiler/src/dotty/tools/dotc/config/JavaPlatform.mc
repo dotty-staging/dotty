@@ -36,7 +36,7 @@ open class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `Non
         case ExprType(resultType): allowNoArgs and resultType.isRef(defn.UnitClass)
         case _: False
 
-    #[protected]# open def supportsJava25MainClassDiscovery: Boolean = True
+    protected open def supportsJava25MainClassDiscovery: Boolean = True
 
     override def isMainClass(sym: ClassSymbol)(using Context): Boolean =
         if supportsJava25MainClassDiscovery and isJavaAtLeast(25):

@@ -17,7 +17,7 @@ trait DottyBytecodeTest:
     from .AsmConverters import *
     from .DottyBytecodeTest import *
 
-    #[protected]# object Opcode:
+    protected object Opcode:
         val newarray = 188
         val anewarray = 189
         val multianewarray = 197
@@ -70,10 +70,10 @@ trait DottyBytecodeTest:
 
         files(outDir)
 
-    #[protected]# def lookupClass(dir: AbstractFile, name: String): InputStream =
+    protected def lookupClass(dir: AbstractFile, name: String): InputStream =
         dir.lookupName(name, directory = False).nn.input
 
-    #[protected]# def loadClassNode(input: InputStream, skipDebugInfo: Boolean = True): ClassNode =
+    protected def loadClassNode(input: InputStream, skipDebugInfo: Boolean = True): ClassNode =
         cr = new ClassReader(input)
         cn = new ClassNode
         cr.accept(cn, if (skipDebugInfo): ClassReader.SKIP_DEBUG else: 0)
@@ -86,10 +86,10 @@ trait DottyBytecodeTest:
         assert(clsNode.name == cls, s"inspecting wrong class: {clsNode.name}")
         clsNode
 
-    #[protected]# def getMethod(classNode: ClassNode, name: String): MethodNode =
+    protected def getMethod(classNode: ClassNode, name: String): MethodNode =
         classNode.methods.asScala.find(_.name == name) `getOrElse` sys.error(s"Didn't find method '{name}' in class '{classNode.name}'")
 
-    #[protected]# def hasInstanceOfInsideBlock(tcb: TryCatchBlockNode, exName: String) =
+    protected def hasInstanceOfInsideBlock(tcb: TryCatchBlockNode, exName: String) =
         from .dotty.tools.backend.jvm import BCodeUtils
 
         def rec(node: AbstractInsnNode): Boolean =
@@ -101,7 +101,7 @@ trait DottyBytecodeTest:
 
         rec(tcb.start)
 
-    #[protected]# def getField(classNode: ClassNode, name: String): FieldNode =
+    protected def getField(classNode: ClassNode, name: String): FieldNode =
         classNode.fields.asScala.find(_.name == name) `getOrElse` sys.error(s"Didn't find field '{name}' in class '{classNode.name}'")
 
     def getInstructions(c: ClassNode, name: String): List[Instruction] =
@@ -235,13 +235,13 @@ trait DottyBytecodeTest:
     private def boxingError(ins: List[?], source: String) =
         s"|----------------------------------\n        |{ins.mkString("\n")}\n        |----------------------------------\n        |From code:\n        |{source}\n        |----------------------------------".stripMargin
 
-    #[protected]# def assertNoBoxing(nodeName: String, methods: java.lang.Iterable[MethodNode])(using source: String): Unit =
+    protected def assertNoBoxing(nodeName: String, methods: java.lang.Iterable[MethodNode])(using source: String): Unit =
         methods.asScala.find(_.name == nodeName).map: node =>
             val (ins, boxed) = boxingInstructions(node)
             if (boxed): fail(boxingError(ins, source))
         .getOrElse(fail("Could not find constructor for object `Test`"))
 
-    #[protected]# def boxingInstructions(method: MethodNode): (List[?], Boolean) =
+    protected def boxingInstructions(method: MethodNode): (List[?], Boolean) =
         ins = instructionsFromMethod(method)
 
         boxed =
@@ -252,7 +252,7 @@ trait DottyBytecodeTest:
 
         (ins, boxed)
 
-    #[protected]# def hasInvokeStatic(method: MethodNode): Boolean =
+    protected def hasInvokeStatic(method: MethodNode): Boolean =
         ins = instructionsFromMethod(method)
         ins.exists:
             case Invoke(op, owner, name, desc, itf): op == 184

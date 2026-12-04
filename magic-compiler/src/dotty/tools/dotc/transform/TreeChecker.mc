@@ -93,7 +93,7 @@ class TreeChecker extends Phase, SymTransformer:
 
     open def phaseName: String = "Ycheck"
 
-    #[protected]# open def run(using Context): Unit =
+    protected open def run(using Context): Unit =
         if (ctx.settings.YtestPickler.value and ctx.phase.prev.isInstanceOf[Pickler]):
             report.echo:
                 "Skipping Ycheck after pickling with -Ytest-pickler, the returned tree contains stale symbols"
@@ -251,7 +251,7 @@ object TreeChecker:
 
     class Checker(phasesToCheck: Seq[Phase]) extends ReTyper:
         from .ast.tpd import *
-        #[protected]# val nowDefinedSyms = mutable.Set.empty[Symbol]
+        protected val nowDefinedSyms = mutable.Set.empty[Symbol]
         private val patBoundSyms = mutable.Set.empty[Symbol]
         private val everDefinedSyms = MutableSymbolMap[untpd.Tree]()
 

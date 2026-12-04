@@ -142,7 +142,7 @@ object Parsers:
 
         # ------------- ERROR HANDLING -------------------------------------------
 
-        #[protected]# var lastErrorOffset: Int := -1
+        protected var lastErrorOffset: Int := -1
         """ The offset where the last syntax error was reported, or if a skip to a
             safepoint occurred afterwards, the offset of the safe point.
         """
@@ -1865,6 +1865,7 @@ object Parsers:
         private def modOfToken(tok: Int, name: Name): Mod | Null =
             match tok:
             case PRIVATE: Mod.Private()
+            case PROTECTED: Mod.Protected()
             case IDENTIFIER:
                 match name:
                 case nme.ABSTRACTkw: Mod.Abstract()
@@ -1941,7 +1942,7 @@ object Parsers:
                 mod = if isParamName(): None else: modOfToken(token, `in`.name.nn)
                 if mod != None and mod.flags.isOneOf(allowed):
                     mods1 = addModifier(mods, atSpan(`in`.skipToken())(mod))
-                    loop(if token == PRIVATE: classQualifierOpt(mods1) else: mods1)
+                    loop(if token == PRIVATE or token == PROTECTED: classQualifierOpt(mods1) else: mods1)
                 else if mod != None:
                     syntaxError(em"Modifier `{`in`.name.nn}` is not allowed at this position")
                     `in`.nextToken()
@@ -2067,7 +2068,7 @@ object Parsers:
                 else:
                     paramsAreNamed =
                         not paramMods.`is`(Given) or `in`.token.matchWith:
-                            case AT | PRIVATE | VAL | VAR: True
+                            case AT | PRIVATE | PROTECTED | VAL | VAR: True
                             case IDENTIFIER | BACKQUOTED_IDENT: paramModifierNames.contains(`in`.name.nn) or `in`.lookahead.token == COLON
                             case _: False
 

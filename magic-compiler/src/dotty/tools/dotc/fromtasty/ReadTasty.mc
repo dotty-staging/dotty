@@ -79,4 +79,4 @@ class ReadTasty extends Phase:
                 case denot: cannotUnpickle(s"no class file was found for denot: {denot}")
         case unit: Some(unit)
 
-    #[protected]# open def run(using Context): Unit = unsupported("run")
+    protected open def run(using Context): Unit = unsupported("run")

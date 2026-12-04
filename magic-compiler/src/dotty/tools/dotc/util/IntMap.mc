@@ -21,7 +21,7 @@ class IntMap[Key](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends P
     private var values: Array[Int] := uninitialized
     def default: Int = -1
 
-    #[protected]# override def allocate(capacity: Int) =
+    protected override def allocate(capacity: Int) =
         super.allocate(capacity)
         values := new Array[Int](capacity)
 
@@ -35,7 +35,7 @@ class IntMap[Key](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends P
         idx = add(k)  # don't merge the two statements, `add` might change `values`.
         values(idx) := v
 
-    #[protected]# override def growTable() =
+    protected override def growTable() =
         oldValues = values
         super.growTable()
         Array.copy(oldValues, 0, values, 0, oldValues.length)
