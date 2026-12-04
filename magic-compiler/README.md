@@ -102,6 +102,31 @@ which Magic does not support.
 These commands translate the compiler and its tests again if their Scala sources changed,
 and they compile both stages as needed, so no other command needs to run first.
 
+## Syntax highlighting in VS Code
+
+The VS Code extension in `vscode-magic` highlights Magic sources, the files ending in
+`.mc` or `.magic`. To install it from its sources, build it and link it into the
+extensions folder of VS Code:
+
+```
+cd vscode-magic
+npm install
+npm run compile
+ln -s "$PWD" ~/.vscode/extensions/magic-lang
+```
+
+Then restart VS Code, or run "Developer: Reload Window". Since the link points to the
+sources, a reload also picks up later changes to the grammar in
+`vscode-magic/syntaxes/magic.tmLanguage.json`.
+
+Alternatively, install the packaged extension with
+`code --install-extension vscode-magic/magic-lang-0.0.3.vsix`, or with "Install from
+VSIX..." in the `...` menu of the Extensions view. The package may lag behind the
+sources, though. To package the current sources, run `npx @vscode/vsce package` in
+`vscode-magic`.
+
+`vscode-magic/README.md` describes what is highlighted and how to work on the extension.
+
 ## Where things are
 
 - `compiler/src/dotty/tools/dotc/printing/MagicPrinter.scala` prints Scala trees as Magic,
@@ -111,3 +136,4 @@ and they compile both stages as needed, so no other command needs to run first.
 - `compiler/src/dotty/tools/dotc/magic/` contains the Magic parser, scanner and typer, and
   `syntax.md` the Magic grammar.
 - The sbt projects and commands are defined in `project/Build.scala`.
+- `vscode-magic/` contains the VS Code extension for Magic.
