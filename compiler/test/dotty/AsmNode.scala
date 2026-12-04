@@ -28,15 +28,15 @@ object AsmNode {
   type AsmField = AsmNode[FieldNode]
   type AsmMember = AsmNode[?]
 
-  implicit class ClassNodeOps(val node: ClassNode) {
+  extension (node: ClassNode)
     def fieldsAndMethods: List[AsmMember] = {
       val xs: List[AsmMember] =
-           node.methods.asScala.toList.map(x => x: AsmMethod)
-        ++ node.fields.asScala.toList.map(x => x: AsmField)
+           node.methods.asScala.toList.map(x => AsmNode(x))
+        ++ node.fields.asScala.toList.map(x => AsmNode(x))
       xs sortBy (_.characteristics)
     }
-  }
-  implicit class AsmMethodNode(val node: MethodNode) extends AsmNode[MethodNode] {
+
+  class AsmMethodNode(val node: MethodNode) extends AsmNode[MethodNode] {
     def access: Int                                = node.access
     def desc: String                               = node.desc
     def name: String                               = node.name
@@ -45,7 +45,7 @@ object AsmNode {
     def visibleAnnotations: List[AnnotationNode]   = node.visibleAnnotations.asScala.toList
     def invisibleAnnotations: List[AnnotationNode] = node.invisibleAnnotations.asScala.toList
   }
-  implicit class AsmFieldNode(val node: FieldNode) extends AsmNode[FieldNode] {
+  class AsmFieldNode(val node: FieldNode) extends AsmNode[FieldNode] {
     def access: Int                                = node.access
     def desc: String                               = node.desc
     def name: String                               = node.name

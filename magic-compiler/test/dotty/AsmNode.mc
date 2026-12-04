@@ -25,34 +25,30 @@ object AsmNode:
     type AsmField = AsmNode[FieldNode]
     type AsmMember = AsmNode[?]
 
-    {{<implicit class ClassNodeOps(val node: ClassNode) {
-      def fieldsAndMethods: List[AsmMember] = {
-        val xs: List[AsmMember] =
-             node.methods.asScala.toList.map(x => x: AsmMethod)
-          ++ node.fields.asScala.toList.map(x => x: AsmField)
-        xs sortBy (_.characteristics)
-      }
-    }>}}
+    extension (node: ClassNode):
+        def fieldsAndMethods: List[AsmMember] =
+            val xs: List[AsmMember] =
+                node.methods.asScala.toList.map(x => AsmNode(x)) ++ node.fields.asScala.toList.map(x => AsmNode(x))
 
-    {{<implicit class AsmMethodNode(val node: MethodNode) extends AsmNode[MethodNode] {
-      def access: Int                                = node.access
-      def desc: String                               = node.desc
-      def name: String                               = node.name
-      def signature: String                          = node.signature
-      def attrs: List[Attribute]                     = node.attrs.asScala.toList
-      def visibleAnnotations: List[AnnotationNode]   = node.visibleAnnotations.asScala.toList
-      def invisibleAnnotations: List[AnnotationNode] = node.invisibleAnnotations.asScala.toList
-    }>}}
+            xs `sortBy` (_.characteristics)
 
-    {{<implicit class AsmFieldNode(val node: FieldNode) extends AsmNode[FieldNode] {
-      def access: Int                                = node.access
-      def desc: String                               = node.desc
-      def name: String                               = node.name
-      def signature: String                          = node.signature
-      def attrs: List[Attribute]                     = node.attrs.asScala.toList
-      def visibleAnnotations: List[AnnotationNode]   = node.visibleAnnotations.asScala.toList
-      def invisibleAnnotations: List[AnnotationNode] = node.invisibleAnnotations.asScala.toList
-    }>}}
+    class AsmMethodNode(val node: MethodNode) extends AsmNode[MethodNode]:
+        def access: Int = node.access
+        def desc: String = node.desc
+        open def name: String = node.name
+        open def signature: String = node.signature
+        def attrs: List[Attribute] = node.attrs.asScala.toList
+        def visibleAnnotations: List[AnnotationNode] = node.visibleAnnotations.asScala.toList
+        def invisibleAnnotations: List[AnnotationNode] = node.invisibleAnnotations.asScala.toList
+
+    class AsmFieldNode(val node: FieldNode) extends AsmNode[FieldNode]:
+        def access: Int = node.access
+        def desc: String = node.desc
+        open def name: String = node.name
+        open def signature: String = node.signature
+        def attrs: List[Attribute] = node.attrs.asScala.toList
+        def visibleAnnotations: List[AnnotationNode] = node.visibleAnnotations.asScala.toList
+        def invisibleAnnotations: List[AnnotationNode] = node.invisibleAnnotations.asScala.toList
 
     def apply(node: MethodNode): AsmMethodNode = new AsmMethodNode(node)
     def apply(node: FieldNode): AsmFieldNode = new AsmFieldNode(node)
