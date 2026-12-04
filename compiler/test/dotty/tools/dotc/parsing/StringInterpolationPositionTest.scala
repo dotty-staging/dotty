@@ -4,6 +4,7 @@ package parsing
 
 import ast.untpd.*
 import org.junit.Test
+import core.Constants.Constant
 
 class StringInterpolationPositionTest extends ParserTest {
 
@@ -29,14 +30,9 @@ class StringInterpolationPositionTest extends ParserTest {
           case l @ Literal(_) => List(l)
           case Thicket(trees) => trees.collect { case l @ Literal(_) => l }
         }
-        for {
-          lit <- lits
-          Literal(c) = lit
-          str <- List(c.value).collect { case str: String => str}
-        } {
+        for case lit @ Literal(Constant(str: String)) <- lits do
           val fromPos = program.substring(lit.span.start, lit.span.end)
           assert(fromPos == str, s"$fromPos == $str")
-        }
       }
     }
   }

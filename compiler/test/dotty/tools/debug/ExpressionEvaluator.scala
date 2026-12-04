@@ -30,7 +30,7 @@ class ExpressionEvaluator(
     val location = frame.location
     val thisRef = frame.thisObject // null in a static context
 
-    for expressionClassName <- compile(expression, location, localVariables) yield
+    compile(expression, location, localVariables).map: expressionClassName =>
       // we don't need to create a new classloader because we compiled the expression class
       // in the same outputDir as main classes
       val classLoader = location.declaringType.classLoader
