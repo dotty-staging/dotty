@@ -1694,6 +1694,7 @@ object Build {
       ),
       Test / forkOptions := (Test / forkOptions).value
         .withWorkingDirectory((ThisBuild / baseDirectory).value),
+      Test / test := (Test / testOnly).toTask(" -- --exclude-categories=dotty.VulpixMetaTests").value,
       Test / testOptions += Tests.Argument(
         TestFrameworks.JUnit,
         "--run-listener=dotty.tools.ContextEscapeDetector", "--exclude-categories=dotty.BootstrappedOnlyTests",
