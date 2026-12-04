@@ -8,7 +8,7 @@ package dotty.tools.dotc.semanticdb
 import dotty.tools.dotc.semanticdb.internal.*
 import scala.annotation.internal.sharable
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class Location(
     uri: _root_.scala.Predef.String = "",
     range: _root_.scala.Option[dotty.tools.dotc.semanticdb.Range] = _root_.scala.None

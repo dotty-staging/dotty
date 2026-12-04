@@ -8,7 +8,7 @@ package dotty.tools.dotc.semanticdb
 import dotty.tools.dotc.semanticdb.internal.*
 import scala.annotation.internal.sharable
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class Scope(
     symlinks: _root_.scala.Seq[_root_.scala.Predef.String] = _root_.scala.Seq.empty,
     hardlinks: _root_.scala.Seq[dotty.tools.dotc.semanticdb.SymbolInformation] = _root_.scala.Seq.empty

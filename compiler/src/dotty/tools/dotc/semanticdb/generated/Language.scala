@@ -21,28 +21,28 @@ object Language  {
   sealed trait Recognized extends Language
 
 
-  @SerialVersionUID(0L)
+  @SerialVersionUID(0)
   case object UNKNOWN_LANGUAGE extends Language(0) with Language.Recognized {
     val index = 0
     val name = "UNKNOWN_LANGUAGE"
     override def isUnknownLanguage: _root_.scala.Boolean = true
   }
 
-  @SerialVersionUID(0L)
+  @SerialVersionUID(0)
   case object SCALA extends Language(1) with Language.Recognized {
     val index = 1
     val name = "SCALA"
     override def isScala: _root_.scala.Boolean = true
   }
 
-  @SerialVersionUID(0L)
+  @SerialVersionUID(0)
   case object JAVA extends Language(2) with Language.Recognized {
     val index = 2
     val name = "JAVA"
     override def isJava: _root_.scala.Boolean = true
   }
 
-  @SerialVersionUID(0L)
+  @SerialVersionUID(0)
   final case class Unrecognized(unrecognizedValue: _root_.scala.Int)  extends Language(unrecognizedValue) with SemanticdbUnrecognizedEnum
   lazy val values = scala.collection.immutable.Seq(UNKNOWN_LANGUAGE, SCALA, JAVA)
   def fromValue(__value: _root_.scala.Int): Language = __value match {

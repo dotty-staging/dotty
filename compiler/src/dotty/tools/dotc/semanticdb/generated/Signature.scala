@@ -39,7 +39,7 @@ object Signature {
     })
   }
 }
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class SignatureMessage(
     sealedValue: dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue = dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue.Empty
     )  extends SemanticdbGeneratedMessage  derives CanEqual {
@@ -164,7 +164,7 @@ object SignatureMessage  extends SemanticdbGeneratedMessageCompanion[dotty.tools
     def valueSignature: _root_.scala.Option[dotty.tools.dotc.semanticdb.ValueSignature] = _root_.scala.None
   }
   object SealedValue {
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object Empty extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue {
       type ValueType = _root_.scala.Nothing
       override def isEmpty: _root_.scala.Boolean = true
@@ -173,28 +173,28 @@ object SignatureMessage  extends SemanticdbGeneratedMessageCompanion[dotty.tools
       override def value: _root_.scala.Nothing = throw new java.util.NoSuchElementException("Empty.value")
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     final case class ClassSignature(value: dotty.tools.dotc.semanticdb.ClassSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue  derives CanEqual {
       type ValueType = dotty.tools.dotc.semanticdb.ClassSignature
       override def isClassSignature: _root_.scala.Boolean = true
       override def classSignature: _root_.scala.Option[dotty.tools.dotc.semanticdb.ClassSignature] = Some(value)
       override def number: _root_.scala.Int = 1
     }
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     final case class MethodSignature(value: dotty.tools.dotc.semanticdb.MethodSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue  derives CanEqual {
       type ValueType = dotty.tools.dotc.semanticdb.MethodSignature
       override def isMethodSignature: _root_.scala.Boolean = true
       override def methodSignature: _root_.scala.Option[dotty.tools.dotc.semanticdb.MethodSignature] = Some(value)
       override def number: _root_.scala.Int = 2
     }
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     final case class TypeSignature(value: dotty.tools.dotc.semanticdb.TypeSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue  derives CanEqual {
       type ValueType = dotty.tools.dotc.semanticdb.TypeSignature
       override def isTypeSignature: _root_.scala.Boolean = true
       override def typeSignature: _root_.scala.Option[dotty.tools.dotc.semanticdb.TypeSignature] = Some(value)
       override def number: _root_.scala.Int = 3
     }
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     final case class ValueSignature(value: dotty.tools.dotc.semanticdb.ValueSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue  derives CanEqual {
       type ValueType = dotty.tools.dotc.semanticdb.ValueSignature
       override def isValueSignature: _root_.scala.Boolean = true
@@ -214,7 +214,7 @@ object SignatureMessage  extends SemanticdbGeneratedMessageCompanion[dotty.tools
   // @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.Signature])
 }
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class ClassSignature(
     typeParameters: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.None,
     parents: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Type] = _root_.scala.Seq.empty,
@@ -365,7 +365,7 @@ object ClassSignature  extends SemanticdbGeneratedMessageCompanion[dotty.tools.d
   // @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.ClassSignature])
 }
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class MethodSignature(
     typeParameters: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.None,
     parameterLists: _root_.scala.Seq[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.Seq.empty,
@@ -492,7 +492,7 @@ object MethodSignature  extends SemanticdbGeneratedMessageCompanion[dotty.tools.
   // @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.MethodSignature])
 }
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class TypeSignature(
     typeParameters: _root_.scala.Option[dotty.tools.dotc.semanticdb.Scope] = _root_.scala.None,
     lowerBound: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.TypeSignature._typemapper_lowerBound.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance),
@@ -623,7 +623,7 @@ object TypeSignature  extends SemanticdbGeneratedMessageCompanion[dotty.tools.do
   // @@protoc_insertion_point(GeneratedMessageCompanion[dotty.tools.dotc.semanticdb.TypeSignature])
 }
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class ValueSignature(
     tpe: dotty.tools.dotc.semanticdb.Type = dotty.tools.dotc.semanticdb.ValueSignature._typemapper_tpe.toCustom(dotty.tools.dotc.semanticdb.TypeMessage.defaultInstance)
     )  extends dotty.tools.dotc.semanticdb.Signature.NonEmpty with SemanticdbGeneratedMessage  derives CanEqual {
