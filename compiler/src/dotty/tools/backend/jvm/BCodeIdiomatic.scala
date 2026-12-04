@@ -19,9 +19,9 @@ import dotty.tools.dotc.util.NoSourcePosition
  */
 trait BCodeIdiomatic(callGraph: CallGraph) {
   private val debugLevel = 3 // 0 -> no debug info; 1-> filename; 2-> lines; 3-> varnames
-  final val emitSource = debugLevel >= 1
-  final val emitLines = debugLevel >= 2
-  final val emitVars = debugLevel >= 3
+  val emitSource = debugLevel >= 1
+  val emitLines = debugLevel >= 2
+  val emitVars = debugLevel >= 3
 
   private def recordCallsitePosition(m: MethodInsnNode, pos: Positioned | Null)(using Context): Unit =
      callGraph.recordCallsitePosition(m, pos match {

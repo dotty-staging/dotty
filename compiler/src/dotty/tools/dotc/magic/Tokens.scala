@@ -164,6 +164,7 @@ object Tokens:
     BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, SUPER, LPAREN, LBRACE)
 
   final val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens
+    | BitSet() // to fool the Magic translator not to turn this into an inline val
 
   final val dclIntroTokens: TokenSet = BitSet(DEF, VAL, VAR, TYPE)
 
@@ -176,7 +177,7 @@ object Tokens:
   final val modifierTokensOrCase: TokenSet = modifierTokens | BitSet(CASE)
 
   final val modifierFollowers = modifierTokensOrCase | defIntroTokens
-
+    | BitSet() // to fool the Magic translator not to turn this into an inline val
 
   /** Is token only legal as start of statement (eof also included)? */
   final val mustStartStatTokens: TokenSet = defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM, USES, DERIVE)

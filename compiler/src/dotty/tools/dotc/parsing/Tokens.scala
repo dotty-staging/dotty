@@ -236,7 +236,7 @@ object Tokens extends TokensCommon {
 
   final val canStartPatternTokens = atomicExprTokens | openParensTokens | BitSet(USCORE, QUOTE)
 
-  val canFollowSimpleTypeTokens =
+  final val canFollowSimpleTypeTokens =
     BitSet(AT, WITH, COLONop, COLONfollow, COLONeol, LBRACE, IDENTIFIER, BACKQUOTED_IDENT, ARROW, CTXARROW, MATCH, FORSOME)
 
   final val templateIntroTokens: TokenSet = BitSet(CLASS, TRAIT, OBJECT, ENUM, CASECLASS, CASEOBJECT)
@@ -256,6 +256,7 @@ object Tokens extends TokensCommon {
   final val modifierTokensOrCase: TokenSet = modifierTokens | BitSet(CASE)
 
   final val modifierFollowers = modifierTokens | defIntroTokens
+    | BitSet() // to fool the Magic translator not to turn this into an inline val
 
   /** Is token only legal as start of statement (eof also included)? */
   final val mustStartStatTokens: TokenSet = defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, PACKAGE)
