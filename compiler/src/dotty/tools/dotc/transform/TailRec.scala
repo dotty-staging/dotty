@@ -113,6 +113,10 @@ class TailRec extends MiniPhase {
 
   override def runsAfter: Set[String] = Set(Erasure.name) // tailrec assumes erased types
 
+  /** Can `method` not be overridden, so that its recursive calls can be rewritten? */
+  protected def isNotOverridden(method: Symbol)(using Context): Boolean =
+    method.isEffectivelyFinal
+
   override def transformDefDef(tree: DefDef)(using Context): Tree = {
     val method = tree.symbol
     val mandatory = method.hasAnnotation(defn.TailrecAnnot)
@@ -128,7 +132,7 @@ class TailRec extends MiniPhase {
       tree
     }
 
-    val isCandidate = method.isEffectivelyFinal &&
+    val isCandidate = isNotOverridden(method) &&
       !(method.is(Accessor) || tree.rhs.eq(EmptyTree))
 
     if (isCandidate) {
