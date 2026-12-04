@@ -12,7 +12,7 @@ from .Decorators import *
 from .MegaPhase import *
 from .NameKinds import ParamAccessorName
 
-open class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
+class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
     """ For all private parameter accessors
 
             private val x: T = ...
@@ -42,7 +42,7 @@ open class ParamForwarding extends MiniPhase, IdentityDenotTransformer:
     override open def phaseName: String = ParamForwarding.name
     override open def description: String = ParamForwarding.description
 
-    open def transformIfParamAlias(mdef: ValOrDefDef)(using Context): Tree =
+    def transformIfParamAlias(mdef: ValOrDefDef)(using Context): Tree =
         sym = mdef.symbol.asTerm
         if sym.`is`(SuperParamAlias):
             assert(sym.`is`(ParamAccessor, butNot = Mutable))

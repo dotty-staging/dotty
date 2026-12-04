@@ -24,8 +24,8 @@ from scala.jdk.CollectionConverters import *
 from .org.objectweb.asm import Opcodes
 from .org.objectweb.asm.tree import ClassNode, InnerClassNode, ModuleNode
 
-open class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType.Cache) extends InlineInfoLoader:
-    open def bTypeForDescriptorOrInternalNameFromClassfile(descOrIntN: String): Either[OptimizerWarning, BType] =
+class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType.Cache) extends InlineInfoLoader:
+    def bTypeForDescriptorOrInternalNameFromClassfile(descOrIntN: String): Either[OptimizerWarning, BType] =
         """Obtain the BType for a type descriptor or internal name. For class descriptors, the ClassBType
            is constructed by parsing the corresponding classfile.
 
@@ -40,7 +40,7 @@ open class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: Class
         case c'L' if descOrIntN.last == c';': bTypeForDescriptorFromClassfile(descOrIntN)
         case _: classBTypeFromParsedClassfile(descOrIntN)
 
-    open def bTypeForDescriptorFromClassfile(desc: String): Either[OptimizerWarning, BType] =
+    def bTypeForDescriptorFromClassfile(desc: String): Either[OptimizerWarning, BType] =
         match (desc(0): @switch):
         case c'V': Right(UNIT)
         case c'Z': Right(BOOL)
@@ -57,7 +57,7 @@ open class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: Class
             else: raise new IllegalArgumentException(s"Invalid class-like descriptor: {desc}")
         case _: raise new IllegalArgumentException(s"Not a descriptor: {desc}")
 
-    open def classBTypeFromParsedClassfile(internalName: InternalName): Either[OptimizerWarning, ClassBType] =
+    def classBTypeFromParsedClassfile(internalName: InternalName): Either[OptimizerWarning, ClassBType] =
         """Parse the classfile for `internalName` and construct the BTypes.ClassBType. If the classfile cannot
            be found in the `byteCodeRepository`, the `info` of the resulting ClassBType is undefined.
         """
@@ -66,7 +66,7 @@ open class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: Class
             case Left(msg): Left(NoClassBTypeInfo(msg))
             case Right(c, m): computeClassInfoFromClassNode(c, m)
 
-    open def classBTypeFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassBType] =
+    def classBTypeFromClassNode(classNode: ClassNode, moduleNode: Option[ModuleNode]): Either[OptimizerWarning, ClassBType] =
         """Construct the BTypes.ClassBType for a parsed classfile."""
         cache(classNode.name)(_ => computeClassInfoFromClassNode(classNode, moduleNode))
 
@@ -145,7 +145,7 @@ open class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: Class
         case (_, _, Left(l), _): Left(l)
         case (_, _, _, Left(l)): Left(l)
 
-    open def loadInlineInfoFor(name: InternalName): InlineInfo =
+    def loadInlineInfoFor(name: InternalName): InlineInfo =
         if OptimizerUtils.isSCoverage(name): InlineInfo.empty
         else:
             match byteCodeRepository.classNode(name):

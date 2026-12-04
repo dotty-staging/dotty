@@ -19,7 +19,7 @@ object ElimRepeated:
     val name: String = "elimRepeated"
     val description: String = "rewrite vararg parameters and arguments"
 
-open class ElimRepeated extends MiniPhase, InfoTransformer:
+class ElimRepeated extends MiniPhase, InfoTransformer:
     """ A transformer that eliminates repeated parameters (T*) from all types, replacing
         them with Seq or Array types and adapting repeated arguments to conform to
         the transformed type if needed.

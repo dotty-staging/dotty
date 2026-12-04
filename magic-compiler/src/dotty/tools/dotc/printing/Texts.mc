@@ -166,7 +166,7 @@ object Texts:
     case class Fluid(relems: List[Text]) extends Text
 
     open class Closed(relems: List[Text]) extends Fluid(relems):
-        override open def productPrefix = "Closed"
+        override def productPrefix = "Closed"
 
     witness val given_Conversion_String_Text: Conversion[String, Text] = Str(_)
 

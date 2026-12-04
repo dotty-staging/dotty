@@ -23,7 +23,7 @@ from .TypeErasure import valueErasure, ErasedValueType
 from .NameKinds import ExtMethName, BodyRetainerName
 from .Decorators import *
 
-open class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization:
+class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization:
     """Perform Step 1 in the inline classes SIP: Creates extension methods for all
        methods in a value class, except parameter or super accessors, or constructors.
 
@@ -127,7 +127,7 @@ open class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameteriz
                 case _: ref
             case _: ref
 
-    #[protected]# open def rewiredTarget(target: Symbol, derived: Symbol)(using Context): Symbol =
+    #[protected]# def rewiredTarget(target: Symbol, derived: Symbol)(using Context): Symbol =
         if (isMethodWithExtension(target) and target.owner.linkedClass == derived.owner):
             extensionMethod(target)
         else: NoSymbol

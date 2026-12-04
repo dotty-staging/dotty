@@ -27,12 +27,12 @@ from .OptimizerUtils import *
 from .org.objectweb import asm
 from .CopyProp import LabelNotLive, RemovePair, RemovePairDependency
 
-open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
+class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
     private val modulesAllowSkipInitialization: InternalName => Boolean =
         if settings.optAllowSkipCoreModuleInit: OptimizerUtils.modulesAllowSkipInitialization
         else: Set.empty
 
-    open def copyPropagation(method: MethodNode, owner: InternalName): Boolean =
+    def copyPropagation(method: MethodNode, owner: InternalName): Boolean =
         """For every `xLOAD n`, find all local variable slots that are aliases of `n` using an
            AliasingAnalyzer and change the instruction to `xLOAD m` where `m` is the smallest alias.
            This leaves behind potentially stale `xSTORE n` instructions, which are then eliminated
@@ -109,7 +109,7 @@ open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBT
                 case _: ()
         None
 
-    open def eliminateStaleStoresAndRewriteSomeIntrinsics(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
+    def eliminateStaleStoresAndRewriteSomeIntrinsics(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
         """Eliminate `xSTORE` instructions that have no consumer. If the instruction can be completely
            eliminated, it is replaced by a POP. The [[eliminatePushPop]] cleans up unnecessary POPs.
 
@@ -235,7 +235,7 @@ open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBT
             inliner.inlineCallsites(method, toInline)
             (staleStoreRemoved, intrinsicRewritten, callInlined)
 
-    open def eliminatePushPop(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
+    def eliminatePushPop(method: MethodNode, owner: InternalName, budget: AnalysisBudget): (Boolean, Boolean, Boolean) =
         """When a POP instruction has a single producer, remove the POP and eliminate the producer by
            bubbling up the POPs. For example, given
              ILOAD 1; ILOAD 2; IADD; POP
@@ -511,7 +511,7 @@ open class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBT
     private case class ProducedValue(producer: AbstractInsnNode, size: Int):
         override def toString = s"<{LogUtils.textify(producer)}>"
 
-    open def eliminateStoreLoad(method: MethodNode): Boolean =
+    def eliminateStoreLoad(method: MethodNode): Boolean =
         """Remove `xSTORE n; xLOAD n` pairs if
              - the local variable n is not used anywhere else in the method (1), and
              - there are no executable instructions and no live labels (jump targets) between the two (2)

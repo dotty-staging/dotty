@@ -3,7 +3,7 @@ from .dotty.tools.dotc import Compiler
 from .dotty.tools.dotc.core.Phases import Phase
 from .dotty.tools.dotc.transform import ElimByName
 
-open class ExpressionCompiler(config: ExpressionCompilerConfig) extends Compiler:
+class ExpressionCompiler(config: ExpressionCompilerConfig) extends Compiler:
     """The expression compiler powers the debug console in Metals and the IJ Scala plugin,
        enabling evaluation of arbitrary Scala expressions at runtime (even macros).
        It produces class files that can be loaded by the running Scala program,

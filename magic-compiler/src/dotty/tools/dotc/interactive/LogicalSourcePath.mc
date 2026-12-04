@@ -5,7 +5,7 @@ from .dotty.tools.io import *
 from .dotty.tools.io.PlainFile import toPlainFile
 from java.io import File
 
-open class LogicalSourcePath(open val sourcepath: String, rootPackage: LogicalPackage) extends ClassPath:
+class LogicalSourcePath(val sourcepath: String, rootPackage: LogicalPackage) extends ClassPath:
     """A ClassPath implementation that can find sources regardless of the directory where they're declared."""
     override open def hasPackage(inPackage: String): Boolean = findPackage(inPackage).isDefined
 

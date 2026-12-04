@@ -39,7 +39,7 @@ private[classpath] trait DirectoryLookup[FileEntryType] extends ClassPath:
         case Some(directory):
             listChildren(directory, Some(isPackage)).map(f => PackageNameUtils.entryName(inPackage, getName(f)))
 
-    #[protected]# open def files(inPackage: String): Iterable[FileEntryType] =
+    #[protected]# def files(inPackage: String): Iterable[FileEntryType] =
         dirForPackage = getDirectory(inPackage)
         match dirForPackage:
         case `None`: Iterable.empty

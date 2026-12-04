@@ -13,9 +13,9 @@ from .util import WeakHashSet, Stats
 from .WeakHashSet import Entry
 from scala.annotation import tailrec
 
-open class Uniques extends WeakHashSet[Type](Config.initialUniquesCapacity):
-    override open def hash(x: Type): Int = x.hash
-    override open def isEqual(x: Type, y: Type) = x.equals(y)
+class Uniques extends WeakHashSet[Type](Config.initialUniquesCapacity):
+    override def hash(x: Type): Int = x.hash
+    override def isEqual(x: Type, y: Type) = x.equals(y)
 
 object Uniques:
     """ Defines operation `unique` for hash-consing types.

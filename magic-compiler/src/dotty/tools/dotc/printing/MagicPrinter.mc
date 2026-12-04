@@ -19,7 +19,7 @@ from .magic import Tokens
 from .Trees import Backquoted
 from .Doc import NoEnd
 
-open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sourceComments: List[Comment] = Nil)(using Context) extends MagicPrinterComments(sourceComments):
+class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sourceComments: List[Comment] = Nil, extensions: MagicPrinter.Extensions = MagicPrinter.Extensions.unknown)(using Context) extends MagicPrinterComments(sourceComments):
     """ A printer for untyped trees that come from Magic (`.mc`) sources. Trees are
         printed in Magic syntax, in a form that parses back to the same trees.
 
@@ -621,7 +621,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
                     if const.tag == LongTag: (Ident(tpnme.Long), Number(const.longValue.toString, NumberKind.Whole(10)))
                     else: (Ident(tpnme.Float), Number(const.floatValue.toString, NumberKind.Decimal))
                 case rhs: (tpt, rhs)
-            addOpen = keyword == "val " and needsOpenMember(mods, hasRhs = not tree.rhs.isEmpty)
+            addOpen = keyword == "val " and needsOpenMember(tree.name, mods, hasRhs = not tree.rhs.isEmpty)
 
             head =
                 typedOpt(Doc(modsStr(mods, isWitness = True, addOpen = addOpen) + keyword + nameStr(tree)), tpt1)
@@ -699,7 +699,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         else:
             head =
                 typedOpt(
-                    Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree), addOpen = name != nme.CONSTRUCTOR and needsOpenMember(tree.mods, hasRhs = not tree.rhs.isEmpty)) + "def " + nameStr(tree)) ~ paramssDoc(paramss),
+                    Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree), addOpen = name != nme.CONSTRUCTOR and needsOpenMember(name, tree.mods, hasRhs = not tree.rhs.isEmpty)) + "def " + nameStr(tree)) ~ paramssDoc(paramss),
                     tpt
                 )
 
@@ -802,7 +802,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
 
         default = if param.rhs.isEmpty: Doc("") else: Doc(" = ") ~ prefixExpr(param.rhs)
         name = nameStr(param)
-        addOpen = keyword == "val " and needsOpenMember(mods, hasRhs = True)
+        addOpen = keyword == "val " and needsOpenMember(param.name, mods, hasRhs = True)
         anchored(
             param,
             ascribed(Doc(modsStr(mods, isUsingParam = True, addOpen = addOpen) + keyword + name)) ~ typ(param.tpt) ~ default
@@ -866,19 +866,22 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
     private def needsOpen(tree: TypeDef): Boolean =
         """ Should the Scala class `tree` be printed as `open`? A Scala class can be extended
             in other compilation units unless it is final or sealed, whereas Magic requires
-            such a class to be `open` (see `Namer`). Traits and abstract classes need no `open`.
+            such a class to be `open` (see `Namer`). Traits and abstract classes need no `open`,
+            and neither do classes that `extensions` tells are not extended elsewhere.
         """
         isExtensibleElsewhere(tree.mods) and not tree.mods.isOneOf(Trait | Open | Abstract)
+        and extensions.isExtendedElsewhere(tree.name.toString)
 
-    private def needsOpenMember(mods: Modifiers, hasRhs: Boolean): Boolean =
-        """ Should a Scala member with modifiers `mods` be printed as `open`? Magic requires
-            a concrete val or method to be `open` if it is overridden in another compilation
-            unit (see `RefChecks`). This applies to the members of classes and traits that
-            other units can extend, unless the member is final, private, inline, mutable, or
-            a given or implicit, which are rarely overridden.
+    private def needsOpenMember(name: Name, mods: Modifiers, hasRhs: Boolean): Boolean =
+        """ Should the Scala member `name` with modifiers `mods` be printed as `open`? Magic
+            requires a concrete val or method to be `open` if it is overridden in another
+            compilation unit (see `RefChecks`). This applies to the members of classes and traits
+            that other units can extend, unless the member is final, private, inline, mutable,
+            or a given or implicit, which are rarely overridden, or `extensions` tells that it
+            is not overridden elsewhere.
         """
-        inExtensibleClass and not inBlock and hasRhs and not mods.isOneOf(Final | Open | Inline | Given | Implicit | Mutable | Deferred)
-        and isVisibleElsewhere(mods)
+        inExtensibleClass and not inBlock and hasRhs and not mods.isOneOf(Final | Open | Inline | Given | Implicit | Mutable | Deferred) and isVisibleElsewhere(mods)
+        and extensions.isOverriddenElsewhere(name.toString)
 
     private def typeDef(tree: TypeDef): Doc =
         match tree.rhs:
@@ -2472,6 +2475,16 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
 end MagicPrinter
 
 object MagicPrinter:
+    case class Extensions(isExtendedElsewhere: String => Boolean, isOverriddenElsewhere: String => Boolean)
+    """ What a translation of a Scala source knows about the other compilation units of
+        its program: whether the class with a given name is extended in another unit,
+        and whether a member with a given name is overridden in another unit. Without
+        knowledge of the other units, both are assumed to be the case.
+    """
+
+    object Extensions:
+        val unknown: Extensions = Extensions(_ => True, _ => True)
+
     private val SelfDefKey = util.Property.Key[Unit]()
     """ Marks the `val self: T` that a Scala self type is translated to, so that it is
         told apart from a Scala definition of a value named `self`.

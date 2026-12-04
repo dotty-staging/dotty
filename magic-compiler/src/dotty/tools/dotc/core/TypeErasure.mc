@@ -613,7 +613,7 @@ end TypeErasure
 
 from .TypeErasure import *
 
-open class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConstructor: Boolean, isSymbol: Boolean, inSigName: Boolean):
+class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConstructor: Boolean, isSymbol: Boolean, inSigName: Boolean):
     """ @param sourceLanguage Adapt our erasure rules to mimic what the given language
                               would do.
         @param semiEraseVCs   If true, value classes are semi-erased to ErasedValueType
@@ -866,7 +866,7 @@ open class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, is
         else if arity <= Definitions.MaxTupleArity: defn.TupleType(arity).nn
         else: defn.TupleXXLClass.typeRef
 
-    open def eraseInfo(tp: Type, sym: Symbol)(using Context): Type =
+    def eraseInfo(tp: Type, sym: Symbol)(using Context): Type =
         """ The erasure of a symbol's info. This is different from `apply` in the way `ExprType`s and
             `PolyType`s are treated. `eraseInfo` maps them to method types, whereas `apply` maps them
             to the underlying type.
@@ -932,7 +932,7 @@ open class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, is
         cls = tref.symbol.asClass
         (if (cls.owner.`is`(Package)): normalizeClass(cls) else: cls).typeRef
 
-    open def eraseResult(tp: Type)(using Context): Type =
+    def eraseResult(tp: Type)(using Context): Type =
         """ The erasure of a function result type."""
         # For a value class V, "new V(x)" should have type V for type adaptation to work
         # correctly (see SIP-15 and [[Erasure.Boxing.adaptToType]]), so the result type of a

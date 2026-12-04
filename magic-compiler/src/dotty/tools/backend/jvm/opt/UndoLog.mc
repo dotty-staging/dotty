@@ -17,13 +17,13 @@ from .dotty.tools.backend.jvm.analysis import *
 from .AnalysisUtils import LambdaMetaFactoryCall
 from .BCodeUtils import *
 
-open class UndoLog(callGraph: OptimizerCallGraph):
+class UndoLog(callGraph: OptimizerCallGraph):
     import java.util.ArrayList as JArrayList
     private var actions := List.empty[() => Unit]
     open def apply(a: => Unit): Unit = actions := (() => a) :: actions
-    open def rollback(): Unit = actions.foreach(_.apply())
+    def rollback(): Unit = actions.foreach(_.apply())
 
-    open def saveMethodState(ownerClass: ClassBType, methodNode: MethodNode): Unit =
+    def saveMethodState(ownerClass: ClassBType, methodNode: MethodNode): Unit =
         currentInstructions = methodNode.instructions.toArray
         currentLocalVariables = new JArrayList(methodNode.localVariables)
         currentTryCatchBlocks = new JArrayList(methodNode.tryCatchBlocks)

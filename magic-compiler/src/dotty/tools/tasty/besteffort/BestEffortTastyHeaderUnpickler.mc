@@ -4,11 +4,11 @@ from .BestEffortTastyFormat import MajorVersion, MinorVersion, ExperimentalVersi
 from .dotty.tools.tasty import UnpicklerConfig, TastyHeaderUnpickler, TastyReader, UnpickleException, TastyFormat, TastyVersion
 from .BestEffortTastyHeaderUnpickler import BestEffortTastyHeader
 
-open class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReader):
+class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReader):
     from .BestEffortTastyHeaderUnpickler import *
     from .reader import *
 
-    open def readFullHeader(): BestEffortTastyHeader =
+    def readFullHeader(): BestEffortTastyHeader =
         hasBestEffortHeader =
             readHeader = ([readByte() for i in 0 `until` header.length]).toArray
             if (readHeader.sameElements(header)): False

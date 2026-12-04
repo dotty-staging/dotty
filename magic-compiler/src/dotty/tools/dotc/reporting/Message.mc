@@ -307,7 +307,7 @@ object Message:
     end Printer
 end Message
 
-abstract class Message(open val errorId: ErrorMessageID)(using Context):
+abstract class Message(val errorId: ErrorMessageID)(using Context):
     """ A `Message` contains all semantic information necessary to easily
        comprehend what caused the message to be logged. Each message can be turned
        into a `Diagnostic` which contains the log level and can later be
@@ -387,7 +387,7 @@ abstract class Message(open val errorId: ErrorMessageID)(using Context):
                 if addendum.isEmpty: "" else: "\n\n" + addendum
             case _: ""
 
-    open def msgContext: Context = ctx
+    def msgContext: Context = ctx
     """ The context in which this message was created"""
 
     open def canExplain: Boolean = explain.nonEmpty
@@ -399,7 +399,7 @@ abstract class Message(open val errorId: ErrorMessageID)(using Context):
 
     private var myIsNonSensical: Boolean := False
 
-    open def isNonSensical: Boolean =
+    def isNonSensical: Boolean =
         message
         myIsNonSensical
     """ A message is non-sensical if it contains references to internally
@@ -410,11 +410,11 @@ abstract class Message(open val errorId: ErrorMessageID)(using Context):
 
     private var disambiguate: Disambiguation := Disambiguation.All
 
-    open def withDisambiguation(disambi: Disambiguation): {self} =
+    def withDisambiguation(disambi: Disambiguation): {self} =
         disambiguate := disambi
         self
 
-    open def withoutDisambiguation(): {self} = withDisambiguation(Disambiguation.`None`)
+    def withoutDisambiguation(): {self} = withDisambiguation(Disambiguation.`None`)
 
     private def inMessageContext(disambiguate: Disambiguation)(op: Context ?=> String): String =
         if ctx `eq` NoContext: op
@@ -435,11 +435,11 @@ abstract class Message(open val errorId: ErrorMessageID)(using Context):
         """ The message to report. <nonsensical> tags are filtered out"""
         inMessageContext(disambiguate)(msg + msgPostscript)
 
-    @threadUnsafe open lazy val explanation: String =
+    @threadUnsafe lazy val explanation: String =
         """ The explanation to report. <nonsensical> tags are filtered out"""
         inMessageContext(disambiguate = Disambiguation.`None`)(explain)
 
-    open def persist: Message =
+    def persist: Message =
         """ The implicit `Context` in messages is a large thing that we don't want
            persisted. This method gets around that by duplicating the message,
            forcing its `msg` and `explanation` vals and dropping the implicit context
@@ -454,10 +454,10 @@ abstract class Message(open val errorId: ErrorMessageID)(using Context):
             override val canExplain = _self_.canExplain
             override def isNonSensical = _self_.isNonSensical
 
-    open def append(suffix: => String): Message = mapMsg(_ + suffix)
-    open def prepend(prefix: => String): Message = mapMsg(prefix + _)
+    def append(suffix: => String): Message = mapMsg(_ + suffix)
+    def prepend(prefix: => String): Message = mapMsg(prefix + _)
 
-    open def mapMsg(f: String => String): Message =
+    def mapMsg(f: String => String): Message =
         new Message(errorId):
             val kind = _self_.kind
             def msg(using Context) = f(_self_.msg)
@@ -465,7 +465,7 @@ abstract class Message(open val errorId: ErrorMessageID)(using Context):
             def explain(using Context) = _self_.explain
             override def canExplain = _self_.canExplain
 
-    open def appendExplanation(suffix: => String): Message =
+    def appendExplanation(suffix: => String): Message =
         new Message(errorId):
             val kind = _self_.kind
             def msg(using Context) = _self_.msg

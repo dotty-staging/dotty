@@ -5,7 +5,7 @@ from .core.DenotTransformers import *
 from .core.Contexts import *
 from .ast import tpd
 
-open class TransformWildcards extends MiniPhase, IdentityDenotTransformer:
+class TransformWildcards extends MiniPhase, IdentityDenotTransformer:
     """ This phase transforms wildcards in valdefs with their default value.
         In particular for every valdef that is declared:
           `val x : T = _` to `val x : T = <zero of T>`

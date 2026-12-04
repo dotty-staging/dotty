@@ -52,7 +52,7 @@ from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNot
 from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 from .dotty.tools.dotc.core.Decorators import em
 
-open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
+class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
     from .SpecializationCache import CacheKind
     override open def phaseName: String = DesugarSpecializedTraits.name
     override open def description: String = DesugarSpecializedTraits.description
@@ -381,12 +381,12 @@ open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                     defn.EmptyPackageVal.namedType
             case t: t
 
-    open def addInterface(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
+    def addInterface(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
         if not cache.contains(CacheKind.Interface, spec):
             sym = newInterfaceTrait(spec, cache)
             cache.add(CacheKind.Interface, spec, sym)
 
-    open def addErasedImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
+    def addErasedImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
         erased =
             Specialization(
                 spec.symbol,
@@ -398,7 +398,7 @@ open class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
             cls = newImplementationClass(erased, cache.get((CacheKind.Interface, erased)))
             cache.add(CacheKind.Implementation, erased, cls)
 
-    open def addInterfaceAndImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
+    def addInterfaceAndImplementation(spec: Specialization, cache: SpecializationCache)(using Context): Unit =
         if not cache.contains(CacheKind.Implementation, spec):
             addInterface(spec, cache)
             cls = newImplementationClass(spec, cache.get(CacheKind.Interface, spec))

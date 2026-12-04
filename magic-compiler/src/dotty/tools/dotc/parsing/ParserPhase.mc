@@ -20,7 +20,7 @@ open class Parser extends Phase:
         NoSourcePosition if there were no XML literals.
     """
 
-    open def parse(using Context): Boolean =
+    def parse(using Context): Boolean =
         monitor("parser"):
             unit = ctx.compilationUnit
             unit.untpdTree :=

@@ -144,9 +144,9 @@ private[io] abstract class ZipArchive(override open val jpath: JPath) extends Ab
         override def container: Option[AbstractFile] = Option(parent)
         override def toString: String = _self_.path + "(" + path + ")"
 
-    open class DirEntry(path: String, parent: Entry | Null) extends Entry(path, parent):
+    class DirEntry(path: String, parent: Entry | Null) extends Entry(path, parent):
         """ ''Note:  This library is considered experimental and should not be used unless you know what you are doing.''"""
-        private[io] open val entries: mutable.Map[String, Entry] = mutable.Map.empty
+        private[io] val entries: mutable.Map[String, Entry] = mutable.Map.empty
         override open def isDirectory: Boolean = True
         override open def iterator: Iterator[Entry] = entries.valuesIterator
 
@@ -163,7 +163,7 @@ private[io] abstract class ZipArchive(override open val jpath: JPath) extends Ab
             dirs(path) := dir
             dir
 
-    #[protected]# open def getDir(dirs: mutable.Map[String, DirEntry], entry: ZipEntry): DirEntry =
+    #[protected]# def getDir(dirs: mutable.Map[String, DirEntry], entry: ZipEntry): DirEntry =
         if (entry.isDirectory): ensureDir(dirs, entry.getName) else: ensureDir(dirs, dirName(entry.getName))
 
     def close(): Unit

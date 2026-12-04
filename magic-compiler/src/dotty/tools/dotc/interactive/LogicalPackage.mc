@@ -12,7 +12,7 @@ trait LogicalPackage:
     """Return all sources contained by this package. Only direct members are returned, and there are no duplicates."""
 
     def getPackage(name: String): Option[LogicalPackage]
-    open def prettyPrint(): String = prettyPrintWith().toString().stripTrailing().stripIndent()
+    def prettyPrint(): String = prettyPrintWith().toString().stripTrailing().stripIndent()
 
     private def prettyPrintWith(indent: Int = 0, sb: StringBuilder = new StringBuilder): StringBuilder =
         sb ++= " " * indent

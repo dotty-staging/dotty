@@ -6,7 +6,7 @@
 from scala.collection import mutable
 from java.io import InputStream, OutputStream
 
-open class VirtualDirectory #[private[io]]# (open val name: String, maybeContainer: Option[VirtualDirectory] = `None`) extends AbstractFile:
+class VirtualDirectory #[private[io]]# (open val name: String, maybeContainer: Option[VirtualDirectory] = `None`) extends AbstractFile:
     """An in-memory directory.
 
        @author Lex Spoon
@@ -33,13 +33,13 @@ open class VirtualDirectory #[private[io]]# (open val name: String, maybeContain
     override open def lookupName(name: String, directory: Boolean): AbstractFile | Null =
         (files `get` name `filter` (_.isDirectory == directory)).orNull
 
-    override open def fileNamed(name: String): AbstractFile =
+    override def fileNamed(name: String): AbstractFile =
         Option(lookupName(name, directory = False)) `getOrElse` local:
             newFile = new VirtualFile(s"{path}/{name}", Array.emptyByteArray)
             files(name) := newFile
             newFile
 
-    override open def subdirectoryNamed(name: String): AbstractFile =
+    override def subdirectoryNamed(name: String): AbstractFile =
         Option(lookupName(name, directory = True)) `getOrElse` local:
             dir = new VirtualDirectory(name, Some(self))
             files(name) := dir

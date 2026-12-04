@@ -15,7 +15,7 @@ from scala.collection import mutable
 # The API here is a little tricky because it's used both as a stateful builder with local symbols,
 # and for non-local symbols that do not need any state through the companion object.
 
-private[semanticdb] open class SemanticSymbolBuilder:
+private[semanticdb] class SemanticSymbolBuilder:
     from .SemanticSymbolBuilder import *
     private var nextLocalIdx: Int := 0
 
@@ -25,12 +25,12 @@ private[semanticdb] open class SemanticSymbolBuilder:
     private val symsAtOffset = mutable.Map.empty[Int, Set[Symbol]].withDefault(_ => Set.empty[Symbol])
     """ The local symbol(s) starting at given offset"""
 
-    open def symbolName(sym: Symbol)(using Context): String =
+    def symbolName(sym: Symbol)(using Context): String =
         b = StringBuilder(20)
         addSymName(b, sym, Some(self))
         b.toString
 
-    open def symbolName(sym: FakeSymbol)(using Context): String =
+    def symbolName(sym: FakeSymbol)(using Context): String =
         b = StringBuilder(20)
         match sym:
         case (sym: WildcardTypeSymbol):
@@ -51,7 +51,7 @@ private[semanticdb] open class SemanticSymbolBuilder:
         case (sym: RefinementSymbol): addLocalSymName(b)
         b.toString
 
-    open def funParamSymbol(sym: Symbol)(using Context): Name => Option[String] =
+    def funParamSymbol(sym: Symbol)(using Context): Name => Option[String] =
         if sym.isGlobal:
             funSymbol = symbolName(sym)
             name => Some(s"{funSymbol}({name})")

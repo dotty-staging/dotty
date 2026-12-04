@@ -39,7 +39,7 @@ from .reporting.messages import ErasedNotPure
 from scala.annotation import tailrec
 from .dotty.tools.dotc.ast.tpd import *
 
-open class Erasure extends Phase, DenotTransformer:
+class Erasure extends Phase, DenotTransformer:
     override open def phaseName: String = Erasure.name
     override open def description: String = Erasure.description
 
@@ -158,7 +158,7 @@ open class Erasure extends Phase, DenotTransformer:
             )
         case _: ()
 
-    open def assertErased(tree: tpd.Tree)(using Context): Unit =
+    def assertErased(tree: tpd.Tree)(using Context): Unit =
         """ Assert that tree type and its widened underlying type are erased.
             Also assert that term refs have fixed symbols (so we are sure
             they need not be reloaded using member; this would likely fail as signatures
@@ -175,7 +175,7 @@ open class Erasure extends Phase, DenotTransformer:
                 )
             case _: ()
 
-    open def assertErased(tp: Type, tree: tpd.Tree = tpd.EmptyTree)(using Context): Unit =
+    def assertErased(tp: Type, tree: tpd.Tree = tpd.EmptyTree)(using Context): Unit =
         def isAllowed(cls: Symbol, sourceName: String) =
             tp.typeSymbol == cls and ctx.compilationUnit.source.name == sourceName
 
@@ -436,7 +436,7 @@ object Erasure:
     open class Typer(erasurePhase: DenotTransformer) extends typer.ReTyper, NoChecking:
         from .Boxing import *
 
-        open def isErased(tree: Tree)(using Context): Boolean =
+        def isErased(tree: Tree)(using Context): Boolean =
             sym = tree.symbol
             match tree:
             case TypeApply(Select(qual, _), _) if sym == defn.Any_typeCast: isErased(qual)
@@ -476,7 +476,7 @@ object Erasure:
             tree
         end checkNotErased
 
-        open def checkPureErased(tree: untpd.Tree, isArgument: Boolean, isImplicit: Boolean = False)(using Context): Unit =
+        def checkPureErased(tree: untpd.Tree, isArgument: Boolean, isImplicit: Boolean = False)(using Context): Unit =
             """ Check that initializers of erased vals and arguments to erased parameters
                 are pure expressions.
             """
@@ -485,7 +485,7 @@ object Erasure:
                 if not tpd.isPureExpr(tree1):
                     report.error(ErasedNotPure(tree1, isArgument, isImplicit), tree1.srcPos)
 
-        open def erasedDef(sym: Symbol)(using Context): Tree =
+        def erasedDef(sym: Symbol)(using Context): Tree =
             if sym.isClass:
                 # We cannot simply drop erased classes, since then they would not generate classfiles
                 # and would not be visible under separate compilation. So we transform them to
@@ -495,11 +495,11 @@ object Erasure:
                 if sym.owner.isClass: sym.dropAfter(erasurePhase)
                 tpd.EmptyTree
 
-        open def erasedType(tree: untpd.Tree)(using Context): Type =
+        def erasedType(tree: untpd.Tree)(using Context): Type =
             tp = tree.typeOpt
             if (tree.isTerm): erasedRef(tp) else: valueErasure(tp)
 
-        override open def promote(tree: untpd.Tree)(using Context): tree.ThisTree[Type] =
+        override def promote(tree: untpd.Tree)(using Context): tree.ThisTree[Type] =
             assert(tree.hasType)
             erasedTp = erasedType(tree)
             report.log(s"promoting {tree.show}: {erasedTp.showWithUnderlying()}")
@@ -799,7 +799,7 @@ object Erasure:
         # The following four methods take as the proto-type the erasure of the pre-existing type,
         # if the original proto-type is not a value type.
         # This makes all branches be adapted to the correct type.
-        override open def typedSeqLiteral(tree: untpd.SeqLiteral, pt: Type)(using Context): SeqLiteral =
+        override def typedSeqLiteral(tree: untpd.SeqLiteral, pt: Type)(using Context): SeqLiteral =
             super.typedSeqLiteral(tree, erasure(tree.typeOpt))
 
         # proto type of typed seq literal is original type;
@@ -810,7 +810,7 @@ object Erasure:
         override open def typedMatch(tree: untpd.Match, pt: Type)(using Context): Tree =
             super.typedMatch(tree, adaptProto(tree, pt))
 
-        override open def typedTry(tree: untpd.Try, pt: Type)(using Context): Try =
+        override def typedTry(tree: untpd.Try, pt: Type)(using Context): Try =
             super.typedTry(tree, adaptProto(tree, pt))
 
         private def adaptProto(tree: untpd.Tree, pt: Type)(using Context) =
@@ -833,7 +833,7 @@ object Erasure:
                         sym
                     )
 
-        override open def typedAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
+        override def typedAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
             """ Type check assignments, erasing those to erased variables."""
             val untpd.Assign(lhs, rhs) = tree
             if lhs.symbol.`is`(Flags.Erased):
@@ -975,7 +975,7 @@ object Erasure:
 
         override open def typedTypeDef(tdef: untpd.TypeDef, sym: Symbol)(using Context): Tree = EmptyTree
 
-        open def typedSpecializedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): TypeDef =
+        def typedSpecializedClassDef(cdef: untpd.TypeDef, cls: ClassSymbol)(using Context): TypeDef =
             # drop Foo[Int] leading to duplicate Foo$sp$Int
             val TypeDef(_, implInit: Template) = (cdef: @unchecked)
             # Match corresponding class info erasure in TypeErasure::apply ClassInfo case
@@ -1033,7 +1033,7 @@ object Erasure:
             newParents = if impl.parents.tail `eq` newTraits: impl.parents else: impl.parents.head :: newTraits
             cpy.TypeDef(typedTree)(rhs = cpy.Template(impl)(parents = newParents))
 
-        override open def typedAnnotated(tree: untpd.Annotated, pt: Type)(using Context): Tree =
+        override def typedAnnotated(tree: untpd.Annotated, pt: Type)(using Context): Tree =
             typed(tree.arg, pt)
 
         override open def typedStats(stats: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[Tree], Context) =

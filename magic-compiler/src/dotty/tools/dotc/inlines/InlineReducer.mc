@@ -17,7 +17,7 @@ from .util import SimpleIdentityMap
 from .CheckRealizable import Realizable, realizability
 from .collection import mutable
 
-open class InlineReducer(inliner: Inliner)(using Context):
+class InlineReducer(inliner: Inliner)(using Context):
     """ A utility class offering methods for rewriting inlined code"""
     from .tpd import *
     from .Inliner import isElideableExpr, DefBuffer, inlinedConstToLiteral
@@ -70,7 +70,7 @@ open class InlineReducer(inliner: Inliner)(using Context):
             case Block(stats, expr) if isElideableExpr(tree): unapplyLet(stats, expr)
             case _: `None`
 
-    open def reduceProjection(tree: Tree)(using Context): Tree =
+    def reduceProjection(tree: Tree)(using Context): Tree =
         """ If `tree` is equivalent to `new C(args).x` where class `C` does not have
             initialization code and `x` is a parameter corresponding to one of the
             arguments `args`, the corresponding argument, otherwise `tree` itself.
@@ -115,7 +115,7 @@ open class InlineReducer(inliner: Inliner)(using Context):
             cpy.Block(tree)(stats, reduceProjection(expr))
         case _: tree
 
-    open def normalizeBinding(binding: ValOrDefDef)(using Context) =
+    def normalizeBinding(binding: ValOrDefDef)(using Context) =
         """ If this is a value binding:
              - reduce its rhs if it is a projection and adjust its type accordingly,
              - record symbol -> rhs in the InlineBindings context propery.
@@ -144,7 +144,7 @@ open class InlineReducer(inliner: Inliner)(using Context):
         that is true if the guard can be checked at compile time.
     """
 
-    open def reduceInlineMatch(scrutinee: Tree, scrutType: Type, cases: List[CaseDef], typer: Typer)(using Context): MatchRedux =
+    def reduceInlineMatch(scrutinee: Tree, scrutType: Type, cases: List[CaseDef], typer: Typer)(using Context): MatchRedux =
         """ Reduce an inline match
              @param     mtch          the match tree
              @param     scrutinee     the scrutinee expression, assumed to be pure, or

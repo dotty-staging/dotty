@@ -145,7 +145,7 @@ open class CrossStageSafety extends TreeMapWithStages:
             case _: super.transform(tree)
     end transform
 
-    open def transformTypeAnnotationSplices(tp: Type)(using Context) =
+    def transformTypeAnnotationSplices(tp: Type)(using Context) =
         new TypeMap:
             def apply(tp: Type): Type =
                 match tp:

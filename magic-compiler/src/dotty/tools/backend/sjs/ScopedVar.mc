@@ -15,7 +15,7 @@ object ScopedVar:
     def apply[A <: AnyRef](init: A): ScopedVar[A] = new ScopedVar[A](init)
     def apply[A <: AnyRef](): ScopedVar[A] = new ScopedVar[A](None)
 
-    open class Assignment[T <: AnyRef] #[private[ScopedVar]]# (scVar: ScopedVar[T], value: T | Null):
+    class Assignment[T <: AnyRef] #[private[ScopedVar]]# (scVar: ScopedVar[T], value: T | Null):
         private[ScopedVar] def push(): AssignmentStackElement[T] =
             stack = new AssignmentStackElement(scVar, scVar.value)
             scVar.value := value

@@ -37,11 +37,11 @@ from .dotty.tools.dotc.util import NoSourcePosition
  *  @version 1.0
  *
 ]#
-trait BCodeHelpers(open val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
+trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     # OK to cache because it won't change across Contexts
     private var cachedClassfileVersion: Int | Null := None
 
-    #[protected]# open def classfileVersion(using Context): Int =
+    #[protected]# def classfileVersion(using Context): Int =
         if cachedClassfileVersion == None:
             releaseValue = Option(ctx.settings.javaOutputVersion.value).filter(_.nonEmpty)
             targetValue = Option(ctx.settings.XuncheckedJavaOutputVersion.value).filter(_.nonEmpty)
@@ -60,7 +60,7 @@ trait BCodeHelpers(open val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             cachedClassfileVersion := target.toInt + (Opcodes.V17 - 17)
         cachedClassfileVersion.nn
 
-    open def createScalaJAttribute()(using Context): asm.Attribute =
+    def createScalaJAttribute()(using Context): asm.Attribute =
         BCodeUtils.createJAttribute(nme.ScalaATTR.toString, new Array[Byte](0), 0, 0)
 
     object BCAnnotGen:
@@ -405,10 +405,10 @@ trait BCodeHelpers(open val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     end BCForwardersGen
 
     #[ builder of mirror classes ]#
-    open class JMirrorBuilder:
+    class JMirrorBuilder:
         private val EMPTY_STRING_ARRAY = Array.empty[String]
 
-        open def genMirrorClassIfNeeded(moduleClass: Symbol)(using Context): asm.tree.ClassNode | Null =
+        def genMirrorClassIfNeeded(moduleClass: Symbol)(using Context): asm.tree.ClassNode | Null =
             if not moduleClass.isTopLevelModuleClass: None
             else if moduleClass.companionClass == NoSymbol: genMirrorClass(moduleClass)
             else:
@@ -548,13 +548,13 @@ trait BCodeHelpers(open val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     end BCSignatureGen
 
 object BCodeHelpers:
-    open class InvokeStyle(open val style: Int) extends AnyVal:
+    class InvokeStyle(val style: Int) extends AnyVal:
         from .InvokeStyle import *
         open def isVirtual: Boolean = self == Virtual
         open def isStatic: Boolean = self == Static
-        open def isSpecial: Boolean = self == Special
-        open def isSuper: Boolean = self == Super
-        open def hasInstance: Boolean = self != Static
+        def isSpecial: Boolean = self == Special
+        def isSuper: Boolean = self == Super
+        def hasInstance: Boolean = self != Static
 
     object InvokeStyle:
         val Virtual = new InvokeStyle(0)  # InvokeVirtual or InvokeInterface

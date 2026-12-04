@@ -4,7 +4,7 @@ from .core import *
 from .Contexts import Context
 from .Phases import Phase
 
-open class EmptyPhase extends Phase:
+class EmptyPhase extends Phase:
     """ A phase that can be inserted directly after a phase that cannot
         be checked, to enable a -Ycheck as soon as possible afterwards
     """

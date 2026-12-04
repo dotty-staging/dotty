@@ -57,18 +57,18 @@ open class Path #[private[io]]# (open val jpath: JPath):
     open def toFile: File = new File(jpath)
     open def toDirectory: Directory = new Directory(jpath)
     open def toAbsolute: Path = if (isAbsolute): self else: new Path(jpath.toAbsolutePath)
-    open def toCanonical: Path = normalize.toAbsolute
-    open def toURI: URI = jpath.toUri()
-    open def toURL: URL = toURI.toURL()
+    def toCanonical: Path = normalize.toAbsolute
+    def toURI: URI = jpath.toUri()
+    def toURL: URL = toURI.toURL()
 
-    open def /(child: String): Path = new Path(jpath.resolve(child))
+    def /(child: String): Path = new Path(jpath.resolve(child))
     """ Creates a new Path with the specified path appended.  Assumes
         the type of the new component implies the type of the result.
     """
 
-    open def /(child: Path): Path = resolve(child)
-    open def /(child: Directory): Directory = /(child: Path).toDirectory
-    open def /(child: File): File = /(child: Path).toFile
+    def /(child: Path): Path = resolve(child)
+    def /(child: Directory): Directory = /(child: Path).toDirectory
+    def /(child: File): File = /(child: Path).toFile
 
     open def walkFilter(cond: Path => Boolean): Iterator[Path] =
         """ If this path is a directory, recursively iterate over its contents.
@@ -83,7 +83,7 @@ open class Path #[private[io]]# (open val jpath: JPath):
         else if isDirectory: toDirectory.walkFilter(cond)
         else: Iterator.empty
 
-    open def walk: Iterator[Path] = walkFilter(_ => True)
+    def walk: Iterator[Path] = walkFilter(_ => True)
     """ Equivalent to walkFilter(_ => true)."""
 
     # identity
@@ -94,9 +94,9 @@ open class Path #[private[io]]# (open val jpath: JPath):
 
     open def path: String = jpath.toString
     open def normalize: Path = new Path(jpath.normalize)
-    open def resolve(other: Path): Path = new Path(jpath.resolve(other.jpath))
+    def resolve(other: Path): Path = new Path(jpath.resolve(other.jpath))
 
-    open def parent: Directory =
+    def parent: Directory =
         """@return The path of the parent directory, or root if path is already root"""
         # We don't call JPath#normalize here because it may result in resolving
         # to a different path than intended, such as when the given path contains
@@ -127,14 +127,14 @@ open class Path #[private[io]]# (open val jpath: JPath):
 
     open def ext: FileExtension = Path.fileExtension(name)
     # returns the Path with the extension.
-    open def addExtension(ext: String): Path = new Path(jpath.resolveSibling(name + ext))
+    def addExtension(ext: String): Path = new Path(jpath.resolveSibling(name + ext))
     # changes the existing extension out for a new one, or adds it
     # if the current path has none.
-    open def changeExtension(ext: FileExtension): Path = changeExtension(ext.toLowerCase)
+    def changeExtension(ext: FileExtension): Path = changeExtension(ext.toLowerCase)
 
     # changes the existing extension out for a new one, or adds it
     # if the current path has none.
-    open def changeExtension(ext: String): Path =
+    def changeExtension(ext: String): Path =
         name0 = name
         dropExtension = Path.fileName(name0)
         if dropExtension `eq` name0: addExtension(ext)
@@ -145,7 +145,7 @@ open class Path #[private[io]]# (open val jpath: JPath):
         try: Files.exists(jpath)
         except SecurityException as ex: False
 
-    open def isFile: Boolean =
+    def isFile: Boolean =
         try: Files.isRegularFile(jpath)
         except SecurityException as ex: False
 
@@ -153,23 +153,23 @@ open class Path #[private[io]]# (open val jpath: JPath):
         try: Files.isDirectory(jpath)
         except SecurityException as ex: jpath.toString == "."
 
-    open def isAbsolute: Boolean = jpath.isAbsolute()
+    def isAbsolute: Boolean = jpath.isAbsolute()
     # Information
     open def lastModified: FileTime = Files.getLastModifiedTime(jpath)
     open def length: Long = Files.size(jpath)
 
     # creations
-    open def createDirectory(): Directory =
+    def createDirectory(): Directory =
         try: Files.createDirectories(jpath)
         except FileAlreadyExistsException: ()
         if (isDirectory): toDirectory else: new Directory(jpath)
 
     # deletions
-    open def delete(): Unit =
+    def delete(): Unit =
         try: Files.deleteIfExists(jpath)
         except java.io.IOException: ()
 
-    open def deleteRecursively(): Boolean =
+    def deleteRecursively(): Boolean =
         """ Deletes the path recursively. Returns false on failure.
             Use with caution!
         """

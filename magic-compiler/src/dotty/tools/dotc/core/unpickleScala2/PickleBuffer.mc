@@ -21,23 +21,23 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         System.arraycopy(bytes, 0, bytes1, 0, writeIndex)
         bytes := bytes1
 
-    open def ensureCapacity(capacity: Int): Unit = while (bytes.length < writeIndex + capacity): dble()
+    def ensureCapacity(capacity: Int): Unit = while (bytes.length < writeIndex + capacity): dble()
 
     # -- Basic output routines --------------------------------------------
 
-    open def writeByte(b: Int): Unit =
+    def writeByte(b: Int): Unit =
         """ Write a byte of data"""
         if (writeIndex == bytes.length): dble()
         bytes(writeIndex) := b.toByte
         writeIndex += 1
 
-    open def writeNat(x: Int): Unit =
+    def writeNat(x: Int): Unit =
         """ Write a natural number in big endian format, base 128.
             All but the last digits have bit 0x80 set.
         """
         writeLongNat(x.toLong & 4294967295)
 
-    open def writeLongNat(x: Long): Unit =
+    def writeLongNat(x: Long): Unit =
         """Like writeNat, but for longs. This is not the same as
            writeLong, which writes in base 256. Note that the
            binary representation of LongNat is identical to Nat
@@ -53,7 +53,7 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         if (y != (0: Long)): writeNatPrefix(y)
         writeByte((x & 0x7f).toInt)
 
-    open def patchNat(pos: Int, x: Int): Unit =
+    def patchNat(pos: Int, x: Int): Unit =
         """ Write a natural number <code>x</code> at position <code>pos</code>.
             If number is more than one byte, shift rest of array to make space.
 
@@ -71,7 +71,7 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         y = x >>> 7
         if (y != 0): patchNatPrefix(y)
 
-    open def writeLong(x: Long): Unit =
+    def writeLong(x: Long): Unit =
         """ Write a long number <code>x</code> in signed big endian format, base 256.
 
             @param x The long number to be written.
@@ -83,21 +83,21 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
 
     # -- Basic input routines --------------------------------------------
 
-    open def peekByte(): Int = bytes(readIndex)
+    def peekByte(): Int = bytes(readIndex)
     """ Peek at the current byte without moving the read index"""
 
-    open def readByte(): Int =
+    def readByte(): Int =
         """ Read a byte"""
         x = bytes(readIndex)
         readIndex += 1
         x
 
-    open def readNat(): Int = readLongNat().toInt
+    def readNat(): Int = readLongNat().toInt
     """ Read a natural number in big endian format, base 128.
         All but the last digits have bit 0x80 set.
     """
 
-    open def readLongNat(): Long =
+    def readLongNat(): Long =
         var b := (0: Long)
         var x := (0: Long)
         while:
@@ -107,7 +107,7 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         : ()
         x
 
-    open def readLong(len: Int): Long =
+    def readLong(len: Int): Long =
         """ Read a long number in signed big endian format, base 256."""
         var x := (0: Long)
         var i := 0
@@ -117,7 +117,7 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         leading = 64 - (len << 3)
         x << leading >> leading
 
-    open def toIndexedSeq: IndexedSeq[(Int, Array[Byte])] =
+    def toIndexedSeq: IndexedSeq[(Int, Array[Byte])] =
         """ Returns the buffer as a sequence of (Int, Array[Byte]) representing
             (tag, data) of the individual entries.  Saves and restores buffer state.
         """
@@ -134,7 +134,7 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         readIndex := saved
         result.toIndexedSeq
 
-    open def until[T](end: Int, op: () => T): List[T] =
+    def until[T](end: Int, op: () => T): List[T] =
         """ Perform operation <code>op</code> until the condition
             <code>readIndex == end</code> is satisfied.
             Concatenate results into a list.
@@ -145,13 +145,13 @@ open class PickleBuffer(data: Array[Byte], `from`: Int, to: Int):
         """
         if (readIndex == end): List() else: op() :: until(end, op)
 
-    open def times[T](n: Int, op: () => T): List[T] =
+    def times[T](n: Int, op: () => T): List[T] =
         """ Perform operation <code>op</code> the number of
             times specified.  Concatenate the results into a list.
         """
         if (n == 0): List() else: op() :: times(n - 1, op)
 
-    open def createIndex: Array[Int] =
+    def createIndex: Array[Int] =
         """ Pickle = majorVersion_Nat minorVersion_Nat nbEntries_Nat {Entry}
             Entry  = type_Nat length_Nat [actual entries]
 

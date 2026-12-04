@@ -13,7 +13,7 @@ from .util.Spans import *
 from .collection import mutable
 from .Trees import *
 
-open class LiftComplex extends Lifter:
+class LiftComplex extends Lifter:
     """ Lift all impure or complex arguments"""
     open def noLift(expr: tpd.Tree)(using Context): Boolean = tpd.isPurePath(expr)
 

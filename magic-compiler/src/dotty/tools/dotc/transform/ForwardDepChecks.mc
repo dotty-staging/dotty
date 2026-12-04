@@ -22,13 +22,13 @@ object ForwardDepChecks:
     val description: String = "ensure no forward references to local vals"
     type LevelAndIndex = immutable.Map[Symbol, (LevelInfo, Int)]
 
-    open class OptLevelInfo:
-        open def levelAndIndex: LevelAndIndex = Map.empty
-        open def enterReference(sym: Symbol, span: Span): Unit = ()
+    class OptLevelInfo:
+        def levelAndIndex: LevelAndIndex = Map.empty
+        def enterReference(sym: Symbol, span: Span): Unit = ()
 
-    open class LevelInfo(open val outer: OptLevelInfo, open val owner: Symbol, stats: List[Tree])(using Context) extends OptLevelInfo:
+    class LevelInfo(val outer: OptLevelInfo, open val owner: Symbol, stats: List[Tree])(using Context) extends OptLevelInfo:
         """ A class to help in forward reference checking"""
-        override open val levelAndIndex: LevelAndIndex =
+        override val levelAndIndex: LevelAndIndex =
             stats.foldLeft(outer.levelAndIndex, 0): (mi, stat) =>
                 val (m, idx) = mi
 
@@ -44,7 +44,7 @@ object ForwardDepChecks:
         var refSpan: Span := uninitialized
         var refSym: Symbol := uninitialized
 
-        override open def enterReference(sym: Symbol, span: Span): Unit =
+        override def enterReference(sym: Symbol, span: Span): Unit =
             if (sym.exists and sym.owner.isTerm):
                 match levelAndIndex.get(sym):
                 case Some((level, idx)) if (level.maxIndex < idx):
@@ -55,7 +55,7 @@ object ForwardDepChecks:
 
     val NoLevelInfo: OptLevelInfo = new OptLevelInfo
 
-open class ForwardDepChecks extends MiniPhase:
+class ForwardDepChecks extends MiniPhase:
     from .ForwardDepChecks import *
     from .tpd import *
     override open def phaseName: String = ForwardDepChecks.name

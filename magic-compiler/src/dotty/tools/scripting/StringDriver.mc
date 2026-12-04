@@ -8,10 +8,10 @@ from .dotty.tools.dotc.classpath import ClassPath
 from .Util import *
 from .dotty.tools.dotc.util import SourceFile
 
-open class StringDriver(compilerArgs: Array[String], scalaSource: String) extends Driver:
+class StringDriver(compilerArgs: Array[String], scalaSource: String) extends Driver:
     override open def sourcesRequired: Boolean = False
 
-    open def compileAndRun(classpath: List[String] = Nil): Option[Throwable] =
+    def compileAndRun(classpath: List[String] = Nil): Option[Throwable] =
         outDir = Files.createTempDirectory("scala3-expression")
         outDir.toFile.deleteOnExit()
         match setup(compilerArgs, initCtx.fresh):

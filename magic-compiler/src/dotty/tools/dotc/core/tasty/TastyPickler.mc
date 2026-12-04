@@ -13,14 +13,14 @@ from .Decorators import *
 object TastyPickler:
     private val versionString = s"Scala {config.Properties.simpleVersionString}"
 
-open class TastyPickler(open val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
+class TastyPickler(val rootCls: ClassSymbol, isBestEffortTasty: Boolean):
     private val sections = new mutable.ArrayBuffer[(NameRef, TastyBuffer)]
-    open val nameBuffer: NameBuffer = new NameBuffer
+    val nameBuffer: NameBuffer = new NameBuffer
 
-    open def newSection(name: String, buf: TastyBuffer): Unit =
+    def newSection(name: String, buf: TastyBuffer): Unit =
         sections += (nameBuffer.nameIndex(name.toTermName), buf)
 
-    open def assembleParts(): Array[Byte] =
+    def assembleParts(): Array[Byte] =
         def lengthWithLength(buf: TastyBuffer) = buf.length + natSize(buf.length)
         nameBuffer.assemble()
         sections.foreach(_._2.assemble())

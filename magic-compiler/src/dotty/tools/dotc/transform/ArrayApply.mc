@@ -12,7 +12,7 @@ from .reporting import trace
 from .util import Property
 from .MegaPhase import *
 
-open class ArrayApply extends MiniPhase:
+class ArrayApply extends MiniPhase:
     """ This phase rewrites calls to `Array.apply` to a direct instantiation of the array in the bytecode.
 
         Transforms `scala.Array.apply([....])` and `scala.Array.apply(..., [....])` into `[...]`

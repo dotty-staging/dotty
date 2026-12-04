@@ -28,7 +28,7 @@ from .dotty.tools.backend.jvm.analysis import AnalysisUtils, AsmAnalyzer, ProdCo
 from .BCodeUtils import *
 from .OptimizerUtils import *
 
-open class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, bTypesFromClassfile: BTypesFromClassfile, settings: OptimizerSettings):
+class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, bTypesFromClassfile: BTypesFromClassfile, settings: OptimizerSettings):
     from .ClosureOptimizer import *
 
     private object closureInitOrdering extends Ordering[ClosureInstantiation]:
@@ -46,7 +46,7 @@ open class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Opti
 
             pos(x) - pos(y)
 
-    open def rewriteClosureApplyInvocations(methods: Option[Iterable[MethodNode]], inlinerState: mutable.Map[MethodNode, MethodInlinerState], issueSink: OptimizerIssue => Unit): mutable.LinkedHashSet[MethodNode] =
+    def rewriteClosureApplyInvocations(methods: Option[Iterable[MethodNode]], inlinerState: mutable.Map[MethodNode, MethodInlinerState], issueSink: OptimizerIssue => Unit): mutable.LinkedHashSet[MethodNode] =
         """If a closure is allocated and invoked within the same method, re-write the invocation to the
            closure body method.
 

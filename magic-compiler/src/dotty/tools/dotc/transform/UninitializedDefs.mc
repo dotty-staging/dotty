@@ -8,7 +8,7 @@ from .MegaPhase import MiniPhase
 from .StdNames import nme
 from .ast import tpd
 
-open class UninitializedDefs extends MiniPhase:
+class UninitializedDefs extends MiniPhase:
     """ This phase replaces `compiletime.uninitialized` on the right hand side of a mutable field definition by `_`.
         This avoids a
         ```scala

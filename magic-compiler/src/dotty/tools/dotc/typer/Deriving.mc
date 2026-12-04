@@ -25,7 +25,7 @@ trait Deriving:
     """ A typer mixin that implements type class derivation functionality"""
     val self: Typer
 
-    open class Deriver(cls: ClassSymbol, codePos: SrcPos)(using Context):
+    class Deriver(cls: ClassSymbol, codePos: SrcPos)(using Context):
         """ A helper class to derive type class instances for one class or object
             @param  cls      The class symbol of the class or object with a `derives` clause
             @param  codePos  The default position that should be given to generic
@@ -299,14 +299,14 @@ trait Deriving:
                     )
             else: cannotBeUnified
 
-        open def enterDerived(derived: List[untpd.Tree]) =
+        def enterDerived(derived: List[untpd.Tree]) =
             """ Create symbols for derived instances and infrastructure,
                 append them to `synthetics` buffer, and enter them into class scope.
                 Also, add generic instances if needed.
             """
             derived.foreach(processDerivedInstance(_))
 
-        open def syntheticDefs: List[tpd.Tree] =
+        def syntheticDefs: List[tpd.Tree] =
             """ The synthesized type class instance definitions"""
             from .tpd import *
 
@@ -363,7 +363,7 @@ trait Deriving:
 
             synthetics.map((t, s) => syntheticDef(s).withAttachment(Deriving.OriginalTypeClass, t)).toList
 
-        open def finalize(stat: tpd.TypeDef): tpd.Tree =
+        def finalize(stat: tpd.TypeDef): tpd.Tree =
             val Template(_, _, _, _) as templ = (stat.rhs: @unchecked)
             tpd.cpy.TypeDef(stat)(rhs = tpd.cpy.Template(templ)(body = templ.body ++ syntheticDefs))
 

@@ -10,12 +10,12 @@ from .Annotations import Annotation, CompactAnnotation, EmptyAnnotation
 from .ast.tpd import TypeTree
 from .config import Feature
 
-open class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
+class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
     """ A class for annotations @retains, @retainsByName and @retainsCap
         We make sure that all annotations with these classes are represented
         as RetainingAnnotations.
     """
-    override #[protected]# open def sanitize(tp: Type)(using Context): Type =
+    override #[protected]# def sanitize(tp: Type)(using Context): Type =
         """ Sanitize @retains arguments to approximate illegal types that could cause a compilation
             time blowup before they are dropped ot detected. This means mapping all all skolems
             (?n: T) to (?n: Any), and mapping all recursive captures that are not on CapSet to `^`.
@@ -33,14 +33,14 @@ open class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe):
     override open def mapWith(tm: TypeMap)(using Context): Annotation =
         if Feature.ccEnabledSomewhere: mapWithCtd(tm) else: EmptyAnnotation
 
-    open def isStrict(using Context): Boolean = symbol.isRetains
+    def isStrict(using Context): Boolean = symbol.isRetains
 
-    open def retainedType(using Context): Type =
+    def retainedType(using Context): Type =
         if symbol == defn.RetainsCapAnnot: defn.Caps_any.termRef else: argumentType(0)
 
     private var myCaptureSet: CaptureSet | Null := None
 
-    open def toCaptureSet(using Context): CaptureSet =
+    def toCaptureSet(using Context): CaptureSet =
         if myCaptureSet == None: myCaptureSet := CaptureSet(*retainedType.retainedElements)
         myCaptureSet.nn
 

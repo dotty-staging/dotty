@@ -7,24 +7,24 @@ trait WrappedProperties extends PropertiesTrait:
         on property lookups.
     """
     def wrap[T](body: => T): Option[T]
-    #[protected]# open def propCategory: String = "wrapped"
-    #[protected]# open def pickJarBasedOn: Class[?] = self.getClass
-    override open def propIsSet(name: String): Boolean = wrap(super.propIsSet(name)) `exists` (x => x)
+    #[protected]# def propCategory: String = "wrapped"
+    #[protected]# def pickJarBasedOn: Class[?] = self.getClass
+    override def propIsSet(name: String): Boolean = wrap(super.propIsSet(name)) `exists` (x => x)
 
-    override open def propOrElse(name: String, alt: => String): String =
+    override def propOrElse(name: String, alt: => String): String =
         wrap(super.propOrElse(name, alt)) `getOrElse` alt
 
-    override open def setProp(name: String, value: String): String | Null =
+    override def setProp(name: String, value: String): String | Null =
         wrap(super.setProp(name, value)).orNull
 
-    override open def clearProp(name: String): String | Null = wrap(super.clearProp(name)).orNull
+    override def clearProp(name: String): String | Null = wrap(super.clearProp(name)).orNull
 
-    override open def envOrElse(name: String, alt: => String): String =
+    override def envOrElse(name: String, alt: => String): String =
         wrap(super.envOrElse(name, alt)) `getOrElse` alt
 
-    override open def envOrNone(name: String): Option[String] = wrap(super.envOrNone(name)).flatten
+    override def envOrNone(name: String): Option[String] = wrap(super.envOrNone(name)).flatten
 
-    open def systemProperties: Iterator[(String, String)] =
+    def systemProperties: Iterator[(String, String)] =
         from scala.jdk.CollectionConverters import *
         wrap(System.getProperties.asScala.iterator) `getOrElse` Iterator.empty
 

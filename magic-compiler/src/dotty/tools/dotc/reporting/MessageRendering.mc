@@ -23,7 +23,7 @@ trait MessageRendering:
         `^` and error message.
     """
 
-    open def stripColor(str: String): String =
+    def stripColor(str: String): String =
         """ Remove ANSI coloring from `str`, useful for getting real length of
            strings
 
@@ -159,9 +159,9 @@ trait MessageRendering:
         if addLine: msgStr + s"{EOL}{offsetBox}" else: msgStr
 
     # path or munge it to normalize for testing
-    #[protected]# open def renderPath(path: String): String = path
+    #[protected]# def renderPath(path: String): String = path
 
-    #[protected]# open def posFileStr(pos: SourcePosition): String =
+    #[protected]# def posFileStr(pos: SourcePosition): String =
         """ The source file path, line and column numbers from the given SourcePosition"""
         path = renderPath(pos.source.path)
         if pos.exists: s"{path}:{pos.line + 1}:{pos.column}" else: path
@@ -195,7 +195,7 @@ trait MessageRendering:
         else: ""
     end posStr
 
-    open def explanation(m: Message)(using Context): String =
+    def explanation(m: Message)(using Context): String =
         """ Explanation rendered under "Explanation" header"""
         sb =
             new StringBuilder(s"|\n          |{Blue("Explanation").show}\n          |{Blue("===========").show}".stripMargin)
@@ -229,7 +229,7 @@ trait MessageRendering:
         if category.nonEmpty: addHelp("cat=")(category)
         if origin.nonEmpty: addHelp("origin=")(origin)
 
-    open def messageAndPos(dia: Diagnostic)(using Context): String =
+    def messageAndPos(dia: Diagnostic)(using Context): String =
         """ The whole message rendered from `dia.msg`.
 
             For a position in an inline expansion, choose `pos1`

@@ -7,10 +7,10 @@ from .dotty.tools.tasty import TastyReader, TastyBuffer
 from .TastyBuffer import Addr
 from java.nio.charset import StandardCharsets
 
-open class CommentUnpickler(reader: TastyReader):
+class CommentUnpickler(reader: TastyReader):
     from .reader import *
 
-    private[tasty] open lazy val comments: mutable.Map[Addr, Comment] =
+    private[tasty] lazy val comments: mutable.Map[Addr, Comment] =
         comments = mutable.Map.empty[Addr, Comment]
         while (not isAtEnd):
             addr = readAddr()
@@ -19,4 +19,4 @@ open class CommentUnpickler(reader: TastyReader):
             comments(addr) := Comment(position, rawComment)
         comments
 
-    open def commentAt(addr: Addr): Option[Comment] = comments.get(addr)
+    def commentAt(addr: Addr): Option[Comment] = comments.get(addr)

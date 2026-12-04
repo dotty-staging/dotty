@@ -7,7 +7,7 @@ from .Diagnostic import *
 from .dotty.tools.dotc.interfaces.Diagnostic import INFO
 from scala.annotation import threadUnsafe
 
-open class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWriter: PrintWriter | Null = None, initEchoer: PrintWriter | Null = None) extends ConsoleReporter.AbstractConsoleReporter:
+class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWriter: PrintWriter | Null = None, initEchoer: PrintWriter | Null = None) extends ConsoleReporter.AbstractConsoleReporter:
     """This class implements a Reporter that displays messages on a text console"""
     # Avoid allocating these if we don't need them, i.e., if compilation succeeds without diagnostics.
     @threadUnsafe private lazy val writer: PrintWriter =
@@ -16,11 +16,11 @@ open class ConsoleReporter(reader: BufferedReader | Null = Console.`in`, initWri
     @threadUnsafe private lazy val echoer: PrintWriter =
         if initEchoer != None: initEchoer else: new PrintWriter(Console.out, True)
 
-    override open def printMessage(msg: String): Unit =
+    override def printMessage(msg: String): Unit =
         writer.println(msg)
         writer.flush()
 
-    override open def echoMessage(msg: String): Unit =
+    override def echoMessage(msg: String): Unit =
         echoer.println(msg)
         echoer.flush()
 

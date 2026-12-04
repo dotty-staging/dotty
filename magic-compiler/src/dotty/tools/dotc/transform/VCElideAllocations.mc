@@ -12,7 +12,7 @@ from .MegaPhase import *
 from .TreeExtractors import *
 from .ValueClasses import *
 
-open class VCElideAllocations extends MiniPhase, IdentityDenotTransformer:
+class VCElideAllocations extends MiniPhase, IdentityDenotTransformer:
     """ This phase elides unnecessary value class allocations
 
         For a value class V defined as:

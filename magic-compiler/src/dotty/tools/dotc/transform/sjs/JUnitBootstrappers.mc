@@ -15,7 +15,7 @@ from .Decorators import em
 from .dotty.tools.dotc.transform.MegaPhase import *
 from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
-open class JUnitBootstrappers extends MiniPhase:
+class JUnitBootstrappers extends MiniPhase:
     """ Generates JUnit bootstrapper objects for Scala.js.
 
         On the JVM, JUnit uses run-time reflection to list and invoke JUnit-related

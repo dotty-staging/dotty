@@ -5,7 +5,7 @@ from .reporting import Reporter
 from java.io import EOFException
 from scala.annotation import tailrec
 
-open class Resident extends Driver:
+class Resident extends Driver:
     """ A compiler which stays resident between runs. This is more of a PoC than
         something that's expected to be used often
 

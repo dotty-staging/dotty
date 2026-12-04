@@ -158,7 +158,7 @@ trait QuotesAndSplices:
     open def typedHole(tree: untpd.Hole, pt: Type)(using Context): Tree =
         raise new UnsupportedOperationException("cannot type check a Hole node")
 
-    open def typedAppliedSplice(tree: untpd.Apply, pt: Type)(using Context): Tree =
+    def typedAppliedSplice(tree: untpd.Apply, pt: Type)(using Context): Tree =
         """ Types a splice applied to some arguments `$f(arg1, ..., argn)` in a quote pattern.
 
             The tree is desugared into `$f.apply(arg1, ..., argn)` where the expression `$f`
@@ -179,7 +179,7 @@ trait QuotesAndSplices:
             if args.isEmpty: report.error("Missing arguments for open pattern", tree.srcPos)
             typedSplicePattern(untpd.cpy.SplicePattern(tree)(splice.body, Nil, args), pt)
 
-    open def typedAppliedSpliceWithTypes(tree: untpd.Apply, pt: Type)(using Context): Tree =
+    def typedAppliedSpliceWithTypes(tree: untpd.Apply, pt: Type)(using Context): Tree =
         """ Types a splice applied to some type arguments and arguments
              `$f[targs1, ..., targsn](arg1, ..., argn)` in a quote pattern.
 
@@ -202,10 +202,10 @@ trait QuotesAndSplices:
             if typeargs.isEmpty: report.error("Missing type arguments for open pattern", tree.srcPos)
             typedSplicePattern(untpd.cpy.SplicePattern(tree)(splice.body, typeargs, args), pt)
 
-    open def typedTypeAppliedSplice(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
+    def typedTypeAppliedSplice(tree: untpd.TypeApply, pt: Type)(using Context): Tree =
         typedAppliedSpliceWithTypes(untpd.Apply(tree, Nil), pt)
 
-    open def typedQuotedTypeVar(tree: untpd.Ident, pt: Type)(using Context): Tree =
+    def typedQuotedTypeVar(tree: untpd.Ident, pt: Type)(using Context): Tree =
         """ Type check a type binding reference in a quoted pattern.
 
             If no binding exists with that name, this becomes the definition of a new type binding.

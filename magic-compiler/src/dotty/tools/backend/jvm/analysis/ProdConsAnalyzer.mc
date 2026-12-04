@@ -11,7 +11,7 @@ from .org.objectweb.asm.tree.analysis import *
 from .org.objectweb.asm import MethodVisitor, Type
 from .dotty.tools.backend.jvm.BCodeUtils import getValue, peekStack, stackTop, isLoad, isStore, isLoadOrStore
 
-open class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInternalName: String, budget: AnalysisBudget) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new InitialProducerSourceInterpreter(budget))):
+class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInternalName: String, budget: AnalysisBudget) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new InitialProducerSourceInterpreter(budget))):
     """This class provides additional queries over ASM's built-in `SourceValue` analysis.
 
        The analysis computes for each value in a frame a set of source instructions, which are the
@@ -51,16 +51,16 @@ open class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, class
        function (merging producer sets) is more complex than merging simple basic values.
        See also the doc comment in the package object `analysis`.
     """
-    override #[protected]# open def analysisStarting(): Unit =
+    override #[protected]# def analysisStarting(): Unit =
         budget.analysisStarting(methodNode, classInternalName)
 
-    open def producersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+    def producersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential producer instructions of a (local or stack) value in the frame of `insn`.
            This method simply returns the producer information computed by the SourceValue analysis.
         """
         frameAt(insn).getValue(slot).insns.asScala.toSet
 
-    open def consumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+    def consumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential consumer instructions of a (local or stack) value in the frame of `insn`.
            This is the counterpart of `producersForValueAt`.
         """
@@ -68,11 +68,11 @@ open class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, class
             outputNumber = outputValueSlots(prod).indexOf(slot)
             _consumersOfOutputsFrom.get(prod).map(v => v(outputNumber)).getOrElse(Set.empty)
 
-    open def producersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+    def producersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         """Returns the potential producer instructions of the values consumed by `insn`."""
         inputValues(insn).iterator.flatMap(v => v.insns.asScala).toSet
 
-    open def consumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+    def consumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         match insn:
         case (_: UninitializedLocalProducer): Set.empty
         case ParameterProducer(local): consumersOfValueAt(methodNode.instructions.getFirst, local)
@@ -82,7 +82,7 @@ open class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, class
             _consumersOfOutputsFrom.get(insn).map(v => Set.`from`[AbstractInsnNode](v.indices.iterator.flatMap(v.apply))).getOrElse:
                 Set.empty
 
-    open def initialProducersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+    def initialProducersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential initial producer instructions of a value in the frame of `insn`.
 
            Unlike `producersForValueAt`, producers are tracked through copying instructions such as STORE
@@ -103,7 +103,7 @@ open class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, class
 
         producersForValueAt(insn, slot).flatMap(initialProducers(_, slot))
 
-    open def ultimateConsumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
+    def ultimateConsumersOfValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =
         """Returns the potential ultimate consumers of a value in the frame of `insn`. Consumers are
            tracked through copying operations such as STORE and LOAD.
         """
@@ -120,10 +120,10 @@ open class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, class
 
         consumersOfValueAt(insn, slot).flatMap(ultimateConsumers(_, slot))
 
-    open def initialProducersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+    def initialProducersForInputsOf(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         inputValueSlots(insn).flatMap(slot => initialProducersForValueAt(insn, slot)).toSet
 
-    open def ultimateConsumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
+    def ultimateConsumersOfOutputsFrom(insn: AbstractInsnNode): Set[AbstractInsnNode] =
         match insn:
         case (_: UninitializedLocalProducer): Set.empty
         case _:

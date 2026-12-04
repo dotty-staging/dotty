@@ -19,7 +19,7 @@ abstract class Positioned()(using @constructorOnly src: SourceFile) extends SrcP
     private var mySpan: Span := uninitialized
     private var mySource: SourceFile := src
 
-    open def uniqueId: Int =
+    def uniqueId: Int =
         """ A unique identifier in case -Yshow-tree-ids, or -Ydebug-tree-with-id
             is set, -1 otherwise.
         """
@@ -41,8 +41,8 @@ abstract class Positioned()(using @constructorOnly src: SourceFile) extends SrcP
 
     open def span_=(span: Span): Unit = mySpan := span
     span := envelope(src)
-    open def source: SourceFile = mySource
-    open def sourcePos(using Context): SourcePosition = WrappedSourceFile.sourcePos(source, span)
+    def source: SourceFile = mySource
+    def sourcePos(using Context): SourcePosition = WrappedSourceFile.sourcePos(source, span)
 
     def srcPos: SrcPos = self
     """ This positioned item, widened to `SrcPos`. Used to make clear we only need the
@@ -66,7 +66,7 @@ abstract class Positioned()(using @constructorOnly src: SourceFile) extends SrcP
             newpd.span := span
             newpd
 
-    open def envelope(src: SourceFile, startSpan: Span = NoSpan): Span =
+    def envelope(src: SourceFile, startSpan: Span = NoSpan): Span =
         """ The union of startSpan and the spans of all positioned children that
             have the same source as this node, except that Inlined nodes only
             consider their `call` child.
@@ -112,7 +112,7 @@ abstract class Positioned()(using @constructorOnly src: SourceFile) extends SrcP
 
             span2.toSynthetic
 
-    open def cloneIn(src: SourceFile): {self} =
+    def cloneIn(src: SourceFile): {self} =
         """ Clone this node but assign it a fresh id which marks it as a node in `file`."""
         val newpd: {self} = clone.asInstanceOf[{self}]
         newpd.allocateId()
@@ -140,7 +140,7 @@ abstract class Positioned()(using @constructorOnly src: SourceFile) extends SrcP
         var positioned: Positioned | Null := None
         var span := NoSpan
 
-    open def checkPos(nonOverlapping: Boolean)(using Context): Unit =
+    def checkPos(nonOverlapping: Boolean)(using Context): Unit =
         """ Check that all positioned items in this tree satisfy the following conditions:
             - Parent spans contain child spans
             - If item is a non-empty tree, it has a position

@@ -23,30 +23,30 @@ object NameKinds:
         """ A class for the info stored in a derived name"""
         def kind: NameKind
         def mkString(underlying: TermName): String
-        open def map(f: SimpleName => SimpleName): NameInfo = self
+        def map(f: SimpleName => SimpleName): NameInfo = self
 
-    abstract class NameKind(open val tag: Int):
+    abstract class NameKind(val tag: Int):
         """ An abstract base class of classes that define the kind of a derived name info"""
         private val _self_ : {self} = self
 
         type ThisInfo <: Info
         """ The info class defined by this kind"""
 
-        open class Info extends NameInfo:
+        class Info extends NameInfo:
             """ A simple info type; some subclasses of Kind define more refined versions"""
             val self: ThisInfo
             open def kind: NameKind = _self_
-            open def mkString(underlying: TermName): String = _self_.mkString(underlying, self)
+            def mkString(underlying: TermName): String = _self_.mkString(underlying, self)
             override open def toString: String = infoString
 
-        open def definesNewName: Boolean = False
+        def definesNewName: Boolean = False
         """ Does this kind define logically a new name (respectively qualified name)?
             Tested by the `replace` and `collect` combinators of class `Name`.
         """
 
-        open def definesQualifiedName: Boolean = False
+        def definesQualifiedName: Boolean = False
 
-        open def unmangle(name: SimpleName): TermName = name
+        def unmangle(name: SimpleName): TermName = name
         """ Unmangle simple name `name` into a name of this kind, or return
             original name if this is not possible.
         """
@@ -67,7 +67,7 @@ object NameKinds:
         def mkString(underlying: TermName, info: ThisInfo): Nothing = unsupported("mkString")
         def infoString: Nothing = unsupported("infoString")
 
-    abstract class ClassifiedNameKind(tag: Int, open val infoString: String) extends NameKind(tag):
+    abstract class ClassifiedNameKind(tag: Int, val infoString: String) extends NameKind(tag):
         """ The kind of names that add a simple classification to an underlying name."""
         type ThisInfo = Info
         open val info: Info = new Info
@@ -75,34 +75,34 @@ object NameKinds:
         open def apply(underlying: TermName): TermName = underlying.derived(info)
         """ Build a new name of this kind from an underlying name"""
 
-        open def unapply(name: DerivedName): Option[TermName] =
+        def unapply(name: DerivedName): Option[TermName] =
             """ Extractor operation for names of this kind"""
             # `eq` since `Info` has no `equals` override; avoids the virtual dispatch on this hot path
             if name.info `eq` info: Some(name.underlying) else: `None`
 
         simpleNameKinds(tag) := (self: @unchecked)
 
-    open class PrefixNameKind(tag: Int, prefix: String, optInfoString: String = "") extends ClassifiedNameKind(tag, if (optInfoString.isEmpty): s"Prefix {prefix}" else: optInfoString):
+    class PrefixNameKind(tag: Int, prefix: String, optInfoString: String = "") extends ClassifiedNameKind(tag, if (optInfoString.isEmpty): s"Prefix {prefix}" else: optInfoString):
         """ The kind of names that get formed by adding a prefix to an underlying name"""
-        open def mkString(underlying: TermName, info: ThisInfo): String =
+        def mkString(underlying: TermName, info: ThisInfo): String =
             underlying.qualToString(_.toString, n => prefix + n.toString)
 
-        override open def unmangle(name: SimpleName): TermName =
+        override def unmangle(name: SimpleName): TermName =
             if (name.startsWith(prefix)): apply(name.drop(prefix.length).asSimpleName) else: name
 
-    open class SuffixNameKind(tag: Int, suffix: String, optInfoString: String = "") extends ClassifiedNameKind(tag, if (optInfoString.isEmpty): s"Suffix {suffix}" else: optInfoString):
+    class SuffixNameKind(tag: Int, suffix: String, optInfoString: String = "") extends ClassifiedNameKind(tag, if (optInfoString.isEmpty): s"Suffix {suffix}" else: optInfoString):
         """ The kind of names that get formed by appending a suffix to an underlying name"""
-        open def mkString(underlying: TermName, info: ThisInfo): String =
+        def mkString(underlying: TermName, info: ThisInfo): String =
             underlying.qualToString(_.toString, n => n.toString + suffix)
 
-        override open def unmangle(name: SimpleName): TermName =
+        override def unmangle(name: SimpleName): TermName =
             if (name.endsWith(suffix)): apply(name.take(name.length - suffix.length).asSimpleName) else: name
 
     trait QualifiedInfo extends NameInfo:
         """ A base trait for infos that define an additional selector name"""
         val name: SimpleName
 
-    open class QualifiedNameKind(tag: Int, open val separator: String) extends NameKind(tag):
+    class QualifiedNameKind(tag: Int, val separator: String) extends NameKind(tag):
         """ The kind of qualified names, consisting of an underlying name as a prefix,
             followed by a separator, followed by a simple selector name.
 
@@ -126,18 +126,15 @@ object NameKinds:
                 case (name: SimpleName): apply(qual, name)
                 case AnyQualifiedName(_, _): apply(qual, name.toSimpleName)
 
-        open def unapply(name: DerivedName): Option[(TermName, SimpleName)] =
+        def unapply(name: DerivedName): Option[(TermName, SimpleName)] =
             match name:
             case DerivedName(qual, info: QualInfo): Some((qual, info.name))
             case _: `None`
 
-        override open def definesNewName: Boolean = True
-        override open def definesQualifiedName: Boolean = True
-
-        open def mkString(underlying: TermName, info: ThisInfo): String =
-            s"{underlying}{separator}{info.name}"
-
-        open def infoString: String = s"Qualified {separator}"
+        override def definesNewName: Boolean = True
+        override def definesQualifiedName: Boolean = True
+        def mkString(underlying: TermName, info: ThisInfo): String = s"{underlying}{separator}{info.name}"
+        def infoString: String = s"Qualified {separator}"
         qualifiedNameKinds(tag) := (self: @unchecked)
 
     object AnyQualifiedName:
@@ -151,7 +148,7 @@ object NameKinds:
         """ A base trait for infos that contain a number"""
         def num: Int
 
-    abstract class NumberedNameKind(tag: Int, open val infoString: String) extends NameKind(tag):
+    abstract class NumberedNameKind(tag: Int, val infoString: String) extends NameKind(tag):
         """ The kind of numbered names consisting of an underlying name and a number"""
         private val _self_ : {self} = self
         type ThisInfo = NumberedInfo
@@ -162,13 +159,13 @@ object NameKinds:
 
         open def apply(qual: TermName, num: Int): TermName = qual.derived(new NumberedInfo(num))
 
-        open def unapply(name: DerivedName): Option[(TermName, Int)] =
+        def unapply(name: DerivedName): Option[(TermName, Int)] =
             match name:
             case DerivedName(underlying, info: NumberedInfo) if info.kind.tag == self.tag:
                 Some((underlying, info.num))
             case _: `None`
 
-        #[protected]# open def skipSeparatorAndNum(name: SimpleName, separator: String): Int =
+        #[protected]# def skipSeparatorAndNum(name: SimpleName, separator: String): Int =
             var i := name.length
             while i > 0 and name(i - 1).isDigit: i -= 1
             if i >= separator.length and i < name.length and name.sliceToString(i - separator.length, i) == separator:
@@ -217,9 +214,9 @@ object NameKinds:
                 case _: `None`
             case _: `None`
 
-    open class UniqueNameKindWithUnmangle(separator: String) extends UniqueNameKind(separator):
+    class UniqueNameKindWithUnmangle(separator: String) extends UniqueNameKind(separator):
         """ Unique names that can be unmangled"""
-        override open def unmangle(name: SimpleName): TermName =
+        override def unmangle(name: SimpleName): TermName =
             i = skipSeparatorAndNum(name, separator)
             if i > 0:
                 index = name.drop(i).toString.toInt

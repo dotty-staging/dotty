@@ -32,7 +32,7 @@ abstract class AccessProxies:
         """ The accessor definitions that need to be added to class `cls`"""
         [accessorDef(accessor, accessed) for accessor in cls.info.decls.iterator for accessed in accessedBy.get(accessor)]
 
-    #[protected]# open def accessorDef(accessor: Symbol, accessed: Symbol)(using Context): DefDef =
+    #[protected]# def accessorDef(accessor: Symbol, accessed: Symbol)(using Context): DefDef =
         DefDef(accessor.asTerm, prefss =>
             def numTypeParams =
                 match accessed.info:
@@ -84,7 +84,7 @@ abstract class AccessProxies:
             ExperimentalAnnotation.copy(accessed).foreach(sym.addAnnotation)
             sym
 
-        #[protected]# open def accessorSymbol(owner: Symbol, accessorName: TermName, accessorInfo: Type, accessed: Symbol)(using Context): Symbol =
+        #[protected]# def accessorSymbol(owner: Symbol, accessorName: TermName, accessorInfo: Type, accessed: Symbol)(using Context): Symbol =
             """ An accessor symbol, create a fresh one unless one exists already"""
             def refersToAccessed(sym: Symbol) = accessedBy.get(sym).contains(accessed)
             owner.info.decl(accessorName).suchThat(refersToAccessed).symbol.orElse:
@@ -99,7 +99,7 @@ abstract class AccessProxies:
                 case _: ref(accessor)
             .withSpan(reference.span)
 
-        open def useSetter(getterRef: Tree)(using Context): Tree =
+        def useSetter(getterRef: Tree)(using Context): Tree =
             """ Given a reference to a getter accessor, the corresponding setter reference"""
             match getterRef:
             case (getterRef: RefTree):
@@ -119,7 +119,7 @@ abstract class AccessProxies:
             case Apply(fn, args): cpy.Apply(getterRef)(useSetter(fn), args)
             case TypeApply(fn, args): cpy.TypeApply(getterRef)(useSetter(fn), args)
 
-        open def useAccessor(reference: RefTree)(using Context): Tree =
+        def useAccessor(reference: RefTree)(using Context): Tree =
             """ Create an accessor unless one exists already, and replace the original
                 access with a reference to the accessor.
 
@@ -135,7 +135,7 @@ abstract class AccessProxies:
                 rewire(reference, accessor)
             else: ifNoHost(reference)
 
-        open def accessorIfNeeded(tree: Tree)(using Context): Tree =
+        def accessorIfNeeded(tree: Tree)(using Context): Tree =
             """ Replace tree with a reference to an accessor if needed"""
             match tree:
             case (tree: RefTree) if needsAccessor(tree):

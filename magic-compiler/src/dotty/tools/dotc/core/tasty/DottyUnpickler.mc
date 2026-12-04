@@ -16,11 +16,11 @@ from .dotty.tools.tasty import TastyVersion
 from .dotty.tools.io import AbstractFile
 
 object DottyUnpickler:
-    open class BadSignature(msg: String) extends RuntimeException(msg)
+    class BadSignature(msg: String) extends RuntimeException(msg)
     """ Exception thrown if classfile is corrupted"""
 
-    open class TreeSectionUnpickler(compilationUnitInfo: CompilationUnitInfo, posUnpickler: Option[PositionUnpickler], commentUnpickler: Option[CommentUnpickler], isBestEffortTasty: Boolean) extends SectionUnpickler[TreeUnpickler](ASTsSection):
-        open def unpickle(reader: TastyReader, nameAtRef: NameTable): TreeUnpickler =
+    class TreeSectionUnpickler(compilationUnitInfo: CompilationUnitInfo, posUnpickler: Option[PositionUnpickler], commentUnpickler: Option[CommentUnpickler], isBestEffortTasty: Boolean) extends SectionUnpickler[TreeUnpickler](ASTsSection):
+        def unpickle(reader: TastyReader, nameAtRef: NameTable): TreeUnpickler =
             new TreeUnpickler(
                 reader,
                 nameAtRef,
@@ -30,19 +30,19 @@ object DottyUnpickler:
                 isBestEffortTasty
             )
 
-    open class PositionsSectionUnpickler extends SectionUnpickler[PositionUnpickler](PositionsSection):
-        open def unpickle(reader: TastyReader, nameAtRef: NameTable): PositionUnpickler =
+    class PositionsSectionUnpickler extends SectionUnpickler[PositionUnpickler](PositionsSection):
+        def unpickle(reader: TastyReader, nameAtRef: NameTable): PositionUnpickler =
             new PositionUnpickler(reader, nameAtRef)
 
-    open class CommentsSectionUnpickler extends SectionUnpickler[CommentUnpickler](CommentsSection):
-        open def unpickle(reader: TastyReader, nameAtRef: NameTable): CommentUnpickler =
+    class CommentsSectionUnpickler extends SectionUnpickler[CommentUnpickler](CommentsSection):
+        def unpickle(reader: TastyReader, nameAtRef: NameTable): CommentUnpickler =
             new CommentUnpickler(reader)
 
-    open class AttributesSectionUnpickler extends SectionUnpickler[AttributeUnpickler](AttributesSection):
-        open def unpickle(reader: TastyReader, nameAtRef: NameTable): AttributeUnpickler =
+    class AttributesSectionUnpickler extends SectionUnpickler[AttributeUnpickler](AttributesSection):
+        def unpickle(reader: TastyReader, nameAtRef: NameTable): AttributeUnpickler =
             new AttributeUnpickler(reader, nameAtRef)
 
-open class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: UnpickleMode = UnpickleMode.TopLevel) extends ClassfileParser.Embedded, tpd.TreeProvider:
+class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: UnpickleMode = UnpickleMode.TopLevel) extends ClassfileParser.Embedded, tpd.TreeProvider:
     """ A class for unpickling Tasty trees and symbols.
         @param tastyFile         tasty file from which we unpickle (used for CompilationUnitInfo)
         @param isBestEffortTasty specifies whether file should be unpickled as a Best Effort TASTy
@@ -50,9 +50,9 @@ open class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, m
     """
     from .tpd import *
     from .DottyUnpickler import *
-    open val unpickler: TastyUnpickler = TastyUnpickler(tastyFile.toByteArray, isBestEffortTasty)
+    val unpickler: TastyUnpickler = TastyUnpickler(tastyFile.toByteArray, isBestEffortTasty)
 
-    open val tastyAttributes: Attributes =
+    val tastyAttributes: Attributes =
         unpickler.unpickle(new AttributesSectionUnpickler).map(_.attributes).getOrElse(Attributes.empty)
 
     open val compilationUnitInfo: CompilationUnitInfo =
@@ -67,13 +67,13 @@ open class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, m
     private val treeUnpickler =
         unpickler.unpickle(treeSectionUnpickler(posUnpicklerOpt, commentUnpicklerOpt, isBestEffortTasty)).get
 
-    open def enter(roots: Set[SymDenotation])(using Context): Unit =
+    def enter(roots: Set[SymDenotation])(using Context): Unit =
         """ Enter all toplevel classes and objects into their scopes
             @param roots          a set of SymDenotations that should be overwritten by unpickling
         """
         treeUnpickler.enter(roots)
 
-    #[protected]# open def treeSectionUnpickler(posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], withBestEffortTasty: Boolean): TreeSectionUnpickler =
+    #[protected]# def treeSectionUnpickler(posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], withBestEffortTasty: Boolean): TreeSectionUnpickler =
         new TreeSectionUnpickler(
             compilationUnitInfo,
             posUnpicklerOpt,
@@ -81,10 +81,10 @@ open class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, m
             withBestEffortTasty
         )
 
-    #[protected]# open def computeRootTrees(using Context): List[Tree] = treeUnpickler.unpickle(mode)
+    #[protected]# def computeRootTrees(using Context): List[Tree] = treeUnpickler.unpickle(mode)
     private var ids: Array[String] | Null := None
 
-    override open def mightContain(id: String)(using Context): Boolean =
+    override def mightContain(id: String)(using Context): Boolean =
         initialize(ids, ids := _, local:
             unpickler.nameAtRef.toArray.collect:
                 case (name: SimpleName): name.toString

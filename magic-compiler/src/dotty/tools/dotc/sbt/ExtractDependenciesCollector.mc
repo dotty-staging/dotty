@@ -24,7 +24,7 @@ from scala.jdk.CollectionConverters import *
 from scala.collection import mutable
 from scala.io import Codec
 
-private[sbt] open class ExtractDependenciesCollector(rec: DependencyRecorder) extends AbstractExtractDependenciesCollector(rec):
+private[sbt] class ExtractDependenciesCollector(rec: DependencyRecorder) extends AbstractExtractDependenciesCollector(rec):
     """ Extract the dependency information of a compilation unit.
 
         This extracts the symbol dependencies in the written code.

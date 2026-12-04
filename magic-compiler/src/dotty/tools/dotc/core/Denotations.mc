@@ -140,7 +140,7 @@ object Denotations:
 
         #[protected]# def computeAsSeenFrom(pre: Type)(using Context): AsSeenFromResult
 
-        open def union(that: PreDenotation): PreDenotation =
+        def union(that: PreDenotation): PreDenotation =
             """ The union of two groups."""
             if (not self.exists): that
             else if (not that.exists): self
@@ -253,7 +253,7 @@ object Denotations:
 
         override def filterWithPredicate(p: SingleDenotation => Boolean): Denotation
 
-        open def checkUnique(using Context): SingleDenotation = suchThat(alwaysTrue)
+        def checkUnique(using Context): SingleDenotation = suchThat(alwaysTrue)
         """ If this is a SingleDenotation, return it, otherwise throw a TypeError"""
 
         def hasAltWith(p: SingleDenotation => Boolean): Boolean
@@ -269,7 +269,7 @@ object Denotations:
             are accessible from prefix `pre`, or NoDenotation if no accessible alternative exists.
         """
 
-        open def isDefinedInCurrentUnit(using Context): Boolean =
+        def isDefinedInCurrentUnit(using Context): Boolean =
             """ Is (some alternative of) the given denotation `denot` defined in current compilation unit?"""
             match self:
             case MultiDenotation(d1, d2): d1.isDefinedInCurrentUnit or d2.isDefinedInCurrentUnit
@@ -294,7 +294,7 @@ object Denotations:
             case (sdenot: SingleDenotation): sdenot
             case mdenot: suchThat(p) `orElse` NoQualifyingRef(alternatives)
 
-        open def requiredSymbol(kind: String, name: Name, site: Denotation = NoDenotation, args: List[Type] = Nil, generateStubs: Boolean = True)(p: Symbol => Boolean)(using Context): Symbol =
+        def requiredSymbol(kind: String, name: Name, site: Denotation = NoDenotation, args: List[Type] = Nil, generateStubs: Boolean = True)(p: Symbol => Boolean)(using Context): Symbol =
             """ Return symbol in this denotation that satisfies the given predicate.
                 if generateStubs is specified, return a stubsymbol if denotation is a missing ref.
                 Throw a `TypeError` if predicate fails to disambiguate symbol or no alternative matches.
@@ -313,13 +313,13 @@ object Denotations:
                 raise TypeError(msg)
             case denot: denot.symbol
 
-        open def requiredMethod(pname: PreName)(using Context): TermSymbol =
+        def requiredMethod(pname: PreName)(using Context): TermSymbol =
             name = pname.toTermName
             info.member(name).requiredSymbol("method", name, self)(_.`is`(Method)).asTerm
 
-        open def requiredMethodRef(name: PreName)(using Context): TermRef = requiredMethod(name).termRef
+        def requiredMethodRef(name: PreName)(using Context): TermRef = requiredMethod(name).termRef
 
-        open def requiredMethod(pname: PreName, argTypes: List[Type])(using Context): TermSymbol =
+        def requiredMethod(pname: PreName, argTypes: List[Type])(using Context): TermSymbol =
             name = pname.toTermName
             info.member(name).requiredSymbol("method", name, self, argTypes): x =>
                 x.`is`(Method) and:
@@ -328,24 +328,24 @@ object Denotations:
                     case _: False
             .asTerm
 
-        open def requiredMethodRef(name: PreName, argTypes: List[Type])(using Context): TermRef =
+        def requiredMethodRef(name: PreName, argTypes: List[Type])(using Context): TermRef =
             requiredMethod(name, argTypes).termRef
 
-        open def requiredValue(pname: PreName)(using Context): TermSymbol =
+        def requiredValue(pname: PreName)(using Context): TermSymbol =
             name = pname.toTermName
             info.member(name).requiredSymbol("field or getter", name, self)(_.info.isParameterless).asTerm
 
-        open def requiredValueRef(name: PreName)(using Context): TermRef = requiredValue(name).termRef
+        def requiredValueRef(name: PreName)(using Context): TermRef = requiredValue(name).termRef
 
-        open def requiredClass(pname: PreName)(using Context): ClassSymbol =
+        def requiredClass(pname: PreName)(using Context): ClassSymbol =
             name = pname.toTypeName
             info.member(name).requiredSymbol("class", name, self)(_.isClass).asClass
 
-        open def requiredType(pname: PreName)(using Context): TypeSymbol =
+        def requiredType(pname: PreName)(using Context): TypeSymbol =
             name = pname.toTypeName
             info.member(name).requiredSymbol("type", name, self)(_.isType).asType
 
-        open def matchingDenotation(site: Type, targetType: Type, targetName: Name)(using Context): SingleDenotation =
+        def matchingDenotation(site: Type, targetType: Type, targetName: Name)(using Context): SingleDenotation =
             """ The alternative of this denotation that has a type matching `targetType` when seen
                 as a member of type `site` and that has a target name matching `targetName`, or
                 `NoDenotation` if none exists.
@@ -360,7 +360,7 @@ object Denotations:
             else if (exists and not qualifies(symbol)): NoDenotation
             else: asSingleDenotation
 
-        open def meet(that: Denotation, pre: Type, safeIntersection: Boolean = False)(using Context): Denotation =
+        def meet(that: Denotation, pre: Type, safeIntersection: Boolean = False)(using Context): Denotation =
             """ Form a denotation by conjoining with denotation `that`.
 
                 NoDenotations are dropped. MultiDenotations are handled by merging
@@ -584,7 +584,7 @@ object Denotations:
             `Config.reuseSymDenotations` for details.
         """
 
-        open def isRefinedMethod: Boolean = False
+        def isRefinedMethod: Boolean = False
         """ True if the info of this denotation comes from a refinement."""
 
         def signature(using Context): Signature =
@@ -620,7 +620,7 @@ object Denotations:
                         raise ex
                 case _: Signature.NotAMethod
 
-        open def derivedSingleDenotation(symbol: Symbol, info: Type, pre: Type = self.prefix, isRefinedMethod: Boolean = self.isRefinedMethod)(using Context): SingleDenotation =
+        def derivedSingleDenotation(symbol: Symbol, info: Type, pre: Type = self.prefix, isRefinedMethod: Boolean = self.isRefinedMethod)(using Context): SingleDenotation =
             if ((symbol `eq` self.symbol) and (info `eq` self.info) and (pre `eq` self.prefix) and (isRefinedMethod == self.isRefinedMethod)):
                 self
             else: newLikeThis(symbol, info, pre, isRefinedMethod)
@@ -631,18 +631,18 @@ object Denotations:
         inline def orElse(inline that: SingleDenotation): SingleDenotation =
             if (self.exists): self else: that
 
-        open def altsWith(p: Symbol => Boolean): List[SingleDenotation] =
+        def altsWith(p: Symbol => Boolean): List[SingleDenotation] =
             if (exists and p(symbol)): self :: Nil else: Nil
 
-        open def suchThat(p: Symbol => Boolean)(using Context): SingleDenotation =
+        def suchThat(p: Symbol => Boolean)(using Context): SingleDenotation =
             if (exists and p(symbol)): self else: NoDenotation
 
-        open def hasAltWith(p: SingleDenotation => Boolean): Boolean = exists and p(self)
+        def hasAltWith(p: SingleDenotation => Boolean): Boolean = exists and p(self)
 
-        open def accessibleFrom(pre: Type, superAccess: Boolean)(using Context): Denotation =
+        def accessibleFrom(pre: Type, superAccess: Boolean)(using Context): Denotation =
             if (not symbol.exists or symbol.isAccessibleFrom(pre, superAccess)): self else: NoDenotation
 
-        open def atSignature(sig: Signature, targetName: Name, site: Type, relaxed: Boolean)(using Context): SingleDenotation =
+        def atSignature(sig: Signature, targetName: Name, site: Type, relaxed: Boolean)(using Context): SingleDenotation =
             situated = if site == NoPrefix: self else: asSeenFrom(site)
 
             sigMatches =
@@ -658,7 +658,7 @@ object Denotations:
 
             if sigMatches and symbol.hasTargetName(targetName): self else: NoDenotation
 
-        open def matchesImportBound(bound: Type)(using Context): Boolean =
+        def matchesImportBound(bound: Type)(using Context): Boolean =
             if bound.isRef(defn.NothingClass): False
             else if bound.isAny: True
             else: NoViewsAllowed.normalizedCompatible(info, bound, keepConstraint = False)
@@ -691,7 +691,7 @@ object Denotations:
                 while (current.validFor > self.validFor): current := current.nextInRun
                 current
 
-        open def history: List[SingleDenotation] =
+        def history: List[SingleDenotation] =
             b = new ListBuffer[SingleDenotation]
             var current := initial
             while:
@@ -701,7 +701,7 @@ object Denotations:
             : ()
             b.toList
 
-        open def invalidateInheritedInfo(): Unit = ()
+        def invalidateInheritedInfo(): Unit = ()
         """ Invalidate all caches and fields that depend on base classes and their contents"""
 
         private def updateValidity()(using Context): {self} =
@@ -757,13 +757,13 @@ object Denotations:
                 p2 := p2.nextInRun.nextInRun
             p1
 
-        open def skipRemoved(using Context): SingleDenotation =
+        def skipRemoved(using Context): SingleDenotation =
             """ Skip any denotations that have been removed by an installAfter or that
                 are otherwise undefined.
             """
             if (validFor == Nowhere): nextDefined else: self
 
-        open def current(using Context): SingleDenotation =
+        def current(using Context): SingleDenotation =
             """ Produce a denotation that is valid for the given context.
                 Usually called when !(validFor contains ctx.period)
                 (even though this is not a precondition).
@@ -934,7 +934,7 @@ object Denotations:
             self.nextInRun := prev.nextInRun
             prev.nextInRun := self
 
-        private[dotc] open def replaceWith(newd: SingleDenotation): Unit =
+        private[dotc] def replaceWith(newd: SingleDenotation): Unit =
             """ Insert this denotation instead of `old`.
                 Also ensure that `old` refers with `nextInRun` to this denotation
                 and set its `validFor` field to `Nowhere`. This is necessary so that
@@ -952,12 +952,12 @@ object Denotations:
             validFor := Nowhere
             nextInRun := newd
 
-        open def staleSymbolError(using Context): Nothing =
+        def staleSymbolError(using Context): Nothing =
             if symbol.lastKnownDenotation.isPackageObject and ctx.run != None and ctx.run.nn.isCompilingSuspended:
                 raise StaleSymbolTypeError(symbol)
             else: raise StaleSymbolException(staleSymbolMsg)
 
-        open def staleSymbolMsg(using Context): String =
+        def staleSymbolMsg(using Context): String =
             def ownerMsg =
                 match self:
                 case (denot: SymDenotation): s"in {denot.owner}"
@@ -965,7 +965,7 @@ object Denotations:
 
             s"stale symbol; {self}#{symbol.id} {ownerMsg}, defined in {validFor}, is referred to in run {ctx.period}"
 
-        open def coveredInterval(using Context): Period =
+        def coveredInterval(using Context): Period =
             """ The period (interval of phases) for which there exists
                 a valid denotation in this flock.
             """
@@ -981,7 +981,7 @@ object Denotations:
             : ()
             interval
 
-        open def showDcl(using Context): String = ctx.printer.dclText(self).show
+        def showDcl(using Context): String = ctx.printer.dclText(self).show
         """ Show declaration string; useful for showing declarations
             as seen from subclasses.
         """
@@ -989,7 +989,7 @@ object Denotations:
         override open def toString: String =
             if (symbol == NoSymbol): symbol.toString else: s"<SingleDenotation of type {infoOrCompleter}>"
 
-        open def definedPeriodsString(using Context): String =
+        def definedPeriodsString(using Context): String =
             """ Show all defined periods and the info of the denotation at each"""
             var sb := new StringBuilder
             var cur := self
@@ -1013,7 +1013,7 @@ object Denotations:
         open def matches(other: SingleDenotation)(using Context): Boolean =
             symbol.hasTargetName(other.symbol.targetName) and matchesLoosely(other)
 
-        open def matchesLoosely(other: SingleDenotation, alwaysCompareTypes: Boolean = False)(using Context): Boolean =
+        def matchesLoosely(other: SingleDenotation, alwaysCompareTypes: Boolean = False)(using Context): Boolean =
             """ `matches` without a target name check.
 
                 For definitions coming from different languages, we pick a common
@@ -1071,7 +1071,7 @@ object Denotations:
             if not required.isEmpty and not symd.isAllOf(required) or symd.isOneOf(realExcluded): NoDenotation
             else: self
 
-        open def aggregate[T](f: SingleDenotation => T, g: (T, T) => T): T = f(self)
+        def aggregate[T](f: SingleDenotation => T, g: (T, T) => T): T = f(self)
         type AsSeenFromResult = SingleDenotation
 
         #[protected]# open def computeAsSeenFrom(pre: Type)(using Context): SingleDenotation =
@@ -1144,9 +1144,9 @@ object Denotations:
             acc(False, symbol.info)
 
     abstract class NonSymSingleDenotation(symbol: Symbol, initInfo: Type, override open val prefix: Type) extends SingleDenotation(symbol, initInfo, initInfo.isInstanceOf[TypeType]):
-        open def infoOrCompleter: Type = initInfo
+        def infoOrCompleter: Type = initInfo
 
-    open class UniqueRefDenotation(symbol: Symbol, initInfo: Type, initValidFor: Period, prefix: Type) extends NonSymSingleDenotation(symbol, initInfo, prefix):
+    class UniqueRefDenotation(symbol: Symbol, initInfo: Type, initValidFor: Period, prefix: Type) extends NonSymSingleDenotation(symbol, initInfo, prefix):
         validFor := initValidFor
         override open def hasUniqueSym: Boolean = True
 
@@ -1154,14 +1154,14 @@ object Denotations:
             if isRefinedMethod: new JointRefDenotation(s, i, currentStablePeriod, pre, isRefinedMethod)
             else: new UniqueRefDenotation(s, i, currentStablePeriod, pre)
 
-    open class JointRefDenotation(symbol: Symbol, initInfo: Type, initValidFor: Period, prefix: Type, override open val isRefinedMethod: Boolean) extends NonSymSingleDenotation(symbol, initInfo, prefix):
+    class JointRefDenotation(symbol: Symbol, initInfo: Type, initValidFor: Period, prefix: Type, override val isRefinedMethod: Boolean) extends NonSymSingleDenotation(symbol, initInfo, prefix):
         validFor := initValidFor
         override open def hasUniqueSym: Boolean = False
 
         #[protected]# open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
             new JointRefDenotation(s, i, currentStablePeriod, pre, isRefinedMethod)
 
-    open class ErrorDenotation(using Context) extends NonSymSingleDenotation(NoSymbol, NoType, NoType):
+    class ErrorDenotation(using Context) extends NonSymSingleDenotation(NoSymbol, NoType, NoType):
         override open def exists: Boolean = False
         override open def hasUniqueSym: Boolean = False
         validFor := Period.allInRun(ctx.runId)
@@ -1195,8 +1195,8 @@ object Denotations:
             denot1.exists and denot2.exists,
             s"Union of non-existing denotations ({denot1}) and ({denot2})"
         )
-        open def first: Denotation = denot1.first
-        open def last: Denotation = denot2.last
+        def first: Denotation = denot1.first
+        def last: Denotation = denot2.last
 
         open def matches(other: SingleDenotation)(using Context): Boolean =
             denot1.matches(other) or denot2.matches(other)
@@ -1216,10 +1216,10 @@ object Denotations:
         open def filterWithFlags(required: FlagSet, excluded: FlagSet)(using Context): PreDenotation =
             derivedUnion(denot1.filterWithFlags(required, excluded), denot2.filterWithFlags(required, excluded))
 
-        open def aggregate[T](f: SingleDenotation => T, g: (T, T) => T): T =
+        def aggregate[T](f: SingleDenotation => T, g: (T, T) => T): T =
             g(denot1.aggregate(f, g), denot2.aggregate(f, g))
 
-        #[protected]# open def derivedUnion(denot1: PreDenotation, denot2: PreDenotation) =
+        #[protected]# def derivedUnion(denot1: PreDenotation, denot2: PreDenotation) =
             if ((denot1 `eq` self.denot1) and (denot2 `eq` self.denot2)): self else: denot1 `union` denot2
 
     case class DenotUnion(denot1: PreDenotation, denot2: PreDenotation) extends MultiPreDenotation:
@@ -1354,12 +1354,12 @@ object Denotations:
 
     trait StaleSymbol extends Exception
 
-    open class StaleSymbolException(msg: => String) extends Exception, StaleSymbol:
+    class StaleSymbolException(msg: => String) extends Exception, StaleSymbol:
         """ An exception for accessing symbols that are no longer valid in current run"""
         util.Stats.record("stale symbol")
         override open def getMessage(): String = msg
 
-    open class StaleSymbolTypeError(symbol: Symbol)(using Context) extends TypeError, StaleSymbol:
+    class StaleSymbolTypeError(symbol: Symbol)(using Context) extends TypeError, StaleSymbol:
         """ An exception that is at the same type a StaleSymbol and a TypeError.
             Sine it is a TypeError it can be reported as a nroaml error instead of crashing
             the compiler.

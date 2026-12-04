@@ -21,7 +21,7 @@ object CheckInlineTraits:
     val name: String = "checkInlineTraits"
     val description: String = "check if inline & specialized traits are present and are correctly used"
 
-open class CheckInlineTraits extends MiniPhase:
+class CheckInlineTraits extends MiniPhase:
     override open def phaseName: String = CheckInlineTraits.name
     override open def description: String = CheckInlineTraits.description
     override open def changesMembers: Boolean = False

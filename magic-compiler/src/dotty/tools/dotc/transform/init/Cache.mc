@@ -87,7 +87,7 @@ open class Cache[Config, Res]:
         cacheUsed := cacheUsed or res.nonEmpty
         res
 
-    open def cachedEval(config: Config, expr: Tree, cacheResult: Boolean, default: Res)(eval: Tree => Res): Res =
+    def cachedEval(config: Config, expr: Tree, cacheResult: Boolean, default: Res)(eval: Tree => Res): Res =
         """ Evaluate an expression with cache
 
             The algorithmic skeleton is as follows:
@@ -127,8 +127,8 @@ open class Cache[Config, Res]:
                 actual
     end cachedEval
 
-    open def hasChanged = changed
-    open def isUsed = cacheUsed
+    def hasChanged = changed
+    def isUsed = cacheUsed
 
     open def prepareForNextIteration()(using Context) =
         """ Prepare cache for the next iteration
@@ -157,10 +157,10 @@ object Cache:
 
         override def hashCode = tree.hashCode
 
-    open class ImmutableTreeWrapper(open val tree: Tree) extends TreeWrapper
+    class ImmutableTreeWrapper(open val tree: Tree) extends TreeWrapper
     """ The immutable wrapper is intended to be stored as key in the heap."""
 
-    open class MutableTreeWrapper extends TreeWrapper:
+    class MutableTreeWrapper extends TreeWrapper:
         """ For queries on the heap, reuse the same wrapper to avoid unnecessary allocation.
 
             A `MutableTreeWrapper` is only ever used temporarily for querying a map,

@@ -24,7 +24,7 @@ abstract class StringReader:
 
     private var lastUnicodeOffset := -1
 
-    open def isUnicodeEscape: Boolean = charOffset == lastUnicodeOffset
+    def isUnicodeEscape: Boolean = charOffset == lastUnicodeOffset
     " Is last character a unicode escape \\\\uxxxx?"
 
     def nextChar(): Unit =
@@ -35,27 +35,27 @@ abstract class StringReader:
             ch := LF
         if ch == LF or ch == FF: lineStartOffset := charOffset
 
-    open def nextRawChar(): Unit =
+    def nextRawChar(): Unit =
         """ Advance one character, no CR;LF reduction"""
         idx = charOffset
         lastCharOffset := idx
         charOffset := idx + 1
         ch := if idx >= endIdx: SU else: buf.charAt(idx)
 
-    open def getc(): Char =
+    def getc(): Char =
         nextChar()
         ch
 
-    open def isAtEnd: Boolean = charOffset >= endIdx
+    def isAtEnd: Boolean = charOffset >= endIdx
 
-    open def lookaheadReader(): StringLookaheadReader = new StringLookaheadReader
+    def lookaheadReader(): StringLookaheadReader = new StringLookaheadReader
     """ A new reader that takes off at the current character position"""
 
-    open def lookaheadChar(): Char = lookaheadReader().getc()
-    open def lookaheadRawChar(): Char = if charOffset < endIdx: buf.charAt(charOffset) else: SU
+    def lookaheadChar(): Char = lookaheadReader().getc()
+    def lookaheadRawChar(): Char = if charOffset < endIdx: buf.charAt(charOffset) else: SU
 
-    open class StringLookaheadReader extends StringReader:
-        open val buf: String = _self_.buf
-        open val endIdx = _self_.endIdx
+    class StringLookaheadReader extends StringReader:
+        val buf: String = _self_.buf
+        val endIdx = _self_.endIdx
         self.charOffset := _self_.charOffset
         self.ch := _self_.ch

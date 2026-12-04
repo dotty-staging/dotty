@@ -14,7 +14,7 @@ from .NullOpsDecorator import *
 from .ResolveSuper import *
 from .reporting.messages import IllegalSuperAccessor
 
-open class ResolveSuper extends MiniPhase, IdentityDenotTransformer:
+class ResolveSuper extends MiniPhase, IdentityDenotTransformer:
     """ This phase implements super accessors in classes that need them.
 
         For every trait M directly implemented by the class (see SymUtils.mixin), in

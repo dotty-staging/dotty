@@ -74,7 +74,7 @@ object Names:
             If `f` does not apply to any part, return name unchanged.
         """
 
-        open def replaceDeep(f: PartialFunction[Name, Name]): ThisName =
+        def replaceDeep(f: PartialFunction[Name, Name]): ThisName =
             """ Same as replace, but does not stop at DerivedNames with infos of kind QualifiedInfo."""
             replace:
                 f.orElse:
@@ -136,40 +136,40 @@ object Names:
         def lastPart: SimpleName
         """ The last part of this (possible qualified) name"""
 
-        open def ++(other: Name): ThisName = ++(other.toString)
+        def ++(other: Name): ThisName = ++(other.toString)
         """ Append `other` to the last part of this name"""
 
-        open def ++(other: String): ThisName = mapLast(n => termName(n.toString + other))
+        def ++(other: String): ThisName = mapLast(n => termName(n.toString + other))
 
         def isEmpty: Boolean
         """ Is this name empty?"""
 
-        open def startsWith(str: String, start: Int = 0): Boolean = firstPart.startsWith(str, start)
+        def startsWith(str: String, start: Int = 0): Boolean = firstPart.startsWith(str, start)
         """ Does (the first part of) this name starting at index `start` starts with `str`?"""
 
-        open def endsWith(suffix: String): Boolean = lastPart.endsWith(suffix)
+        def endsWith(suffix: String): Boolean = lastPart.endsWith(suffix)
         """ Does (the last part of) this name end with `str`?"""
 
-        open def endsWith(suffix: SimpleName): Boolean = lastPart.endsWith(suffix)
+        def endsWith(suffix: SimpleName): Boolean = lastPart.endsWith(suffix)
         # keep the default reference-based equality and hashcode, since names are interned
 
     abstract class TermName extends Name:
         """ Names for terms, can be simple or derived"""
         type ThisName = TermName
-        override open def isTypeName: Boolean = False
-        override open def isTermName: Boolean = True
-        override open def toTermName: TermName = self
-        override open def asTypeName: Nothing = raise new ClassCastException(s"{self} is not a type name")
-        override open def asTermName: TermName = self
+        override def isTypeName: Boolean = False
+        override def isTermName: Boolean = True
+        override def toTermName: TermName = self
+        override def asTypeName: Nothing = raise new ClassCastException(s"{self} is not a type name")
+        override def asTermName: TermName = self
         @sharable private var myTypeName: TypeName | Null := None  # because it is only modified in the synchronized block of toTypeName.
 
         # Note: no @volatile needed since type names are immutable and therefore safely published
 
-        override open def toTypeName: TypeName =
+        override def toTypeName: TypeName =
             if myTypeName == None: synchronized(if myTypeName == None: myTypeName := new TypeName(self))
             myTypeName.nn
 
-        override open def likeSpaced(name: Name): TermName = name.toTermName
+        override def likeSpaced(name: Name): TermName = name.toTermName
         open def info: NameInfo = SimpleNameKind.info
         open def underlying: TermName = unsupported("underlying")
         @sharable private val derivedNames = mutable.Map.empty[NameInfo, DerivedName]  # because of synchronized block in `add`
@@ -206,7 +206,7 @@ object Names:
             else if (thisKind.tag > kind.tag): rewrap(underlying.exclude(kind))
             else: underlying
 
-        override open def `is`(kind: NameKind): Boolean =
+        override def `is`(kind: NameKind): Boolean =
             thisKind = self.info.kind
             (thisKind `eq` kind) or #[ `eq` since NameKind has no `equals` override; avoids the virtual dispatch on this hot path ]# not shadows(thisKind, kind) and underlying.`is`(kind)
 
@@ -223,7 +223,7 @@ object Names:
             Otherwise return an empty name, the name itself, and ""
         """
 
-        open def qualToString(f1: TermName => String, f2: TermName => String): String =
+        def qualToString(f1: TermName => String, f2: TermName => String): String =
             """ Convert to string as follows. If this is a qualified name
                 `<first> <sep> <last>`, the sanitized version of `f1(<first>) <sep> f2(<last>)`.
                 Otherwise `f2` applied to this name.

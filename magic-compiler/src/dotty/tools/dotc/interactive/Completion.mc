@@ -319,16 +319,15 @@ object Completion:
         except Exception as ex: False
     end isValidCompletionSymbol
 
-    witness open class ScopeOrdering(using Context) extends Ordering[Seq[SingleDenotation]]:
-        open val order =
-            List(defn.ScalaPredefModuleClass, defn.ScalaPackageClass, defn.JavaLangPackageClass)
+    witness class ScopeOrdering(using Context) extends Ordering[Seq[SingleDenotation]]:
+        val order = List(defn.ScalaPredefModuleClass, defn.ScalaPackageClass, defn.JavaLangPackageClass)
 
         override open def compare(x: Seq[SingleDenotation], y: Seq[SingleDenotation]): Int =
             owner0 = x.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
             owner1 = y.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
             order.indexOf(owner0) - order.indexOf(owner1)
 
-    open class Completer(open val mode: Mode, pos: SourcePosition, untpdPath: List[untpd.Tree], matches: Name => Boolean)(using Context):
+    open class Completer(val mode: Mode, pos: SourcePosition, untpdPath: List[untpd.Tree], matches: Name => Boolean)(using Context):
         """ Computes code completions depending on the context in which completion is requested
             @param mode    Should complete names of terms, types or both
             @param pos     Cursor position where completion was requested
@@ -337,7 +336,7 @@ object Completion:
             For the results of all `xyzCompletions` methods term names and type names are always treated as different keys in the same map
             and they never conflict with each other.
         """
-        open lazy val scopeCompletions: CompletionResult =
+        lazy val scopeCompletions: CompletionResult =
             """ Completions for terms and types that are currently in scope:
                 the members of the current class, local definitions and the symbols that have been imported,
                 recursively adding completions from outer scopes.
@@ -415,14 +414,14 @@ object Completion:
             CompletionResult(resultMappings, renames.toMap)
         end scopeCompletions
 
-        open def widenQualifier(qual: tpd.Tree)(using Context): tpd.Tree =
+        def widenQualifier(qual: tpd.Tree)(using Context): tpd.Tree =
             """ Widen only those types which are applied or are exactly nothing"""
             match qual.typeOpt.widenDealias:
             case widenedType if widenedType.isExactlyNothing: qual.withType(widenedType)
             case (appliedType: AppliedType): qual.withType(appliedType)
             case _: qual
 
-        open def selectionCompletions(qual: tpd.Tree)(using Context): CompletionMap =
+        def selectionCompletions(qual: tpd.Tree)(using Context): CompletionMap =
             """ Completions for selections from a term.
                 Direct members take priority over members from extensions
                 and so do members from extensions over members from implicit conversions
@@ -439,7 +438,7 @@ object Completion:
                     implicitConversionMemberCompletions(adjustedQual)
             else: Map.empty
 
-        open def directMemberCompletions(qual: tpd.Tree)(using Context): CompletionMap =
+        def directMemberCompletions(qual: tpd.Tree)(using Context): CompletionMap =
             """ Completions for members of `qual`'s type.
                 These include inherited definitions but not members added by extensions or implicit conversions
             """
@@ -588,7 +587,7 @@ object Completion:
 
             extMethodsWithAppliedReceiver.groupByName
 
-        open lazy val isNew: Boolean = isInNewContext(untpdPath)
+        lazy val isNew: Boolean = isInNewContext(untpdPath)
 
         private def include(denot: SingleDenotation, nameInScope: Name)(using Context): Boolean =
             """ Include in completion sets only symbols that
@@ -657,7 +656,7 @@ object Completion:
             def isStable = True
 
         extension (preferred: CompletionMap):
-            open def withAlternativesFrom(others: CompletionMap)(using Context): CompletionMap =
+            def withAlternativesFrom(others: CompletionMap)(using Context): CompletionMap =
                 merged =
                     others.map: (name, otherDenots) =>
                         preferredDenots = preferred.getOrElse(name, Nil)
@@ -669,10 +668,10 @@ object Completion:
 
                 preferred ++ merged
 
-        extension (denotations: Seq[SingleDenotation]) open def groupByName(using Context): CompletionMap = denotations.groupBy(_.name)
+        extension (denotations: Seq[SingleDenotation]) def groupByName(using Context): CompletionMap = denotations.groupBy(_.name)
 
         extension [N <: Name](namedDenotations: Seq[(N, SingleDenotation)]):
-            @annotation.targetName("groupByNameTupled") open def groupByName: CompletionMap =
+            @annotation.targetName("groupByNameTupled") def groupByName: CompletionMap =
                 namedDenotations.groupMap((name, denot) => name)((name, denot) => denot)
 
     private type CompletionMap = Map[Name, Seq[SingleDenotation]]
@@ -680,7 +679,7 @@ object Completion:
     case class CompletionDenotation(denots: Seq[SingleDenotation], site: Option[Type])
     case class CompletionResult(names: Map[Name, CompletionDenotation], renames: Map[Symbol, Name])
 
-    open class Mode(open val bits: Int) extends AnyVal:
+    class Mode(val bits: Int) extends AnyVal:
         """The completion mode: defines what kinds of symbols should be included in the completion
            results.
         """

@@ -3,7 +3,7 @@ from .dotty.tools.dotc.ast import tpd
 from .dotty.tools.dotc.core.Contexts import *
 from .dotty.tools.dotc.core.Phases import Phase
 
-open class SetRootTree extends Phase:
+class SetRootTree extends Phase:
     """ Set the `rootTreeOrProvider` property of class symbols."""
     override open val phaseName: String = SetRootTree.name
     override open val description: String = SetRootTree.description

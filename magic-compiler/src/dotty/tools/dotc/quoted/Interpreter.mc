@@ -30,7 +30,7 @@ open class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     from .Interpreter import *
     from .tpd import *
 
-    open val classLoader =
+    val classLoader =
         if ctx.owner.topLevelClass.name.startsWith(str.REPL_SESSION_LINE):
             new AbstractFileClassLoader(
                 Seq(ctx.settings.outputDir.value),
@@ -42,7 +42,7 @@ open class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     type Env = Map[Symbol, Object]
     """ Local variable environment"""
 
-    open def emptyEnv: Env = Map.empty
+    def emptyEnv: Env = Map.empty
     inline def env(using e: Env): {e} = e
 
     def interpret[T](tree: Tree)(using ct: ClassTag[T]): Option[T] =
@@ -321,7 +321,7 @@ open class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
 end Interpreter
 
 object Interpreter:
-    open class StopInterpretation(open val msg: Message, open val pos: SrcPos) extends Exception
+    class StopInterpretation(open val msg: Message, open val pos: SrcPos) extends Exception
     """ Exception that stops interpretation if some issue is found"""
 
     object Call:

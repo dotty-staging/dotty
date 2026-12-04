@@ -53,9 +53,9 @@ from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 from .dotty.tools.dotc.core.Decorators import em
 
 #[ Represents an application methodSymbol[typeArguments](termArgs1)(termArgs2) etc ]#
-open class MethodSpecialization(open val methodSymbol: Symbol, open val typeArgss: List[List[Tree]])(using Context):
+class MethodSpecialization(val methodSymbol: Symbol, val typeArgss: List[List[Tree]])(using Context):
     # Type parameters marked with Specialized
-    open val specializedTypeParams: List[Type] =
+    val specializedTypeParams: List[Type] =
         methodSymbol.paramSymss.flatten.collect: denot =>
             match denot.info:
             case SpecializedEvidence(typeVar): typeVar
@@ -64,19 +64,19 @@ open class MethodSpecialization(open val methodSymbol: Symbol, open val typeArgs
         methodSymbol.paramSymss.filter(l => l.nonEmpty and l.head.`is`(Flags.TypeParam)).zip(typeArgss).flatMap: (params, args) =>
             params.map(_.typeRef.asInstanceOf[Type]).zip(args)
 
-    open val specializedTypeArgs: List[Tree] =
+    val specializedTypeArgs: List[Tree] =
         paramToArgList.filter((tParam, tArg) => specializedTypeParams.exists(_ =:= tParam)).map(_._2)
 
-    open val hasSpecializedParams: Boolean = specializedTypeParams.nonEmpty
+    val hasSpecializedParams: Boolean = specializedTypeParams.nonEmpty
 
-    open def isSpecialized: Boolean =
+    def isSpecialized: Boolean =
         methodSymbol.isSpecializedMethod and hasSpecializedParams
         and specializedTypeArgs.exists(tree => not isTopClass(specializationOf(tree.tpe).classSymbol))
 
-    open def isFullySpecialized: Boolean =
+    def isFullySpecialized: Boolean =
         not specializedTypeArgs.exists(_.tpe.existsPart(part => (part.typeSymbol.isTypeParam)))
 
-    open def isFullySpecializedToTopClassesOrNothing: Boolean =
+    def isFullySpecializedToTopClassesOrNothing: Boolean =
         methodSymbol.isSpecializedMethod and hasSpecializedParams and isFullySpecialized
         and specializedTypeArgs.forall(tr => isTopClassOrNothing(specializationOf(tr.tpe).classSymbol))
 end MethodSpecialization

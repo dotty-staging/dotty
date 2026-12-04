@@ -13,7 +13,7 @@ from .util import SrcPos
 from .MegaPhase import MiniPhase
 from scala.annotation import tailrec
 
-open class TryCatchPatterns extends MiniPhase:
+class TryCatchPatterns extends MiniPhase:
     """ Compiles the cases that can not be handled by primitive catch cases as a common pattern match.
         Also emits warnings for cases that are bad ideas, such as catching Throwable or Error.
 
@@ -57,7 +57,7 @@ open class TryCatchPatterns extends MiniPhase:
                 case c: assert(isDefaultCase(c), "Pattern in Try should be Bind, Typed or default case.")
         case _: ()
 
-    override open def transformTry(tree: Try)(using Context): Tree =
+    override def transformTry(tree: Try)(using Context): Tree =
         val (tryCases, patternMatchCases) = tree.cases.span(isCatchCase)
         fallbackCase = mkFallbackPatterMatchCase(patternMatchCases, tree.span)
         cpy.Try(tree)(cases = transformTryCases(tryCases) ++ fallbackCase)

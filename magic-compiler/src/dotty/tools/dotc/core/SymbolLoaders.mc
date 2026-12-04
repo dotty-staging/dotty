@@ -216,10 +216,10 @@ object SymbolLoaders:
     def needCompile(bin: AbstractFile, src: AbstractFile): Boolean =
         src.lastModified >= bin.lastModified
 
-    open class PackageLoader(_sourceModule: TermSymbol, classPath: ClassPath) extends SymbolLoader:
+    class PackageLoader(_sourceModule: TermSymbol, classPath: ClassPath) extends SymbolLoader:
         """ Load contents of a package"""
         open def compilationUnitInfo: CompilationUnitInfo | Null = None
-        override open def sourceModule(using Context): TermSymbol = _sourceModule
+        override def sourceModule(using Context): TermSymbol = _sourceModule
         open def description(using Context): String = "package loader " + sourceModule.fullName
         private var enterFlatClasses: Option[() => Context ?=> Unit] := `None`
         Stats.record("package scopes")
@@ -244,24 +244,24 @@ object SymbolLoaders:
             override def ensureComplete()(using Context): Unit = for enter in enterFlatClasses: enter()
             override def newScopeLikeThis(): PackageScope = new PackageScope
 
-        private[core] open val currentDecls: MutableScope = new PackageScope
+        private[core] val currentDecls: MutableScope = new PackageScope
 
         private def isFlatName(name: SimpleName): Boolean =
             idx = name.lastIndexOf(c'$', name.length - 2)
             idx >= 0
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
-        open def hasFlatName(classRep: ClassRepresentation): Boolean =
+        def hasFlatName(classRep: ClassRepresentation): Boolean =
             """ Name of class contains `$`, excepted names ending in `$package`"""
             name = classRep.name
             idx = name.lastIndexOf(c'$', name.length - 2)
             idx >= 0
             and (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length or not name.endsWith(str.TOPLEVEL_SUFFIX))
 
-        open def maybeModuleClass(classRep: ClassRepresentation): Boolean =
+        def maybeModuleClass(classRep: ClassRepresentation): Boolean =
             classRep.name.nonEmpty and classRep.name.last == c'$'
 
-        open def enterClasses(root: SymDenotation, packageName: String, flat: Boolean, forceAbsentCheck: Boolean = False)(using Context) =
+        def enterClasses(root: SymDenotation, packageName: String, flat: Boolean, forceAbsentCheck: Boolean = False)(using Context) =
             """ Enter classes from the classpath into the given package.
 
                @param root The package denotation to enter classes into

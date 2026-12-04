@@ -30,7 +30,7 @@ open class StoreReporter(outer: Reporter | Null = Reporter.NoReporter, fromTyper
             case None: False
             case _ as `is`: `is`.exists(_.isInstanceOf[Error])
 
-    override open def hasStickyErrors: Boolean =
+    override def hasStickyErrors: Boolean =
         match infos:
         case None: False
         case _ as `is`: `is`.exists(_.isInstanceOf[StickyError])
@@ -47,12 +47,12 @@ open class StoreReporter(outer: Reporter | Null = Reporter.NoReporter, fromTyper
         case None: ()
         case _ as `is`: `is`.mapInPlace(f)
 
-    override open def pendingMessages: List[Diagnostic] =
+    override def pendingMessages: List[Diagnostic] =
         match infos:
         case None: Nil
         case _ as `is`: `is`.toList
 
-    override open def errorsReported: Boolean = hasErrors or (outer != None and outer.errorsReported)
+    override def errorsReported: Boolean = hasErrors or (outer != None and outer.errorsReported)
 
     # If this is a TyperState buffering reporter then buffer the messages,
     # so that then only when the messages are unbuffered (when the reporter if flushed)

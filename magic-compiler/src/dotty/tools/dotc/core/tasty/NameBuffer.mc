@@ -11,11 +11,11 @@ from .NameOps import *
 from scala.io import Codec
 from .NameTags import SIGNED, TARGETSIGNED
 
-open class NameBuffer extends TastyBuffer(10000):
+class NameBuffer extends TastyBuffer(10000):
     from .NameBuffer import *
     private val nameRefs = new mutable.LinkedHashMap[Name, NameRef]
 
-    open def nameIndex(name: Name): NameRef =
+    def nameIndex(name: Name): NameRef =
         name1 = name.toTermName
         match nameRefs.get(name1):
         case Some(ref): ref
@@ -40,7 +40,7 @@ open class NameBuffer extends TastyBuffer(10000):
             nameRefs(name1) := ref
             ref
 
-    open def utf8Index(value: String): NameRef =
+    def utf8Index(value: String): NameRef =
         from .Decorators import toTermName
         nameIndex(value.toTermName)
 
@@ -54,10 +54,10 @@ open class NameBuffer extends TastyBuffer(10000):
         length = currentAddr.index - lengthAddr.index - lengthWidth
         putNat(lengthAddr, length, lengthWidth)
 
-    open def writeNameRef(ref: NameRef): Unit = writeNat(ref.index)
-    open def writeNameRef(name: Name): Unit = writeNameRef(nameRefs(name.toTermName))
+    def writeNameRef(ref: NameRef): Unit = writeNat(ref.index)
+    def writeNameRef(name: Name): Unit = writeNameRef(nameRefs(name.toTermName))
 
-    open def writeParamSig(paramSig: Signature.ParamSig): Unit =
+    def writeParamSig(paramSig: Signature.ParamSig): Unit =
         encodedValue =
             match paramSig:
             case (paramSig: TypeName): nameRefs(paramSig.toTermName).index
@@ -65,7 +65,7 @@ open class NameBuffer extends TastyBuffer(10000):
 
         writeInt(encodedValue)
 
-    open def pickleNameContents(name: Name): Unit =
+    def pickleNameContents(name: Name): Unit =
         tag = name.toTermName.info.kind.tag
         match name.toTermName:
         case (name: SimpleName):
@@ -102,7 +102,7 @@ open class NameBuffer extends TastyBuffer(10000):
             writeByte(tag)
             withLength(writeNameRef(original))
 
-    override open def assemble(): Unit =
+    override def assemble(): Unit =
         var i := 0
         for (name, ref) in nameRefs:
             ref = nameRefs(name)

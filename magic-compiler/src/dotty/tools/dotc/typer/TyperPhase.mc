@@ -15,24 +15,24 @@ from .dotty.tools.dotc.config import Feature
 from .dotty.tools.dotc.config import SourceVersion
 from .magic import MagicTyper
 
-open class TyperPhase(addRootImports: Boolean = True) extends Phase:
+class TyperPhase(addRootImports: Boolean = True) extends Phase:
     """@param addRootImports Set to false in the REPL. Calling [[ImportInfo.withRootImports]] on the `Context`
                              for each [[CompilationUnit]] causes dotty.tools.repl.ScriptedTests to fail.
     """
     override open def phaseName: String = TyperPhase.name
     override open def description: String = TyperPhase.description
-    override open def isTyper: Boolean = True
+    override def isTyper: Boolean = True
     override open def allowsImplicitSearch: Boolean = True
     # Run regardless of parsing errors
     override open def isRunnable(using ctx: Context): Boolean = True
 
-    open def enterSyms(using Context)(using subphase: SubPhase): Boolean =
+    def enterSyms(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
             unit = ctx.compilationUnit
             ctx.typer.index(unit.untpdTree)
             typr.println("entered: " + unit.source)
 
-    open def typeCheck(using Context)(using subphase: SubPhase): Boolean =
+    def typeCheck(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
             unit = ctx.compilationUnit
             try:
@@ -45,15 +45,15 @@ open class TyperPhase(addRootImports: Boolean = True) extends Phase:
                         ctx.run.nn.suppressions.reportSuspendedMessages(unit.source)
             except CompilationUnit.SuspendException: ()
 
-    open def javaCheck(using Context)(using subphase: SubPhase): Boolean =
+    def javaCheck(using Context)(using subphase: SubPhase): Boolean =
         monitor(subphase.name):
             unit = ctx.compilationUnit
             if unit.isJava: JavaChecks.check(unit.tpdTree)
 
-    #[protected]# open def discardAfterTyper(unit: CompilationUnit)(using Context): Boolean =
+    #[protected]# def discardAfterTyper(unit: CompilationUnit)(using Context): Boolean =
         (unit.isJava and not ctx.settings.XjavaTasty.value) or unit.suspended
 
-    override open val subPhases: List[SubPhase] =
+    override val subPhases: List[SubPhase] =
         List(SubPhase("indexing"), SubPhase("typechecking"), SubPhase("checkingJava"))
 
     override open def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =

@@ -135,4 +135,4 @@ object CommandLineParser:
             params = lines.asScala.map(stripComment).filter(not _.isEmpty).mkString(" ")
             tokenize(params)
 
-    open class ParseException(msg: String) extends RuntimeException(msg)
+    class ParseException(msg: String) extends RuntimeException(msg)

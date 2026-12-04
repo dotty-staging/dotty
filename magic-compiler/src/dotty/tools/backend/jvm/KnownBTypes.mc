@@ -9,16 +9,16 @@ from scala.collection import mutable
 
 # To improve the latency of compiling simple programs, this class's properties are lazy-loaded,
 # except ObjectRef which is always used
-open class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
-    open val ObjectRef: ClassBType = loader.classBTypeFromSymbol(defn.ObjectClass)
+class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Context):
+    val ObjectRef: ClassBType = loader.classBTypeFromSymbol(defn.ObjectClass)
     private var _stringRef: ClassBType | Null := None
 
-    open def StringRef(using Context): ClassBType =
+    def StringRef(using Context): ClassBType =
         initialize(_stringRef, _stringRef := _, loader.classBTypeFromSymbol(defn.StringClass))
 
     private var _jlThrowableRef: ClassBType | Null := None
 
-    open def jlThrowableRef(using Context): ClassBType =
+    def jlThrowableRef(using Context): ClassBType =
         initialize(_jlThrowableRef, _jlThrowableRef := _, loader.classBTypeFromSymbol(defn.ThrowableClass))
 
     private val srLambdaDeserializeInternalName: String = "scala/runtime/LambdaDeserialize"
@@ -62,7 +62,7 @@ open class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Cont
 
     private var _jliLambdaDeserializeBootstrapHandle: Handle | Null := None
 
-    open def jliLambdaDeserializeBootstrapHandle(using Context): Handle =
+    def jliLambdaDeserializeBootstrapHandle(using Context): Handle =
         initialize(
             _jliLambdaDeserializeBootstrapHandle,
             _jliLambdaDeserializeBootstrapHandle := _,
@@ -71,7 +71,7 @@ open class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Cont
 
     private var _jliLambdaMetaFactoryMetafactoryHandle: Handle | Null := None
 
-    open def jliLambdaMetaFactoryMetafactoryHandle(using Context): Handle =
+    def jliLambdaMetaFactoryMetafactoryHandle(using Context): Handle =
         initialize(
             _jliLambdaMetaFactoryMetafactoryHandle,
             _jliLambdaMetaFactoryMetafactoryHandle := _,
@@ -80,7 +80,7 @@ open class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Cont
 
     private var _jliLambdaMetaFactoryAltMetafactoryHandle: Handle | Null := None
 
-    open def jliLambdaMetaFactoryAltMetafactoryHandle(using Context): Handle =
+    def jliLambdaMetaFactoryAltMetafactoryHandle(using Context): Handle =
         initialize(
             _jliLambdaMetaFactoryAltMetafactoryHandle,
             _jliLambdaMetaFactoryAltMetafactoryHandle := _,
@@ -89,7 +89,7 @@ open class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Cont
 
     private var _jliStringConcatFactoryMakeConcatWithConstantsHandle: Handle | Null := None
 
-    open def jliStringConcatFactoryMakeConcatWithConstantsHandle(using Context): Handle =
+    def jliStringConcatFactoryMakeConcatWithConstantsHandle(using Context): Handle =
         initialize(
             _jliStringConcatFactoryMakeConcatWithConstantsHandle,
             _jliStringConcatFactoryMakeConcatWithConstantsHandle := _,
@@ -98,7 +98,7 @@ open class KnownBTypes(loader: BTypeLoader)(using @constructorOnly initctx: Cont
 
     private val _boxedClassesOfPrimitive = mutable.Map.empty[PrimitiveBType, ClassBType]
 
-    open def boxedClassOfPrimitive(bType: PrimitiveBType)(using Context): ClassBType =
+    def boxedClassOfPrimitive(bType: PrimitiveBType)(using Context): ClassBType =
         """Map from primitive types to their boxed class type."""
         _boxedClassesOfPrimitive.getOrElseUpdate(
             bType,

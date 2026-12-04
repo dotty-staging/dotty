@@ -17,7 +17,7 @@ from .Names import *
 from .MegaPhase import MiniPhase
 from .inlines.Inliner import isElideableExpr
 
-open class SpecializeTuples extends MiniPhase:
+class SpecializeTuples extends MiniPhase:
     """ Specializes Tuples by replacing tuple construction and selection trees.
 
        Specifically:

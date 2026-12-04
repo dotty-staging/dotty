@@ -18,11 +18,11 @@ from .Types import *
 from .reporting import *
 from .util import *
 
-open class InteractiveDriver(open val settings: List[String], logicalRootPackage: CachedLogicalPackage) extends Driver:
+class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLogicalPackage) extends Driver:
     """ A Driver subclass designed to be used from IDEs"""
     from .tpd import *
 
-    override #[protected]# open def initCtx: Context =
+    override #[protected]# def initCtx: Context =
         new InteractiveContextBase(logicalRootPackage).initialCtx
 
     override open def sourcesRequired: Boolean = False
@@ -46,14 +46,14 @@ open class InteractiveDriver(open val settings: List[String], logicalRootPackage
         ctx
 
     private var myCtx: Context := myInitCtx
-    open def currentCtx: Context = myCtx
+    def currentCtx: Context = myCtx
     private val compiler: Compiler = new InteractiveCompiler
     private val myOpenedFiles = (new mutable.LinkedHashMap[URI, SourceFile]).withDefaultValue(NoSource)
-    open def openedFiles: Map[URI, SourceFile] = myOpenedFiles
+    def openedFiles: Map[URI, SourceFile] = myOpenedFiles
     private val myOpenedTrees = (new mutable.LinkedHashMap[URI, List[SourceTree]]).withDefaultValue(Nil)
-    open def openedTrees: Map[URI, List[SourceTree]] = myOpenedTrees
+    def openedTrees: Map[URI, List[SourceTree]] = myOpenedTrees
     private val myCompilationUnits = new mutable.LinkedHashMap[URI, CompilationUnit]
-    open def compilationUnits: Map[URI, CompilationUnit] = myCompilationUnits
+    def compilationUnits: Map[URI, CompilationUnit] = myCompilationUnits
     initialize()
 
     open def run(uri: URI, sourceCode: String): List[Diagnostic] =

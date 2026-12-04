@@ -66,10 +66,10 @@ object TastyUnpickler:
 
 from .TastyUnpickler import *
 
-open class TastyUnpickler(#[protected]# open val reader: TastyReader, isBestEffortTasty: Boolean):
+open class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: Boolean):
     from .reader import *
     private val sectionReader = mutable.Map.empty[String, TastyReader]
-    open val nameAtRef: mutable.ArrayBuffer[TermName] = new mutable.ArrayBuffer[TermName]
+    val nameAtRef: mutable.ArrayBuffer[TermName] = new mutable.ArrayBuffer[TermName]
     private def readName(): TermName = nameAtRef(readNat())
     private def readString(): String = readName().toString
 
@@ -125,7 +125,7 @@ open class TastyUnpickler(#[protected]# open val reader: TastyReader, isBestEffo
 
     open def readNames(): Unit = until(readEnd())(nameAtRef += readNameContents())
 
-    open def loadSections(): Unit =
+    def loadSections(): Unit =
         while (not isAtEnd):
             secName = readString()
             secEnd = readEnd()
@@ -135,7 +135,7 @@ open class TastyUnpickler(#[protected]# open val reader: TastyReader, isBestEffo
     readNames()
     loadSections()
 
-    open def unpickle[R](sec: SectionUnpickler[R]): Option[R] =
+    def unpickle[R](sec: SectionUnpickler[R]): Option[R] =
         [sec.unpickle(reader, nameAtRef) for reader in sectionReader.get(sec.name)]
 
-    private[dotc] open def bytes: Array[Byte] = reader.bytes
+    private[dotc] def bytes: Array[Byte] = reader.bytes

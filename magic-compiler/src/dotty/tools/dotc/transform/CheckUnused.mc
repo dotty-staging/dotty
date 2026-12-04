@@ -32,7 +32,7 @@ from scala.collection import mutable
 from .mutable import ArrayBuilder
 from .CheckUnused import *
 
-open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends MiniPhase:
+class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends MiniPhase:
     """ A compiler phase that checks for unused imports or definitions."""
     override open def phaseName: String = s"checkUnused{suffix}"
     override open def description: String = "check for unused elements"
@@ -114,7 +114,7 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
         else if not ignoreTree(tree): refUsage(sym, tree.srcPos)
         tree
 
-    override open def transformLiteral(tree: Literal)(using Context): {tree} =
+    override def transformLiteral(tree: Literal)(using Context): {tree} =
         tree.getAttachment(Typer.AdaptedTree).foreach(transformAllDeep)
         tree
 
@@ -152,13 +152,13 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
         if tree.symbol.exists and tree.symbol.isConstructor: refUsage(tree.symbol.owner, tree.srcPos)  # redundant with use of resultType in transformSelect of fun
         tree
 
-    override open def prepareForAssign(tree: Assign)(using Context): Context =
+    override def prepareForAssign(tree: Assign)(using Context): Context =
         if tree.lhs.symbol.exists:
             refInfos.addAssignmentTarget(tree.lhs.symbol)
             ctx.fresh.setProperty(EnclosingAssigns, tree :: enclosingAssigns)
         else: ctx
 
-    override open def prepareForMatch(tree: Match)(using Context): Context =
+    override def prepareForMatch(tree: Match)(using Context): Context =
         # allow case.pat against tree.selector (simple var pat only for now)
         match tree.selector:
         case Ident(nm): tree.cases.foreach(k => allowVariableBindings(List(nm), List(k.pat)))
@@ -179,7 +179,7 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
         case _: ()
         tree
 
-    override open def prepareForInlined(tree: Inlined)(using Context): Context =
+    override def prepareForInlined(tree: Inlined)(using Context): Context =
         if tree.inlinedFromOuterScope: tree.expansion.putAttachment(InlinedParameter, ())
         ctx
 
@@ -190,7 +190,7 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
                 transformAllDeep(tree.call)
         tree
 
-    override open def prepareForBind(tree: Bind)(using Context): Context =
+    override def prepareForBind(tree: Bind)(using Context): Context =
         register(tree)
         ctx
 
@@ -228,7 +228,7 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
             resolveUsage(defn.Compiletime_deferred, nme.NO_NAME, NoPrefix, tree.srcPos)
         tree
 
-    override open def prepareForDefDef(tree: DefDef)(using Context): Context =
+    override def prepareForDefDef(tree: DefDef)(using Context): Context =
         def trivial = tree.symbol.`is`(Deferred) or isUnconsuming(tree.rhs)
         def nontrivial = tree.symbol.isConstructor or tree.symbol.isAnonymousFunction
         def isDefault = tree.symbol.name.`is`(DefaultGetterName)
@@ -330,7 +330,7 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
     private def traverseAnnotations(sym: Symbol)(using Context): Unit =
         for annot in sym.denot.annotations: transformAllDeep(annot.tree)
 
-    open def refUsage(sym: Symbol, pos: SrcPos)(using Context): Unit =
+    def refUsage(sym: Symbol, pos: SrcPos)(using Context): Unit =
         """ If sym is not an enclosing element with respect to the given context, record the reference
 
             Also check that every enclosing element is not a synthetic member
@@ -365,7 +365,7 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
             assign.lhs.symbol.eq(sym) and assign.srcPos.sourcePos.contains(pos.sourcePos)
             and not mightObserve(assign.rhs)
 
-    open def resolveUsage(sym0: Symbol, name: Name, prefix: Type, pos: SrcPos, imports: Boolean = True)(using Context): Unit =
+    def resolveUsage(sym0: Symbol, name: Name, prefix: Type, pos: SrcPos, imports: Boolean = True)(using Context): Unit =
         """ Look up a reference in enclosing contexts to determine whether it was introduced by a definition or import.
             The binding of highest precedence must then be correct.
 
@@ -480,7 +480,7 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
             refInfos.sels.put(importer, ())
     end resolveUsage
 
-    open def resolveScoped(tp: Type, pos: SrcPos)(using Context): Unit =
+    def resolveScoped(tp: Type, pos: SrcPos)(using Context): Unit =
         """ Simulate implicit search for contextual implicits in lexical scope and mark any definitions or imports as used.
             Avoid cached ctx.implicits because it needs the precise import context that introduces the given.
         """
@@ -558,17 +558,17 @@ object CheckUnused:
     def PostInlining() = CheckUnused(PhaseMode.Resolve, "PostInlining")
     def PostPatMat() = CheckUnused(PhaseMode.Report, "PostPatMat")
 
-    open class RefInfos:
-        open val defs = mutable.Set.empty[(Symbol, SrcPos)]  # definitions with tree pos
-        open val pats = mutable.Set.empty[(Symbol, SrcPos)]  # pattern variables with tree pos
-        open val refs = mutable.Set.empty[Symbol]  # references
-        open val asss = mutable.Set.empty[Symbol]  # targets of assignment
-        open val skip = mutable.Set.empty[Symbol]  # methods to skip (don't warn about their params)
-        open val nowarn = mutable.Set.empty[Symbol]  # marked @nowarn
-        open val untupled = mutable.Set.empty[Symbol]  # locals that were untupled params
-        open val calls = new IdentityHashMap[Tree, Unit]  # inlined call already seen
-        open val imps = new IdentityHashMap[Import, Unit]  # imports
-        open val sels = new IdentityHashMap[ImportSelector, Unit]  # matched selectors
+    class RefInfos:
+        val defs = mutable.Set.empty[(Symbol, SrcPos)]  # definitions with tree pos
+        val pats = mutable.Set.empty[(Symbol, SrcPos)]  # pattern variables with tree pos
+        val refs = mutable.Set.empty[Symbol]  # references
+        val asss = mutable.Set.empty[Symbol]  # targets of assignment
+        val skip = mutable.Set.empty[Symbol]  # methods to skip (don't warn about their params)
+        val nowarn = mutable.Set.empty[Symbol]  # marked @nowarn
+        val untupled = mutable.Set.empty[Symbol]  # locals that were untupled params
+        val calls = new IdentityHashMap[Tree, Unit]  # inlined call already seen
+        val imps = new IdentityHashMap[Import, Unit]  # imports
+        val sels = new IdentityHashMap[ImportSelector, Unit]  # matched selectors
 
         open def register(tree: Tree)(using Context): Unit =
             match tree:
@@ -591,9 +591,9 @@ object CheckUnused:
             case _: if tree.symbol `ne` NoSymbol: defs.addOne((tree.symbol, tree.srcPos))  # TODO is this a code path
 
         var inliners := 0  # depth of inline def (not inlined yet)
-        open def addAssignmentTarget(sym: Symbol): Unit = asss.addOne(sym)
-        open def addRef(sym: Symbol): Unit = refs.addOne(sym)
-        open def hasRef(sym: Symbol): Boolean = refs(sym)
+        def addAssignmentTarget(sym: Symbol): Unit = asss.addOne(sym)
+        def addRef(sym: Symbol): Unit = refs.addOne(sym)
+        def hasRef(sym: Symbol): Boolean = refs(sym)
         # currently compiletime.testing is completely erased, so ignore the unit
         var isNullified := False
     end RefInfos

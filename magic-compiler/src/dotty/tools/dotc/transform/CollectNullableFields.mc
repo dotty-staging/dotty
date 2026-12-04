@@ -11,7 +11,7 @@ object CollectNullableFields:
     val name: String = "collectNullableFields"
     val description: String = "collect fields that can be nulled out after use in lazy initialization"
 
-open class CollectNullableFields extends MiniPhase:
+class CollectNullableFields extends MiniPhase:
     """ Collect fields that can be nulled out after use in lazy initialization.
 
         This information is used during lazy val transformation to assign null to private
@@ -79,7 +79,7 @@ open class CollectNullableFields extends MiniPhase:
     override open def transformIdent(tree: Ident)(using Context): Tree = recordUse(tree)
     override open def transformSelect(tree: Select)(using Context): Tree = recordUse(tree)
 
-    open def lazyValNullables(using Context): IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]] =
+    def lazyValNullables(using Context): IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]] =
         """ Map lazy values to the fields they should null after initialization."""
         result = new IdentityHashMap[Symbol, mutable.ListBuffer[Symbol]]
         nullability.foreach:

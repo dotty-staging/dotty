@@ -13,13 +13,13 @@ from .Symbols import Symbol, ClassSymbol
 from .util import SimpleIdentitySet, EqHashMap
 from .Capabilities import Capability
 
-open class CCState:
+class CCState:
     """ Capture checking state, which is known to other capture checking components"""
     from .CCState import *
 
     # ------ Error diagnostics -----------------------------
 
-    open val approxWarnings: mutable.ListBuffer[Message] = mutable.ListBuffer.empty
+    val approxWarnings: mutable.ListBuffer[Message] = mutable.ListBuffer.empty
     """ Warnings relating to upper approximations of capture sets with
         existentially bound variables.
     """
@@ -28,7 +28,7 @@ open class CCState:
 
     private var myMapVars := True
 
-    open def mapVars(using Context) = myMapVars
+    def mapVars(using Context) = myMapVars
     """ When mapping a capture set variable with a BiTypeMap, should we create a BiMapped set
         so that future elements can also be mapped, and elements added to the BiMapped
         are back-propagated? Or should we return the capture set as is? Turned off when
@@ -51,9 +51,9 @@ open class CCState:
     # ------ Iteration count of capture checking run
 
     private var iterCount := 0
-    open def iterationId = iterCount
+    def iterationId = iterCount
 
-    open def nextIteration[T](op: => T): T =
+    def nextIteration[T](op: => T): T =
         iterCount += 1
         try: op
         finally: iterCount -= 1
@@ -64,10 +64,10 @@ open class CCState:
 
     private var mySepCheck := False
 
-    open def isSepCheck = mySepCheck
+    def isSepCheck = mySepCheck
     """ Are we currently running separation checks?"""
 
-    open def inSepCheck(op: => Unit): Unit =
+    def inSepCheck(op: => Unit): Unit =
         saved = mySepCheck
         mySepCheck := True
         try: op
@@ -91,7 +91,7 @@ open class CCState:
 
     # ----- Mirrors for local vars -------------------------
 
-    open val varMirrors = util.EqHashMap[Symbol, Symbol]()
+    val varMirrors = util.EqHashMap[Symbol, Symbol]()
     """ A cache for mirrors of local mutable vars"""
 
     # ------ Context info accessed from companion object when isCaptureCheckingOrSetup is true
@@ -109,15 +109,15 @@ open class CCState:
     # ------- Caches for symbols --------------------------------------------------
 
     #[ A cache for CaptureOps.useSet ]#
-    private[cc] open val useSetCache: EqHashMap[Symbol, CaptureSet] = EqHashMap()
+    private[cc] val useSetCache: EqHashMap[Symbol, CaptureSet] = EqHashMap()
 
-    open val localCapClassifiersAndFieldsCache: EqHashMap[Symbol, (List[ClassSymbol], List[Symbol])] =
+    val localCapClassifiersAndFieldsCache: EqHashMap[Symbol, (List[ClassSymbol], List[Symbol])] =
         EqHashMap()
     """ A cache that stores for each class the classifiers of all LocalCap instances
         in the types of its fields and the fields that contribute such LocalCap instances.
     """
 
-    open val fieldsWithExplicitTypes: EqHashMap[ClassSymbol, List[Symbol]] = EqHashMap()
+    val fieldsWithExplicitTypes: EqHashMap[ClassSymbol, List[Symbol]] = EqHashMap()
     """ A map from class symbols in the current compilation unit to those of their fields
         that have an explicit type given. Used in `captureSetImpliedByFields`
         to avoid forcing fields with inferred types prematurely. The test file

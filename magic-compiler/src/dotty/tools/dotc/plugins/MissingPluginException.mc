@@ -10,7 +10,7 @@ from java.util import Properties
 from scala.util import Failure, Success, Try
 from scala.annotation import nowarn
 from scala.collection import mutable
-open class MissingPluginException(path: String) extends PluginLoadException(path, s"No plugin in path {path}")
+class MissingPluginException(path: String) extends PluginLoadException(path, s"No plugin in path {path}")
 
 object MissingPluginException:
     def apply(paths: List[Path]): MissingPluginException =

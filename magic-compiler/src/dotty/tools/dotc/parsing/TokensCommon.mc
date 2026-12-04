@@ -10,11 +10,11 @@ abstract class TokensCommon:
     def maxToken: Int
     type Token = Int
     type TokenSet = BitSet
-    open def tokenRange(lo: Int, hi: Int): TokenSet = BitSet(*(lo `to` hi))
-    open val tokenString: Array[String | Null] = new Array[String | Null](maxToken + 1)
+    def tokenRange(lo: Int, hi: Int): TokenSet = BitSet(*(lo `to` hi))
+    val tokenString: Array[String | Null] = new Array[String | Null](maxToken + 1)
     open val debugString: Array[String | Null] = new Array[String | Null](maxToken + 1)
 
-    open def enter(token: Int, str: String, debugStr: String = ""): Unit =
+    def enter(token: Int, str: String, debugStr: String = ""): Unit =
         assert(tokenString(token) == None)
         tokenString(token) := str
         debugString(token) := if (debugStr.isEmpty): str else: debugStr
@@ -122,7 +122,7 @@ abstract class TokensCommon:
     #inline val VIEWBOUND = 84;        enter(VIEWBOUND, "<%")
 
     val keywords: TokenSet
-    open def isKeyword(token: Token): Boolean = keywords `contains` token
+    def isKeyword(token: Token): Boolean = keywords `contains` token
 
     inline val LPAREN = 91
     """ parentheses"""
@@ -138,7 +138,7 @@ abstract class TokensCommon:
     inline val firstParen = LPAREN
     inline val lastParen = OUTDENT
 
-    open def buildKeywordMap(keywords: TokenSet): Map[SimpleName, Token] =
+    def buildKeywordMap(keywords: TokenSet): Map[SimpleName, Token] =
         pairs =
             [(termName(ts.nn), kw) for kw in keywords.iterator for ts = tokenString(kw) if ts != None and not ts.contains(c' ')]
 

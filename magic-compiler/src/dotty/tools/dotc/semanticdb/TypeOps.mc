@@ -13,7 +13,7 @@ from .dotty.tools.dotc import semanticdb as s
 from .Scala3 import FakeSymbol, SemanticSymbol, WildcardTypeSymbol, TypeParamRefSymbol, TermParamRefSymbol, RefinementSymbol
 from .dotty.tools.dotc.util.chaining import *
 
-private[semanticdb] open class TypeOps:
+private[semanticdb] class TypeOps:
     from .SymbolScopeOps import *
     from .Scala3 import witness *
     private val paramRefSymtab = mutable.Map.empty[(LambdaType, Name), Symbol]
@@ -21,7 +21,7 @@ private[semanticdb] open class TypeOps:
     # save generated fake symbols so we can insert them into symbols section of SemanticDB.
     # Insertion ordered: their hash codes depend on identity hash codes of names, and the
     # iteration order decides the numbering of local symbols.
-    open val fakeSymbols = mutable.LinkedHashSet.empty[FakeSymbol]
+    val fakeSymbols = mutable.LinkedHashSet.empty[FakeSymbol]
     witness val typeOps: TypeOps = self
 
     extension [T <: LambdaType | RefinedType](symtab: mutable.Map[(T, Name), Symbol]):
@@ -55,7 +55,7 @@ private[semanticdb] open class TypeOps:
         fakeSymbols.add(sym)
 
     extension (tpe: Type):
-        open def lookupSym(name: Name)(using Context): Option[Symbol] =
+        def lookupSym(name: Name)(using Context): Option[Symbol] =
             def loop(ty: Type): Option[Symbol] =
                 match ty:
                 case (rt: RefinedType): refinementSymtab.lookup(rt, name).orElse(loop(rt.parent))
@@ -66,7 +66,7 @@ private[semanticdb] open class TypeOps:
 
             loop(tpe.dealias)
 
-        open def toSemanticSig(using LinkMode, Context, SemanticSymbolBuilder)(sym: Symbol): s.Signature =
+        def toSemanticSig(using LinkMode, Context, SemanticSymbolBuilder)(sym: Symbol): s.Signature =
             def enterParamRef(tpe: Type): Unit =
                 match tpe:
                 case (lam: LambdaType):
@@ -198,7 +198,7 @@ private[semanticdb] open class TypeOps:
 
             loop(tpe)
 
-        open def toSemanticType(sym: Symbol)(using LinkMode, SemanticSymbolBuilder, Context): s.Type =
+        def toSemanticType(sym: Symbol)(using LinkMode, SemanticSymbolBuilder, Context): s.Type =
             from .ConstantOps import *
 
             def loop(tpe: Type): s.Type =

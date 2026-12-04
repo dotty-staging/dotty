@@ -42,7 +42,7 @@ object Pickler:
         only in backend.
     """
 
-    open class AsyncTastyHolder #[private]# (open val earlyOut: Option[AbstractFile], incCallback: IncrementalCallback | Null)(using @constructorOnly ex: ExecutionContext):
+    class AsyncTastyHolder #[private]# (val earlyOut: Option[AbstractFile], incCallback: IncrementalCallback | Null)(using @constructorOnly ex: ExecutionContext):
         """ Pipelining support. With `-Yearly-tasty-output`, TASTy files are written after the pickler,
             and zinc is notified via `apiPhaseCompleted` / `dependencyPhaseCompleted`. sbt can then start
             downstream projects while this compiler still runs.
@@ -69,10 +69,10 @@ object Pickler:
         from .AsyncTastyHolder import Signal, State
         private var writeScheduled := False
 
-        open def signalWriteScheduled(): Unit = writeScheduled := True
+        def signalWriteScheduled(): Unit = writeScheduled := True
         """ Called by the pickler once the TASTy write is queued; `sync` then waits for it to finish."""
 
-        open def cancel(): Unit =
+        def cancel(): Unit =
             """ Stop waiting for work that will never happen. Called at the end of a run, which may not
                 have reached the phases this work waits for, e.g. because of errors. A queued TASTy write is not
                 canceled: zinc's callbacks depend on it, and it always completes.
@@ -107,16 +107,16 @@ object Pickler:
             completeZincPhase(apiCompleted, asyncDependenciesSent, "Dependencies")(incCallback.nn.dependencyPhaseCompleted()).map:
                 _.flatMap(_.pending)
 
-        open def sync(): Option[BufferingReporter] =
+        def sync(): Option[BufferingReporter] =
             """ awaits the state of async TASTy operations indefinitely, returns optionally any buffered reports."""
             Await.result(backendFuture, Duration.Inf)
 
-        open def signalAPISent(): Unit = if incCallback != None: asyncAPISent.trySuccess(Signal.Done)
+        def signalAPISent(): Unit = if incCallback != None: asyncAPISent.trySuccess(Signal.Done)
 
-        open def signalDependenciesSent(): Unit =
+        def signalDependenciesSent(): Unit =
             if incCallback != None: asyncDependenciesSent.trySuccess(Signal.Done)
 
-        open def signalAsyncTastyWritten()(using ctx: ReadOnlyContext): Unit =
+        def signalAsyncTastyWritten()(using ctx: ReadOnlyContext): Unit =
             """ should only be called once"""
             done = not ctx.run.suspendedAtTyperPhase
             if done:
@@ -181,7 +181,7 @@ object Pickler:
         except Exception as ex: ctx.reporter.exception(em"closing early output writer", ex)
         finally: async.signalAsyncTastyWritten()
 
-    open class EarlyFileWriter #[private]# (writer: TastyWriter):
+    class EarlyFileWriter #[private]# (writer: TastyWriter):
         from writer export writeTasty, close
 
     object EarlyFileWriter:
@@ -298,7 +298,7 @@ object Pickler:
                 val reporter = EagerReporter()
                 val run = readRun
 
-open class Pickler extends Phase:
+class Pickler extends Phase:
     """ This phase pickles trees"""
     from .ast.tpd import *
     private def doAsyncTasty(using Context): Boolean = ctx.run.nn.asyncTasty.isDefined
@@ -374,7 +374,7 @@ open class Pickler extends Phase:
         if cls.`is`(Module): cls.binaryClassName.stripSuffix(str.MODULE_SUFFIX) else: cls.binaryClassName
 
     # This can be called inside a Future in a background thread, it must not capture a Context
-    open def computePickled(pickler: TastyPickler, treePkl: TreePickler, tree: Tree, unit: CompilationUnit, internalName: String, attributes: Attributes, dropComments: Boolean #[ctx.settings.XdropComments.value]#): Array[Byte] =
+    def computePickled(pickler: TastyPickler, treePkl: TreePickler, tree: Tree, unit: CompilationUnit, internalName: String, attributes: Attributes, dropComments: Boolean #[ctx.settings.XdropComments.value]#): Array[Byte] =
         serialized.run: scratch =>
             treePkl.compactify(scratch)
             if tree.span.exists:

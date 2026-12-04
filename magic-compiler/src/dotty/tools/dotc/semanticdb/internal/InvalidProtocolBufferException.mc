@@ -1,6 +1,6 @@
 # package dotty.tools.dotc.semanticdb.internal
 from java.io import IOException
-@SerialVersionUID(-1616151763072450476) open class InvalidProtocolBufferException(description: String) extends IOException(description)
+@SerialVersionUID(-1616151763072450476) class InvalidProtocolBufferException(description: String) extends IOException(description)
 
 object InvalidProtocolBufferException:
     def truncatedMessage(): InvalidProtocolBufferException =

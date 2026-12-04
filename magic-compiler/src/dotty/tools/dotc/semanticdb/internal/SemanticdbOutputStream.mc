@@ -116,7 +116,7 @@ object SemanticdbOutputStream:
     def computeSFixed64SizeNoTag(value: Long): Int = LITTLE_ENDIAN_64_SIZE
     def computeSInt32SizeNoTag(value: Int): Int = computeRawVarint32Size(encodeZigZag32(value))
     def computeSInt64SizeNoTag(value: Long): Int = computeRawVarint64Size(encodeZigZag64(value))
-    @SerialVersionUID(-6947486886997889499) open class OutOfSpaceException() extends IOException("SemanticdbOutputStream was writing to a flat byte array and ran " + "out of space.")
+    @SerialVersionUID(-6947486886997889499) class OutOfSpaceException() extends IOException("SemanticdbOutputStream was writing to a flat byte array and ran " + "out of space.")
 
     def computeTagSize(fieldNumber: Int): Int =
         computeRawVarint32Size(WireFormat.makeTag(fieldNumber, 0))
@@ -145,7 +145,7 @@ object SemanticdbOutputStream:
     def encodeZigZag32(n: Int): Int = (n << 1) ^ (n >> 31)
     def encodeZigZag64(n: Long): Long = (n << 1) ^ (n >> 63)
 
-open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byte]):
+class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byte]):
     private def refreshBuffer(): OutputStream =
         if (output == None): raise new OutOfSpaceException
         output.write(buffer, 0, position)
@@ -154,52 +154,52 @@ open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byt
 
     open def flush(): Unit = if (output != None): refreshBuffer()
 
-    open def spaceLeft(): Int =
+    def spaceLeft(): Int =
         if (output == None): limit - position
         else:
             raise:
                 new UnsupportedOperationException("spaceLeft() can only be called on SemanticdbOutputStreams that are " + "writing to a flat array.")
 
-    open def checkNoSpaceLeft(): Unit =
+    def checkNoSpaceLeft(): Unit =
         if (spaceLeft() != 0): raise new IllegalStateException("Did not write as much data as expected.")
 
     private var position := 0
     private val limit = buffer.length
     private var totalBytesWritten: Int := 0
 
-    open def writeDouble(fieldNumber: Int, value: Double): Unit =
+    def writeDouble(fieldNumber: Int, value: Double): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_FIXED64)
         writeDoubleNoTag(value)
 
-    open def writeFloat(fieldNumber: Int, value: Float): Unit =
+    def writeFloat(fieldNumber: Int, value: Float): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_FIXED32)
         writeFloatNoTag(value)
 
-    open def writeUInt64(fieldNumber: Int, value: Long): Unit =
+    def writeUInt64(fieldNumber: Int, value: Long): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_VARINT)
         writeUInt64NoTag(value)
 
-    open def writeInt64(fieldNumber: Int, value: Long): Unit =
+    def writeInt64(fieldNumber: Int, value: Long): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_VARINT)
         writeInt64NoTag(value)
 
-    open def writeInt32(fieldNumber: Int, value: Int): Unit =
+    def writeInt32(fieldNumber: Int, value: Int): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_VARINT)
         writeInt32NoTag(value)
 
-    open def writeFixed64(fieldNumber: Int, value: Long): Unit =
+    def writeFixed64(fieldNumber: Int, value: Long): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_FIXED64)
         writeFixed64NoTag(value)
 
-    open def writeFixed32(fieldNumber: Int, value: Int): Unit =
+    def writeFixed32(fieldNumber: Int, value: Int): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_FIXED32)
         writeFixed32NoTag(value)
 
-    open def writeBool(fieldNumber: Int, value: Boolean): Unit =
+    def writeBool(fieldNumber: Int, value: Boolean): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_VARINT)
         writeBoolNoTag(value)
 
-    open def writeString(fieldNumber: Int, value: String): Unit =
+    def writeString(fieldNumber: Int, value: String): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_LENGTH_DELIMITED)
         writeStringNoTag(value)
 
@@ -208,67 +208,67 @@ open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byt
     #   writeBytesNoTag(value)
     # }
 
-    open def writeByteArray(fieldNumber: Int, value: Array[Byte]): Unit =
+    def writeByteArray(fieldNumber: Int, value: Array[Byte]): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_LENGTH_DELIMITED)
         writeByteArrayNoTag(value)
 
-    open def writeByteArray(fieldNumber: Int, value: Array[Byte], offset: Int, length: Int): Unit =
+    def writeByteArray(fieldNumber: Int, value: Array[Byte], offset: Int, length: Int): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_LENGTH_DELIMITED)
         writeByteArrayNoTag(value, offset, length)
 
-    open def writeByteBuffer(fieldNumber: Int, value: ByteBuffer): Unit =
+    def writeByteBuffer(fieldNumber: Int, value: ByteBuffer): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_LENGTH_DELIMITED)
         writeByteBufferNoTag(value)
 
-    open def writeUInt32(fieldNumber: Int, value: Int): Unit =
+    def writeUInt32(fieldNumber: Int, value: Int): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_VARINT)
         writeUInt32NoTag(value)
 
-    open def writeEnum(fieldNumber: Int, value: Int): Unit =
+    def writeEnum(fieldNumber: Int, value: Int): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_VARINT)
         writeEnumNoTag(value)
 
-    open def writeSFixed32(fieldNumber: Int, value: Int): Unit =
+    def writeSFixed32(fieldNumber: Int, value: Int): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_FIXED32)
         writeSFixed32NoTag(value)
 
-    open def writeSFixed64(fieldNumber: Int, value: Long): Unit =
+    def writeSFixed64(fieldNumber: Int, value: Long): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_FIXED64)
         writeSFixed64NoTag(value)
 
-    open def writeSInt32(fieldNumber: Int, value: Int): Unit =
+    def writeSInt32(fieldNumber: Int, value: Int): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_VARINT)
         writeSInt32NoTag(value)
 
-    open def writeSInt64(fieldNumber: Int, value: Long): Unit =
+    def writeSInt64(fieldNumber: Int, value: Long): Unit =
         writeTag(fieldNumber, WireFormat.WIRETYPE_VARINT)
         writeSInt64NoTag(value)
 
-    open def writeDoubleNoTag(value: Double): Unit =
+    def writeDoubleNoTag(value: Double): Unit =
         writeRawLittleEndian64(java.lang.Double.doubleToLongBits(value))
 
-    open def writeFloatNoTag(value: Float): Unit =
+    def writeFloatNoTag(value: Float): Unit =
         writeRawLittleEndian32(java.lang.Float.floatToIntBits(value))
 
-    open def writeUInt64NoTag(value: Long): Unit = writeRawVarint64(value)
-    open def writeInt64NoTag(value: Long): Unit = writeRawVarint64(value)
+    def writeUInt64NoTag(value: Long): Unit = writeRawVarint64(value)
+    def writeInt64NoTag(value: Long): Unit = writeRawVarint64(value)
 
-    open def writeInt32NoTag(value: Int): Unit =
+    def writeInt32NoTag(value: Int): Unit =
         if (value >= 0): writeRawVarint32(value) else: writeRawVarint64(value)
 
-    open def writeFixed64NoTag(value: Long): Unit = writeRawLittleEndian64(value)
-    open def writeFixed32NoTag(value: Int): Unit = writeRawLittleEndian32(value)
-    open def writeBoolNoTag(value: Boolean): Unit = writeRawByte(if (value): 1 else: 0)
+    def writeFixed64NoTag(value: Long): Unit = writeRawLittleEndian64(value)
+    def writeFixed32NoTag(value: Int): Unit = writeRawLittleEndian32(value)
+    def writeBoolNoTag(value: Boolean): Unit = writeRawByte(if (value): 1 else: 0)
 
-    open def writeStringNoTag(value: String): Unit =
+    def writeStringNoTag(value: String): Unit =
         bytes = value.getBytes(StandardCharsets.UTF_8)
         writeRawVarint32(bytes.length)
         writeRawBytes(bytes)
 
-    open def writeTag(fieldNumber: Int, wireType: Int): Unit =
+    def writeTag(fieldNumber: Int, wireType: Int): Unit =
         writeRawVarint32(WireFormat.makeTag(fieldNumber, wireType))
 
-    open def writeRawVarint32(value0: Int): Unit =
+    def writeRawVarint32(value0: Int): Unit =
         var value := value0
         while (True):
             if ((value & ~0x7F) == 0):
@@ -278,7 +278,7 @@ open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byt
                 writeRawByte((value & 0x7F) | 0x80)
                 value >>>= 7
 
-    open def writeRawVarint64(value0: Long): Unit =
+    def writeRawVarint64(value0: Long): Unit =
         var value := value0
         while (True):
             if ((value & ~(127: Long)) == 0):
@@ -288,13 +288,13 @@ open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byt
                 writeRawByte((value.toInt & 0x7F) | 0x80)
                 value >>>= 7
 
-    open def writeRawLittleEndian32(value: Int): Unit =
+    def writeRawLittleEndian32(value: Int): Unit =
         writeRawByte((value) & 0xFF)
         writeRawByte((value >> 8) & 0xFF)
         writeRawByte((value >> 16) & 0xFF)
         writeRawByte((value >> 24) & 0xFF)
 
-    open def writeRawLittleEndian64(value: Long): Unit =
+    def writeRawLittleEndian64(value: Long): Unit =
         writeRawByte((value).toInt & 0xFF)
         writeRawByte((value >> 8).toInt & 0xFF)
         writeRawByte((value >> 16).toInt & 0xFF)
@@ -309,31 +309,31 @@ open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byt
     #   writeRawBytes(value)
     # }
 
-    open def writeByteArrayNoTag(value: Array[Byte]): Unit =
+    def writeByteArrayNoTag(value: Array[Byte]): Unit =
         writeRawVarint32(value.length)
         writeRawBytes(value)
 
-    open def writeByteArrayNoTag(value: Array[Byte], offset: Int, length: Int): Unit =
+    def writeByteArrayNoTag(value: Array[Byte], offset: Int, length: Int): Unit =
         writeRawVarint32(length)
         writeRawBytes(value, offset, length)
 
-    open def writeByteBufferNoTag(value: ByteBuffer): Unit =
+    def writeByteBufferNoTag(value: ByteBuffer): Unit =
         writeRawVarint32(value.capacity())
         writeRawBytes(value)
 
-    open def writeUInt32NoTag(value: Int): Unit = writeRawVarint32(value)
-    open def writeEnumNoTag(value: Int): Unit = writeInt32NoTag(value)
-    open def writeSFixed32NoTag(value: Int): Unit = writeRawLittleEndian32(value)
-    open def writeSFixed64NoTag(value: Long): Unit = writeRawLittleEndian64(value)
-    open def writeSInt32NoTag(value: Int): Unit = writeRawVarint32(encodeZigZag32(value))
-    open def writeSInt64NoTag(value: Long): Unit = writeRawVarint64(encodeZigZag64(value))
+    def writeUInt32NoTag(value: Int): Unit = writeRawVarint32(value)
+    def writeEnumNoTag(value: Int): Unit = writeInt32NoTag(value)
+    def writeSFixed32NoTag(value: Int): Unit = writeRawLittleEndian32(value)
+    def writeSFixed64NoTag(value: Long): Unit = writeRawLittleEndian64(value)
+    def writeSInt32NoTag(value: Int): Unit = writeRawVarint32(encodeZigZag32(value))
+    def writeSInt64NoTag(value: Long): Unit = writeRawVarint64(encodeZigZag64(value))
 
-    open def writeRawByte(value: Byte): Unit =
+    def writeRawByte(value: Byte): Unit =
         if (position == limit): refreshBuffer()
         buffer(position) := value
         position += 1
 
-    open def writeRawByte(value: Int): Unit = writeRawByte(value.toByte)
+    def writeRawByte(value: Int): Unit = writeRawByte(value.toByte)
     # def writeRawBytes(value: ByteString): Unit = {
     #   var offset = 0
     #   var length = value.size
@@ -365,9 +365,9 @@ open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byt
     #   }
     # }
 
-    open def writeRawBytes(value: Array[Byte]): Unit = writeRawBytes(value, 0, value.length)
+    def writeRawBytes(value: Array[Byte]): Unit = writeRawBytes(value, 0, value.length)
 
-    open def writeRawBytes(value: ByteBuffer): Unit =
+    def writeRawBytes(value: ByteBuffer): Unit =
         if (value.hasArray()): writeRawBytes(value.array(), value.arrayOffset(), value.capacity())
         else:
             duplicated = value.duplicate()
@@ -396,7 +396,7 @@ open class SemanticdbOutputStream(output: OutputStream | Null, buffer: Array[Byt
             position := length
             totalBytesWritten += length
 
-    open def writeRawBytes(value: Array[Byte], offset0: Int, length0: Int): Unit =
+    def writeRawBytes(value: Array[Byte], offset0: Int, length0: Int): Unit =
         var offset := offset0
         var length := length0
         if (limit - position >= length):

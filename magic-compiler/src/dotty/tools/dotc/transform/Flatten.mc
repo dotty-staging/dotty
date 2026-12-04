@@ -10,7 +10,7 @@ from .MegaPhase import MiniPhase
 from .util import Store
 from scala.compiletime import uninitialized
 
-open class Flatten extends MiniPhase, SymTransformer:
+class Flatten extends MiniPhase, SymTransformer:
     """ Lift nested classes to toplevel"""
     from .ast.tpd import *
     override open def phaseName: String = Flatten.name

@@ -105,18 +105,18 @@ object desugar:
 
     # ----- DerivedTypeTrees -----------------------------------
 
-    open class SetterParamTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
-        open def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.info.resultType)
+    class SetterParamTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+        def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.info.resultType)
 
-    open class TypeRefTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
-        open def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.typeRef)
+    class TypeRefTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+        def derivedTree(sym: Symbol)(using Context): tpd.TypeTree = tpd.TypeTree(sym.typeRef)
 
-    open class TermRefTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
-        open def derivedTree(sym: Symbol)(using Context): tpd.Tree = tpd.ref(sym)
+    class TermRefTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+        def derivedTree(sym: Symbol)(using Context): tpd.Tree = tpd.ref(sym)
 
-    open class DerivedFromParamTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
+    class DerivedFromParamTree()(using @constructorOnly src: SourceFile) extends DerivedTypeTree:
         """ A type tree that computes its type from an existing parameter."""
-        override open def ensureCompletions(using Context): Unit =
+        override def ensureCompletions(using Context): Unit =
             """ Complete the appropriate constructors so that OriginalSymbol attachments are
                 pushed to DerivedTypeTrees.
             """
@@ -149,7 +149,7 @@ object desugar:
                     if (ctx.owner.`is`(ModuleClass)): completeConstructor(ctx.owner.linkedClass)
                 else: ensureCompletions(using ctx.outer)
 
-        open def derivedTree(sym: Symbol)(using Context): tpd.TypeTree =
+        def derivedTree(sym: Symbol)(using Context): tpd.TypeTree =
             """ Return info of original symbol, where all references to siblings of the
                 original symbol (i.e. sibling and original symbol have the same owner)
                 are rewired to same-named parameters or accessors in the scope enclosing

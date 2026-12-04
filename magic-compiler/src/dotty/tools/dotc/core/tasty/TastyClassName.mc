@@ -10,18 +10,18 @@ from .StdNames import nme
 from .TastyUnpickler import *
 from .dotty.tools.tasty.TastyFormat import ASTsSection
 
-open class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
+class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False):
     """ Reads the package and class name of the class contained in this TASTy"""
-    open val unpickler: TastyUnpickler = TastyUnpickler(bytes, isBestEffortTasty)
+    val unpickler: TastyUnpickler = TastyUnpickler(bytes, isBestEffortTasty)
     from .unpickler import nameAtRef, unpickle
 
-    open def readName(): Option[(TermName, TermName)] = unpickle(new TreeSectionUnpickler)
+    def readName(): Option[(TermName, TermName)] = unpickle(new TreeSectionUnpickler)
     """ Returns a tuple with the package and class names"""
 
-    open class TreeSectionUnpickler extends SectionUnpickler[(TermName, TermName)](ASTsSection):
+    class TreeSectionUnpickler extends SectionUnpickler[(TermName, TermName)](ASTsSection):
         from .dotty.tools.tasty.TastyFormat import *
 
-        open def unpickle(reader: TastyReader, tastyName: NameTable): (TermName, TermName) =
+        def unpickle(reader: TastyReader, tastyName: NameTable): (TermName, TermName) =
             from .reader import *
 
             def readNames(packageName: TermName): (TermName, TermName) =
@@ -55,6 +55,6 @@ open class TastyClassName(bytes: Array[Byte], isBestEffortTasty: Boolean = False
             readNames(nme.EMPTY_PACKAGE)
 
         extension (reader: TastyReader):
-            open def readName() =
+            def readName() =
                 idx = reader.readNat()
                 nameAtRef(idx)

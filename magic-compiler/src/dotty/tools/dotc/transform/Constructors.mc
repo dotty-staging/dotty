@@ -19,7 +19,7 @@ object Constructors:
     val name: String = "constructors"
     val description: String = "collect initialization code in primary constructors"
 
-open class Constructors extends MiniPhase, IdentityDenotTransformer:
+class Constructors extends MiniPhase, IdentityDenotTransformer:
     """ This transform
          - moves initializers from body to constructor.
          - makes all supercalls explicit

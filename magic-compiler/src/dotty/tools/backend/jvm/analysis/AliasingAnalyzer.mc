@@ -21,7 +21,7 @@ from .org.objectweb.asm.tree import *
 from .org.objectweb.asm.tree.analysis import *
 from .dotty.tools.backend.jvm.BCodeUtils import peekStack, stackTop
 
-open class AliasingAnalyzer[V <: Value](interpreter: Interpreter[V]) extends Analyzer[V](interpreter):
+class AliasingAnalyzer[V <: Value](interpreter: Interpreter[V]) extends Analyzer[V](interpreter):
     """An analyzer that uses AliasingFrames instead of bare Frames. This can be used when an analysis
        needs to track aliases, but doesn't require a more specific Frame subclass.
     """

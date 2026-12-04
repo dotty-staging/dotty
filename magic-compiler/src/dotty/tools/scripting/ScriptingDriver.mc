@@ -8,8 +8,8 @@ from .dotty.tools.io import PlainDirectory, Directory
 from .dotty.tools.dotc.classpath import ClassPath
 from .Util import *
 
-open class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs: Array[String]) extends Driver:
-    open def compileAndRun(pack: (Context ?=> (Path, Seq[Path], String) => Boolean) | Null = None): Option[Throwable] =
+class ScriptingDriver(compilerArgs: Array[String], scriptFile: File, scriptArgs: Array[String]) extends Driver:
+    def compileAndRun(pack: (Context ?=> (Path, Seq[Path], String) => Boolean) | Null = None): Option[Throwable] =
         outDir = Files.createTempDirectory("scala3-scripting")
         outDir.toFile.deleteOnExit()
         match setup(compilerArgs :+ scriptFile.getAbsolutePath, initCtx.fresh):

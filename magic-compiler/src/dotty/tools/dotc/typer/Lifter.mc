@@ -28,20 +28,20 @@ abstract class Lifter:
     def noLift(expr: Tree)(using Context): Boolean
     """ Test indicating `expr` does not need lifting"""
 
-    #[protected]# open def exprLifter: Lifter = NoLift
+    #[protected]# def exprLifter: Lifter = NoLift
     """ The corresponding lifter for pass-by-name arguments"""
 
     private def lifterFor(paramType: Type): Lifter =
         if paramType.isInstanceOf[ExprType]: exprLifter else: self
 
-    open def wouldLift(arg: tpd.Tree, paramType: Type)(using Context): Boolean =
+    def wouldLift(arg: tpd.Tree, paramType: Type)(using Context): Boolean =
         """ Returns true if the argument would be lifted for the given parameter type."""
         not paramType.hasAnnotation(defn.InlineParamAnnot) and not lifterFor(paramType).noLift(arg)
 
-    #[protected]# open def liftedFlags: FlagSet = EmptyFlags
+    #[protected]# def liftedFlags: FlagSet = EmptyFlags
     """ The flags of a lifted definition"""
 
-    #[protected]# open def liftedDef(sym: TermSymbol, rhs: Tree)(using Context): MemberDef =
+    #[protected]# def liftedDef(sym: TermSymbol, rhs: Tree)(using Context): MemberDef =
         """ The tree of a lifted definition"""
         # Mark the type of lifted definitions as inferred
         ValDef(sym, rhs, inferred = True)
@@ -82,7 +82,7 @@ abstract class Lifter:
             defs += liftedTree
             liftedRef(lifted, liftedType, expr).withSpan(expr.span.focus)
 
-    open def liftAssigned(defs: mutable.ListBuffer[Tree], tree: Tree)(using Context): Tree =
+    def liftAssigned(defs: mutable.ListBuffer[Tree], tree: Tree)(using Context): Tree =
         """ Lift out common part of lhs tree taking part in an operator assignment such as
 
                lhs += expr
@@ -104,7 +104,7 @@ abstract class Lifter:
             cpy.Typed(arg)(lift(defs, arg1, prefix), tpt)
         case arg: lift(defs, arg, prefix)
 
-    open def liftArgs(defs: mutable.ListBuffer[Tree], methRef: Type, args: List[Tree])(using Context): List[Tree] =
+    def liftArgs(defs: mutable.ListBuffer[Tree], methRef: Type, args: List[Tree])(using Context): List[Tree] =
         """ Lift arguments that are not-idempotent into ValDefs in buffer `defs`
             and replace by the idents of so created ValDefs.
         """
@@ -115,7 +115,7 @@ abstract class Lifter:
                 else: lifterFor(tp).liftArg(defs, arg, if name.firstPart.contains(c'$'): EmptyTermName else: name)
         case _: args.mapConserve(liftArg(defs, _))
 
-    open def liftApp(defs: mutable.ListBuffer[Tree], tree: Tree)(using Context): Tree =
+    def liftApp(defs: mutable.ListBuffer[Tree], tree: Tree)(using Context): Tree =
         """ Lift out function prefix and all arguments from application
 
                pre.f(arg1, ..., argN)   becomes

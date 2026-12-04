@@ -41,7 +41,7 @@ from .dotty.tools.dotc.transform import Specialization
 from .dotty.tools.dotc.transform import DesugarSpecializedTraits
 from scala.util.control import NonFatal
 
-open class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeComparer(initctx):
+class ExplainingTypeComparer(initctx: Context, short: Boolean) extends TypeComparer(initctx):
     """ A type comparer that can record traces of subtype operations
         @param short  if true print only failing forward traces; never print successful
                       subtraces; never print backtraces starting with `<==`.
@@ -49,7 +49,7 @@ open class ExplainingTypeComparer(initctx: Context, short: Boolean) extends Type
     from .TypeComparer import *
     init(initctx)
 
-    override open def explainingTypeComparer(short: Boolean) =
+    override def explainingTypeComparer(short: Boolean) =
         if short == self.short: self else: ExplainingTypeComparer(comparerContext, short)
 
     private var indent := 0
@@ -62,7 +62,7 @@ open class ExplainingTypeComparer(initctx: Context, short: Boolean) extends Type
             for case (note: printing.Showable) in notes: b.append(i": {note}")
             lastForwardGoal := None
 
-    override open def traceIndented[T](str: String)(op: => T): T =
+    override def traceIndented[T](str: String)(op: => T): T =
         str1 = str.replace(c'\n', c' ')
         if short and str1 == lastForwardGoal: op  # repeated goal, skip for clarity
         else:
@@ -86,7 +86,7 @@ open class ExplainingTypeComparer(initctx: Context, short: Boolean) extends Type
 
     private def frozenNotice: String = if frozenConstraint: " in frozen constraint" else: ""
 
-    override open def recur(tp1: Type, tp2: Type): Boolean =
+    override def recur(tp1: Type, tp2: Type): Boolean =
         def moreInfo =
             if Config.verboseExplainSubtype or ctx.settings.verbose.value: s" {tp1.className} {tp2.className}"
             else: ""
@@ -96,30 +96,30 @@ open class ExplainingTypeComparer(initctx: Context, short: Boolean) extends Type
         traceIndented(s"{show(tp1)}  <:  {show(tp2)}{moreInfo}{approxStr}{frozenNotice}"):
             super.recur(tp1, tp2)
 
-    override open def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType): Boolean =
+    override def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType): Boolean =
         traceIndented(s"hasMatchingMember({show(tp1)} . {name}, {show(tp2.refinedInfo)}), member = {show(tp1.member(name).info)}"):
             super.hasMatchingMember(name, tp1, tp2)
 
-    override open def lub(tp1: Type, tp2: Type, canConstrain: Boolean, isSoft: Boolean): Type =
+    override def lub(tp1: Type, tp2: Type, canConstrain: Boolean, isSoft: Boolean): Type =
         traceIndentedIfNotShort(s"lub({show(tp1)}, {show(tp2)}, canConstrain={canConstrain}, isSoft={isSoft})"):
             super.lub(tp1, tp2, canConstrain, isSoft)
 
-    override open def glb(tp1: Type, tp2: Type): Type =
+    override def glb(tp1: Type, tp2: Type): Type =
         traceIndentedIfNotShort(s"glb({show(tp1)}, {show(tp2)})")(super.glb(tp1, tp2))
 
-    override open def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
+    override def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
         traceIndented(s"add constraint {show(param)} {if (fromBelow): ">:" else: "<:"} {show(bound)} {frozenNotice}, constraint = {show(ctx.typerState.constraint)}"):
             super.addConstraint(param, bound, fromBelow)
 
-    override open def gadtAddBound(sym: Symbol, b: Type, isUpper: Boolean): Boolean =
+    override def gadtAddBound(sym: Symbol, b: Type, isUpper: Boolean): Boolean =
         traceIndented(s"add GADT constraint {show(sym)} {if isUpper: "<:" else: ">:"} {show(b)} {frozenNotice}, GADT constraint = {show(ctx.gadt)}"):
             super.gadtAddBound(sym, b, isUpper)
 
-    override open def subCaptures(refs1: CaptureSet, refs2: CaptureSet, vs: CaptureSet.VarState)(using Context): Boolean =
+    override def subCaptures(refs1: CaptureSet, refs2: CaptureSet, vs: CaptureSet.VarState)(using Context): Boolean =
         traceIndented(i"subcaptures {refs1} <:< {refs2} in {vs.toString}"):
             super.subCaptures(refs1, refs2, vs)
 
-    open def lastTrace(header: String): String =
+    def lastTrace(header: String): String =
         header + local:
             try: b.toString
             finally: b.clear()

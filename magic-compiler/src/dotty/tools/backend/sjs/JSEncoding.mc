@@ -49,7 +49,7 @@ object JSEncoding:
 
     # Fresh local name generator ----------------------------------------------
 
-    open class LocalNameGenerator:
+    class LocalNameGenerator:
         from .LocalNameGenerator import *
         private val usedLocalNames = mutable.Set.empty[LocalName]
         private val localSymbolNames = mutable.Map.empty[Symbol, LocalName]
@@ -57,7 +57,7 @@ object JSEncoding:
         private val labelSymbolNames = mutable.Map.empty[Symbol, LabelName]
         private var returnLabelName: Option[LabelName] := `None`
 
-        open def reserveLocalName(name: LocalName): Unit =
+        def reserveLocalName(name: LocalName): Unit =
             require(
                 usedLocalNames.isEmpty,
                 s"Trying to reserve the name '{name}' but names have already been allocated"
@@ -73,24 +73,20 @@ object JSEncoding:
             usedNamesSet += result
             result
 
-        open def freshName(base: LocalName): LocalName =
-            freshNameGeneric(base, usedLocalNames)(_.withSuffix(_))
+        def freshName(base: LocalName): LocalName = freshNameGeneric(base, usedLocalNames)(_.withSuffix(_))
+        def freshName(base: String): LocalName = freshName(LocalName(base))
+        def freshLocalIdent()(using pos: ir.Position): js.LocalIdent = js.LocalIdent(freshName(xLocalName))
 
-        open def freshName(base: String): LocalName = freshName(LocalName(base))
-
-        open def freshLocalIdent()(using pos: ir.Position): js.LocalIdent =
-            js.LocalIdent(freshName(xLocalName))
-
-        open def freshLocalIdent(base: LocalName)(using pos: ir.Position): js.LocalIdent =
+        def freshLocalIdent(base: LocalName)(using pos: ir.Position): js.LocalIdent =
             js.LocalIdent(freshName(base))
 
-        open def freshLocalIdent(base: String)(using pos: ir.Position): js.LocalIdent =
+        def freshLocalIdent(base: String)(using pos: ir.Position): js.LocalIdent =
             freshLocalIdent(LocalName(base))
 
-        open def freshLocalIdent(base: TermName)(using pos: ir.Position): js.LocalIdent =
+        def freshLocalIdent(base: TermName)(using pos: ir.Position): js.LocalIdent =
             freshLocalIdent(base.mangledString)
 
-        open def localSymbolName(sym: Symbol)(using Context): LocalName =
+        def localSymbolName(sym: Symbol)(using Context): LocalName =
             localSymbolNames.getOrElseUpdate(sym, local:
                 #[ The emitter does not like local variables that start with a '$',
                  * because it needs to encode them not to clash with emitter-generated
@@ -113,22 +109,22 @@ object JSEncoding:
                 freshName(base)
             )
 
-        open def freshLabelName(base: LabelName): LabelName =
+        def freshLabelName(base: LabelName): LabelName =
             freshNameGeneric(base, usedLabelNames)(_.withSuffix(_))
 
-        open def freshLabelName(base: String): LabelName = freshLabelName(LabelName(base))
+        def freshLabelName(base: String): LabelName = freshLabelName(LabelName(base))
 
-        open def labelSymbolName(sym: Symbol)(using Context): LabelName =
+        def labelSymbolName(sym: Symbol)(using Context): LabelName =
             labelSymbolNames.getOrElseUpdate(sym, freshLabelName(sym.javaSimpleName))
 
-        open def getEnclosingReturnLabel(): LabelName =
+        def getEnclosingReturnLabel(): LabelName =
             if (returnLabelName.isEmpty): returnLabelName := Some(freshLabelName("_return"))
             returnLabelName.get
 
         #[ If this `LocalNameGenerator` has a `returnLabelName` (often added in the
          * construction of the `body` argument), wrap the resulting js.Tree to use that label.
         ]#
-        open def makeLabeledIfRequiresEnclosingReturn(tpe: jstpe.Type)(body: js.Tree)(using pos: ir.Position): js.Tree =
+        def makeLabeledIfRequiresEnclosingReturn(tpe: jstpe.Type)(body: js.Tree)(using pos: ir.Position): js.Tree =
             match returnLabelName:
             case `None`: body
             case Some(labelName): js.Labeled(labelName, tpe, body)

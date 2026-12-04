@@ -62,14 +62,14 @@ open class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), Checking.
     override open def typedRefinedTypeTree(tree: untpd.RefinedTypeTree)(using Context): TypTree =
         promote(TypeTree(tree.typeOpt).withSpan(tree.span))
 
-    override open def typedExport(exp: untpd.Export)(using Context): Export = promote(exp)
+    override def typedExport(exp: untpd.Export)(using Context): Export = promote(exp)
 
     override open def typedBind(tree: untpd.Bind, pt: Type)(using Context): Bind =
         assertTyped(tree)
         body1 = typed(tree.body, pt)
         untpd.cpy.Bind(tree)(tree.name, body1).withType(tree.typeOpt)
 
-    override open def typedUnApply(tree: untpd.UnApply, selType: Type)(using Context): UnApply =
+    override def typedUnApply(tree: untpd.UnApply, selType: Type)(using Context): UnApply =
         fun1 =
             # retract PatternOrTypeBits like in typedExpr
             withoutMode(Mode.PatternOrTypeBits)(typedUnadapted(tree.fun, AnyFunctionProto))
@@ -78,7 +78,7 @@ open class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), Checking.
         patterns1 = tree.patterns.mapconserve(pat => typed(pat, pat.typeOpt))
         untpd.cpy.UnApply(tree)(fun1, implicits1, patterns1).withType(tree.typeOpt)
 
-    override open def typedUnApply(tree: untpd.Apply, selType: Type)(using Context): Tree =
+    override def typedUnApply(tree: untpd.Apply, selType: Type)(using Context): Tree =
         typedApply(tree, selType)
 
     override open def typedInlined(tree: untpd.Inlined, pt: Type)(using Context): Tree =
@@ -128,51 +128,48 @@ open class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), Checking.
         untpd.cpy.SplicePattern(tree)(body1, typeargs1, args1).withType(tree.typeOpt)
 
     override open def typedHole(tree: untpd.Hole, pt: Type)(using Context): Tree = promote(tree)
-
-    override open def localDummy(cls: ClassSymbol, impl: untpd.Template)(using Context): Symbol =
-        impl.symbol
-
-    override open def retrieveSym(tree: untpd.Tree)(using Context): Symbol = tree.symbol
-    override open def symbolOfTree(tree: untpd.Tree)(using Context): Symbol = tree.symbol
-    override open def localTyper(sym: Symbol): Typer = self
+    override def localDummy(cls: ClassSymbol, impl: untpd.Template)(using Context): Symbol = impl.symbol
+    override def retrieveSym(tree: untpd.Tree)(using Context): Symbol = tree.symbol
+    override def symbolOfTree(tree: untpd.Tree)(using Context): Symbol = tree.symbol
+    override def localTyper(sym: Symbol): Typer = self
     override open def index(trees: List[untpd.Tree])(using Context): Context = ctx
 
-    override open def tryInsertApplyOrImplicit(tree: Tree, pt: ProtoType, locked: TypeVars)(fallBack: => Tree)(using Context): Tree =
+    override def tryInsertApplyOrImplicit(tree: Tree, pt: ProtoType, locked: TypeVars)(fallBack: => Tree)(using Context): Tree =
         fallBack
 
-    override open def completeAnnotations(mdef: untpd.MemberDef, sym: Symbol)(using Context): Unit = ()
+    override def completeAnnotations(mdef: untpd.MemberDef, sym: Symbol)(using Context): Unit = ()
 
-    override open def ensureConstrCall(cls: ClassSymbol, parent: Tree, psym: Symbol)(using Context): Tree =
+    override def ensureConstrCall(cls: ClassSymbol, parent: Tree, psym: Symbol)(using Context): Tree =
         parent
 
-    override open def handleUnexpectedFunType(tree: untpd.Apply, fun: Tree)(using Context): Tree =
+    override def handleUnexpectedFunType(tree: untpd.Apply, fun: Tree)(using Context): Tree =
         match fun.tpe:
         case (mt: MethodType):
             val args: List[Tree] = tree.args.zipWithConserve(mt.paramInfos)(typedExpr)
             assignType(untpd.cpy.Apply(tree)(fun, args), fun, args)
         case _: super.handleUnexpectedFunType(tree, fun)
 
-    override open def addCanThrowCapabilities(expr: untpd.Tree, cases: List[CaseDef])(using Context): untpd.Tree =
+    override def addCanThrowCapabilities(expr: untpd.Tree, cases: List[CaseDef])(using Context): untpd.Tree =
         expr
 
-    override open def inlineExpansion(mdef: DefDef)(using Context): List[Tree] = mdef :: Nil
+    override def inlineExpansion(mdef: DefDef)(using Context): List[Tree] = mdef :: Nil
 
-    override open def inferView(`from`: Tree, to: Type)(using Context): Implicits.SearchResult =
+    override def inferView(`from`: Tree, to: Type)(using Context): Implicits.SearchResult =
         Implicits.NoMatchingImplicitsFailure
 
-    override open def checkCanEqual(left: Tree, right: Tree, span: Span)(using Context): Unit = ()
-    override open def widenEnumCase(tree: Tree, pt: Type)(using Context): Tree = tree
+    override def checkCanEqual(left: Tree, right: Tree, span: Span)(using Context): Unit = ()
+    override def widenEnumCase(tree: Tree, pt: Type)(using Context): Tree = tree
 
-    override #[protected]# open def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
+    override #[protected]# def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
         body
 
     override #[protected]# open def checkEqualityEvidence(tree: tpd.Tree, pt: Type)(using Context): Tree =
         tree
 
-    override #[protected]# open def matchingApply(methType: MethodOrPoly, pt: FunProto)(using Context): Boolean =
+    override #[protected]# def matchingApply(methType: MethodOrPoly, pt: FunProto)(using Context): Boolean =
         True
 
-    override #[protected]# open def typedScala2MacroBody(call: untpd.Tree)(using Context): Tree =
+    override #[protected]# def typedScala2MacroBody(call: untpd.Tree)(using Context): Tree =
         promote(call)
 
-    override #[protected]# open def migrate[T](migration: => T, disabled: => T = ()): T = disabled
+    override #[protected]# def migrate[T](migration: => T, disabled: => T = ()): T = disabled

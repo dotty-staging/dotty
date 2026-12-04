@@ -11,7 +11,7 @@ from .MegaPhase import *
 from java.io.File import separatorChar
 from .ValueClasses import *
 
-open class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
+class ExpandPrivate extends MiniPhase, IdentityDenotTransformer:
     """ Make private term members that are accessed from another class
         non-private by resetting the Private flag and expanding their name.
 

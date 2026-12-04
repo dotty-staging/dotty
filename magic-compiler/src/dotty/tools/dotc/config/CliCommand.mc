@@ -22,7 +22,7 @@ trait CliCommand:
     private def explainAdvanced =
         "\n    |-- Notes on option parsing --\n    |Boolean settings are always false unless set.\n    |Where multiple values are accepted, they should be comma-separated.\n    |  example: -Xplugin:plugin1,plugin2\n    |<phases> means one or a comma-separated list of:\n    |  - (partial) phase names with an optional \"+\" suffix to include the next phase\n    |  - the string \"all\"\n    |  example: -Vprint:all prints all phases.\n    |  example: -Vprint:typer,mixin prints the typer and mixin phases.\n    |  example: -Ylog:erasure+ logs the erasure phase and the phase after the erasure phase.\n    |           This is useful because during the tree transform of phase X, we often\n    |           already are in phase X + 1.\n  "
 
-    open def distill(args: Array[String], sg: Settings.SettingGroup)(ss: SettingsState = sg.defaultState): ArgsSummary =
+    def distill(args: Array[String], sg: Settings.SettingGroup)(ss: SettingsState = sg.defaultState): ArgsSummary =
         """ Distill arguments into summary detailing settings, errors and files to main"""
         # expand out @filename to the contents of that filename
         def expandedArguments =
@@ -33,7 +33,7 @@ trait CliCommand:
         sg.processArguments(expandedArguments, processAll = True, settingsState = ss)
     end distill
 
-    #[protected]# open def availableOptionsMsg(p: Setting[?] => Boolean, shortDescription: Boolean = True, showArgFileMsg: Boolean = True)(using settings: ConcreteSettings)(using SettingsState): String =
+    #[protected]# def availableOptionsMsg(p: Setting[?] => Boolean, shortDescription: Boolean = True, showArgFileMsg: Boolean = True)(using settings: ConcreteSettings)(using SettingsState): String =
         """ Creates a help message for a subset of options based on cond"""
         # result is (Option Name, descrption\ndefault: value\nchoices: x, y, z
         def help(s: Setting[?]): (String, String) =
@@ -59,59 +59,59 @@ trait CliCommand:
         formatter(List(msg))(using fresh)
     end availableOptionsMsg
 
-    #[protected]# open def shortUsage: String = s"Usage: {cmdName} <options> <source files>"
+    #[protected]# def shortUsage: String = s"Usage: {cmdName} <options> <source files>"
 
-    #[protected]# open def createUsageMsg(label: String, shouldExplain: Boolean, cond: Setting[?] => Boolean)(using settings: ConcreteSettings)(using SettingsState): String =
+    #[protected]# def createUsageMsg(label: String, shouldExplain: Boolean, cond: Setting[?] => Boolean)(using settings: ConcreteSettings)(using SettingsState): String =
         prefix =
             List(Some(shortUsage), Some(explainAdvanced).filter(_ => shouldExplain), Some(label + " options include:")).flatten.mkString:
                 "\n"
 
         prefix + "\n" + availableOptionsMsg(cond)
 
-    #[protected]# open def isStandard(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    #[protected]# def isStandard(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         not isVerbose(s) and not isWarning(s) and not isAdvanced(s) and not isPrivate(s) or s.name == "-Werror"
         or s.name == "-Wconf"
 
-    #[protected]# open def isVerbose(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    #[protected]# def isVerbose(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         s.name.startsWith("-V") and s.name != "-V"
 
     #[protected]# open def isWarning(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         s.name.startsWith("-W") and s.name != "-W"
 
-    #[protected]# open def isAdvanced(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    #[protected]# def isAdvanced(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         s.name.startsWith("-X") and s.name != "-X"
 
-    #[protected]# open def isPrivate(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    #[protected]# def isPrivate(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         s.name.startsWith("-Y") and s.name != "-Y"
 
-    #[protected]# open def isHelping(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
+    #[protected]# def isHelping(s: Setting[?])(using settings: ConcreteSettings)(using SettingsState): Boolean =
         cond(s.value):
             case (ss: List[_]): ss.contains("help")
             case (s: String): "help" == s
 
-    #[protected]# open def usageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    #[protected]# def usageMessage(using settings: ConcreteSettings)(using SettingsState) =
         """ Messages explaining usage and options"""
         createUsageMsg("where possible standard", shouldExplain = False, isStandard)
 
-    #[protected]# open def vusageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    #[protected]# def vusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible verbose", shouldExplain = True, isVerbose)
 
-    #[protected]# open def wusageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    #[protected]# def wusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible warning", shouldExplain = True, isWarning)
 
-    #[protected]# open def xusageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    #[protected]# def xusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible advanced", shouldExplain = True, isAdvanced)
 
-    #[protected]# open def yusageMessage(using settings: ConcreteSettings)(using SettingsState) =
+    #[protected]# def yusageMessage(using settings: ConcreteSettings)(using SettingsState) =
         createUsageMsg("Possible private", shouldExplain = True, isPrivate)
 
-    #[protected]# open def phasesMessage(using Context): String =
+    #[protected]# def phasesMessage(using Context): String =
         """ Used for the formatted output of -Xshow-phases"""
         phases = (new Compiler).phases
         formatter = Columnator("phase name", "description", maxField = 25)
         formatter(phases.map(mega => mega.map(p => (p.phaseName, p.description))))
 
-    open def checkUsage(summary: ArgsSummary, sourcesRequired: Boolean)(using settings: ConcreteSettings)(using SettingsState, Context): Option[List[String]] =
+    def checkUsage(summary: ArgsSummary, sourcesRequired: Boolean)(using settings: ConcreteSettings)(using SettingsState, Context): Option[List[String]] =
         """ Provide usage feedback on argument summary, assuming that all settings
             are already applied in context.
             @return  Either Some list of files passed as arguments or None if further processing should be interrupted.
@@ -136,10 +136,10 @@ trait CliCommand:
         else: Some(summary.arguments)
 
     extension [T](setting: Setting[T]) #[protected]# open def value(using ss: SettingsState): T = setting.valueIn(ss)
-    extension (s: String) open def padLeft(width: Int): String = String.format(s"%{width}s", s)
+    extension (s: String) def padLeft(width: Int): String = String.format(s"%{width}s", s)
 
     # Formatting for -help and -Vphases in two columns, handling long field1 and wrapping long field2
-    open class Columnator(heading1: String, heading2: String, maxField: Int, separation: Int = 2):
+    class Columnator(heading1: String, heading2: String, maxField: Int, separation: Int = 2):
         open def apply(texts: List[List[(String, String)]])(using Context): String =
             StringBuilder().tap(columnate(_, texts)).toString
 

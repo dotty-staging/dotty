@@ -25,7 +25,7 @@ from .parsing.Parsers import OutlineParser
 from .dotty.tools.tasty import UnpickleException
 from .dotty.tools.tasty.besteffort import BestEffortTastyHeaderUnpickler
 
-open class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
+class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader:
     private val isBestEffortTasty = tastyFile.ext.isBetasty
 
     private lazy val unpickler: tasty.DottyUnpickler =

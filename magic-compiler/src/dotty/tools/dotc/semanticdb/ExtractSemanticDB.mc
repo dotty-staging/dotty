@@ -26,7 +26,7 @@ from .dotty.tools.dotc.semanticdb.DiagnosticOps import *
 from scala.util import Failure, Success, Using
 from java.nio.file import Path
 
-private[semanticdb] open class ExtractSemanticDB #[private]# (phaseMode: ExtractSemanticDB.PhaseMode) extends Phase:
+private[semanticdb] class ExtractSemanticDB #[private]# (phaseMode: ExtractSemanticDB.PhaseMode) extends Phase:
     """ Extract symbol references and uses to semanticdb files.
         See https://scalameta.org/docs/semanticdb/specification.html#symbol-1
         for a description of the format.
@@ -107,8 +107,8 @@ private[semanticdb] object ExtractSemanticDB:
         case ExtractSemanticInfo
         case AppendDiagnostics
 
-    open class ExtractSemanticInfo extends ExtractSemanticDB(PhaseMode.ExtractSemanticInfo)
-    open class AppendDiagnostics extends ExtractSemanticDB(PhaseMode.AppendDiagnostics)
+    class ExtractSemanticInfo extends ExtractSemanticDB(PhaseMode.ExtractSemanticInfo)
+    class AppendDiagnostics extends ExtractSemanticDB(PhaseMode.AppendDiagnostics)
 
     private def semanticdbTarget(using Context): Option[Path] =
         Option(ctx.settings.semanticdbTarget.value).filterNot(_.isEmpty).map(Paths.get(_))
@@ -168,31 +168,31 @@ private[semanticdb] object ExtractSemanticDB:
         absolutePath(base).resolve("META-INF").resolve("semanticdb").resolve(source.pathRelativeToSourceRoot).resolveSibling:
             source.name + ".semanticdb"
 
-    open class Extractor extends TreeTraverser:
+    class Extractor extends TreeTraverser:
         """ Extractor of symbol occurrences from trees"""
         from .Scala3 import *, witness *
         witness val given_SemanticSymbolBuilder: s.SemanticSymbolBuilder = s.SemanticSymbolBuilder()
-        open val synth = SyntheticsExtractor()
+        val synth = SyntheticsExtractor()
         witness val converter: s.TypeOps = s.TypeOps()
 
         private val localBodies = mutable.Map.empty[Symbol, Tree]
         """ The bodies of synthetic locals"""
 
-        open val occurrences = mutable.ListBuffer.empty[SymbolOccurrence]
+        val occurrences = mutable.ListBuffer.empty[SymbolOccurrence]
         """ The extracted symbol occurrences"""
 
-        open val symbolInfos = mutable.ListBuffer.empty[SymbolInformation]
+        val symbolInfos = mutable.ListBuffer.empty[SymbolInformation]
         """ The extracted symbol infos"""
 
-        open val synthetics = mutable.ListBuffer.empty[s.Synthetic]
+        val synthetics = mutable.ListBuffer.empty[s.Synthetic]
 
-        open val localNames = mutable.Set.empty[String]
+        val localNames = mutable.Set.empty[String]
         """ A cache of localN names"""
 
         private val generated = mutable.Set.empty[SymbolOccurrence]
         """ The symbol occurrences generated so far, as a set"""
 
-        open def extract(tree: Tree)(using Context): Unit =
+        def extract(tree: Tree)(using Context): Unit =
             traverse(tree)
 
             fakeSyms =

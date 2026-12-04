@@ -48,11 +48,11 @@ object JSPrimitives:
     inline val LastJSPrimitiveCode = REFLECT_SELECTABLE_APPLYDYN
     def isJSPrimitive(code: Int): Boolean = code >= FirstJSPrimitiveCode and code <= LastJSPrimitiveCode
 
-open class JSPrimitives()(using @constructorOnly initCtx: Context) extends ScalaPrimitives:
+class JSPrimitives()(using @constructorOnly initCtx: Context) extends ScalaPrimitives:
     from .JSPrimitives import *
     private val jsPrimitives: ReadOnlyMap[Symbol, Int] = initJSPrimitives
 
-    override open def getPrimitive(sym: Symbol)(using Context): Option[Int] =
+    override def getPrimitive(sym: Symbol)(using Context): Option[Int] =
         jsPrimitives.get(sym).orElse(super.getPrimitive(sym))
 
     private def initJSPrimitives(using Context): ReadOnlyMap[Symbol, Int] =

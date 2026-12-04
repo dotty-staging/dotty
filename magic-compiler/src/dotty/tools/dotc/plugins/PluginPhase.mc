@@ -12,4 +12,4 @@ from scala.annotation import nowarn
 from scala.collection import mutable
 
 trait PluginPhase extends MiniPhase:
-    open def runsBefore: Set[String] = Set.empty
+    def runsBefore: Set[String] = Set.empty

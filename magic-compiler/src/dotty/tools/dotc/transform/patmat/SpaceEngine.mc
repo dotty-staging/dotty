@@ -651,7 +651,7 @@ object SpaceEngine:
         def unapply(tp: Type)(using Context): Result =
             Result(if tp.classSymbol.children.isEmpty: tp else: NoType)
 
-        open class Result(open val get: Type) extends AnyVal:
+        class Result(open val get: Type) extends AnyVal:
             open def isEmpty: Boolean = not get.exists
 
     private class LocalPrinter(_ctx: Context) extends RefinedPrinter(_ctx):

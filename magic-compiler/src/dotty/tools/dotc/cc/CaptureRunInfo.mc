@@ -9,12 +9,12 @@ trait CaptureRunInfo:
     private var maxSize := 0
     private var maxPath: List[CaptureSet.DerivedVar] := Nil
 
-    open def recordPath(size: Int, path: => List[CaptureSet.DerivedVar]): Unit =
+    def recordPath(size: Int, path: => List[CaptureSet.DerivedVar]): Unit =
         if size > maxSize:
             maxSize := size
             maxPath := path
 
-    open def printMaxPath()(using Context): Unit =
+    def printMaxPath()(using Context): Unit =
         if maxSize > 0:
             println(s"max derived capture set path length: {maxSize}")
             println(s"max derived capture set path: {maxPath.map(_.summarize).reverse}")

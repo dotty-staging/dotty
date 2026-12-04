@@ -25,14 +25,13 @@ from .org.objectweb import asm
 from .org.objectweb.asm.tree import *
 from .org.objectweb.asm import Attribute, ClassReader, Type
 
-open class BCodeRepository(classPath: ClassPath):
+class BCodeRepository(classPath: ClassPath):
     """The BCodeRepository provides utilities to read the bytecode of classfiles from the compilation
        classpath. Parsed classes are cached in the `classes` map.
     """
     private type ClassAndModuleNodes = (ClassNode, Option[ModuleNode])
 
-    open val compilingClasses: concurrent.Map[InternalName, (ClassNode, String)] =
-        concurrent.TrieMap.empty
+    val compilingClasses: concurrent.Map[InternalName, (ClassNode, String)] = concurrent.TrieMap.empty
     """Contains ClassNodes and the canonical path of the source file path of classes being compiled in
        the current compilation run.
     """
@@ -57,7 +56,7 @@ open class BCodeRepository(classPath: ClassPath):
     private def parsedClassNode(internalName: InternalName): Either[ClassNotFound, ClassAndModuleNodes] =
         parsedClasses.getOrElseUpdate(internalName, parseClass(internalName))
 
-    open def classNodeAndSourceFilePath(internalName: InternalName): Either[ClassNotFound, (ClassAndModuleNodes, Option[String])] =
+    def classNodeAndSourceFilePath(internalName: InternalName): Either[ClassNotFound, (ClassAndModuleNodes, Option[String])] =
         """The class node and source file path (if the class is being compiled) for an internal name. If
            the class node is not yet available, it is parsed from the classfile on the compile classpath.
         """
@@ -65,7 +64,7 @@ open class BCodeRepository(classPath: ClassPath):
         case Some((c, p)): Right(((c, `None`), Some(p)))
         case _: parsedClassNode(internalName).map((_, `None`))
 
-    open def classNode(internalName: InternalName): Either[ClassNotFound, ClassAndModuleNodes] =
+    def classNode(internalName: InternalName): Either[ClassNotFound, ClassAndModuleNodes] =
         """The class node for an internal name. If the class node is not yet available, it is parsed from
            the classfile on the compile classpath.
         """
@@ -73,7 +72,7 @@ open class BCodeRepository(classPath: ClassPath):
         case Some((c, _)): Right((c, `None`))
         case `None`: parsedClassNode(internalName)
 
-    open def fieldNode(classInternalName: InternalName, name: String, descriptor: String): Either[FieldNotFound, (FieldNode, InternalName)] =
+    def fieldNode(classInternalName: InternalName, name: String, descriptor: String): Either[FieldNotFound, (FieldNode, InternalName)] =
         """The field node for a field matching `name` and `descriptor`, accessed in class `classInternalName`.
            The declaration of the field may be in one of the superclasses.
 
@@ -92,7 +91,7 @@ open class BCodeRepository(classPath: ClassPath):
 
         fieldNodeImpl(classInternalName)
 
-    open def methodNode(ownerInternalNameOrArrayDescriptor: String, name: String, descriptor: String): Either[MethodNotFound, (MethodNode, InternalName)] =
+    def methodNode(ownerInternalNameOrArrayDescriptor: String, name: String, descriptor: String): Either[MethodNotFound, (MethodNode, InternalName)] =
         """The method node for a method matching `name` and `descriptor`, accessed in class `ownerInternalNameOrArrayDescriptor`.
            The declaration of the method may be in one of the parents.
 

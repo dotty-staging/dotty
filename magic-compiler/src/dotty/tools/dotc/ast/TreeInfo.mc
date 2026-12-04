@@ -26,12 +26,12 @@ trait TreeInfo[T <: Untyped]:
     private val _self_ : {self} = self
     open def unsplice(tree: Trees.Tree[T]): Trees.Tree[T] = tree
 
-    open def isDeclarationOrTypeDef(tree: Tree): Boolean =
+    def isDeclarationOrTypeDef(tree: Tree): Boolean =
         match unsplice(tree):
         case DefDef(_, _, _, EmptyTree) | ValDef(_, _, EmptyTree) | TypeDef(_, _): True
         case _: False
 
-    open def isOpAssign(tree: Tree): Boolean =
+    def isOpAssign(tree: Tree): Boolean =
         match unsplice(tree):
         case Apply(fn, _ :: _):
             match unsplice(fn):
@@ -39,7 +39,7 @@ trait TreeInfo[T <: Untyped]:
             case _: False
         case _: False
 
-    open class MatchingArgs(params: List[Symbol], args: List[Tree])(using Context):
+    class MatchingArgs(params: List[Symbol], args: List[Tree])(using Context):
         open def foreach(f: (Symbol, Tree) => Unit): Boolean =
             def recur(params: List[Symbol], args: List[Tree]): Boolean =
                 match params:
@@ -57,14 +57,14 @@ trait TreeInfo[T <: Untyped]:
 
             recur(params, args)
 
-        open def zipped: List[(Symbol, Tree)] = map((_, _))
+        def zipped: List[(Symbol, Tree)] = map((_, _))
 
         open def map[R](f: (Symbol, Tree) => R): List[R] =
             b = List.newBuilder[R]
             foreach(b += f(_, _))
             b.result()
 
-    open def methPart(tree: Tree): Tree =
+    def methPart(tree: Tree): Tree =
         """ The method part of an application node, possibly enclosed in a block
             with only valdefs as statements. the reason for also considering blocks
             is that named arguments can transform a call into a block, e.g.
@@ -85,7 +85,7 @@ trait TreeInfo[T <: Untyped]:
         case Block(stats, expr): methPart(expr)
         case mp: mp
 
-    open def stripApply(tree: Tree): Tree =
+    def stripApply(tree: Tree): Tree =
         """ If this is an application, its function part, stripping all
             Apply nodes (but leaving TypeApply nodes in). Otherwise the tree itself.
         """
@@ -93,34 +93,34 @@ trait TreeInfo[T <: Untyped]:
         case Apply(fn, _): stripApply(fn)
         case _: tree
 
-    open def stripBlock(tree: Tree): Tree =
+    def stripBlock(tree: Tree): Tree =
         """ If this is a block, its expression part"""
         match unsplice(tree):
         case Block(_, expr): stripBlock(expr)
         case Inlined(_, _, expr): stripBlock(expr)
         case _: tree
 
-    open def stripInlined(tree: Tree): Tree =
+    def stripInlined(tree: Tree): Tree =
         match unsplice(tree):
         case Inlined(_, _, expr): stripInlined(expr)
         case _: tree
 
-    open def stripAnnotated(tree: Tree): Tree =
+    def stripAnnotated(tree: Tree): Tree =
         match tree:
         case Annotated(arg, _): arg
         case _: tree
 
-    open def stripTyped(tree: Tree): Tree =
+    def stripTyped(tree: Tree): Tree =
         match unsplice(tree):
         case Typed(expr, _): stripTyped(expr)
         case _: tree
 
-    open def stripNamedArg(tree: Tree) =
+    def stripNamedArg(tree: Tree) =
         match tree:
         case NamedArg(_, arg): arg
         case _: tree
 
-    open def numArgs(tree: Tree): Int =
+    def numArgs(tree: Tree): Int =
         """ The number of arguments in an application"""
         match unsplice(tree):
         case Apply(fn, args): numArgs(fn) + args.length
@@ -128,7 +128,7 @@ trait TreeInfo[T <: Untyped]:
         case Block(_, expr): numArgs(expr)
         case _: 0
 
-    open def typeArgss(tree: Tree): List[List[Tree]] =
+    def typeArgss(tree: Tree): List[List[Tree]] =
         """ The type arguments of a possibly curried call"""
         @tailrec def loop(tree: Tree, argss: List[List[Tree]]): List[List[Tree]] =
             match tree:
@@ -138,7 +138,7 @@ trait TreeInfo[T <: Untyped]:
 
         loop(tree, Nil)
 
-    open def termArgss(tree: Tree): List[List[Tree]] =
+    def termArgss(tree: Tree): List[List[Tree]] =
         """ The term arguments of a possibly curried call"""
         @tailrec def loop(tree: Tree, argss: List[List[Tree]]): List[List[Tree]] =
             match tree:
@@ -148,7 +148,7 @@ trait TreeInfo[T <: Untyped]:
 
         loop(tree, Nil)
 
-    open def allTermArguments(tree: Tree): List[Tree] =
+    def allTermArguments(tree: Tree): List[Tree] =
         """ All term arguments of an application in a single flattened list"""
         match unsplice(tree):
         case Apply(fn, args): allTermArguments(fn) ::: args
@@ -156,7 +156,7 @@ trait TreeInfo[T <: Untyped]:
         case Block(Nil, expr): allTermArguments(expr)
         case _: Nil
 
-    open def allArguments(tree: Tree): List[Tree] =
+    def allArguments(tree: Tree): List[Tree] =
         """ All type and term arguments of an application in a single flattened list"""
         match unsplice(tree):
         case Apply(fn, args): allArguments(fn) ::: args
@@ -164,21 +164,21 @@ trait TreeInfo[T <: Untyped]:
         case Block(Nil, expr): allArguments(expr)
         case _: Nil
 
-    open def hasExplicitTypeArgs(tree: Tree): Boolean =
+    def hasExplicitTypeArgs(tree: Tree): Boolean =
         """ Is tree explicitly parameterized with type arguments?"""
         match tree:
         case TypeApply(tycon, args):
             args.exists(arg => not arg.span.isZeroExtent and not tycon.span.contains(arg.span))
         case _: False
 
-    open def isPath(tree: Tree): Boolean =
+    def isPath(tree: Tree): Boolean =
         """ Is tree a path?"""
         match unsplice(tree):
         case Ident(_) | This(_) | Super(_, _): True
         case Select(qual, _): isPath(qual)
         case _: False
 
-    open def isSelfConstrCall(tree: Tree): Boolean =
+    def isSelfConstrCall(tree: Tree): Boolean =
         """ Is tree a self constructor call this(...)? I.e. a call to a constructor of the
             same object?
         """
@@ -186,33 +186,33 @@ trait TreeInfo[T <: Untyped]:
         case Ident(nme.CONSTRUCTOR) | Select(This(_), nme.CONSTRUCTOR): True
         case _: False
 
-    open def isSuperConstrCall(tree: Tree): Boolean =
+    def isSuperConstrCall(tree: Tree): Boolean =
         """ Is tree a super constructor call?"""
         match methPart(tree):
         case Select(Super(_, _), nme.CONSTRUCTOR): True
         case _: False
 
-    open def isSuperSelection(tree: Tree): Boolean =
+    def isSuperSelection(tree: Tree): Boolean =
         match unsplice(tree):
         case Select(Super(_, _), _): True
         case _: False
 
-    open def isSelfOrSuperConstrCall(tree: Tree): Boolean =
+    def isSelfOrSuperConstrCall(tree: Tree): Boolean =
         match methPart(tree):
         case Ident(nme.CONSTRUCTOR) | Select(This(_), nme.CONSTRUCTOR) | Select(Super(_, _), nme.CONSTRUCTOR):
             True
         case _: False
 
-    open def isBackquoted(tree: Tree): Boolean = tree.hasAttachment(Backquoted)
+    def isBackquoted(tree: Tree): Boolean = tree.hasAttachment(Backquoted)
     """ Is tree a backquoted identifier or definition"""
 
-    open def isVarPattern(pat: Tree): Boolean =
+    def isVarPattern(pat: Tree): Boolean =
         """ Is tree a variable pattern?"""
         match unsplice(pat):
         case (x: Ident): x.name.isVarPattern and not isBackquoted(x)
         case _: False
 
-    open def firstConstructor(stats: List[Tree]): Tree =
+    def firstConstructor(stats: List[Tree]): Tree =
         """ The first constructor definition in `stats`"""
         match stats:
         case (meth: DefDef) :: _ if meth.name.isConstructorName: meth
@@ -238,11 +238,11 @@ trait TreeInfo[T <: Untyped]:
         case NamedArg(_, arg): isSpread(arg)
         case arg: arg.typeOpt.widen.isRepeatedParam
 
-    open def endsInSpread(trees: List[Tree])(using Context): Boolean =
+    def endsInSpread(trees: List[Tree])(using Context): Boolean =
         """ Does this argument list end with a spread argument?"""
         trees.nonEmpty and isSpread(trees.last)
 
-    open def isWildcardArg(tree: Tree): Boolean =
+    def isWildcardArg(tree: Tree): Boolean =
         """ Is the argument a wildcard argument of the form `_` or `x @ _`?"""
         match unbind(tree):
         case Ident(nme.WILDCARD): True
@@ -252,28 +252,28 @@ trait TreeInfo[T <: Untyped]:
         """ Is tree a type tree of the form `=> T` or (under pureFunctions) `{refs}-> T`?"""
         stripByNameType(tree) `ne` tree
 
-    open def stripByNameType(tree: Tree)(using Context): Tree =
+    def stripByNameType(tree: Tree)(using Context): Tree =
         """ Strip `=> T` to `T` and (under pureFunctions) `{refs}-> T` to `T`"""
         match unsplice(tree):
         case ByNameTypeTree(t1): t1
         case _: tree
 
-    open def allParamSyms(ddef: DefDef)(using Context): List[Symbol] =
+    def allParamSyms(ddef: DefDef)(using Context): List[Symbol] =
         """ All type and value parameter symbols of this DefDef"""
         ddef.paramss.flatten.map(_.symbol)
 
-    open def hasNamedArg(args: List[Any]): Boolean = args `exists` isNamedArg
+    def hasNamedArg(args: List[Any]): Boolean = args `exists` isNamedArg
     """ Does this list contain a named argument tree?"""
 
-    open val isNamedArg: Any => Boolean = (arg: Any) => arg.isInstanceOf[Trees.NamedArg[?]]
+    val isNamedArg: Any => Boolean = (arg: Any) => arg.isInstanceOf[Trees.NamedArg[?]]
 
-    open def isDefaultCase(cdef: CaseDef): Boolean =
+    def isDefaultCase(cdef: CaseDef): Boolean =
         """ Is this pattern node a catch-all (wildcard or variable) pattern?"""
         match cdef:
         case CaseDef(pat, EmptyTree, _): isWildcardArg(pat)
         case _: False
 
-    open def isAscribedToUnit(tree: Tree): Boolean =
+    def isAscribedToUnit(tree: Tree): Boolean =
         """ Expression was written `e: Unit` to quell warnings. Looks into adapted tree."""
         from .typer.Typer import AscribedToUnit
         tree.hasAttachment(AscribedToUnit) or:
@@ -286,21 +286,21 @@ trait TreeInfo[T <: Untyped]:
 
             loop(tree)
 
-    open def catchesThrowable(cdef: CaseDef)(using Context): Boolean =
+    def catchesThrowable(cdef: CaseDef)(using Context): Boolean =
         """ Does this CaseDef catch Throwable?"""
         catchesAllOf(cdef, defn.ThrowableType)
 
-    open def catchesAllOf(cdef: CaseDef, threshold: Type)(using Context): Boolean =
+    def catchesAllOf(cdef: CaseDef, threshold: Type)(using Context): Boolean =
         """ Does this CaseDef catch everything of a certain Type?"""
         isDefaultCase(cdef) or cdef.guard.isEmpty and:
             match unbind(cdef.pat):
             case Typed(Ident(nme.WILDCARD), tpt): threshold <:< tpt.typeOpt
             case _: False
 
-    open def isGuardedCase(cdef: CaseDef): Boolean = cdef.guard `ne` EmptyTree
+    def isGuardedCase(cdef: CaseDef): Boolean = cdef.guard `ne` EmptyTree
     """ Is this case guarded?"""
 
-    open def isUsingClause(params: ParamClause)(using Context): Boolean =
+    def isUsingClause(params: ParamClause)(using Context): Boolean =
         """ Is this parameter list a using clause?"""
         match params:
         case ValDefs(vparam :: _):
@@ -308,19 +308,19 @@ trait TreeInfo[T <: Untyped]:
             if sym.exists: sym.`is`(Given) else: vparam.mods.`is`(Given)
         case _: False
 
-    open def isUsingOrTypeParamClause(params: ParamClause)(using Context): Boolean =
+    def isUsingOrTypeParamClause(params: ParamClause)(using Context): Boolean =
         match params:
         case TypeDefs(_): True
         case _: isUsingClause(params)
 
-    open def isTypeParamClause(params: ParamClause)(using Context): Boolean =
+    def isTypeParamClause(params: ParamClause)(using Context): Boolean =
         match params:
         case TypeDefs(_): True
         case _: False
 
     private val languageSubCategories = Set(nme.experimental, nme.deprecated)
 
-    open def languageImport(path: Tree): Option[TermName] =
+    def languageImport(path: Tree): Option[TermName] =
         """ If `path` looks like a language import, `Some(name)` where name
             is `experimental` if that sub-module is imported, and the empty
             term name otherwise.
@@ -341,13 +341,13 @@ trait TreeInfo[T <: Untyped]:
             case _: `None`
         case _: `None`
 
-    open def unbind(x: Tree): Tree =
+    def unbind(x: Tree): Tree =
         """ The underlying pattern ignoring any bindings"""
         match unsplice(x):
         case Bind(_, y): unbind(y)
         case y: y
 
-    open def parentsKind(parents: List[Tree])(using Context): FlagSet =
+    def parentsKind(parents: List[Tree])(using Context): FlagSet =
         """  The largest subset of {NoInits, PureInterface} that a
              trait or class with these parents can have as flags.
         """
@@ -356,7 +356,7 @@ trait TreeInfo[T <: Untyped]:
         case Apply(_, _ :: _) :: _ | Block(_, _) :: _: EmptyFlags
         case _ :: parents1: parentsKind(parents1)
 
-    open def forallResults(tree: Tree, p: Tree => Boolean): Boolean =
+    def forallResults(tree: Tree, p: Tree => Boolean): Boolean =
         """ Checks whether predicate `p` is true for all result parts of this expression,
             where we zoom into Ifs, Matches, Tries, Blocks, and Parens.
         """
@@ -369,7 +369,7 @@ trait TreeInfo[T <: Untyped]:
         case untpd.Parens(expr): forallResults(expr, p)
         case _: p(tree)
 
-    open def appliedCore(tree: Tree): Tree =
+    def appliedCore(tree: Tree): Tree =
         """ The tree stripped of the possibly nested applications (term and type).
             The original tree if it's not an application.
         """
@@ -379,7 +379,7 @@ trait TreeInfo[T <: Untyped]:
         case AppliedTypeTree(fn, _): appliedCore(fn)
         case tree: tree
 
-    open def isThisTypeResult(tree: Tree)(using Context): Boolean =
+    def isThisTypeResult(tree: Tree)(using Context): Boolean =
         """ Is tree an application with result `this.type`?
             Accept `b.addOne(x)` and also `xs(i) += x`
             where the op is an assignment operator.
@@ -463,12 +463,12 @@ trait TreeInfo[T <: Untyped]:
     end JavaRecordFieldsAnnot
 
 object TreeInfo:
-    open class PurityLevel(open val x: Int) extends AnyVal:
+    class PurityLevel(val x: Int) extends AnyVal:
         """ A purity level is represented as a bitset (expressed as an Int)"""
-        open def >=(that: PurityLevel): Boolean = (x & that.x) == that.x
+        def >=(that: PurityLevel): Boolean = (x & that.x) == that.x
         """ `this` contains the bits of `that`"""
 
-        open def min(that: PurityLevel): PurityLevel = new PurityLevel(x & that.x)
+        def min(that: PurityLevel): PurityLevel = new PurityLevel(x & that.x)
         """ The intersection of the bits of `this` and `that`"""
 
     val Path: PurityLevel = new PurityLevel(4)

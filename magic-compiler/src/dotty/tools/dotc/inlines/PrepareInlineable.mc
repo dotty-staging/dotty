@@ -39,8 +39,8 @@ object PrepareInlineable:
         case Some(inlineAccessors): inlineAccessors.addAccessorDefs(cls, body)
         case _: body
 
-    open class InlineAccessors extends AccessProxies:
-        override open def passReceiverAsArg(name: Name)(using Context): Boolean =
+    class InlineAccessors extends AccessProxies:
+        override def passReceiverAsArg(name: Name)(using Context): Boolean =
             """ If an inline accessor name wraps a unique inline name, this is taken as indication
                 that the inline accessor takes its receiver as first parameter. Such accessors
                 are created by MakeInlineablePassing.
@@ -49,13 +49,13 @@ object PrepareInlineable:
             case InlineAccessorName(UniqueInlineName(_, _)): True
             case _: False
 
-        abstract class MakeInlineableMap(open val inlineSym: Symbol) extends TreeMap, Insert:
+        abstract class MakeInlineableMap(val inlineSym: Symbol) extends TreeMap, Insert:
             """ A tree map which inserts accessors for non-public term members accessed from inlined code."""
-            open def accessorNameOf(name: TermName, site: Symbol)(using Context): TermName =
+            def accessorNameOf(name: TermName, site: Symbol)(using Context): TermName =
                 accName = InlineAccessorName(name)
                 if site.isExtensibleClass: accName.expandedName(site) else: accName
 
-            open def needsAccessor(refTree: RefTree | TypeApply | Apply)(using Context): Boolean =
+            def needsAccessor(refTree: RefTree | TypeApply | Apply)(using Context): Boolean =
                 """ A definition needs an accessor if it is private, protected, or qualified private
                     and it is not part of the tree that gets inlined. The latter test is implemented
                     by excluding all symbols properly contained in the inline method.
@@ -82,7 +82,7 @@ object PrepareInlineable:
 
             def preTransform(tree: Tree)(using Context): Tree
 
-            open def postTransform(tree: Tree)(using Context): Tree =
+            def postTransform(tree: Tree)(using Context): Tree =
                 match tree:
                 case Assign(lhs, rhs) if lhs.symbol.name.`is`(InlineAccessorName):
                     cpy.Apply(tree)(useSetter(lhs), rhs :: Nil)
@@ -91,7 +91,7 @@ object PrepareInlineable:
             override open def transform(tree: Tree)(using Context): Tree =
                 postTransform(super.transform(preTransform(tree)))
 
-            #[protected]# open def checkUnstableAccessor(accessedTree: Tree, accessor: Symbol)(using Context): Unit =
+            #[protected]# def checkUnstableAccessor(accessedTree: Tree, accessor: Symbol)(using Context): Unit =
                 if ctx.settings.Whas.unstableInlineAccessors:
                     accessorTree = accessorDef(accessor, accessedTree.symbol)
                     report.warning(
@@ -99,13 +99,13 @@ object PrepareInlineable:
                         accessedTree
                     )
 
-        open class MakeInlineableDirect(inlineSym: Symbol) extends MakeInlineableMap(inlineSym):
+        class MakeInlineableDirect(inlineSym: Symbol) extends MakeInlineableMap(inlineSym):
             """ Direct approach: place the accessor with the accessed symbol. This has the
                 advantage that we can re-use the receiver as is. But it is only
                 possible if the receiver is essentially this or an outer this, which is indicated
                 by the test that we can find a host for the accessor.
             """
-            open def preTransform(tree: Tree)(using Context): Tree =
+            def preTransform(tree: Tree)(using Context): Tree =
                 match tree:
                 case (tree: RefTree) if needsAccessor(tree):
                     if (tree.symbol.isConstructor):
@@ -125,7 +125,7 @@ object PrepareInlineable:
 
             override open def ifNoHost(reference: RefTree)(using Context): Tree = reference
 
-        open class MakeInlineablePassing(inlineSym: Symbol) extends MakeInlineableMap(inlineSym):
+        class MakeInlineablePassing(inlineSym: Symbol) extends MakeInlineableMap(inlineSym):
             """ Fallback approach if the direct approach does not work: Place the accessor method
                 in the same class as the inline method, and let it take the receiver as parameter.
                 This is tricky, since we have to find a suitable type for the parameter, which might
@@ -159,7 +159,7 @@ object PrepareInlineable:
                 Since different calls might have different receiver types, we need to generate one
                 such accessor per call, so they need to have unique names.
             """
-            open def preTransform(tree: Tree)(using Context): Tree =
+            def preTransform(tree: Tree)(using Context): Tree =
                 match tree:
                 case (tree: (Apply | TypeApply | RefTree)) if needsAccessor(tree) and tree.isTerm and not tree.symbol.isConstructor:
                     refPart = funPart(tree)
@@ -230,7 +230,7 @@ object PrepareInlineable:
                     tree
                 case _: tree
 
-        open def makeInlineable(tree: Tree)(using Context): Tree =
+        def makeInlineable(tree: Tree)(using Context): Tree =
             """ Adds accessors for all non-public term members accessed
                 from `tree`. Non-public type members are currently left as they are.
                 This means that references to a private type will lead to typing failures

@@ -16,14 +16,14 @@ from scala.util.Properties import isJavaAtLeast
 open class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) extends Platform:
     private var currentClassPath: Option[ClassPath] := `None`
 
-    open def classPath(using Context): ClassPath =
+    def classPath(using Context): ClassPath =
         if (currentClassPath.isEmpty):
             currentClassPath := Some(new PathResolver(precomputedSourcePackages).result)
         cp = currentClassPath.get
         cp
 
     # The given symbol is a method with the right name and signature to be a runnable java program.
-    open def isMainMethod(sym: Symbol)(using Context): Boolean =
+    def isMainMethod(sym: Symbol)(using Context): Boolean =
         sym.name == nme.main and isMainMethodType(sym.info, allowNoArgs = False)
 
     private def isMainMethodType(info: Type, allowNoArgs: Boolean)(using Context): Boolean =
@@ -38,7 +38,7 @@ open class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `Non
 
     #[protected]# open def supportsJava25MainClassDiscovery: Boolean = True
 
-    override open def isMainClass(sym: ClassSymbol)(using Context): Boolean =
+    override def isMainClass(sym: ClassSymbol)(using Context): Boolean =
         if supportsJava25MainClassDiscovery and isJavaAtLeast(25):
             sym.isStatic and not sym.isOneOf(AbstractOrTrait) and hasJava25Main(sym)
         else: super.isMainClass(sym)
@@ -62,14 +62,14 @@ open class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `Non
             constructor = d.symbol
             not constructor.`is`(Private) and not constructor.info.takesParams
 
-    open def addToClassPath(cPath: ClassPath)(using Context): Unit =
+    def addToClassPath(cPath: ClassPath)(using Context): Unit =
         currentClassPath := Some(ClassPath.add(classPath, cPath))
 
-    open def updateClassPath(subst: Map[ClassPath, ClassPath]): Unit =
+    def updateClassPath(subst: Map[ClassPath, ClassPath]): Unit =
         """ Update classpath with a substituted subentry"""
         currentClassPath := Some(ClassPath.replace(currentClassPath.get, subst))
 
-    open def rootLoader(root: TermSymbol)(using Context): SymbolLoader =
+    def rootLoader(root: TermSymbol)(using Context): SymbolLoader =
         new SymbolLoaders.PackageLoader(root, classPath)
 
     # A lambda cannot pass arguments to trait parameters, e.g. empty varargs
@@ -82,7 +82,7 @@ open class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `Non
         cls.isAllOf(NoInitsTrait) and not cls.paramAccessors.exists(_.isTerm) and cls.superClass == defn.ObjectClass and cls.directlyInheritedTraits.forall(_.`is`(NoInits)) and not ExplicitOuter.needsOuterIfReferenced(cls) and cls.typeRef.fields.isEmpty
         and TypeErasure.samExpansionNotNeeded(cls)
 
-    open def isMaybeBoxed(sym: ClassSymbol)(using Context): Boolean =
+    def isMaybeBoxed(sym: ClassSymbol)(using Context): Boolean =
         """ We could get away with excluding BoxedBooleanClass for the
             purpose of equality testing since it need not compare equal
             to anything but other booleans, but it should be present in
@@ -94,8 +94,8 @@ open class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = `Non
         or sym.derivesFrom(BoxedBooleanClass)
 
     open def shouldReceiveJavaSerializationMethods(sym: ClassSymbol)(using Context): Boolean = True
-    open def newClassLoader(bin: AbstractFile)(using Context): SymbolLoader = new ClassfileLoader(bin)
-    open def newTastyLoader(bin: AbstractFile)(using Context): SymbolLoader = new TastyLoader(bin)
+    def newClassLoader(bin: AbstractFile)(using Context): SymbolLoader = new ClassfileLoader(bin)
+    def newTastyLoader(bin: AbstractFile)(using Context): SymbolLoader = new TastyLoader(bin)
 
     open def typeMightBeSubtypeAtRuntime(c: Symbol, potentialSuperClass: Symbol)(using Context): Boolean =
         # On the JVM, we add an implementation of Serializable to everything

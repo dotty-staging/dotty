@@ -50,7 +50,7 @@ def depFun(args: List[Type], resultType: Type, isContextual: Boolean, paramNames
 
     mt.toFunctionType(alwaysDependent = True)
 
-open class IllegalCaptureRef(tpe: Type)(using Context) extends Exception(tpe.show)
+class IllegalCaptureRef(tpe: Type)(using Context) extends Exception(tpe.show)
 """ An exception thrown if a @retains argument is not syntactically a Capability"""
 
 def ccState(using Context): CCState =
@@ -843,10 +843,10 @@ extension (clss: List[ClassSymbol]):
     def commonAncestor(using Context): Symbol =
         if clss.isEmpty: NoSymbol else: clss.reduce(greatestClassifier)
 
-open class PathSelectionProto(open val selector: Symbol, open val pt: Type, open val tree: Tree) extends typer.ProtoTypes.WildcardSelectionProto
+class PathSelectionProto(val selector: Symbol, val pt: Type, open val tree: Tree) extends typer.ProtoTypes.WildcardSelectionProto
 """ A prototype that indicates selection"""
 
-open class CleanupRetains(using Context) extends TypeMap:
+class CleanupRetains(using Context) extends TypeMap:
     """ Drop retains annotations in the inferred type if CC is not enabled
         or transform them into retains annotations with Nothing (i.e. empty set) as
          argument if CC is enabled (we need to do that to keep by-name status).
@@ -871,7 +871,7 @@ abstract class AnnotatedCapability(annotCls: Context ?=> ClassSymbol):
     open def apply(tp: Type)(using Context): AnnotatedType =
         AnnotatedType(tp, Annotation(annotCls, util.Spans.NoSpan))
 
-    open def unapply(tree: AnnotatedType)(using Context): Option[Type] =
+    def unapply(tree: AnnotatedType)(using Context): Option[Type] =
         match tree:
         case AnnotatedType(parent: Type, ann) if ann.hasSymbol(annotCls): Some(parent)
         case _: `None`
@@ -894,7 +894,7 @@ abstract class ClassifiedCapability(annotCls: Context ?=> ClassSymbol):
     open def apply(tp: Type, cls: ClassSymbol)(using Context): AnnotatedType =
         AnnotatedType(tp, Annotation(annotCls.typeRef.appliedTo(cls.typeRef), Nil, util.Spans.NoSpan))
 
-    open def unapply(tree: AnnotatedType)(using Context): Option[(Type, ClassSymbol)] =
+    def unapply(tree: AnnotatedType)(using Context): Option[(Type, ClassSymbol)] =
         match tree:
         case AnnotatedType(parent: Type, ann) if ann.hasSymbol(annotCls):
             match ann.tree.tpe.argTypes.head.dealias.typeSymbol:
@@ -948,7 +948,7 @@ object ContainsParam:
 
 abstract class DeepTypeAccumulator[T](using Context) extends TypeAccumulator[T]:
     """ A class encapsulating the accumulator logic needed for `CaptureSet.ofTypeDeeply`."""
-    open val seen = mutable.Set.empty[Symbol]
+    val seen = mutable.Set.empty[Symbol]
     #[protected]# def capturingCase(acc: T, parent: Type, refs: CaptureSet, boxed: Boolean): T
     #[protected]# def abstractTypeCase(acc: T, t: TypeRef, upperBound: Type): T
 

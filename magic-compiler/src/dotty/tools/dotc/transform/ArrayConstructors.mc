@@ -9,7 +9,7 @@ from .StdNames import *
 from .dotty.tools.dotc.ast import tpd
 from scala.collection.immutable import ::
 
-open class ArrayConstructors extends MiniPhase:
+class ArrayConstructors extends MiniPhase:
     """ This phase rewrites calls to array constructors to newArray method in Dotty.runtime.Arrays module.
 
        It assummes that generic arrays have already been handled by typer(see Applications.convertNewGenericArray).

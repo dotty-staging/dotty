@@ -36,7 +36,8 @@ import Doc.NoEnd
  *  that are attached to definitions are printed as docstrings instead.
  */
 class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = false,
-    sourceComments: List[Comment] = Nil)(using Context)
+    sourceComments: List[Comment] = Nil, extensions: MagicPrinter.Extensions = MagicPrinter.Extensions.unknown)
+    (using Context)
 extends MagicPrinterComments(sourceComments):
   import MagicPrinter.*
 
@@ -599,7 +600,7 @@ extends MagicPrinterComments(sourceComments):
             (Ident(tpnme.Long), Number(const.longValue.toString, NumberKind.Whole(10)))
           else (Ident(tpnme.Float), Number(const.floatValue.toString, NumberKind.Decimal))
         case rhs => (tpt, rhs)
-      val addOpen = keyword == "val " && needsOpenMember(mods, hasRhs = !tree.rhs.isEmpty)
+      val addOpen = keyword == "val " && needsOpenMember(tree.name, mods, hasRhs = !tree.rhs.isEmpty)
       val head = typedOpt(Doc(modsStr(mods, isWitness = true, addOpen = addOpen) + keyword + nameStr(tree)), tpt1)
       if rhs1.isEmpty then head
       else rhs1 match
@@ -675,7 +676,7 @@ extends MagicPrinterComments(sourceComments):
     else
       val head = typedOpt(
         Doc(modsStr(tree.mods, isWitness = isWitnessDef(tree),
-              addOpen = name != nme.CONSTRUCTOR && needsOpenMember(tree.mods, hasRhs = !tree.rhs.isEmpty))
+              addOpen = name != nme.CONSTRUCTOR && needsOpenMember(name, tree.mods, hasRhs = !tree.rhs.isEmpty))
             + "def " + nameStr(tree)) ~ paramssDoc(paramss), tpt)
       if tree.rhs.isEmpty then head
       else rhsDoc(head, "=", tree.rhs, leadingDoc(tree, isMultiLineBody(tree.rhs)))
@@ -761,7 +762,7 @@ extends MagicPrinterComments(sourceComments):
       else ""
     val default = if param.rhs.isEmpty then Doc("") else Doc(" = ") ~ prefixExpr(param.rhs)
     val name = nameStr(param)
-    val addOpen = keyword == "val " && needsOpenMember(mods, hasRhs = true)
+    val addOpen = keyword == "val " && needsOpenMember(param.name, mods, hasRhs = true)
     anchored(param,
       ascribed(Doc(modsStr(mods, isUsingParam = true, addOpen = addOpen) + keyword + name))
         ~ typ(param.tpt) ~ default)
@@ -818,21 +819,25 @@ extends MagicPrinterComments(sourceComments):
 
   /** Should the Scala class `tree` be printed as `open`? A Scala class can be extended
    *  in other compilation units unless it is final or sealed, whereas Magic requires
-   *  such a class to be `open` (see `Namer`). Traits and abstract classes need no `open`.
+   *  such a class to be `open` (see `Namer`). Traits and abstract classes need no `open`,
+   *  and neither do classes that `extensions` tells are not extended elsewhere.
    */
   private def needsOpen(tree: TypeDef): Boolean =
     isExtensibleElsewhere(tree.mods) && !tree.mods.isOneOf(Trait | Open | Abstract)
+    && extensions.isExtendedElsewhere(tree.name.toString)
 
-  /** Should a Scala member with modifiers `mods` be printed as `open`? Magic requires
-   *  a concrete val or method to be `open` if it is overridden in another compilation
-   *  unit (see `RefChecks`). This applies to the members of classes and traits that
-   *  other units can extend, unless the member is final, private, inline, mutable, or
-   *  a given or implicit, which are rarely overridden.
+  /** Should the Scala member `name` with modifiers `mods` be printed as `open`? Magic
+   *  requires a concrete val or method to be `open` if it is overridden in another
+   *  compilation unit (see `RefChecks`). This applies to the members of classes and traits
+   *  that other units can extend, unless the member is final, private, inline, mutable,
+   *  or a given or implicit, which are rarely overridden, or `extensions` tells that it
+   *  is not overridden elsewhere.
    */
-  private def needsOpenMember(mods: Modifiers, hasRhs: Boolean): Boolean =
+  private def needsOpenMember(name: Name, mods: Modifiers, hasRhs: Boolean): Boolean =
     inExtensibleClass && !inBlock && hasRhs
     && !mods.isOneOf(Final | Open | Inline | Given | Implicit | Mutable | Deferred)
     && isVisibleElsewhere(mods)
+    && extensions.isOverriddenElsewhere(name.toString)
 
   private def typeDef(tree: TypeDef): Doc = tree.rhs match
     case impl: Template =>
@@ -2328,6 +2333,16 @@ extends MagicPrinterComments(sourceComments):
 end MagicPrinter
 
 object MagicPrinter:
+
+  /** What a translation of a Scala source knows about the other compilation units of
+   *  its program: whether the class with a given name is extended in another unit,
+   *  and whether a member with a given name is overridden in another unit. Without
+   *  knowledge of the other units, both are assumed to be the case.
+   */
+  case class Extensions(isExtendedElsewhere: String => Boolean, isOverriddenElsewhere: String => Boolean)
+
+  object Extensions:
+    val unknown: Extensions = Extensions(_ => true, _ => true)
 
   /** Marks the `val self: T` that a Scala self type is translated to, so that it is
    *  told apart from a Scala definition of a value named `self`.

@@ -3,13 +3,13 @@ from .dotty.tools.tasty.TastyFormat import *
 from scala.collection.immutable import BitSet
 from scala.collection.immutable import TreeMap
 
-open class Attributes #[private[tasty]]# (private[tasty] open val booleanTags: BitSet, private[tasty] open val stringTagValues: List[(Int, String)]):
-    open def scala2StandardLibrary: Boolean = booleanTags(SCALA2STANDARDLIBRARYattr)
-    open def explicitNulls: Boolean = booleanTags(EXPLICITNULLSattr)
-    open def captureChecked: Boolean = booleanTags(CAPTURECHECKEDattr)
-    open def withPureFuns: Boolean = booleanTags(WITHPUREFUNSattr)
+class Attributes #[private[tasty]]# (private[tasty] val booleanTags: BitSet, private[tasty] val stringTagValues: List[(Int, String)]):
+    def scala2StandardLibrary: Boolean = booleanTags(SCALA2STANDARDLIBRARYattr)
+    def explicitNulls: Boolean = booleanTags(EXPLICITNULLSattr)
+    def captureChecked: Boolean = booleanTags(CAPTURECHECKEDattr)
+    def withPureFuns: Boolean = booleanTags(WITHPUREFUNSattr)
     open def isJava: Boolean = booleanTags(JAVAattr)
-    open def isOutline: Boolean = booleanTags(OUTLINEattr)
+    def isOutline: Boolean = booleanTags(OUTLINEattr)
     open def isMagic: Boolean = booleanTags(MAGICattr)
     open def sourceFile: Option[String] = stringTagValues.find(_._1 == SOURCEFILEattr).map(_._2)
 

@@ -38,7 +38,7 @@ object ProtoTypes:
         def viewExists(tp: Type, pt: Type)(using Context): Boolean
         """ Is there an implicit conversion from `tp` to `pt`?"""
 
-        open def isCompatible(tp: Type, pt: Type)(using Context): Boolean =
+        def isCompatible(tp: Type, pt: Type)(using Context): Boolean =
             """ A type `tp` is compatible with a type `pt` if one of the following holds:
                   1. `tp` is a subtype of `pt`
                   2. `pt` is by name parameter type, and `tp` is compatible with its underlying type
@@ -48,7 +48,7 @@ object ProtoTypes:
             """
             (tp.widenExpr `relaxed_<:<` pt.widenExpr) or viewExists(tp, pt)
 
-        open def necessarilyCompatible(tp: Type, pt: Type)(using Context): Boolean =
+        def necessarilyCompatible(tp: Type, pt: Type)(using Context): Boolean =
             """ Like normalize and then isCompatible, but using a subtype comparison with
                 necessary eithers that does not unnecessarily truncate the constraint space,
                 returning false instead.
@@ -56,7 +56,7 @@ object ProtoTypes:
             tpn = normalize(tp, pt, followIFT = not defn.isContextFunctionType(pt))
             necessarySubType(tpn, pt) or tpn.isValueSubType(pt) or viewExists(tpn, pt)
 
-        open def normalizedCompatible(tp: Type, pt: Type, keepConstraint: Boolean)(using Context): Boolean =
+        def normalizedCompatible(tp: Type, pt: Type, keepConstraint: Boolean)(using Context): Boolean =
             """ Test compatibility after normalization.
                 If `keepConstraint` is false, the current constraint set will not be modified by this call.
             """
@@ -80,7 +80,7 @@ object ProtoTypes:
 
         private def disregardProto(pt: Type)(using Context): Boolean = pt.dealias.isRef(defn.UnitClass)
 
-        open def constrainResult(mt: Type, pt: Type)(using Context): Boolean =
+        def constrainResult(mt: Type, pt: Type)(using Context): Boolean =
             """ Check that the result type of the current method
                 fits the given expected result type.
             """
@@ -105,7 +105,7 @@ object ProtoTypes:
                 if not res: ctx.typerState.constraint := savedConstraint
                 res
 
-        open def constrainResult(meth: Symbol, mt: Type, pt: Type)(using Context): Boolean =
+        def constrainResult(meth: Symbol, mt: Type, pt: Type)(using Context): Boolean =
             """ Constrain result with two special cases:
                  1. If `meth` is a transparent inlineable method in an inlineable context,
                     we should always succeed and not constrain type parameters in the expected type,
@@ -153,12 +153,12 @@ object ProtoTypes:
     trait FixedProto extends ProtoType:
         """ A trait for prototypes that map to themselves"""
         open def map(tm: TypeMap)(using Context): ProtoType = self
-        open def fold[T](x: T, ta: TypeAccumulator[T])(using Context): T = x
+        def fold[T](x: T, ta: TypeAccumulator[T])(using Context): T = x
         override open def toString: String = getClass.toString
 
     trait MatchAlways extends FixedProto:
         """ A trait for prototypes that match all types"""
-        open def isMatchedBy(tp1: Type, keepConstraint: Boolean)(using Context): Boolean = True
+        def isMatchedBy(tp1: Type, keepConstraint: Boolean)(using Context): Boolean = True
 
     abstract case class IgnoredProto(ignored: Type) extends CachedGroundType, MatchAlways:
         """ A class marking ignored prototypes that can be revealed by `deepenProto`"""
@@ -295,7 +295,7 @@ object ProtoTypes:
                 and (privateOK == that.privateOK)
             case _: False
 
-    open class CachedSelectionProto(name: Name, memberProto: Type, compat: Compatibility, privateOK: Boolean, nameSpan: Span) extends SelectionProto(name, memberProto, compat, privateOK, nameSpan)
+    class CachedSelectionProto(name: Name, memberProto: Type, compat: Compatibility, privateOK: Boolean, nameSpan: Span) extends SelectionProto(name, memberProto, compat, privateOK, nameSpan)
 
     object SelectionProto:
         def apply(name: Name, memberProto: Type, compat: Compatibility, privateOK: Boolean, nameSpan: Span)(using Context): SelectionProto =
@@ -326,7 +326,7 @@ object ProtoTypes:
 
     @sharable object SingletonTypeProto extends WildcardSelectionProto
 
-    open class UnapplySelectionProto(name: Name, nameSpan: Span) extends SelectionProto(name, WildcardType, NoViewsAllowed, True, nameSpan)
+    class UnapplySelectionProto(name: Name, nameSpan: Span) extends SelectionProto(name, WildcardType, NoViewsAllowed, True, nameSpan)
     """ A prototype for selections in pattern constructors"""
 
     trait ApplyingProto extends ProtoType  # common trait of ViewProto and FunProto
@@ -334,7 +334,7 @@ object ProtoTypes:
     trait FunOrPolyProto extends ProtoType:  # common trait of PolyProto and FunProto
         open def applyKind: ApplyKind = ApplyKind.Regular
 
-    open class FunProtoState:
+    class FunProtoState:
         var typedArgs: List[Tree] := Nil
         """ The list of typed arguments, if all arguments are typed"""
 
@@ -591,19 +591,18 @@ object ProtoTypes:
         def withApplyKind(applyKind: ApplyKind) =
             if applyKind == self.applyKind: self else: new FunProto(args, resType)(typer, applyKind, state)
 
-    open class FunProtoTyped(args: List[tpd.Tree], resultType: Type)(typer: Typer, applyKind: ApplyKind)(using Context) extends FunProto(args, resultType)(typer, applyKind):
+    class FunProtoTyped(args: List[tpd.Tree], resultType: Type)(typer: Typer, applyKind: ApplyKind)(using Context) extends FunProto(args, resultType)(typer, applyKind):
         """ A prototype for expressions that appear in function position
 
             `[](args): resultType`, where args are known to be typed
         """
-        override open def typedArgs(norm: (untpd.Tree, Int) => untpd.Tree)(using Context): List[tpd.Tree] =
-            args
+        override def typedArgs(norm: (untpd.Tree, Int) => untpd.Tree)(using Context): List[tpd.Tree] = args
 
-        override open def typedArg(arg: untpd.Tree, formal: Type)(using Context): tpd.Tree =
+        override def typedArg(arg: untpd.Tree, formal: Type)(using Context): tpd.Tree =
             arg.asInstanceOf[tpd.Tree]
 
-        override open def allArgTypesAreCurrent()(using Context): Boolean = True
-        override open def withContext(ctx: Context): FunProtoTyped = self
+        override def allArgTypesAreCurrent()(using Context): Boolean = True
+        override def withContext(ctx: Context): FunProtoTyped = self
 
     abstract case class ViewProto(argType: Type, resType: Type) extends CachedGroundType, ApplyingProto:
         """ A prototype for implicitly inferred views:
@@ -638,14 +637,14 @@ object ProtoTypes:
         override def deepenProtoTrans(using Context): ViewProto =
             derivedViewProto(argType, resultType.deepenProtoTrans)
 
-    open class CachedViewProto(argType: Type, resultType: Type) extends ViewProto(argType, resultType):
+    class CachedViewProto(argType: Type, resultType: Type) extends ViewProto(argType, resultType):
         override open def computeHash(bs: Hashable.Binders): Int = doHash(bs, argType, resultType)
 
     object ViewProto:
         def apply(argType: Type, resultType: Type)(using Context): ViewProto =
             unique(new CachedViewProto(argType, resultType))
 
-    open class UnapplyFunProto(argType: Type, typer: Typer)(using Context) extends FunProto(untpd.TypedSplice(dummyTreeOfType(argType)(using ctx.source)) :: Nil, WildcardType)(typer, applyKind = ApplyKind.Regular)
+    class UnapplyFunProto(argType: Type, typer: Typer)(using Context) extends FunProto(untpd.TypedSplice(dummyTreeOfType(argType)(using ctx.source)) :: Nil, WildcardType)(typer, applyKind = ApplyKind.Regular)
 
     case class PolyProto(targs: List[Tree], resType: Type) extends UncachedGroundType, FunOrPolyProto:
         """ A prototype for expressions [] that are type-parameterized:

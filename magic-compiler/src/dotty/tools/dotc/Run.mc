@@ -53,11 +53,11 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
         Int.MinValue
     # sentinel value; means whatever is set in command line option
 
-    open def importSuggestionBudget =
+    def importSuggestionBudget =
         if myImportSuggestionBudget == Int.MinValue: ictx.settings.XimportSuggestionTimeout.value
         else: myImportSuggestionBudget
 
-    open def importSuggestionBudget_=(x: Int) = myImportSuggestionBudget := x
+    def importSuggestionBudget_=(x: Int) = myImportSuggestionBudget := x
 
     @volatile var isCancelled := False
     """ If this variable is set to `true`, some core typer operations will
@@ -149,7 +149,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
                                 report.warning("@nowarn annotation does not suppress any warnings" + more, sup.annotPos)
     end suppressions
 
-    open def units: List[CompilationUnit] = myUnits
+    def units: List[CompilationUnit] = myUnits
     """ The compilation units currently being compiled, this may return different
         results over time.
     """
@@ -161,7 +161,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
     var suspendedAtTyperPhase: Boolean := False
     """ Were any units suspended in the typer phase? if so then pipeline tasty can not complete."""
 
-    open def checkSuspendedUnits(newUnits: List[CompilationUnit])(using Context): Unit =
+    def checkSuspendedUnits(newUnits: List[CompilationUnit])(using Context): Unit =
         if newUnits.isEmpty and suspendedUnits.nonEmpty and not ctx.reporter.errorsReported:
             where =
                 if suspendedUnits.size == 1: i"in {suspendedUnits.head}."
@@ -174,7 +174,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
             report.error:
                 em"Cyclic macro dependencies {where}\n                    |Compilation stopped since no further progress can be made.\n                    |\n                    |To fix this, place macros in one set of files and their callers in another.{enableXprintSuspensionHint}"
 
-    open def files: Set[AbstractFile] =
+    def files: Set[AbstractFile] =
         """ The files currently being compiled (active or suspended).
             This may return different results over time.
             These files do not have to be source files since it's possible to compile
@@ -191,7 +191,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
     private val lateFiles = mutable.Set.empty[AbstractFile]
     """ The source files of all late entered symbols, as a set"""
 
-    open val staticRefs = util.EqHashMap[Name, Denotation](initialCapacity = 1024)
+    val staticRefs = util.EqHashMap[Name, Denotation](initialCapacity = 1024)
     """ A cache for static references to packages and classes"""
 
     private val finalizeActions = ListBuffer.empty[() => Unit]
@@ -206,17 +206,17 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
         local = _progress
         if local != None: op(using ctx)(local) else: default
 
-    open def didEnterUnit(unit: CompilationUnit)(using Context): Boolean =
+    def didEnterUnit(unit: CompilationUnit)(using Context): Boolean =
         foldProgress(True #[ should progress by default ]#)(_.tryEnterUnit(unit))
 
-    open def canProgress()(using Context): Boolean = foldProgress(True #[ not cancelled by default ]#)(p => not p.checkCancellation())
+    def canProgress()(using Context): Boolean = foldProgress(True #[ not cancelled by default ]#)(p => not p.checkCancellation())
 
-    open def doAdvanceUnit()(using Context): Unit =
+    def doAdvanceUnit()(using Context): Unit =
         trackProgress: progress =>
             progress.currentUnitCount += 1  # trace that we completed a unit in the current (sub)phase
             progress.refreshProgress()
 
-    open def doAdvanceLate()(using Context): Unit =
+    def doAdvanceLate()(using Context): Unit =
         trackProgress: progress =>
             progress.currentLateUnitCount += 1  # trace that we completed a late compilation
             progress.refreshProgress()
@@ -255,7 +255,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
 
     private var _asyncTasty: Option[AsyncTastyHolder] := `None`
 
-    open def asyncTasty: Option[AsyncTastyHolder] = _asyncTasty
+    def asyncTasty: Option[AsyncTastyHolder] = _asyncTasty
     """ populated when this run needs to write pipeline TASTy files."""
 
     private def initializeAsyncTasty()(using Context): () => Unit =
@@ -311,7 +311,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
                 raise ex
             case _: raise
 
-    open def compileSources(sources: List[SourceFile]): Unit =
+    def compileSources(sources: List[SourceFile]): Unit =
         """ TODO: There's a fundamental design problem here: We assemble phases using `fusePhases`
             when we first build the compiler. But we modify them with -Yskip, -Ystop
             on each run. That modification needs to either transform the tree structure,
@@ -322,11 +322,11 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
             units := sources.map(CompilationUnit(_))
             compileUnits()
 
-    open def compileUnits(us: List[CompilationUnit]): Unit =
+    def compileUnits(us: List[CompilationUnit]): Unit =
         units := us
         compileUnits()
 
-    open def compileUnits(us: List[CompilationUnit], ctx: Context): Unit =
+    def compileUnits(us: List[CompilationUnit], ctx: Context): Unit =
         units := us
         compileUnits()(using ctx)
 
@@ -432,10 +432,10 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
 
     private var myCompilingSuspended: Boolean := False
 
-    open def isCompilingSuspended: Boolean = myCompilingSuspended
+    def isCompilingSuspended: Boolean = myCompilingSuspended
     """ Is this run started via a compilingSuspended?"""
 
-    open def compileSuspendedUnits(us: List[CompilationUnit], asyncTastyWritten: Boolean): Unit =
+    def compileSuspendedUnits(us: List[CompilationUnit], asyncTastyWritten: Boolean): Unit =
         """ Compile units `us` which were suspended in a previous run,
             also signal if all necessary async tasty files were written in a previous run.
         """
@@ -444,7 +444,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
         for unit in us: unit.suspended := False
         compileUnits(us)
 
-    open def lateCompile(file: AbstractFile, typeCheck: Boolean)(using Context): Unit =
+    def lateCompile(file: AbstractFile, typeCheck: Boolean)(using Context): Unit =
         """ Enter top-level definitions of classes and objects contained in source file `file`.
             The newly added symbols replace any previously entered symbols.
             If `typeCheck = true`, also run typer on the compilation unit, and set
@@ -505,7 +505,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
             report.echo(s"{echoHeader}\n{treeString}\n")
             SomePrintedTree(fusedPhase.phaseName, treeString)
 
-    open def compileFromStrings(scalaSources: List[String], javaSources: List[String] = Nil): Unit =
+    def compileFromStrings(scalaSources: List[String], javaSources: List[String] = Nil): Unit =
         def sourceFile(source: String, isJava: Boolean): SourceFile =
             uuid = java.util.UUID.randomUUID().toString
             ext = if (isJava): "java" else: "scala"
@@ -517,7 +517,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
 
         compileSources(sources)
 
-    open def printSummary(): Unit =
+    def printSummary(): Unit =
         """ Print summary of warnings and errors encountered"""
         printMaxConstraint()
         printMaxPath()
@@ -526,7 +526,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
         r.summarizeUnreportedWarnings()
         r.printSummary()
 
-    override open def reset(): Unit =
+    override def reset(): Unit =
         super[ImplicitRunInfo].reset()
         super[ConstraintRunInfo].reset()
         super[CaptureRunInfo].reset()
@@ -535,7 +535,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
         myUnits := Nil
         myUnitsCached := Nil
 
-    #[protected]# open def rootContext(using Context): Context =
+    #[protected]# def rootContext(using Context): Context =
         """ Produces the following contexts, from outermost to innermost
 
               bootStrap:   A context with next available runId and a scope consisting of
@@ -576,7 +576,7 @@ object Run:
     case class SubPhase(name: String):
         override def toString: String = name
 
-    open class SubPhases(open val phase: Phase):
+    class SubPhases(val phase: Phase):
         require(phase.exists)
 
         private def baseName: String =
@@ -584,14 +584,14 @@ object Run:
             case (phase: MegaPhase): phase.shortPhaseName
             case phase: phase.phaseName
 
-        open val all = IArray.`from`(phase.subPhases.map(sub => s"{baseName}[{sub}]"))
+        val all = IArray.`from`(phase.subPhases.map(sub => s"{baseName}[{sub}]"))
 
         open def next(using Context): Option[SubPhases] =
             next0 = phase.megaPhase.next.megaPhase
             if next0.exists: Some(SubPhases(next0)) else: `None`
 
         open def size: Int = all.size
-        open def subPhase(index: Int) = if index < all.size: all(index) else: baseName
+        def subPhase(index: Int) = if index < all.size: all(index) else: baseName
 
     private class Progress(cb: ProgressCallback, private val run: Run, val initialTraversals: Int):
         from cb export cancel, isCancelled

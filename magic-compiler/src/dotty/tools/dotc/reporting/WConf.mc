@@ -142,15 +142,15 @@ object WConf:
             val (parseErrorss, configs) = parsedConfs.partitionMap(identity)
             if (parseErrorss.nonEmpty): Left(parseErrorss.flatten) else: Right(WConf(configs))
 
-    open class Suppression(open val annotPos: SourcePosition, open val filters: List[MessageFilter], open val start: Int, open val end: Int, open val verbose: Boolean):
+    class Suppression(val annotPos: SourcePosition, val filters: List[MessageFilter], open val start: Int, open val end: Int, val verbose: Boolean):
         inline def unusedState = 0
         inline def usedState = 1
         inline def supersededState = 2
         private var _used := unusedState
-        open def used: Boolean = _used == usedState
-        open def superseded: Boolean = _used == supersededState
-        open def markUsed(): Unit = _used := usedState
-        open def markSuperseded(): Unit = _used := supersededState
+        def used: Boolean = _used == usedState
+        def superseded: Boolean = _used == supersededState
+        def markUsed(): Unit = _used := usedState
+        def markSuperseded(): Unit = _used := supersededState
 
         open def matches(dia: Diagnostic): Boolean =
             pos = dia.pos

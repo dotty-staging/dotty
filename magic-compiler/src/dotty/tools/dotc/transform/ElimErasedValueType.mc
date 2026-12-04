@@ -32,7 +32,7 @@ object ElimErasedValueType:
             tp.derivedLambdaType(tp.paramNames, paramTypes, retType)
         case _: tp
 
-open class ElimErasedValueType extends MiniPhase, InfoTransformer:
+class ElimErasedValueType extends MiniPhase, InfoTransformer:
     """ This phase erases ErasedValueType to their underlying type.
         It also removes the synthetic cast methods u2evt$ and evt2u$ which are
         no longer needed afterwards.
@@ -62,7 +62,7 @@ open class ElimErasedValueType extends MiniPhase, InfoTransformer:
             case _: tp
         case _: elimEVT(tp)
 
-    open def transformTypeOfTree(tree: Tree)(using Context): Tree = tree.withType(elimEVT(tree.tpe))
+    def transformTypeOfTree(tree: Tree)(using Context): Tree = tree.withType(elimEVT(tree.tpe))
 
     override open def transformApply(tree: Apply)(using Context): Tree =
         val Apply(fun, args) = tree

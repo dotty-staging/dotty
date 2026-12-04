@@ -23,14 +23,14 @@ abstract class Printer:
     """ The base class of all printers"""
     private var prec: Precedence := GlobalPrec
 
-    open def currentPrecedence: Precedence = prec
+    def currentPrecedence: Precedence = prec
     """ The current precedence level.
         When pretty-printing arguments of operator `op`, `currentPrecedence` must equal `op`'s precedence level,
         so that pretty-printing expressions using lower-precedence operators can insert parentheses automatically
         by calling `changePrec`.
     """
 
-    open def atPrec(prec: Precedence)(op: => Text): Text =
+    def atPrec(prec: Precedence)(op: => Text): Text =
         """ Generate text using `op`, assuming a given precedence level `prec`.
 
             ### `atPrec` vs `changePrec`
@@ -47,7 +47,7 @@ abstract class Printer:
         try: op
         finally: self.prec := outerPrec
 
-    open def changePrec(prec: Precedence)(op: => Text): Text =
+    def changePrec(prec: Precedence)(op: => Text): Text =
         """ Generate text using `op`, assuming a given precedence level `prec`.
             If new level `prec` is lower than previous level, put text in parentheses.
 
@@ -175,11 +175,11 @@ abstract class Printer:
     def toText(c: GadtConstraint): Text
     """ Textual representation of a GADT constraint"""
 
-    open def toTextLocal(elem: Showable): Text =
+    def toTextLocal(elem: Showable): Text =
         """ Render element within highest precedence"""
         atPrec(DotPrec)(elem.toText(self))
 
-    open def toTextGlobal(elem: Showable): Text =
+    def toTextGlobal(elem: Showable): Text =
         """ Render element within lowest precedence"""
         atPrec(GlobalPrec)(elem.toText(self))
 
@@ -187,11 +187,11 @@ abstract class Printer:
         """ Render elements alternating with `sep` string"""
         Text(elems.map(_.toText(self)), sep)
 
-    open def toTextLocal(elems: Iterable[Showable], sep: String): Text =
+    def toTextLocal(elems: Iterable[Showable], sep: String): Text =
         """ Render elements within highest precedence"""
         atPrec(DotPrec)(toText(elems, sep))
 
-    open def toTextGlobal(elems: Iterable[Showable], sep: String): Text =
+    def toTextGlobal(elems: Iterable[Showable], sep: String): Text =
         """ Render elements within lowest precedence"""
         atPrec(GlobalPrec)(toText(elems, sep))
 

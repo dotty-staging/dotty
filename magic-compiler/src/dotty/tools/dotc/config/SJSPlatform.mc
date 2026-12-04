@@ -10,18 +10,18 @@ object SJSPlatform:
         """ The `SJSPlatform` for the current context."""
         ctx.platform.asInstanceOf[SJSPlatform]
 
-open class SJSPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) extends JavaPlatform(precomputedSourcePackages):
-    open val jsDefinitions: JSDefinitions = new JSDefinitions
+class SJSPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None`) extends JavaPlatform(precomputedSourcePackages):
+    val jsDefinitions: JSDefinitions = new JSDefinitions
     """ Scala.js-specific definitions."""
 
-    override #[protected]# open def supportsJava25MainClassDiscovery: Boolean = False
+    override #[protected]# def supportsJava25MainClassDiscovery: Boolean = False
     override open def init()(using Context): Unit = jsDefinitions.init()
 
-    override open def isSam(cls: ClassSymbol)(using Context): Boolean =
+    override def isSam(cls: ClassSymbol)(using Context): Boolean =
         """ Is the SAMType `cls` also a SAM under the rules of the Scala.js back-end?"""
         defn.isFunctionClass(cls) or cls.superClass == jsDefinitions.JSFunctionClass
 
-    override open def shouldReceiveJavaSerializationMethods(sym: ClassSymbol)(using Context): Boolean =
+    override def shouldReceiveJavaSerializationMethods(sym: ClassSymbol)(using Context): Boolean =
         """ Is the given class symbol eligible for Java serialization-specific methods?
 
             This is not simply false because we still want to add them to Scala classes
@@ -32,7 +32,7 @@ open class SJSPlatform(precomputedSourcePackages: Option[LogicalPackage] = `None
         """
         not sym.isSubClass(jsDefinitions.JSAnyClass)
 
-    override open def typeMightBeSubtypeAtRuntime(c: Symbol, potentialSuperClass: Symbol)(using Context): Boolean =
+    override def typeMightBeSubtypeAtRuntime(c: Symbol, potentialSuperClass: Symbol)(using Context): Boolean =
         # because we deal with primitive types, we also have to deal with the boxed version,
         # otherwise the compiler will error with, e.g., "cannot test if scala.Double is a subtype of java.lang.Integer"
         (defn.ScalaNumericValueClasses()(c) or defn.ScalaNumericBoxedClasses()(c))

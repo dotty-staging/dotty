@@ -10,7 +10,7 @@ from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.core.Types import *
 from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
-open class DropForMap extends MiniPhase:
+class DropForMap extends MiniPhase:
     """ Drop unused trailing map calls in for comprehensions.
 
         We can drop the map call if:

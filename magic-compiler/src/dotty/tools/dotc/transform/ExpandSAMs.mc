@@ -43,7 +43,7 @@ object ExpandSAMs:
         case (cls: ClassSymbol): not isPlatformSam(cls) or cls == defn.PartialFunctionClass
         case _: False
 
-open class ExpandSAMs extends MiniPhase:
+class ExpandSAMs extends MiniPhase:
     from .ast.tpd import cpy as _, *
     override open def phaseName: String = ExpandSAMs.name
     override open def description: String = ExpandSAMs.description

@@ -27,7 +27,7 @@ from .inlines import Inlines
 from scala.util.matching import Regex
 from java.util.regex import Pattern
 
-open class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
+class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
     """ Implements code coverage by inserting calls to scala.runtime.coverage.Invoker
        ("instruments" the source code).
        The result can then be consumed by the Scoverage tool.

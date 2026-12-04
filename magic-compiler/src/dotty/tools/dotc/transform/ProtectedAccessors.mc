@@ -49,7 +49,7 @@ object ProtectedAccessors:
             needsAccessorIfNotInSubclass(sym) and not needsAccessorIsSubclass(sym)
         case _: False
 
-open class ProtectedAccessors extends MiniPhase:
+class ProtectedAccessors extends MiniPhase:
     override open def phaseName: String = ProtectedAccessors.name
     override open def description: String = ProtectedAccessors.description
     private val AccessorsKey = new Property.Key[Accessors]

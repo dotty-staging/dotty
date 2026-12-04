@@ -21,7 +21,7 @@ from scala.annotation import tailrec
 
 open class SymUtils:
     extension (_self_ : Symbol):
-        open def directlyInheritedTraits(using Context): List[ClassSymbol] =
+        def directlyInheritedTraits(using Context): List[ClassSymbol] =
             """ All traits implemented by a class or trait except for those inherited
                 through the superclass. Traits are given in the order they appear in the
                 parents clause (which is the reverse of their order in baseClasses)
@@ -37,54 +37,54 @@ open class SymUtils:
 
                 recur(baseClasses.tail, Nil)
 
-        open def mixins(using Context): List[ClassSymbol] =
+        def mixins(using Context): List[ClassSymbol] =
             """ All traits implemented by a class, except for those inherited through the superclass.
                 The empty list if `self` is a trait.
             """
             if (_self_.`is`(Trait)): Nil else: directlyInheritedTraits
 
-        open def isTypeTest(using Context): Boolean =
+        def isTypeTest(using Context): Boolean =
             _self_ == defn.Any_isInstanceOf or _self_ == defn.Any_typeTest
 
-        open def isTypeCast(using Context): Boolean =
+        def isTypeCast(using Context): Boolean =
             _self_ == defn.Any_asInstanceOf or _self_ == defn.Any_typeCast
 
-        open def isTypeTestOrCast(using Context): Boolean = isTypeCast or isTypeTest
-        open def isThreadUnsafe(using Context): Boolean = _self_.hasAnnotation(defn.ThreadUnsafeAnnot)
-        open def isVolatile(using Context): Boolean = _self_.hasAnnotation(defn.VolatileAnnot)
-        open def isAnyOverride(using Context): Boolean = _self_.`is`(Override) or _self_.`is`(AbsOverride)
+        def isTypeTestOrCast(using Context): Boolean = isTypeCast or isTypeTest
+        def isThreadUnsafe(using Context): Boolean = _self_.hasAnnotation(defn.ThreadUnsafeAnnot)
+        def isVolatile(using Context): Boolean = _self_.hasAnnotation(defn.VolatileAnnot)
+        def isAnyOverride(using Context): Boolean = _self_.`is`(Override) or _self_.`is`(AbsOverride)
         # careful: AbsOverride is a term only flag. combining with Override would catch only terms.
 
-        open def isSuperAccessor(using Context): Boolean = _self_.name.`is`(SuperAccessorName)
-        open def isNoValue(using Context): Boolean = _self_.`is`(Package) or _self_.isAllOf(JavaModule)
+        def isSuperAccessor(using Context): Boolean = _self_.name.`is`(SuperAccessorName)
+        def isNoValue(using Context): Boolean = _self_.`is`(Package) or _self_.isAllOf(JavaModule)
 
-        open def isUniversalTrait(using Context): Boolean =
+        def isUniversalTrait(using Context): Boolean =
             _self_.`is`(Trait) and _self_.asClass.parentSyms.head == defn.AnyClass
 
-        open def isParamOrAccessor(using Context): Boolean =
+        def isParamOrAccessor(using Context): Boolean =
             """ Is this a type or term parameter or a term parameter accessor?"""
             _self_.`is`(Param) or _self_.`is`(ParamAccessor)
 
-        open def derivesFromJavaEnum(using Context) =
+        def derivesFromJavaEnum(using Context) =
             _self_.`is`(Enum, butNot = Case)
             and _self_.info.parents.exists(p => p.typeSymbol == defn.JavaEnumClass)
 
-        open def isConversionClass(using Context): Boolean =
+        def isConversionClass(using Context): Boolean =
             _self_.derivesFrom(defn.ConversionClass) or _self_.derivesFrom(defn.ImplicitConversionClass)
 
-        open def isDerivedValueClass(using Context): Boolean =
+        def isDerivedValueClass(using Context): Boolean =
             _self_.isClass and:
                 d = _self_.denot
                 not d.isRefinementClass and d.isValueClass and (d.initial.symbol `ne` defn.AnyValClass) and #[ Compare the initial symbol because AnyVal does not exist after erasure ]# (d.initial.symbol `ne` defn.NullClass)
                 and not d.isPrimitiveValueClass
 
-        open def isContextBoundCompanion(using Context): Boolean =
+        def isContextBoundCompanion(using Context): Boolean =
             _self_.`is`(Synthetic) and _self_.infoOrCompleter.isContextBoundCompanion
 
-        open def isDummyCaptureParam(using Context): Boolean =
+        def isDummyCaptureParam(using Context): Boolean =
             _self_.`is`(PhantomSymbol) and _self_.infoOrCompleter.typeSymbol != defn.CBCompanion
 
-        open def whyNotGenericProduct(using Context): String =
+        def whyNotGenericProduct(using Context): String =
             """ Is this a case class for which a product mirror is generated?
                 Excluded are value classes, abstract classes and case classes with more than one
                 parameter section.
@@ -112,16 +112,16 @@ open class SymUtils:
             else: ""
         end whyNotGenericProduct
 
-        open def isGenericProduct(using Context): Boolean = whyNotGenericProduct.isEmpty
+        def isGenericProduct(using Context): Boolean = whyNotGenericProduct.isEmpty
 
-        open def sanitizedDescription(using Context): String =
+        def sanitizedDescription(using Context): String =
             if _self_.isConstructor: i"constructor of {_self_.owner.sanitizedDescription}"
             else if _self_.isAnonymousFunction: i"anonymous function of type {_self_.info}"
             else if _self_.`is`(ModuleClass): _self_.sourceModule.sanitizedDescription
             else if _self_.name.toString.contains(c'$'): _self_.owner.sanitizedDescription
             else: _self_.show
 
-        open def isOldStyleImplicitConversion(directOnly: Boolean = False, forImplicitClassOnly: Boolean = False)(using Context): Boolean =
+        def isOldStyleImplicitConversion(directOnly: Boolean = False, forImplicitClassOnly: Boolean = False)(using Context): Boolean =
             """ Is this an old style implicit conversion?
                 @param directOnly            only consider explicitly written methods
                 @param forImplicitClassOnly  only consider methods generated from implicit classes
@@ -132,7 +132,7 @@ open class SymUtils:
                     else: not forImplicitClassOnly
                 case _: False
 
-        open def isGivenInstanceSummoner(using Context): Boolean =
+        def isGivenInstanceSummoner(using Context): Boolean =
             """ Is this the method that summons a structural given instance?"""
             def isCodefined(info: Type): Boolean =
                 match info.stripPoly:
@@ -145,14 +145,14 @@ open class SymUtils:
             _self_.isAllOf(GivenMethod) and isCodefined(_self_.info)
 
         # TODO Scala 3.x: only check for inline vals (no final ones)
-        open def isInlineVal(using Context) =
+        def isInlineVal(using Context) =
             _self_.isOneOf(FinalOrInline, butNot = Mutable)
             and (not _self_.`is`(Method) or _self_.`is`(Accessor))
 
-        open def useCompanionAsProductMirror(using Context): Boolean =
+        def useCompanionAsProductMirror(using Context): Boolean =
             _self_.linkedClass.exists and not _self_.`is`(Scala2x) and not _self_.linkedClass.`is`(Case)
 
-        open def useCompanionAsSumMirror(using Context): Boolean =
+        def useCompanionAsSumMirror(using Context): Boolean =
             def companionExtendsSum(using Context): Boolean =
                 _self_.linkedClass.isSubClass(defn.Mirror_SumClass)
 
@@ -166,7 +166,7 @@ open class SymUtils:
             not _self_.`is`(Scala2x) and _self_.linkedClass.exists and not _self_.linkedClass.`is`(Case)
             and (_self_.isDefinedInSource or companionExtendsSum)
 
-        open def whyNotGenericSum(pre: Type)(using Context): String =
+        def whyNotGenericSum(pre: Type)(using Context): String =
             """ Is this a sealed class or trait for which a sum mirror is generated?
                 It must satisfy the following conditions:
                  - it has at least one child class or object
@@ -215,7 +215,7 @@ open class SymUtils:
                 if (children.isEmpty): "it does not have subclasses"
                 else: children.map(problem).find(not _.isEmpty).getOrElse("")
 
-        open def isGenericSum(pre: Type)(using Context): Boolean = whyNotGenericSum(pre).isEmpty
+        def isGenericSum(pre: Type)(using Context): Boolean = whyNotGenericSum(pre).isEmpty
 
         def skipConstructor(using Context): Symbol =
             """ If this is a constructor, its owner: otherwise this."""
@@ -240,7 +240,7 @@ open class SymUtils:
             else if _self_.exists: _self_.owner.enclosingMethodOrClassOrObject
             else: NoSymbol
 
-        open def subst(`from`: List[Symbol], to: List[Symbol]): Symbol =
+        def subst(`from`: List[Symbol], to: List[Symbol]): Symbol =
             """ Apply symbol/symbol substitution to this symbol"""
             @tailrec def loop(`from`: List[Symbol], to: List[Symbol]): Symbol =
                 if (`from`.isEmpty): _self_
@@ -249,22 +249,22 @@ open class SymUtils:
 
             loop(`from`, to)
 
-        open def accessorNamed(name: TermName)(using Context): Symbol =
+        def accessorNamed(name: TermName)(using Context): Symbol =
             _self_.owner.info.decl(name).suchThat(_.`is`(Accessor)).symbol
 
-        open def caseAccessors(using Context): List[Symbol] = _self_.info.decls.filter(_.`is`(CaseAccessor))
+        def caseAccessors(using Context): List[Symbol] = _self_.info.decls.filter(_.`is`(CaseAccessor))
 
-        open def getter(using Context): Symbol =
+        def getter(using Context): Symbol =
             if (_self_.isGetter): _self_ else: accessorNamed(_self_.asTerm.name.getterName)
 
-        open def setter(using Context): Symbol =
+        def setter(using Context): Symbol =
             if (_self_.isSetter): _self_ else: accessorNamed(_self_.asTerm.name.setterName)
 
-        open def traitSetter(using Context): Symbol =
+        def traitSetter(using Context): Symbol =
             if (_self_.name.`is`(TraitSetterName)): _self_
             else: accessorNamed(Mixin.traitSetterName(_self_.asTerm))
 
-        open def field(using Context): Symbol =
+        def field(using Context): Symbol =
             thisName = _self_.name.asTermName
 
             fieldName =
@@ -272,10 +272,10 @@ open class SymUtils:
 
             _self_.owner.info.decl(fieldName).suchThat(not _.`is`(Method)).symbol
 
-        open def paramNamed(name: Name)(using Context): Symbol =
+        def paramNamed(name: Name)(using Context): Symbol =
             _self_.rawParamss.nestedFind(_.name == name).getOrElse(NoSymbol)
 
-        open def isConstExprFinalVal(using Context): Boolean =
+        def isConstExprFinalVal(using Context): Boolean =
             """ Is this symbol a constant expression final val?
 
                 This is the case if all of the following are true:
@@ -290,7 +290,7 @@ open class SymUtils:
             atPhaseNoLater(erasurePhase)(_self_.`is`(Final) and not _self_.isMutableVarOrAccessor and _self_.info.resultType.isInstanceOf[ConstantType])
             and not _self_.sjsNeedsField
 
-        open def constExprFinalValConstantType(using Context): ConstantType =
+        def constExprFinalValConstantType(using Context): ConstantType =
             """ The `ConstantType` of a val known to be `isConstrExprFinalVal`.
 
                 @pre `self.isConstantExprFinalVal` is true.
@@ -300,20 +300,20 @@ open class SymUtils:
         open def isField(using Context): Boolean =
             _self_.isTerm and not _self_.isOneOf(Method | PhantomSymbol | NonMember | Package)
 
-        open def isEnumCase(using Context): Boolean = _self_.isAllOf(EnumCase, butNot = JavaDefined)
+        def isEnumCase(using Context): Boolean = _self_.isAllOf(EnumCase, butNot = JavaDefined)
 
-        open def withAnnotationsCarrying(`from`: Symbol, meta: Symbol, orNoneOf: Set[Symbol] = Set.empty)(using Context): {_self_} =
+        def withAnnotationsCarrying(`from`: Symbol, meta: Symbol, orNoneOf: Set[Symbol] = Set.empty)(using Context): {_self_} =
             _self_.addAnnotations(`from`.annotationsCarrying(Set(meta), orNoneOf))
             _self_
 
         open def isEnum(using Context): Boolean = _self_.`is`(Enum, butNot = JavaDefined)
-        open def isEnumClass(using Context): Boolean = isEnum and not _self_.`is`(Case)
+        def isEnumClass(using Context): Boolean = isEnum and not _self_.`is`(Case)
 
-        open def isEnumAnonymClass(using Context): Boolean =
+        def isEnumAnonymClass(using Context): Boolean =
             """ Does this symbol refer to anonymous classes synthesized by enum desugaring?"""
             _self_.isAnonymousClass and (_self_.owner.name.eq(nme.DOLLAR_NEW) or _self_.owner.`is`(CaseVal))
 
-        open def isInaccessibleChildOf(cls: Symbol)(using Context): Boolean =
+        def isInaccessibleChildOf(cls: Symbol)(using Context): Boolean =
             """ Is this symbol defined locally (i.e. at some level owned by a term) so that
                 it cannot be seen from parent class `cls`?
             """
@@ -323,9 +323,9 @@ open class SymUtils:
 
             not isAccessible(_self_.owner, cls)
 
-        open def hasAnonymousChild(using Context): Boolean = _self_.children.exists(_ `eq` _self_)
+        def hasAnonymousChild(using Context): Boolean = _self_.children.exists(_ `eq` _self_)
 
-        open def isLocalToBlock(using Context): Boolean =
+        def isLocalToBlock(using Context): Boolean =
             """ Is this symbol directly owner by a term symbol, i.e., is it local to a block?"""
             _self_.owner.isTerm
 
@@ -337,28 +337,28 @@ open class SymUtils:
             else if (owner.`is`(Package)): False
             else: owner.isLocal
 
-        open def isTypeSplice(using Context): Boolean =
+        def isTypeSplice(using Context): Boolean =
             """ Is symbol a type splice operation?"""
             _self_ == defn.QuotedType_splice
 
-        open def isScalaStatic(using Context): Boolean = _self_.hasAnnotation(defn.ScalaStaticAnnot)
-        open def isDeprecated(using Context): Boolean = _self_.hasAnnotation(defn.DeprecatedAnnot)
+        def isScalaStatic(using Context): Boolean = _self_.hasAnnotation(defn.ScalaStaticAnnot)
+        def isDeprecated(using Context): Boolean = _self_.hasAnnotation(defn.DeprecatedAnnot)
 
-        open def isDeclaredInfix(using Context): Boolean =
+        def isDeclaredInfix(using Context): Boolean =
             """ Is symbol assumed or declared as an infix symbol?"""
             _self_.`is`(Infix)
             or _self_.name.isUnapplyName and _self_.owner.`is`(Module) and _self_.owner.linkedClass.`is`(Case) and _self_.owner.linkedClass.isDeclaredInfix
 
-        open def isExperimental(using Context): Boolean = isFeatureAnnotated(defn.ExperimentalAnnot)
+        def isExperimental(using Context): Boolean = isFeatureAnnotated(defn.ExperimentalAnnot)
         """ Is symbol declared or inherits @experimental?"""
 
-        open def isInExperimentalScope(using Context): Boolean =
+        def isInExperimentalScope(using Context): Boolean =
             isInFeatureScope(defn.ExperimentalAnnot, _.isExperimental, _.isInExperimentalScope)
 
-        open def isPreview(using Context): Boolean = isFeatureAnnotated(defn.PreviewAnnot)
+        def isPreview(using Context): Boolean = isFeatureAnnotated(defn.PreviewAnnot)
         """ Is symbol declared or inherits @preview?"""
 
-        open def isInPreviewScope(using Context): Boolean =
+        def isInPreviewScope(using Context): Boolean =
             isInFeatureScope(defn.PreviewAnnot, _.isPreview, _.isInPreviewScope)
 
         private inline def isFeatureAnnotated(checkAnnotaton: ClassSymbol)(using Context): Boolean =
@@ -376,10 +376,10 @@ open class SymUtils:
             _self_.hasAnnotation(checkAnnotation) or isDefaultArgumentOfCheckedMethod
             or (not _self_.`is`(Package) and checkOwner(_self_.owner))
 
-        open def isJavaRecord(using Context) =
+        def isJavaRecord(using Context) =
             _self_.`is`(JavaDefined) and _self_.derivesFrom(defn.JavaRecordClass)
 
-        open def declaredSelfTypeAsSeenFrom(site: Type)(using Context): Type =
+        def declaredSelfTypeAsSeenFrom(site: Type)(using Context): Type =
             """ The declared self type of this class, as seen from `site`, stripping
                 all refinements for opaque types.
             """
@@ -392,7 +392,7 @@ open class SymUtils:
 
             _self_.asClass.givenSelfType.stripOpaques.asSeenFrom(site, _self_)
 
-        open def deriveTargetNameAnnotation(original: Symbol, nameFn: Name => Name)(using Context): Unit =
+        def deriveTargetNameAnnotation(original: Symbol, nameFn: Name => Name)(using Context): Unit =
             """ If `original` has a target name annotation, add one to this symbol as well
                 such that the new target name is `original`'s target name transformed by `nameFn`.
             """
@@ -404,7 +404,7 @@ open class SymUtils:
                         original.span
                     )
 
-        open def localReturnType(using Context): Type =
+        def localReturnType(using Context): Type =
             """ The return type as seen from the body of this definition. It is
                 computed from the symbol's type by replacing param refs by param symbols.
             """
@@ -418,7 +418,7 @@ open class SymUtils:
 
                 instantiateRT(_self_.info, _self_.paramSymss)
 
-        open def returnProto(using Context): Type =
+        def returnProto(using Context): Type =
             """ The expected type of a return to `self` at the place indicated by the context.
                 This is the local return type instantiated by the symbols of any context function
                 closures that enclose the site of the return

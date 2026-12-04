@@ -10,10 +10,10 @@ from .BTypes import InternalName
 abstract class NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSignatureVisitor(nestedOnly):
     def declaredNestedClasses(internalName: InternalName): List[T]
     def getClassIfNested(internalName: InternalName): Option[T]
-    open val declaredInnerClasses = mutable.Set.empty[T]
-    open val referredInnerClasses = mutable.Set.empty[T]
+    val declaredInnerClasses = mutable.Set.empty[T]
+    val referredInnerClasses = mutable.Set.empty[T]
 
-    open def visit(classNode: ClassNode): Unit =
+    def visit(classNode: ClassNode): Unit =
         visitInternalName(classNode.name)
         declaredInnerClasses ++= declaredNestedClasses(classNode.name)
         visitInternalName(classNode.superName)
@@ -64,7 +64,7 @@ abstract class NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSig
         ix = s.indexOf(char, beginIndex)
         beginIndex <= ix and ix < endIndex
 
-    open def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit =
+    def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit =
         if (internalName != None and containsChar(internalName, beginIndex, endIndex, c'$')):
             for c in getClassIfNested(internalName.substring(beginIndex, endIndex)):
                 if (not declaredInnerClasses.contains(c)): referredInnerClasses += c
@@ -72,7 +72,7 @@ abstract class NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSig
     # either an internal/Name or [[Linternal/Name; -- there are certain references in classfiles
     # that are either an internal name (without the surrounding `L;`) or an array descriptor
     # `[Linternal/Name;`.
-    open def visitInternalNameOrArrayReference(ref: String): Unit =
+    def visitInternalNameOrArrayReference(ref: String): Unit =
         if (ref != None):
             bracket = ref.lastIndexOf(c'[')
             if (bracket == -1): visitInternalName(ref)
@@ -80,7 +80,7 @@ abstract class NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSig
 
     # we are only interested in the class references in the descriptor, so we can skip over
     # primitives and the brackets of array descriptors
-    open def visitDescriptor(desc: String): Unit =
+    def visitDescriptor(desc: String): Unit =
         match (desc.charAt(0): @switch):
         case c'(':
             # skips over '[', ')', primitives
@@ -97,7 +97,7 @@ abstract class NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSig
         case c'[': visitInternalNameOrArrayReference(desc)
         case _: ()  # skip over primitive types
 
-    open def visitConstant(const: AnyRef): Unit =
+    def visitConstant(const: AnyRef): Unit =
         match const:
         case (t: Type): visitDescriptor(t.getDescriptor)
         case _: ()
@@ -106,7 +106,7 @@ abstract class NestedClassesCollector[T](nestedOnly: Boolean) extends GenericSig
     # constant pool, not as class references. however, the java compiler still includes nested
     # annotation classes in the innerClass table, so we do the same. explained in detail in the
     # large comment in class BTypes.
-    open def visitAnnotation(annot: AnnotationNode): Unit =
+    def visitAnnotation(annot: AnnotationNode): Unit =
         visitDescriptor(annot.desc)
         if (annot.values != None): annot.values.forEach(visitConstant)
 

@@ -7,7 +7,7 @@ from .Contexts import *
 from .Symbols import *
 from .Decorators import *
 
-open class CheckReentrant extends MiniPhase:
+class CheckReentrant extends MiniPhase:
     """ A no-op transform that checks whether the compiled sources are re-entrant.
         If -Ycheck:reentrant is set, the phase makes sure that there are no variables
         that are accessible from a global object. It excludes from checking paths that
@@ -36,20 +36,20 @@ open class CheckReentrant extends MiniPhase:
     private val unsharedAnnot = new CtxLazy(requiredClass("scala.annotation.internal.unshared"))
     private val scalaJSIRPackageClass = new CtxLazy(getPackageClassIfDefined("dotty.tools.sjs.ir"))
 
-    open def isIgnored(sym: Symbol)(using Context): Boolean =
+    def isIgnored(sym: Symbol)(using Context): Boolean =
         sym.hasAnnotation(sharableAnnot()) or sym.hasAnnotation(unsharedAnnot())
         or sym.topLevelClass.owner == scalaJSIRPackageClass()
 
     # We would add @sharable annotations on ScalaJSVersions and
     # VersionChecks but we do not have control over that code
 
-    open def scanning(sym: Symbol)(op: => Unit)(using Context): Unit =
+    def scanning(sym: Symbol)(op: => Unit)(using Context): Unit =
         report.log(i"{"  " * indent}scanning {sym}")
         indent += 1
         try: op
         finally: indent -= 1
 
-    open def addVars(cls: ClassSymbol)(using Context): Unit =
+    def addVars(cls: ClassSymbol)(using Context): Unit =
         if (not seen.contains(cls) and not isIgnored(cls)):
             seen += cls
             scanning(cls):

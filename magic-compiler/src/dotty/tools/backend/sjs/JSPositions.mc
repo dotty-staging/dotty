@@ -8,7 +8,7 @@ from .dotty.tools.dotc.util import SourceFile, SourcePosition
 from .dotty.tools.dotc.util.Spans import Span
 from .dotty.tools.sjs import ir
 
-open class JSPositions()(using Context):
+class JSPositions()(using Context):
     """ Conversion utilities from dotty Positions to IR Positions."""
     from .JSPositions import *
 

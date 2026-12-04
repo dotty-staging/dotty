@@ -8,7 +8,7 @@ from .dotty.tools.dotc.core.Phases import Phase, postTyperPhase
 from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.util import SourceFile
 
-open class YCheckPositions extends Phase:
+class YCheckPositions extends Phase:
     """ Ycheck inlined positions"""
     from .tpd import *
     override open def phaseName: String = YCheckPositions.name

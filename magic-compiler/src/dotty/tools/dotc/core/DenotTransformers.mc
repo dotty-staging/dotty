@@ -19,7 +19,7 @@ object DenotTransformers:
         open def lastPhaseId(using Context): Int = ctx.base.nextDenotTransformerId(id + 1)
         """ The last phase during which the transformed denotations are valid"""
 
-        open def validFor(using Context): Period =
+        def validFor(using Context): Period =
             """ The validity period of the transformed denotations in the given context"""
             Period(ctx.runId, id + 1, lastPhaseId)
 

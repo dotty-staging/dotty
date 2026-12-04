@@ -54,7 +54,7 @@ object TypeOps:
         case _: ()
         new AsSeenFromMap(pre, cls).apply(tp)
 
-    open class AsSeenFromMap(pre: Type, cls: Symbol)(using Context) extends ApproximatingTypeMap:
+    class AsSeenFromMap(pre: Type, cls: Symbol)(using Context) extends ApproximatingTypeMap:
         """ The TypeMap handling the asSeenFrom"""
         private[TypeOps] var approxCount: Int := 0
         """ The number of range approximations in invariant or contravariant positions
@@ -101,11 +101,11 @@ object TypeOps:
                     case (_: BoundType): tp
                     case _: mapOver(tp)
 
-        override open def reapply(tp: Type): Type =
+        override def reapply(tp: Type): Type =
             # derived infos have already been subjected to asSeenFrom, hence to need to apply the map again.
             tp
 
-        override #[protected]# open def useAlternate(tp: Type): Type =
+        override #[protected]# def useAlternate(tp: Type): Type =
             assert(approxCount > 0)
             approxCount -= 1
             tp
@@ -178,10 +178,10 @@ object TypeOps:
             tp
         case _: mapOver
 
-    open class SimplifyMap(using Context) extends IdentityCaptRefMap:
+    class SimplifyMap(using Context) extends IdentityCaptRefMap:
         open def apply(tp: Type): Type = simplify(tp, self)
 
-    open class SimplifyKeepUnchecked(using Context) extends SimplifyMap
+    class SimplifyKeepUnchecked(using Context) extends SimplifyMap
 
     def orDominator(tp: Type)(using Context): Type =
         """ Approximate union type by intersection of its dominators.
@@ -408,10 +408,10 @@ object TypeOps:
 
     abstract class AvoidMap(using Context) extends AvoidWildcardsMap:
         """ An approximating map that drops NamedTypes matching `toAvoid` and wildcard types."""
-        @threadUnsafe open lazy val localParamRefs = mutable.Set.empty[Type]
+        @threadUnsafe lazy val localParamRefs = mutable.Set.empty[Type]
         def toAvoid(tp: NamedType): Boolean
 
-        override open def isStaticPrefix(pre: Type)(using Context): Boolean =
+        override def isStaticPrefix(pre: Type)(using Context): Boolean =
             """ True iff all NamedTypes on this prefix are static"""
             match pre:
             case (pre: NamedType):
@@ -900,7 +900,7 @@ object TypeOps:
     def nestedPairs(ts: List[Type])(using Context): Type =
         ts.foldRight(defn.EmptyTupleModule.termRef: Type)(defn.PairClass.typeRef.appliedTo(_, _))
 
-    open class StripTypeVarsMap(using Context) extends TypeMap:
+    class StripTypeVarsMap(using Context) extends TypeMap:
         open def apply(tp: Type) = mapOver(tp).stripTypeVar
 
     def suppressInto(using Context) =

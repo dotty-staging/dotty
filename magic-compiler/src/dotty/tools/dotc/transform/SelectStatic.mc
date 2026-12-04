@@ -8,7 +8,7 @@ from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.core import *
 from .dotty.tools.dotc.transform.MegaPhase import *
 
-open class SelectStatic extends MiniPhase, IdentityDenotTransformer:
+class SelectStatic extends MiniPhase, IdentityDenotTransformer:
     """ Removes `Select`s that would be compiled into `GetStatic`.
 
         Otherwise, the backend needs to be aware that some qualifiers need to be

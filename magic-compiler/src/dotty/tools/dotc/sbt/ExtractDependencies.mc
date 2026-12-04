@@ -24,7 +24,7 @@ from scala.jdk.CollectionConverters import *
 from scala.collection import mutable
 from scala.io import Codec
 
-open class ExtractDependencies extends Phase:
+class ExtractDependencies extends Phase:
     """ This phase collects information on classes' dependencies for sbt.
         For Scala sources, they are sent in `Inlining`, after the dependencies of inlined code are added.
 

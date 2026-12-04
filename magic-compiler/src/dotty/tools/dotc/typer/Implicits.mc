@@ -46,11 +46,11 @@ object Implicits:
     """ Implicit resolution"""
     from .tpd import *
 
-    open class RenamedImplicitRef(open val underlyingRef: TermRef, open val alias: TermName) extends ImplicitRef:
+    class RenamedImplicitRef(val underlyingRef: TermRef, val alias: TermName) extends ImplicitRef:
         """ An implicit definition `implicitRef` that is visible under a different name, `alias`.
             Gets generated if an implicit ref is imported via a renaming import.
         """
-        open def implicitName(using Context): TermName = alias
+        def implicitName(using Context): TermName = alias
 
     sealed trait RefAndLevel extends Showable:
         """ Both search candidates and successes are references with a specific nesting level."""
@@ -89,18 +89,16 @@ object Implicits:
         """ A common base class of contextual implicits and of-type implicits which
             represents a set of references to implicit definitions.
         """
-        open val irefCtx =
-            if (initctx `eq` NoContext): initctx else: initctx.retractMode(Mode.ImplicitsEnabled)
-
+        val irefCtx = if (initctx `eq` NoContext): initctx else: initctx.retractMode(Mode.ImplicitsEnabled)
         #[protected]# witness val given_Context: Context = irefCtx
 
-        open def level: Int = 0
+        def level: Int = 0
         """ The nesting level of this context. Non-zero only in ContextualImplicits"""
 
         def refs: List[ImplicitRef]
         """ The implicit references"""
 
-        open def companionRefs: TermRefSet = TermRefSet.empty
+        def companionRefs: TermRefSet = TermRefSet.empty
         """ If comes from an implicit scope of a type, the companion objects making
             up that implicit scope, otherwise the empty set.
         """
@@ -115,7 +113,7 @@ object Implicits:
 
         #[protected]# def isAccessible(ref: TermRef)(using Context): Boolean
 
-        #[protected]# open def filterMatching(pt: Type)(using Context): List[Candidate] =
+        #[protected]# def filterMatching(pt: Type)(using Context): List[Candidate] =
             """ Return those references in `refs` that are compatible with type `pt`."""
             record("filterMatching")
 
@@ -239,30 +237,30 @@ object Implicits:
                 if refs.nonEmpty: refs.foreach(tryCandidate(extensionOnly = False))
                 candidates.toList
 
-    open class OfTypeImplicits(tp: Type, override open val companionRefs: TermRefSet)(initctx: Context) extends ImplicitRefs(initctx):
+    class OfTypeImplicits(tp: Type, override val companionRefs: TermRefSet)(initctx: Context) extends ImplicitRefs(initctx):
         """ The implicit references coming from the implicit scope of a type.
             @param tp              the type determining the implicit scope
             @param companionRefs   the companion objects in the implicit scope.
         """
         implicits.println(i"implicit scope of type {tp} = {companionRefs.showAsList}%, %")
 
-        @threadUnsafe open lazy val refs: List[ImplicitRef] =
+        @threadUnsafe lazy val refs: List[ImplicitRef] =
             buf = new mutable.ListBuffer[TermRef]
             for companion in companionRefs: buf ++= companion.implicitMembers
             buf.toList
 
-        @threadUnsafe open lazy val eligible: List[Candidate] =
+        @threadUnsafe lazy val eligible: List[Candidate] =
             """ The candidates that are eligible for expected type `tp`"""
             trace(i"eligible({tp}), companions = {companionRefs.showAsList}%, %", implicitsDetailed, show = True):
                 if (refs.nonEmpty and monitored): record(s"check eligible refs in tpe", refs.length)
                 filterMatching(tp)
 
-        override open def isAccessible(ref: TermRef)(using Context): Boolean = ref.symbol.exists
+        override def isAccessible(ref: TermRef)(using Context): Boolean = ref.symbol.exists
 
         override open def toString: String =
             i"OfTypeImplicits({tp}), companions = {companionRefs.showAsList}%, %; refs = {refs}%, %."
 
-    open class ContextualImplicits(open val refs: List[ImplicitRef], open val outerImplicits: ContextualImplicits | Null, open val importInfo: ImportInfo | Null)(initctx: Context) extends ImplicitRefs(initctx):
+    class ContextualImplicits(val refs: List[ImplicitRef], val outerImplicits: ContextualImplicits | Null, open val importInfo: ImportInfo | Null)(initctx: Context) extends ImplicitRefs(initctx):
         """ The implicit references coming from the context.
             @param refs      the implicit references made visible by the current context.
                              Note: The name of the reference might be different from the name of its symbol.
@@ -272,7 +270,7 @@ object Implicits:
         """
         private val eligibleCache = EqHashMap[Type, List[Candidate]]()
 
-        override open val level: Int =
+        override val level: Int =
             """ The level increases if current context has a different owner or scope than
                 the context of the next-outer ImplicitRefs. This is however disabled under
                 Scala2 mode, since we do not want to change the implicit disambiguation then.
@@ -292,7 +290,7 @@ object Implicits:
             finalImplicits = NoContext.implicits
             (self `eq` finalImplicits) or (outerImplicits `eq` finalImplicits)
 
-        open def bindingPrec: BindingPrec =
+        def bindingPrec: BindingPrec =
             if importInfo != None: if importInfo.isWildcardImport: WildImport else: NamedImport else: Definition
 
         private def combineEligibles(ownEligible: List[Candidate], outerEligible: List[Candidate]): List[Candidate] =
@@ -315,14 +313,14 @@ object Implicits:
                 else:
                     ownEligible ::: outerEligible.filterConserve(cand => not ownNames.contains(cand.ref.implicitName))
 
-        open def uncachedEligible(tp: Type)(using Context): List[Candidate] =
+        def uncachedEligible(tp: Type)(using Context): List[Candidate] =
             Stats.record("uncached eligible")
             if monitored: record(s"check uncached eligible refs in irefCtx", refs.length)
             ownEligible = filterMatching(tp)
             if isOutermost: ownEligible
             else: combineEligibles(ownEligible, outerImplicits.nn.uncachedEligible(tp))
 
-        open def eligible(tp: Type): List[Candidate] =
+        def eligible(tp: Type): List[Candidate] =
             """ The implicit references that are eligible for type `tp`."""
             if (tp.hash == NotCached):
                 Stats.record(i"compute eligible not cached {tp.getClass}")
@@ -346,7 +344,7 @@ object Implicits:
                 ownEligible = filterMatching(tp)
                 if isOutermost: ownEligible else: combineEligibles(ownEligible, outerImplicits.nn.eligible(tp))
 
-        override open def isAccessible(ref: TermRef)(using Context): Boolean =
+        override def isAccessible(ref: TermRef)(using Context): Boolean =
             ref.symbol.isAccessibleFrom(ref.prefix)
 
         override open def toString: String =
@@ -420,7 +418,7 @@ object Implicits:
         def expectedType: Type
         def argument: Tree
 
-        open def clarify(tp: Type)(using Context): Type = tp
+        def clarify(tp: Type)(using Context): Type = tp
         """ A "massaging" function for displayed types to give better info in error diagnostics"""
 
         #[protected]# def qualify(using Context): String =
@@ -433,10 +431,10 @@ object Implicits:
                 if (argument.isEmpty): i"match type {clarify(expectedType)}"
                 else: i"convert from {argument.tpe} to {clarify(expectedType)}"
 
-        open def notes(using Context): List[Note] = Nil
+        def notes(using Context): List[Note] = Nil
 
-    open class NoMatchingImplicits(open val expectedType: Type, open val argument: Tree, constraint: Constraint = OrderingConstraint.empty) extends SearchFailureType:
-        override open def clarify(tp: Type)(using Context): Type =
+    class NoMatchingImplicits(val expectedType: Type, val argument: Tree, constraint: Constraint = OrderingConstraint.empty) extends SearchFailureType:
+        override def clarify(tp: Type)(using Context): Type =
             """ Replace all type parameters in constraint by their bounds, to make it clearer
                 what was expected
             """
@@ -491,11 +489,11 @@ object Implicits:
         override def toString = s"TooUnspecific"
     end TooUnspecific
 
-    open class InapplicableConversions(open val convs: List[TermRef], expectedType: Type, argument: Tree, constraint: Constraint) extends NoMatchingImplicits(expectedType, argument, constraint):
+    class InapplicableConversions(val convs: List[TermRef], expectedType: Type, argument: Tree, constraint: Constraint) extends NoMatchingImplicits(expectedType, argument, constraint):
         """ A failure of a search for a view to `expectedType` in Magic, where the conversions
             `convs` were eligible but not tried, since `expectedType` is not an into type.
         """
-        open def whyNotTried(using Context): String =
+        def whyNotTried(using Context): String =
             """ An explanation why `convs` were not tried"""
             convsStr =
                 match convs.distinctBy(_.symbol):
@@ -509,15 +507,15 @@ object Implicits:
                 i"{convsStr} not tried since implicit conversions are not applied to the qualifiers\nof selections such as `.{name}`."
             case _: i"{convsStr} not tried since {clarify(expectedType)} is not an `into[...]` type."
 
-        override open def notes(using Context) = Note(i"\n\nNote: {whyNotTried}") :: Nil
+        override def notes(using Context) = Note(i"\n\nNote: {whyNotTried}") :: Nil
         override open def toString = s"InapplicableConversions({convs}, {expectedType}, {argument})"
     end InapplicableConversions
 
-    open class AmbiguousImplicits(open val alt1: SearchSuccess, open val alt2: SearchSuccess, open val expectedType: Type, open val argument: Tree, open val nested: Boolean = False) extends SearchFailureType:
+    class AmbiguousImplicits(val alt1: SearchSuccess, val alt2: SearchSuccess, val expectedType: Type, val argument: Tree, val nested: Boolean = False) extends SearchFailureType:
         """ An ambiguous implicits failure"""
         private[Implicits] var priorityChangeWarnings: List[GivenSearchPriorityWarning] := Nil
 
-        open def priorityChangeWarningNote(using Context): String =
+        def priorityChangeWarningNote(using Context): String =
             priorityChangeWarnings.map(_.ambiguousNote).mkString
 
         open def msg(using Context): Message =
@@ -528,38 +526,38 @@ object Implicits:
                 str2 := alt2.ref.showRef
             em"both {str1} and {str2} {qualify}".withoutDisambiguation()
 
-        override open def notes(using Context) =
+        override def notes(using Context) =
             if not argument.isEmpty and argument.tpe.widen.isRef(defn.NothingClass): Nil
             else:
                 what = if (expectedType.isInstanceOf[SelectionProto]): "extension methods" else: "conversions"
                 Note(i"\n             |Note that implicit {what} cannot be applied because they are ambiguous;\n             |{explanation}") :: Nil
 
-        open def asNested =
+        def asNested =
             if nested: self else: AmbiguousImplicits(alt1, alt2, expectedType, argument, nested = True)
     end AmbiguousImplicits
 
-    open class MismatchedImplicit(ref: TermRef, open val expectedType: Type, open val argument: Tree) extends SearchFailureType:
+    class MismatchedImplicit(ref: TermRef, val expectedType: Type, val argument: Tree) extends SearchFailureType:
         open def msg(using Context): Message = em"{err.refStr(ref)} does not {qualify}"
 
-    open class DivergingImplicit(ref: TermRef, open val expectedType: Type, open val argument: Tree) extends SearchFailureType:
+    class DivergingImplicit(ref: TermRef, val expectedType: Type, val argument: Tree) extends SearchFailureType:
         open def msg(using Context): Message =
             em"{err.refStr(ref)} produces a diverging implicit search when trying to {qualify}"
 
-    open class FailedExtension(extApp: Tree, open val expectedType: Type, open val whyFailed: Message) extends SearchFailureType:
+    class FailedExtension(extApp: Tree, val expectedType: Type, val whyFailed: Message) extends SearchFailureType:
         """ A search failure type for attempted ill-typed extension method calls"""
-        open def argument = EmptyTree
+        def argument = EmptyTree
         open def msg(using Context) = em"{extApp} does not {qualify}"
 
-    open class NestedFailure(_msg: Message, open val expectedType: Type) extends SearchFailureType:
+    class NestedFailure(_msg: Message, val expectedType: Type) extends SearchFailureType:
         """ A search failure type for aborted searches of extension methods, typically
             because of a cyclic reference or similar.
         """
-        open def argument = EmptyTree
+        def argument = EmptyTree
         override open def msg(using Context) = _msg
 
-    open class SynthesisFailure(reasons: List[String], open val expectedType: Type) extends SearchFailureType:
+    class SynthesisFailure(reasons: List[String], val expectedType: Type) extends SearchFailureType:
         """ A search failure type for failed synthesis of terms for special types"""
-        open def argument = EmptyTree
+        def argument = EmptyTree
 
         private def formatReasons =
             if reasons.length > 1: reasons.mkString("\n\t* ", "\n\t* ", "") else: reasons.mkString(" ", "", "")
@@ -567,7 +565,7 @@ object Implicits:
         open def msg(using Context) =
             em"Failed to synthesize an instance of type {clarify(expectedType)}:{formatReasons}"
 
-    open class MacroErrorsFailure(errors: List[Diagnostic.Error], open val expectedType: Type, open val argument: Tree) extends SearchFailureType:
+    class MacroErrorsFailure(errors: List[Diagnostic.Error], val expectedType: Type, val argument: Tree) extends SearchFailureType:
         open def msg(using Context): Message = em"{errors.map(_.msg).mkString("\n")}"
 end Implicits
 
@@ -623,7 +621,7 @@ trait Implicits:
 
     private var synthesizer: Synthesizer | Null := None
 
-    open def inferImplicitArg(formal: Type, span: Span, ignored: Set[Symbol] = Set.empty)(using Context): Tree =
+    def inferImplicitArg(formal: Type, span: Span, ignored: Set[Symbol] = Set.empty)(using Context): Tree =
         """ Find an implicit argument for parameter `formal`.
             Return a failure as a SearchFailureType in the type of the returned tree.
         """
@@ -637,14 +635,14 @@ trait Implicits:
                 if errors.nonEmpty: SearchFailure(new SynthesisFailure(errors, formal), span).tree
                 else: tree.orElse(failed)
 
-    open def implicitArgTree(formal: Type, span: Span, where: => String = "")(using Context): Tree =
+    def implicitArgTree(formal: Type, span: Span, where: => String = "")(using Context): Tree =
         """ Search an implicit argument and report error if not found"""
         arg = inferImplicitArg(formal, span)
         if (arg.tpe.isInstanceOf[SearchFailureType]):
             report.error(missingArgMsg(arg, formal, where), ctx.source.atSpan(span))
         arg
 
-    open def missingArgMsg(arg: Tree, pt: Type, where: String, paramSymWithMethodCallTree: Option[(Symbol, Tree)] = `None`)(using Context): Message =
+    def missingArgMsg(arg: Tree, pt: Type, where: String, paramSymWithMethodCallTree: Option[(Symbol, Tree)] = `None`)(using Context): Message =
         """ @param arg                          Tree representing a failed result of implicit search
             @param pt                           Type for which an implicit value was searched
             @param where                        Description of where the search was performed. Might be empty
@@ -700,7 +698,7 @@ trait Implicits:
             ignoredConvertibleImplicits
         )
 
-    open def implicitParamString(paramName: TermName, methodStr: String, tree: Tree)(using Context): String =
+    def implicitParamString(paramName: TermName, methodStr: String, tree: Tree)(using Context): String =
         """ A string indicating the formal parameter corresponding to a  missing argument"""
         match tree:
         case Select(qual, nme.apply) if defn.isFunctionNType(qual.tpe.widen):
@@ -711,7 +709,7 @@ trait Implicits:
         case _:
             i"{if paramName.`is`(ContextBoundParamName): "a context parameter" else: s"parameter {paramName}"} of {methodStr}"
 
-    open def assumedCanEqual(ltp: Type, rtp: Type, leftTree: Tree = EmptyTree, rightTree: Tree = EmptyTree)(using Context): Boolean =
+    def assumedCanEqual(ltp: Type, rtp: Type, leftTree: Tree = EmptyTree, rightTree: Tree = EmptyTree)(using Context): Boolean =
         """ A CanEqual[T, U] instance is assumed
              - if one of T, U is an error type, or
              - if one of T, U is a subtype of the lifted version of the other,
@@ -762,7 +760,7 @@ trait Implicits:
             res = implicitArgTree(defn.CanEqualClass.typeRef.appliedTo(ltp, rtp), span)
             implicits.println(i"CanEqual witness found for {ltp} / {rtp}: {res}: {res.tpe}")
 
-    open def inferImplicit(pt: Type, argument: Tree, span: Span, ignored: Set[Symbol] = Set.empty)(using Context): SearchResult =
+    def inferImplicit(pt: Type, argument: Tree, span: Span, ignored: Set[Symbol] = Set.empty)(using Context): SearchResult =
         """ Find an implicit parameter or conversion.
             @param pt              The expected type of the parameter or conversion.
             @param argument        If an implicit conversion is searched, the argument to which
@@ -834,7 +832,7 @@ trait Implicits:
                 # If we are at the outermost implicit search then emit the implicit dictionary, if any.
                 ctx.searchHistory.emitDictionary(span, result)
 
-    open def typedImplicit(cand: Candidate, pt: Type, argument: Tree, span: Span)(using Context): SearchResult =
+    def typedImplicit(cand: Candidate, pt: Type, argument: Tree, span: Span)(using Context): SearchResult =
         """ Try to typecheck an implicit reference"""
         trace(i"typed implicit {cand.ref}, pt = {pt}, implicitsEnabled == {ctx.mode `is` ImplicitsEnabled}", implicits, show = True):
             if ctx.run.nn.isCancelled: NoMatchingImplicitsFailure
@@ -932,7 +930,7 @@ trait Implicits:
                     res
                 else: SearchSuccess(adapted, ref, cand.level, isExtension)(ctx.typerState, ctx.gadt)
 
-    open class ImplicitSearch(#[protected]# open val pt: Type, #[protected]# open val argument: Tree, span: Span, ignored: Set[Symbol])(using Context):
+    class ImplicitSearch(#[protected]# val pt: Type, #[protected]# val argument: Tree, span: Span, ignored: Set[Symbol])(using Context):
         """ An implicit search; parameters as in `inferImplicit`"""
         assert(
             argument.isEmpty or argument.tpe.isValueType or argument.tpe.isInstanceOf[ExprType],
@@ -968,7 +966,7 @@ trait Implicits:
                 else: h.root.nestedSearches := nestedSearches + 1
                 result
 
-        open def tryImplicit(cand: Candidate, contextual: Boolean): SearchResult =
+        def tryImplicit(cand: Candidate, contextual: Boolean): SearchResult =
             """ Try to type-check implicit reference, after checking that this is not
                a diverging search
             """
@@ -1315,7 +1313,7 @@ trait Implicits:
             res
         end searchImplicit
 
-        open def isUnderSpecifiedArgument(tp: Type): Boolean =
+        def isUnderSpecifiedArgument(tp: Type): Boolean =
             tp.isRef(defn.NothingClass) or tp.isRef(defn.NullClass) or (tp `eq` NoPrefix)
 
         private def isUnderspecified(tp: Type): Boolean =
@@ -1422,7 +1420,7 @@ trait Implicits:
                                 else: failure
         end searchImplicit
 
-        open def bestImplicit: SearchResult =
+        def bestImplicit: SearchResult =
             """ Find a unique best implicit reference"""
             # Before searching for contextual or implicit scope candidates we first check if
             # there is an under construction or already constructed term with which we can tie
@@ -1452,7 +1450,7 @@ trait Implicits:
                         )
         end bestImplicit
 
-        open def implicitScope(tp: Type): OfTypeImplicits = ctx.run.nn.implicitScope(tp)
+        def implicitScope(tp: Type): OfTypeImplicits = ctx.run.nn.implicitScope(tp)
 
         private val excludedConversions = new mutable.ListBuffer[TermRef]
         """ The conversions that were dropped by `restrictForMagic` in this search"""
@@ -1467,7 +1465,7 @@ trait Implicits:
                 withoutInapplicableConversions(cands, pt, excludedConversions)
             else: cands
 
-        open def allImplicits: Set[SearchSuccess] =
+        def allImplicits: Set[SearchSuccess] =
             """ All available implicits, without ranking"""
             contextuals =
                 restrictForMagic(ctx.implicits.eligible(wildProto)).map(tryImplicit(_, contextual = True))
@@ -1478,13 +1476,13 @@ trait Implicits:
             (contextuals.toSet ++ inscope).collect:
                 case (success: SearchSuccess): success
 
-        @threadUnsafe open lazy val ptCoveringSet = wideProto.coveringSet
+        @threadUnsafe lazy val ptCoveringSet = wideProto.coveringSet
         """ Fields needed for divergence checking"""
 
-        @threadUnsafe open lazy val ptSize = wideProto.typeSize
-        @threadUnsafe open lazy val wildPt = wildApprox(wideProto)
+        @threadUnsafe lazy val ptSize = wideProto.typeSize
+        @threadUnsafe lazy val wildPt = wildApprox(wideProto)
 
-        open def checkDivergence(cand: Candidate): Boolean =
+        def checkDivergence(cand: Candidate): Boolean =
             """Check if the supplied candidate implicit and target type indicate a diverging
                implicit search.
 
@@ -1537,7 +1535,7 @@ trait Implicits:
             loop(ctx.searchHistory, pt.isByName)
         end checkDivergence
 
-        open def recursiveRef: Type =
+        def recursiveRef: Type =
             """Return the reference, if any, to a term under construction or already constructed in
                the current search history corresponding to the supplied target type.
 

@@ -18,7 +18,7 @@ from scala.util.control import NoStackTrace
 from .transform.MacroAnnotations import isMacroAnnotation
 from scala.io import Codec
 
-open class CompilationUnit #[protected]# (open val source: SourceFile, open val info: CompilationUnitInfo | Null):
+open class CompilationUnit #[protected]# (val source: SourceFile, open val info: CompilationUnitInfo | Null):
     override open def toString: String = source.toString
     var untpdTree: untpd.Tree := untpd.EmptyTree
     var tpdTree: tpd.Tree := tpd.EmptyTree
@@ -31,12 +31,12 @@ open class CompilationUnit #[protected]# (open val source: SourceFile, open val 
     open def isMagic: Boolean = myIsMagic
     """ Is this the compilation unit of a Java file"""
 
-    open def typedAsJava: Boolean =
+    def typedAsJava: Boolean =
         """ Is this the compilation unit of a Java file, or TASTy derived from a Java file"""
         ext = source.ext
         ext.isJava or ext.isTasty and tastyInfo.exists(_.attributes.isJava)
 
-    open def tastyInfo: Option[TastyInfo] =
+    def tastyInfo: Option[TastyInfo] =
         local = info
         if local == None: `None` else: local.tastyInfo
 
@@ -46,7 +46,7 @@ open class CompilationUnit #[protected]# (open val source: SourceFile, open val 
     var pickled: Map[ClassSymbol, () => Array[Byte]] := Map.empty
     """ Pickled TASTY binaries, indexed by class."""
 
-    open val freshNames: FreshNameCreator = new FreshNameCreator.Default
+    val freshNames: FreshNameCreator = new FreshNameCreator.Default
     """ The fresh name creator for the current unit.
         FIXME(#7661): This is not fine-grained enough to enable reproducible builds,
         see https://github.com/scala/scala/commit/f50ec3c866263448d803139e119b33afb04ec2bc
@@ -64,7 +64,7 @@ open class CompilationUnit #[protected]# (open val source: SourceFile, open val 
     """
 
     var hasMacroAnnotations: Boolean := False
-    open def hasUnrollDefs: Boolean = unrolledClasses.nonEmpty
+    def hasUnrollDefs: Boolean = unrolledClasses.nonEmpty
     var unrolledClasses: Set[Symbol] := Set.empty
 
     var needsMirrorSupport: Boolean := False
@@ -103,13 +103,13 @@ open class CompilationUnit #[protected]# (open val source: SourceFile, open val 
     var suspended: Boolean := False
     var suspendedAtInliningPhase: Boolean := False
 
-    open def isSuspendable: Boolean = True
+    def isSuspendable: Boolean = True
     """ Can this compilation unit be suspended"""
 
     var comments: List[Comment] := Nil
     """ List of all comments present in this compilation unit"""
 
-    open val depRecorder: sbt.DependencyRecorder = sbt.DependencyRecorder()
+    val depRecorder: sbt.DependencyRecorder = sbt.DependencyRecorder()
     """ This is used to record dependencies to invalidate during incremental
         compilation, but only if `ctx.runZincPhases` is true.
     """
@@ -143,7 +143,7 @@ open class CompilationUnit #[protected]# (open val source: SourceFile, open val 
         myAssignmentSpans.nn
 
 object CompilationUnit:
-    open class SuspendException extends Exception, NoStackTrace
+    class SuspendException extends Exception, NoStackTrace
 
     def apply(clsd: ClassDenotation, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
         """ Make a compilation unit for top class `clsd` with the contents of the `unpickled` tree"""

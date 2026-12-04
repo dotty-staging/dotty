@@ -19,7 +19,7 @@ from .MegaPhase import MiniPhase
 from scala.util import Failure, Success
 from .ast import tpd
 
-open class CrossVersionChecks extends MiniPhase:
+class CrossVersionChecks extends MiniPhase:
     from .tpd import *
     from .CrossVersionChecks import *
     override open def phaseName: String = CrossVersionChecks.name
@@ -76,7 +76,7 @@ open class CrossVersionChecks extends MiniPhase:
                     tree.srcPos
                 )
 
-    open def checkDeprecatedInheritance(parents: List[Tree])(using Context): Unit =
+    def checkDeprecatedInheritance(parents: List[Tree])(using Context): Unit =
         """ ???"""
         for parent in parents:
             val psym = parent.tpe.classSymbol

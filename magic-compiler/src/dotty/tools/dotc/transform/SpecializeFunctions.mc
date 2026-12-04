@@ -16,7 +16,7 @@ from .Names import *
 from .NameKinds import *
 from .MegaPhase import MiniPhase
 
-open class SpecializeFunctions extends MiniPhase:
+class SpecializeFunctions extends MiniPhase:
     """ Specializes classes that inherit from `FunctionN` where there exists a
         specialized form.
     """

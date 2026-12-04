@@ -11,7 +11,7 @@ from .Names import *
 from .Constants import Constant
 from scala.compiletime import uninitialized
 
-open class Instrumentation extends MiniPhase:
+class Instrumentation extends MiniPhase:
     """ The phase is enabled if the -Yinstrument option is set.
         If enabled, it counts the number of closures or allocations for each source position.
         It does this by generating a call to dotty.tools.dotc.util.Stats.doRecord.

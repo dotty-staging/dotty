@@ -6,11 +6,11 @@ from .dotty.tools.dotc.core.StdNames import nme
 from .dotty.tools.dotc.core import NameKinds
 from .dotty.tools.dotc import semanticdb as s
 
-private[semanticdb] open class SyntheticsExtractor:
+private[semanticdb] class SyntheticsExtractor:
     from .Scala3 import *, witness *
-    open val visited = collection.mutable.Set.empty[Tree]
+    val visited = collection.mutable.Set.empty[Tree]
 
-    open def tryFindSynthetic(tree: Tree)(using Context, SemanticSymbolBuilder, TypeOps): Option[s.Synthetic] =
+    def tryFindSynthetic(tree: Tree)(using Context, SemanticSymbolBuilder, TypeOps): Option[s.Synthetic] =
         extension (synth: s.Synthetic) def toOpt: Some[s.Synthetic] = Some(synth)
 
         forSynthetic =  # not yet supported (for synthetics)

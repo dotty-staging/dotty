@@ -20,7 +20,7 @@ from .dotty.tools.dotc.inlines import Inlines
 from scala.annotation import constructorOnly
 from scala.collection import mutable
 
-open class PickleQuotes extends MacroTransform:
+class PickleQuotes extends MacroTransform:
     """ Translates quoted terms and types to `unpickleExprV2` or `unpickleType` method calls.
 
         Transforms top level quote

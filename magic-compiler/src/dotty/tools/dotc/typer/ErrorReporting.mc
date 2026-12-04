@@ -83,8 +83,8 @@ object ErrorReporting:
 
         tps.foldLeft("")(collectMatchTrace)
 
-    open class Errors(using Context):
-        open def abstractVarMessage(sym: Symbol): String =
+    class Errors(using Context):
+        def abstractVarMessage(sym: Symbol): String =
             """ An explanatory note to be added to error messages
                 when there's a problem with abstract var defs
             """
@@ -92,7 +92,7 @@ object ErrorReporting:
                 "\n(Note that variables need to be initialized to be defined)"
             else: ""
 
-        open def revealDeepenedArgs(tp: Type): Type =
+        def revealDeepenedArgs(tp: Type): Type =
             """ Reveal arguments in FunProtos that are proteted by an IgnoredProto but were
                 revealed during type inference. This gives clearer error messages for overloading
                 resolution errors that need to show argument lists after the first. We do not
@@ -103,7 +103,7 @@ object ErrorReporting:
             case IgnoredProto(deepTp: FunProto) as tp if tp.wasDeepened: deepTp
             case _: tp
 
-        open def expectedTypeStr(tp: Type): String =
+        def expectedTypeStr(tp: Type): String =
             match tp:
             case (tp: PolyProto):
                 i"type arguments [{tp.targs.tpes}%, %] and {expectedTypeStr(revealDeepenedArgs(tp.resultType))}"
@@ -126,7 +126,7 @@ object ErrorReporting:
                 s"arguments {argStr(tp)}{addendum}"
             case _: i"expected type {tp}"
 
-        open def anonymousTypeMemberStr(tpe: Type): String =
+        def anonymousTypeMemberStr(tpe: Type): String =
             kind =
                 match tpe:
                 case (_: TypeBounds): "type with bounds"
@@ -135,15 +135,15 @@ object ErrorReporting:
 
             i"{kind} {tpe}"
 
-        open def overloadedAltsStr(alts: List[SingleDenotation]): String =
+        def overloadedAltsStr(alts: List[SingleDenotation]): String =
             i"overloaded alternatives of {denotStr(alts.head)} with types\n         | {alts `map` (_.info)}%\n %"
 
-        open def denotStr(denot: Denotation): String =
+        def denotStr(denot: Denotation): String =
             if (denot.isOverloaded): overloadedAltsStr(denot.alternatives)
             else if (denot.symbol.exists): denot.symbol.showLocated
             else: anonymousTypeMemberStr(denot.info)
 
-        open def refStr(tp: Type): String =
+        def refStr(tp: Type): String =
             match tp:
             case (tp: NamedType):
                 if tp.denot.symbol.exists: tp.denot.symbol.showLocated
@@ -156,7 +156,7 @@ object ErrorReporting:
                     s"{kind} {tp.name}"
             case _: anonymousTypeMemberStr(tp)
 
-        open def infoString(sym: Symbol, base: Type, showLocation: Boolean): String =
+        def infoString(sym: Symbol, base: Type, showLocation: Boolean): String =
             """ Explain info of symbol `sym` as a member of class `base`.
                  @param  showLocation  if true also show sym's location.
             """
@@ -172,18 +172,16 @@ object ErrorReporting:
 
             i"{if showLocation: sym1.showLocated else: sym1}{infoStr}"
 
-        open def infoStringWithLocation(sym: Symbol, base: Type) =
-            infoString(sym, base, showLocation = True)
+        def infoStringWithLocation(sym: Symbol, base: Type) = infoString(sym, base, showLocation = True)
+        def exprStr(tree: Tree): String = refStr(tree.tpe)
 
-        open def exprStr(tree: Tree): String = refStr(tree.tpe)
-
-        open def takesNoParamsMsg(tree: Tree, kind: String): Message =
+        def takesNoParamsMsg(tree: Tree, kind: String): Message =
             if (tree.tpe.widen.exists): em"{exprStr(tree)} does not take {kind}parameters"
             else: em"undefined: {tree} # {tree.uniqueId}: {tree.tpe.toString} at {ctx.phase}"
 
-        open def patternConstrStr(tree: Tree): String = ???
+        def patternConstrStr(tree: Tree): String = ???
 
-        open def typeMismatch(tree: Tree, pt: Type, notes: List[Note] = Nil): Tree =
+        def typeMismatch(tree: Tree, pt: Type, notes: List[Note] = Nil): Tree =
             normTp = normalize(tree.tpe, pt)
             normPt = normalize(pt, pt)
 
@@ -225,14 +223,14 @@ object ErrorReporting:
 
             errorTree(tree, TypeMismatch(treeTp, expectedTp, Some(tree), notes ++ moreNotes))
 
-        open def transparentInlineExpansionNote(inlined: String)(using Context): Note =
+        def transparentInlineExpansionNote(inlined: String)(using Context): Note =
             Note:
                 i"\n           |\n           |Note: `{inlined}` is transparent inline, but its precise type may not be available here.\n           |This can happen when:\n           |- It is used inside another inline body.\n           |- Its result type depends on another inline expansion or on an inline parameter."
 
-        open def transparentInlineSelectAddendum(qual: Tree)(using Context): String =
+        def transparentInlineSelectAddendum(qual: Tree)(using Context): String =
             if qual.symbol.`is`(Transparent): transparentInlineExpansionNote(qual.symbol.show).render else: ""
 
-        open def whyNoMatchStr(found: Type, expected: Type): String =
+        def whyNoMatchStr(found: Type, expected: Type): String =
             """ A subtype log explaining why `found` does not conform to `expected`"""
             header =
                 i"I tried to show that\n          |  {found}\n          |conforms to\n          |  {expected}\n          |but none of the attempts shown below succeeded:\n          |"
@@ -244,10 +242,10 @@ object ErrorReporting:
 
             i"{TypeComparer.explained(_.isSubType(found, expected), header, short = not ctx.settings.Ydebug.value)}\n         |\n         |The tests were made under {constraintText}"
 
-        open def whyFailedStr(fail: FailedExtension) =
+        def whyFailedStr(fail: FailedExtension) =
             i"\n         |\n         |    failed with:\n         |\n         |{fail.whyFailed.message.indented(8)}"
 
-        open def selectErrorAddendum(tree: untpd.RefTree, qual1: Tree, qualType: Type, suggestImports: Type => String, foundWithoutNull: Boolean = False)(using Context): String =
+        def selectErrorAddendum(tree: untpd.RefTree, qual1: Tree, qualType: Type, suggestImports: Type => String, foundWithoutNull: Boolean = False)(using Context): String =
             attempts = mutable.ListBuffer[(Tree, String)]()
             nested = mutable.ListBuffer[NestedFailure]()
             inapplicable = mutable.ListBuffer[Implicits.InapplicableConversions]()

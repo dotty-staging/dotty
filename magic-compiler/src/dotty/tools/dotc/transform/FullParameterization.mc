@@ -60,7 +60,7 @@ trait FullParameterization:
         otherwise NoSymbol.
     """
 
-    #[protected]# open def rewiredTarget(tree: Tree, derived: Symbol)(using Context): Symbol =
+    #[protected]# def rewiredTarget(tree: Tree, derived: Symbol)(using Context): Symbol =
         """ If references to some original symbol from given tree node within fully parameterized method
             `derived` should be rewired to some fully parameterized method, the rewiring target symbol,
             otherwise NoSymbol. By default implemented as
@@ -71,7 +71,7 @@ trait FullParameterization:
         """
         rewiredTarget(tree.symbol, derived)
 
-    open def fullyParameterizedType(info: Type, clazz: ClassSymbol, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Type =
+    def fullyParameterizedType(info: Type, clazz: ClassSymbol, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Type =
         """ Converts the type `info` of a member of class `clazz` to a method type that
             takes the `this` of the class and any type parameters of the class
             as additional parameters. Example:
@@ -140,7 +140,7 @@ trait FullParameterization:
             originalDef.leadingTypeParams.map(_.symbol) ::: originalDef.symbol.enclosingClass.typeParams
         else: originalDef.leadingTypeParams.map(_.symbol)
 
-    open def fullyParameterizedDef(derived: TermSymbol, originalDef: DefDef, abstractOverClass: Boolean = True)(using Context): Tree =
+    def fullyParameterizedDef(derived: TermSymbol, originalDef: DefDef, abstractOverClass: Boolean = True)(using Context): Tree =
         """ Given an instance method definition `originalDef`, return a
             fully parameterized method definition derived from `originalDef`, which
             has `derived` as symbol and `fullyParameterizedType(originalDef.symbol.info)`
@@ -209,7 +209,7 @@ trait FullParameterization:
             .transform(originalDef.rhs)
         )
 
-    open def forwarder(derived: TermSymbol, originalDef: DefDef, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Tree =
+    def forwarder(derived: TermSymbol, originalDef: DefDef, abstractOverClass: Boolean = True, liftThisType: Boolean = False)(using Context): Tree =
         """ A forwarder expression which calls `derived`, passing along
             - if `abstractOverClass` the type parameters and enclosing class parameters of originalDef`,
             - the `this` of the enclosing class,

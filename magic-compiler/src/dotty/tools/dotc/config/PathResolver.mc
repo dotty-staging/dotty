@@ -128,7 +128,7 @@ object PathResolver:
 
 from .PathResolver import Defaults, ppcp
 
-open class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(using c: Context):
+class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `None`)(using c: Context):
     from .c.base import settings
 
     private def cmdLineOrElse(name: String, alt: String) =
@@ -199,7 +199,7 @@ open class PathResolver(precomputedSourcePackages: Option[LogicalPackage] = `Non
                 ppcp(sourcePath)
             )
 
-    open lazy val result: ClassPath =
+    lazy val result: ClassPath =
         cp = ClassPath.aggregate(Calculated.containers)
         if (settings.YlogClasspath.value):
             Console.println:

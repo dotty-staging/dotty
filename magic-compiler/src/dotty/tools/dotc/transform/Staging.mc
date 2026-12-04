@@ -13,7 +13,7 @@ from .dotty.tools.dotc.staging.StagingLevel import *
 from .dotty.tools.dotc.staging import CrossStageSafety
 from .dotty.tools.dotc.staging import HealType
 
-open class Staging extends MacroTransform:
+class Staging extends MacroTransform:
     """ Checks that staging level consistency holds and heals types used in higher levels.
 
         See `CrossStageSafety`

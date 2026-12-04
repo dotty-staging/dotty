@@ -21,7 +21,7 @@ trait Plugins:
     val self: ContextBase
     private val _self_ : {self} = self
 
-    #[protected]# open def loadRoughPluginsList(using Context): List[Plugin] =
+    #[protected]# def loadRoughPluginsList(using Context): List[Plugin] =
         """ Load a rough list of the plugins.  For speed, it
             does not instantiate a compiler run.  Therefore it cannot
             test for same-named phases or other problems that are
@@ -46,11 +46,11 @@ trait Plugins:
 
     private var _roughPluginsList: List[Plugin] | Null := None
 
-    #[protected]# open def roughPluginsList(using Context): List[Plugin] =
+    #[protected]# def roughPluginsList(using Context): List[Plugin] =
         if (_roughPluginsList == None): _roughPluginsList := loadRoughPluginsList
         _roughPluginsList.nn
 
-    #[protected]# open def loadPlugins(using Context): List[Plugin] =
+    #[protected]# def loadPlugins(using Context): List[Plugin] =
         """ Load all available plugins. Skips plugins that
             either have the same name as another one, or which
             define a phase name that another one does.
@@ -84,19 +84,19 @@ trait Plugins:
 
     private var _plugins: List[Plugin] | Null := None
 
-    open def plugins(using Context): List[Plugin] =
+    def plugins(using Context): List[Plugin] =
         if (_plugins == None): _plugins := loadPlugins
         _plugins.nn
 
-    open def pluginDescriptions(using Context): String =
+    def pluginDescriptions(using Context): String =
         """ A description of all the plugins that are loaded"""
         roughPluginsList `map` (x => "%s - %s".format(x.name, x.description)) `mkString` "\n"
 
-    open def pluginOptionsHelp(using Context): String =
+    def pluginOptionsHelp(using Context): String =
         """ Summary of the options for all loaded plugins"""
         (["\nOptions for plugin '%s':\n%s\n".format(plug.name, help) for plug in roughPluginsList for help in plug.optionsHelp]).mkString
 
-    open def addPluginPhases(plan: List[List[Phase]])(using Context): List[List[Phase]] =
+    def addPluginPhases(plan: List[List[Phase]])(using Context): List[List[Phase]] =
         """ Add plugin phases to phase plan"""
         def options(plugin: Plugin): List[String] =
             def namec = plugin.name + ":"

@@ -30,7 +30,7 @@ object FirstTransform:
     val WasNamedArg: Property.StickyKey[Unit] = Property.StickyKey()
     """ Attachment key for named argument patterns"""
 
-open class FirstTransform extends MiniPhase, SymTransformer:
+class FirstTransform extends MiniPhase, SymTransformer:
     """ The first tree transform
          - eliminates some kinds of trees: Imports other than language imports,
            Exports, NamedArgs, type trees other than TypeTree
@@ -185,14 +185,14 @@ open class FirstTransform extends MiniPhase, SymTransformer:
     override open def transformApply(tree: Apply)(using Context): Tree =
         constToLiteral(foldCondition(tree))
 
-    override open def transformTyped(tree: Typed)(using Context): Tree =
+    override def transformTyped(tree: Typed)(using Context): Tree =
         # Singleton type cases (such as `case _: "a"`) are constant-foldable.
         # We avoid constant-folding those as doing so would change the meaning of the pattern (see transformIdent).
         if (not ctx.mode.`is`(Mode.Pattern)): constToLiteral(tree) else: tree
 
     override open def transformBlock(tree: Block)(using Context): Tree = constToLiteral(tree)
 
-    override open def transformIf(tree: If)(using Context): Tree =
+    override def transformIf(tree: If)(using Context): Tree =
         match tree.cond.tpe:
         case ConstantType(Constant(c: Boolean)) if isPureExpr(tree.cond):
             if (c): tree.thenp else: tree.elsep

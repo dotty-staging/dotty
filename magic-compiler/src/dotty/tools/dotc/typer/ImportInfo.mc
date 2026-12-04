@@ -39,7 +39,7 @@ object ImportInfo:
             witness val given_Context: Context = c
             c.withRootImports(defn.rootImportFns)
 
-open class ImportInfo(symf: Context ?=> Symbol, open val selectors: List[untpd.ImportSelector], open val qualifier: untpd.Tree, open val isRootImport: Boolean = False) extends Showable:
+class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelector], val qualifier: untpd.Tree, val isRootImport: Boolean = False) extends Showable:
     """ Info relating to an import clause
         @param   symf          A function that computes the import symbol defined by the clause
         @param   selectors     The selector clauses
@@ -54,35 +54,35 @@ open class ImportInfo(symf: Context ?=> Symbol, open val selectors: List[untpd.I
         case _: `None`
 
     private var mySym: Symbol | Null := None
-    open def importSym(using Context): Symbol = initialize(mySym, mySym := _, symf)
+    def importSym(using Context): Symbol = initialize(mySym, mySym := _, symf)
 
-    open def site(using Context): Type =
+    def site(using Context): Type =
         """ The (TermRef) type of the qualifier of the import clause"""
         match importSym.info:
         case ImportType(expr): expr.tpe
         case _: NoType
 
-    open def excluded: Set[TermName] =
+    def excluded: Set[TermName] =
         ensureInitialized()
         myExcluded.nn
     """ The names that are excluded from any wildcard import"""
 
-    open def forwardMapping: SimpleIdentityMap[TermName, TermName] =
+    def forwardMapping: SimpleIdentityMap[TermName, TermName] =
         ensureInitialized()
         myForwardMapping.nn
     """ A mapping from original to renamed names"""
 
-    open def reverseMapping: SimpleIdentityMap[TermName, TermName] =
+    def reverseMapping: SimpleIdentityMap[TermName, TermName] =
         ensureInitialized()
         myReverseMapping.nn
     """ A mapping from renamed to original names"""
 
-    open def isWildcardImport: Boolean =
+    def isWildcardImport: Boolean =
         ensureInitialized()
         myWildcardImport
     """ Does the import clause contain wildcard selectors (both `_` and `given` count)?"""
 
-    open def isGivenImport: Boolean =
+    def isGivenImport: Boolean =
         ensureInitialized()
         myGivenImport
     """ Does the import clause have at least one `given` selector?"""
@@ -113,17 +113,17 @@ open class ImportInfo(symf: Context ?=> Symbol, open val selectors: List[untpd.I
             myForwardMapping := forwardMapping
             myReverseMapping := reverseMapping
 
-    open def givenBound(using Context) =
+    def givenBound(using Context) =
         """ The upper bound for `given` wildcards, or `Nothing` if there are none"""
         if not myGivenBound.exists: myGivenBound := ctx.typer.importBound(selectors, isGiven = True)
         myGivenBound
 
-    open def wildcardBound(using Context) =
+    def wildcardBound(using Context) =
         """ The upper bound for `_` wildcards, or `Nothing` if there are none"""
         if not myWildcardBound.exists: myWildcardBound := ctx.typer.importBound(selectors, isGiven = False)
         myWildcardBound
 
-    open def importedImplicits(using Context): List[ImplicitRef] =
+    def importedImplicits(using Context): List[ImplicitRef] =
         """ The implicit references imported by this import clause"""
         pre = site
         if isWildcardImport:
@@ -146,7 +146,7 @@ open class ImportInfo(symf: Context ?=> Symbol, open val selectors: List[untpd.I
                         ref = TermRef(pre, original, denot)
                         if renamed == original: ref else: RenamedImplicitRef(ref, renamed)
 
-    open def unimported(using Context): Symbol =
+    def unimported(using Context): Symbol =
         """ The root import symbol hidden by this symbol, or NoSymbol if no such symbol is hidden.
             Note: this computation needs to work even for un-initialized import infos, and
             is not allowed to force initialization.
@@ -173,7 +173,7 @@ open class ImportInfo(symf: Context ?=> Symbol, open val selectors: List[untpd.I
     private var myUnimported: Symbol | Null := None
     private var featureCache: SimpleIdentityMap[TermName, java.lang.Boolean] := SimpleIdentityMap.empty
 
-    open def mentionsFeature(feature: TermName)(using Context): Option[Boolean] =
+    def mentionsFeature(feature: TermName)(using Context): Option[Boolean] =
         """ Does this import clause enable or disable `feature`?
             @param  feature   See featureImported for a description
             @return Some(true)  if `feature` is imported
@@ -192,7 +192,7 @@ open class ImportInfo(symf: Context ?=> Symbol, open val selectors: List[untpd.I
         case QualifiedName(prefix, name): test(prefix, name)
         case _: test(EmptyTermName, feature)
 
-    open def featureImported(feature: TermName)(using Context): Boolean =
+    def featureImported(feature: TermName)(using Context): Boolean =
         """ Does this import clause or a preceding import clause enable `feature`?
 
             @param  feature  a possibly quailified name, e.g.

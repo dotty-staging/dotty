@@ -6,7 +6,7 @@ from .Contexts import *
 from .Types import *
 from .NameKinds import OuterSelectName
 
-open class ElimOuterSelect extends MiniPhase:
+class ElimOuterSelect extends MiniPhase:
     """ This phase rewrites outer selects `E.n_<outer>` which were introduced by
         inlining to outer paths.
     """

@@ -35,46 +35,46 @@ object Annotations:
             # conservative in this case.
             (cls `ne` defn.AnyClass) and symbol.derivesFrom(cls)
 
-        open def appliesToModule: Boolean = True  # for now; see remark in SymDenotations
+        def appliesToModule: Boolean = True  # for now; see remark in SymDenotations
 
         open def derivedAnnotation(tree: Tree)(using Context): Annotation =
             if (tree `eq` self.tree): self else: Annotation(tree)
 
-        open def arguments(using Context): List[Tree] = tpd.allTermArguments(tree)
+        def arguments(using Context): List[Tree] = tpd.allTermArguments(tree)
         """ All term arguments of this annotation in a single flat list"""
 
-        open def argumentTypes(using Context): List[Type] =
+        def argumentTypes(using Context): List[Type] =
             """ All type arguments of this annotation in a single flat list"""
             tpd.allArguments(tree).filterConserve(_.isType).tpes
 
-        open def argument(i: Int)(using Context): Option[Tree] =
+        def argument(i: Int)(using Context): Option[Tree] =
             args = arguments
             if i < args.length: Some(args(i)) else: `None`
 
-        open def hasExplicitArgument(i: Int)(using Context): Boolean =
+        def hasExplicitArgument(i: Int)(using Context): Boolean =
             match argument(i):
             case Some(Select(Ident(_), DefaultGetterName(nme.CONSTRUCTOR, _))): False
             case Some(_): True
             case `None`: False
 
-        open def argumentConstant(i: Int)(using Context): Option[Constant] =
+        def argumentConstant(i: Int)(using Context): Option[Constant] =
             [c for case ConstantType(c) in argument(i).map(stripCast(_).tpe.widenTermRefExpr.normalized)]
 
-        open def argumentConstantString(i: Int)(using Context): Option[String] =
+        def argumentConstantString(i: Int)(using Context): Option[String] =
             [s for case Constant(s: String) in argumentConstant(i)]
 
-        open def argumentConstantSymbol(i: Int)(using Context): Option[String] =
+        def argumentConstantSymbol(i: Int)(using Context): Option[String] =
             match argument(i):
             case Some(Apply(Select(Ident(nme.Symbol), nme.apply), Literal(Constant(s: String)) :: Nil)): Some(s)
             case _: `None`
 
-        open def argumentConstantStringOrSymbol(i: Int)(using Context): Option[String] =
+        def argumentConstantStringOrSymbol(i: Int)(using Context): Option[String] =
             argumentConstantString(i).orElse(argumentConstantSymbol(i))
 
-        open def isEvaluating: Boolean = False
+        def isEvaluating: Boolean = False
         """ The tree evaluation is in progress."""
 
-        open def isEvaluated: Boolean = True
+        def isEvaluated: Boolean = True
         """ The tree evaluation has finished."""
 
         open def mapWith(tm: TypeMap)(using Context): Annotation =
@@ -125,12 +125,12 @@ object Annotations:
         open def toText(printer: Printer): Text = printer.annotText(self)
         """ A string representation of the annotation. Overridden in BodyAnnotation."""
 
-        open def ensureCompleted(using Context): Unit = tree
+        def ensureCompleted(using Context): Unit = tree
 
         open def sameAnnotation(that: Annotation)(using Context): Boolean =
             symbol == that.symbol and tree.sameTree(that.tree)
 
-        open def hasOneOfMetaAnnotation(metaSyms: Set[Symbol], orNoneOf: Set[Symbol] = Set.empty)(using Context): Boolean =
+        def hasOneOfMetaAnnotation(metaSyms: Set[Symbol], orNoneOf: Set[Symbol] = Set.empty)(using Context): Boolean =
             atPhaseNoLater(erasurePhase):
                 def go(metaSyms: Set[Symbol]) =
                     def recTp(tp: Type): Boolean =
@@ -154,7 +154,7 @@ object Annotations:
     case class ConcreteAnnotation(t: Tree) extends Annotation:
         def tree(using Context): Tree = t
 
-    open class CompactAnnotation(open val tpe: Type) extends Annotation:
+    open class CompactAnnotation(val tpe: Type) extends Annotation:
         """ A class for optimized, compact annotations that are defined by a type
             instead of a tree. This makes mapping such annotations a lot faster and safer.
             In fact, in retrospect, most annotations would better be represented as
@@ -167,7 +167,7 @@ object Annotations:
         """
         assert(tpe.isInstanceOf[AppliedType | TypeRef], tpe)
         open def tree(using Context) = TypeTree(tpe)
-        open def oldTree(using Context): Tree = New(tpe, Nil).withSpan(NoSpan)
+        def oldTree(using Context): Tree = New(tpe, Nil).withSpan(NoSpan)
         override open def symbol(using Context) = tpe.typeSymbol
 
         override open def derivedAnnotation(tree: Tree)(using Context): Annotation =
@@ -176,14 +176,14 @@ object Annotations:
         open def derivedAnnotation(tp: Type)(using Context): Annotation =
             if tp `eq` self.tpe: self else: CompactAnnotation(tp)
 
-        override open def arguments(using Context): List[Tree] = argumentTypes.map(TypeTree(_))
-        override open def argumentTypes(using Context): List[Type] = tpe.argInfos
+        override def arguments(using Context): List[Tree] = argumentTypes.map(TypeTree(_))
+        override def argumentTypes(using Context): List[Type] = tpe.argInfos
 
-        open def argumentType(i: Int)(using Context): Type =
+        def argumentType(i: Int)(using Context): Type =
             args = argumentTypes
             if i < args.length: args(i) else: NoType
 
-        override open def argumentConstant(i: Int)(using Context): Option[Constant] =
+        override def argumentConstant(i: Int)(using Context): Option[Constant] =
             match argumentType(i).normalized:
             case ConstantType(c): Some(c)
             case _: `None`
@@ -194,7 +194,7 @@ object Annotations:
             are not valid capture annotations.
         """
 
-        #[protected]# open def mapWithCtd(tm: TypeMap)(using Context): Annotation =
+        #[protected]# def mapWithCtd(tm: TypeMap)(using Context): Annotation =
             match tm(tpe):
             case AppliedType(tycon, args) as tp1:
                 derivedAnnotation(tp1.derivedAppliedType(tycon, args.mapConserve(sanitize)))
@@ -261,8 +261,8 @@ object Annotations:
             case _: ()
             myTree.asInstanceOf[Tree]
 
-        override open def isEvaluating: Boolean = myTree == None
-        override open def isEvaluated: Boolean = myTree.isInstanceOf[Tree @unchecked]
+        override def isEvaluating: Boolean = myTree == None
+        override def isEvaluated: Boolean = myTree.isInstanceOf[Tree @unchecked]
 
     open class DeferredSymAndTree(symFn: Context ?=> Symbol, treeFn: Context ?=> Tree) extends LazyAnnotation:
         #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null := ctx ?=> symFn(using ctx)
@@ -278,11 +278,11 @@ object Annotations:
         override open def derivedAnnotation(tree: Tree)(using Context): Annotation =
             if (tree `eq` self.tree): self else: ConcreteBodyAnnotation(tree)
 
-        override open def arguments(using Context): List[Tree] = Nil
-        override open def ensureCompleted(using Context): Unit = ()
+        override def arguments(using Context): List[Tree] = Nil
+        override def ensureCompleted(using Context): Unit = ()
         override open def toText(printer: Printer): Text = "@Body"
 
-    open class ConcreteBodyAnnotation(body: Tree) extends BodyAnnotation:
+    class ConcreteBodyAnnotation(body: Tree) extends BodyAnnotation:
         open def tree(using Context): Tree = body
 
     abstract class LazyBodyAnnotation extends BodyAnnotation:
@@ -298,8 +298,8 @@ object Annotations:
             case _: ()
             myTree.asInstanceOf[Tree]
 
-        override open def isEvaluating: Boolean = myTree == None
-        override open def isEvaluated: Boolean = myTree.isInstanceOf[Tree @unchecked]
+        override def isEvaluating: Boolean = myTree == None
+        override def isEvaluated: Boolean = myTree.isInstanceOf[Tree @unchecked]
 
     object LazyBodyAnnotation:
         def apply(bodyFn: Context ?=> Tree): LazyBodyAnnotation =
