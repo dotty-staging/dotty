@@ -8,7 +8,7 @@ package dotty.tools.dotc.semanticdb
 import dotty.tools.dotc.semanticdb.internal.*
 import scala.annotation.internal.sharable
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class Range(
     startLine: _root_.scala.Int = 0,
     startCharacter: _root_.scala.Int = 0,

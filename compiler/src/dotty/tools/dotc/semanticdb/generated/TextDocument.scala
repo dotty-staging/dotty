@@ -8,7 +8,7 @@ package dotty.tools.dotc.semanticdb
 import dotty.tools.dotc.semanticdb.internal.*
 import scala.annotation.internal.sharable
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class TextDocument(
     schema: dotty.tools.dotc.semanticdb.Schema = dotty.tools.dotc.semanticdb.Schema.LEGACY,
     uri: _root_.scala.Predef.String = "",

@@ -8,7 +8,7 @@ package dotty.tools.dotc.semanticdb
 import dotty.tools.dotc.semanticdb.internal.*
 import scala.annotation.internal.sharable
 
-@SerialVersionUID(0L)
+@SerialVersionUID(0)
 final case class SymbolInformation(
     symbol: _root_.scala.Predef.String = "",
     language: dotty.tools.dotc.semanticdb.Language = dotty.tools.dotc.semanticdb.Language.UNKNOWN_LANGUAGE,
@@ -284,119 +284,119 @@ object SymbolInformation  extends SemanticdbGeneratedMessageCompanion[dotty.tool
     sealed trait Recognized extends Kind
 
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object UNKNOWN_KIND extends Kind(0) with Kind.Recognized {
       val index = 0
       val name = "UNKNOWN_KIND"
       override def isUnknownKind: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object LOCAL extends Kind(19) with Kind.Recognized {
       val index = 1
       val name = "LOCAL"
       override def isLocal: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object FIELD extends Kind(20) with Kind.Recognized {
       val index = 2
       val name = "FIELD"
       override def isField: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object METHOD extends Kind(3) with Kind.Recognized {
       val index = 3
       val name = "METHOD"
       override def isMethod: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object CONSTRUCTOR extends Kind(21) with Kind.Recognized {
       val index = 4
       val name = "CONSTRUCTOR"
       override def isConstructor: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object MACRO extends Kind(6) with Kind.Recognized {
       val index = 5
       val name = "MACRO"
       override def isMacro: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object TYPE extends Kind(7) with Kind.Recognized {
       val index = 6
       val name = "TYPE"
       override def isType: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object PARAMETER extends Kind(8) with Kind.Recognized {
       val index = 7
       val name = "PARAMETER"
       override def isParameter: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object SELF_PARAMETER extends Kind(17) with Kind.Recognized {
       val index = 8
       val name = "SELF_PARAMETER"
       override def isSelfParameter: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object TYPE_PARAMETER extends Kind(9) with Kind.Recognized {
       val index = 9
       val name = "TYPE_PARAMETER"
       override def isTypeParameter: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object OBJECT extends Kind(10) with Kind.Recognized {
       val index = 10
       val name = "OBJECT"
       override def isObject: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object PACKAGE extends Kind(11) with Kind.Recognized {
       val index = 11
       val name = "PACKAGE"
       override def isPackage: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object PACKAGE_OBJECT extends Kind(12) with Kind.Recognized {
       val index = 12
       val name = "PACKAGE_OBJECT"
       override def isPackageObject: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object CLASS extends Kind(13) with Kind.Recognized {
       val index = 13
       val name = "CLASS"
       override def isClass: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object TRAIT extends Kind(14) with Kind.Recognized {
       val index = 14
       val name = "TRAIT"
       override def isTrait: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object INTERFACE extends Kind(18) with Kind.Recognized {
       val index = 15
       val name = "INTERFACE"
       override def isInterface: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     final case class Unrecognized(unrecognizedValue: _root_.scala.Int)  extends Kind(unrecognizedValue) with SemanticdbUnrecognizedEnum
     lazy val values = scala.collection.immutable.Seq(UNKNOWN_KIND, LOCAL, FIELD, METHOD, CONSTRUCTOR, MACRO, TYPE, PARAMETER, SELF_PARAMETER, TYPE_PARAMETER, OBJECT, PACKAGE, PACKAGE_OBJECT, CLASS, TRAIT, INTERFACE)
     def fromValue(__value: _root_.scala.Int): Kind = __value match {
@@ -452,154 +452,154 @@ object SymbolInformation  extends SemanticdbGeneratedMessageCompanion[dotty.tool
     sealed trait Recognized extends Property
 
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object UNKNOWN_PROPERTY extends Property(0) with Property.Recognized {
       val index = 0
       val name = "UNKNOWN_PROPERTY"
       override def isUnknownProperty: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object ABSTRACT extends Property(4) with Property.Recognized {
       val index = 1
       val name = "ABSTRACT"
       override def isAbstract: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object FINAL extends Property(8) with Property.Recognized {
       val index = 2
       val name = "FINAL"
       override def isFinal: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object SEALED extends Property(16) with Property.Recognized {
       val index = 3
       val name = "SEALED"
       override def isSealed: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object IMPLICIT extends Property(32) with Property.Recognized {
       val index = 4
       val name = "IMPLICIT"
       override def isImplicit: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object LAZY extends Property(64) with Property.Recognized {
       val index = 5
       val name = "LAZY"
       override def isLazy: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object CASE extends Property(128) with Property.Recognized {
       val index = 6
       val name = "CASE"
       override def isCase: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object COVARIANT extends Property(256) with Property.Recognized {
       val index = 7
       val name = "COVARIANT"
       override def isCovariant: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object CONTRAVARIANT extends Property(512) with Property.Recognized {
       val index = 8
       val name = "CONTRAVARIANT"
       override def isContravariant: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object VAL extends Property(1024) with Property.Recognized {
       val index = 9
       val name = "VAL"
       override def isVal: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object VAR extends Property(2048) with Property.Recognized {
       val index = 10
       val name = "VAR"
       override def isVar: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object STATIC extends Property(4096) with Property.Recognized {
       val index = 11
       val name = "STATIC"
       override def isStatic: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object PRIMARY extends Property(8192) with Property.Recognized {
       val index = 12
       val name = "PRIMARY"
       override def isPrimary: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object ENUM extends Property(16384) with Property.Recognized {
       val index = 13
       val name = "ENUM"
       override def isEnum: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object DEFAULT extends Property(32768) with Property.Recognized {
       val index = 14
       val name = "DEFAULT"
       override def isDefault: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object GIVEN extends Property(65536) with Property.Recognized {
       val index = 15
       val name = "GIVEN"
       override def isGiven: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object INLINE extends Property(131072) with Property.Recognized {
       val index = 16
       val name = "INLINE"
       override def isInline: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object OPEN extends Property(262144) with Property.Recognized {
       val index = 17
       val name = "OPEN"
       override def isOpen: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object TRANSPARENT extends Property(524288) with Property.Recognized {
       val index = 18
       val name = "TRANSPARENT"
       override def isTransparent: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object INFIX extends Property(1048576) with Property.Recognized {
       val index = 19
       val name = "INFIX"
       override def isInfix: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     case object OPAQUE extends Property(2097152) with Property.Recognized {
       val index = 20
       val name = "OPAQUE"
       override def isOpaque: _root_.scala.Boolean = true
     }
 
-    @SerialVersionUID(0L)
+    @SerialVersionUID(0)
     final case class Unrecognized(unrecognizedValue: _root_.scala.Int)  extends Property(unrecognizedValue) with SemanticdbUnrecognizedEnum
     lazy val values = scala.collection.immutable.Seq(UNKNOWN_PROPERTY, ABSTRACT, FINAL, SEALED, IMPLICIT, LAZY, CASE, COVARIANT, CONTRAVARIANT, VAL, VAR, STATIC, PRIMARY, ENUM, DEFAULT, GIVEN, INLINE, OPEN, TRANSPARENT, INFIX, OPAQUE)
     def fromValue(__value: _root_.scala.Int): Property = __value match {
