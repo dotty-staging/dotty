@@ -19,7 +19,6 @@ from scala.util.control import NonFatal
 from .dotc import Compiler, Driver
 from .dotty.tools.dotc import CoverageSupport
 from .dotc.core.Contexts import *
-from .dotc import report
 from .dotc.interfaces.Diagnostic import ERROR, WARNING
 from .dotc.reporting import Reporter, TestReporter
 from .dotc.reporting import Diagnostic
