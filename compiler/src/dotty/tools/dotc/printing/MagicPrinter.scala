@@ -625,23 +625,29 @@ extends MagicPrinterComments(sourceComments):
     case Literal(const) => const.tag == LongTag || const.tag == FloatTag
     case _ => false
 
-  /** Is `tree` a constant expression? This is the case for literals, possibly negated
-   *  or in parentheses. References and operations on them are not included, since
-   *  they need not be constant even if a `final val` refers to them, as in
-   *  `final val emitLines = debugLevel >= 2` or `final val Flags = A | B` for a
-   *  set of flags. Float literals and Long literals in the Int range are excluded,
-   *  since they are printed as ascriptions such as `(1: Long)`, which are not
-   *  constant. Larger Long literals are printed as plain numbers, which Magic types
-   *  as Long constants.
+  /** Could `tree` be a constant expression? This is the case for literals, references,
+   *  and operations on them, but not for calls, which might have side effects. Float
+   *  literals and Long literals in the Int range are excluded, since they are printed
+   *  as ascriptions such as `(1: Long)`, which are not constant. Larger Long literals
+   *  are printed as plain numbers, which Magic types as Long constants. A selection
+   *  on a literal, such as `"Int".N`, is a call and therefore not constant.
    */
   private def isConstantLike(tree: Tree): Boolean = tree match
     case Literal(const) => const.tag match
       case LongTag => !const.longValue.isValidInt
       case FloatTag => false
       case _ => true
-    case _: Number => true
+    case _: Number | _: Ident => true
+    case Select(qual, _) => !isLiteral(qual) && isConstantLike(qual)
+    case InfixOp(l, _, r) => isConstantLike(l) && isConstantLike(r)
     case PrefixOp(_, od) => isConstantLike(od)
     case Parens(t) => isConstantLike(t)
+    case _ => false
+
+  /** Is `tree` a literal, possibly in parentheses? */
+  private def isLiteral(tree: Tree): Boolean = tree match
+    case _: Literal | _: Number => true
+    case Parens(t) => isLiteral(t)
     case _ => false
 
   /** Is `tree` a `val x = e` in a block that can be written `x = e`? This requires
