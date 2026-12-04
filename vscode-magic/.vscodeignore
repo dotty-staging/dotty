@@ -1,0 +1,9 @@
+# Files that are not needed at runtime and are left out of the .vsix package
+.gitignore
+.vscodeignore
+src/**
+scripts/**
+tsconfig.json
+package-lock.json
+**/*.map
+*.vsix

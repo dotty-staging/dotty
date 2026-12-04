@@ -2,9 +2,14 @@
   "name": "magic-lang",
   "displayName": "Magic Language",
   "description": "Syntax highlighting and language server for the Magic programming language",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "publisher": "odersky",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lampepfl/magic.git",
+    "directory": "vscode-magic"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
