@@ -159,7 +159,7 @@ trait MessageRendering:
         if addLine: msgStr + s"{EOL}{offsetBox}" else: msgStr
 
     # path or munge it to normalize for testing
-    #[protected]# def renderPath(path: String): String = path
+    #[protected]# open def renderPath(path: String): String = path
 
     #[protected]# def posFileStr(pos: SourcePosition): String =
         """ The source file path, line and column numbers from the given SourcePosition"""

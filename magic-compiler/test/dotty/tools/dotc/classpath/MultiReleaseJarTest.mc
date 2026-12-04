@@ -1,0 +1,91 @@
+# package dotty.tools.dotc.classpath
+from .dotty import DottyBytecodeTest
+from .dotty.tools.dotc.core.Contexts import *
+from java.io import ByteArrayOutputStream, IOException
+from java.nio.file import FileSystems, Files, Path
+from java.util.jar import Attributes
+from java.util.jar.Attributes import Name
+from .org.junit.Assert import *
+from .org.junit import Test
+from scala.jdk.CollectionConverters import *
+
+class MultiReleaseJarTest extends DottyBytecodeTest:
+    @Test def mrJar(): Unit =
+        # The test fails if the same jar file gets reused. This might be a caching problem in our classpath implementation
+
+        jar1 = Files.createTempFile("mr-jar-test-", ".jar")
+        jar3 = Files.createTempFile("mr-jar-test-", ".jar")
+        jar2 = Files.createTempFile("mr-jar-test-", ".jar")
+
+        def classBytes(code: String): Array[Byte] =
+            outDir = compileCode(code :: Nil)
+            getGeneratedClassfiles(outDir).head._2
+
+        defaultFooDef = "package p1; abstract class Foo { def foo1: Int }"
+        defaultBarDef = "package p2; abstract class Bar { def bar1: Int }"
+        java9FooDef = "package p1; abstract class Foo { def foo1: Int; def foo2: Int }"
+        java10BarDef = "package p2; abstract class Bar { def bar1: Int; def bar2: Int }"
+
+        def apiMethods(jarPath: Path, release: String): Set[String] =
+            witness val ctx: FreshContext = initCtx.fresh
+            ctx.setSetting(ctx.settings.Yusejavacp, True)
+            ctx.setSetting(ctx.settings.classpath, jarPath.toAbsolutePath.toString)
+            ctx.setSetting(ctx.settings.javaOutputVersion, release)
+            ctx.initialize()
+            classNames = Seq("p1.Foo", "p2.Bar")
+            classFiles = classNames.flatMap(ctx.platform.classPath.findClassFile)
+            classNodes = classFiles.map(classFile => loadClassNode(classFile.input))
+            methodNames = classNodes.flatMap(_.methods.asScala).map(_.name)
+            methodNames.filter(_ != "<init>").toSet
+
+        try:
+            List(jar1, jar2, jar3).foreach: temp =>
+                createZip(
+                    temp,
+                    List(("/p1/Foo.class", classBytes(defaultFooDef)), ("/p2/Bar.class", classBytes(defaultBarDef)), ("/META-INF/versions/9/p1/Foo.class", classBytes(java9FooDef)), ("/META-INF/versions/10/p2/Bar.class", classBytes(java10BarDef)), ("/META-INF/MANIFEST.MF", createManifest))
+                )
+            assertEquals(Set("foo1", "bar1"), apiMethods(jar1, "8"))
+            assertEquals(Set("foo1", "foo2", "bar1"), apiMethods(jar2, "9"))
+            assertEquals(Set("foo1", "foo2", "bar1", "bar2"), apiMethods(jar3, "10"))
+        finally:
+            List(jar1, jar2, jar3).forall: path =>
+                try: Files.deleteIfExists(path)
+                except IOException: False
+
+    @Test def ctSymTest(): Unit =
+        def classExists(className: String, release: String): Boolean =
+            witness val ctx: FreshContext = initCtx.fresh
+            ctx.setSetting(ctx.settings.Yusejavacp, True)
+            ctx.setSetting(ctx.settings.javaOutputVersion, release)
+            ctx.initialize()
+            classFile = ctx.platform.classPath.findClassFile(className)
+            classFile.isDefined
+
+        assertFalse(classExists("java.lang.invoke.LambdaMetafactory", "7"))
+        assertTrue(classExists("java.lang.invoke.LambdaMetafactory", "8"))
+        assertTrue(classExists("java.lang.invoke.LambdaMetafactory", "9"))
+
+    private def createManifest =
+        manifest = new java.util.jar.Manifest
+        manifest.getMainAttributes.put(Name.MANIFEST_VERSION, "1.0")
+        manifest.getMainAttributes.put(new Attributes.Name("Multi-Release"), String.valueOf(True))
+        os = new ByteArrayOutputStream
+        manifest.write(os)
+        manifestBytes = os.toByteArray
+        manifestBytes
+
+    private def createZip(zipLocation: Path, content: List[(String, Array[Byte])]): Unit =
+        env = new java.util.HashMap[String, String]
+        Files.deleteIfExists(zipLocation)
+        env.put("create", String.valueOf(True))
+        fileUri = zipLocation.toUri
+        zipUri = new java.net.URI("jar:" + fileUri.getScheme, fileUri.getPath, None)
+        zipfs = FileSystems.newFileSystem(zipUri, env)
+        try:
+            try:
+                for (internalPath, contentBytes) in content:
+                    internalTargetPath = zipfs.getPath(internalPath)
+                    Files.createDirectories(internalTargetPath.getParent)
+                    Files.write(internalTargetPath, contentBytes)
+            finally: if (zipfs != None): zipfs.close()
+        finally: zipfs.close()

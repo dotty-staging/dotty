@@ -12,7 +12,7 @@ class InteractiveCompiler extends Compiler:
     # More phases increase latency but allow us to report more errors.
     # This could be improved by reporting errors back to the IDE
     # after each phase group instead of waiting for the pipeline to finish.
-    override def phases: List[List[Phase]] =
+    override open def phases: List[List[Phase]] =
         List(
             List(new Parser),
             List(new TyperPhase),

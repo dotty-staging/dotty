@@ -54,31 +54,41 @@ class ScalaToMagicConversion extends DottyTest:
     convert(paths, (path, _) => outRoot.resolve(path.toString.stripSuffix(".scala") + ".mc"), crossSource = false)
     println(s"translations written to $outRoot")
 
-  /** Translate the sources of the compiler in `compiler/src/dotty`, writing the
-   *  translations to `magic-compiler/src/dotty`, the sources of the project
-   *  `magic-compiler`. Since Magic derives the package of a source from its
-   *  directory, the translation of a source goes to the directory of its package,
-   *  which for some sources differs from the directory of the source. Translations
-   *  from an earlier run are deleted first, so that none of them is left over.
+  /** Translate the sources of the compiler in `compiler/src/dotty` and its tests in
+   *  `compiler/test/dotty`, writing the translations to `magic-compiler/src/dotty` and
+   *  `magic-compiler/test/dotty`, the sources of the projects `magic-compiler` and
+   *  `magic-compiler-bootstrapped`. The sources and the tests are translated together,
+   *  so that references of the tests to definitions that move are redirected, and that
+   *  classes and members that the tests extend or override are `open`. Since Magic
+   *  derives the package of a source from its directory, the translation of a source goes
+   *  to the directory of its package, which for some sources differs from the directory
+   *  of the source. Translations from an earlier run are deleted first, so that none of
+   *  them is left over.
    */
   @Test def compiler: Unit =
     assumeTrue(selected("compiler"))
-    val srcRoot = Paths.get("compiler/src/dotty")
-    val outRoot = Paths.get("magic-compiler/src/dotty")
-    val paths = Files.walk(srcRoot).iterator.asScala
-      .filter(_.toString.endsWith(".scala")).toList.sortBy(_.toString)
-    if Files.exists(outRoot) then
+    val roots = List(
+      Paths.get("compiler/src/dotty") -> Paths.get("magic-compiler/src/dotty"),
+      Paths.get("compiler/test/dotty") -> Paths.get("magic-compiler/test/dotty"))
+    val paths =
+      for
+        (srcRoot, _) <- roots
+        path <- Files.walk(srcRoot).iterator.asScala.filter(_.toString.endsWith(".scala")).toList.sortBy(_.toString)
+      yield path
+    for (_, outRoot) <- roots if Files.exists(outRoot) do
       Files.walk(outRoot).iterator.asScala.filter(_.toString.endsWith(".mc")).toList
         .foreach(Files.delete)
     ctx = ctx.fresh.setSetting(ctx.settings.language, Nil) // the compiler uses no language imports
     def out(path: Path, pkg: List[String]): Path =
       val name = path.getFileName.toString.stripSuffix(".scala") + ".mc"
+      val (srcRoot, outRoot) = roots.find((srcRoot, _) => path.startsWith(srcRoot)).get
       pkg match
         case "dotty" :: subPkg => subPkg.foldLeft(outRoot)(_.resolve(_)).resolve(name)
         case _ => outRoot.resolve(srcRoot.relativize(path).resolveSibling(name).toString)
     convert(paths, out, crossSource = true)
-    addPackageFiles(outRoot)
-    println(s"translations written to $outRoot")
+    for (_, outRoot) <- roots do
+      addPackageFiles(outRoot)
+      println(s"translations written to $outRoot")
 
   /** Make `root` and all directories below it Magic packages, by adding a `package.mc`
    *  file to each directory that has none, which is any directory whose Scala sources
@@ -280,7 +290,7 @@ class ScalaToMagicConversion extends DottyTest:
    *  untranslatable parts in strings and comments, but have no untranslatable parts.
    *  The `UNTRANSLATABLE` line is not printed for them.
    */
-  private val mentionsUntranslatableMarkers = Set("MagicPrinter")
+  private val mentionsUntranslatableMarkers = Set("MagicPrinter", "MagicPrinterTest", "ScalaToMagicConversion")
 
   private def convert(paths: List[Path], out: (Path, List[String]) => Path, crossSource: Boolean): Unit =
     var clean, untranslatable, failed, skipped, crashed, split = 0

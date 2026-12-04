@@ -64,7 +64,7 @@ object Profile:
         def recordMethodSize(meth: Symbol, size: Int, span: Span)(using Context): Unit =
             curInfo.recordMethodSize(meth, size, span)
 
-        def printSummary()(using Context): Unit =
+        open def printSummary()(using Context): Unit =
             units =
                 rawUnits = pinfo.keysIterator.toArray
                 match ctx.settings.VprofileSortedBy.value:
