@@ -289,6 +289,7 @@ Modifier          ::=  AccessModifier
                     |  ‘opaque’
                     |  ‘override’
 AccessModifier    ::=  'private' [ClassQualifier]
+                    |  'protected' [ClassQualifier]
 LocalModifier     ::=  'abstract'
                     |  ‘sealed’
                     |  ‘open’

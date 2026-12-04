@@ -2060,6 +2060,7 @@ object Parsers {
 
     private def modOfToken(tok: Int, name: Name): Mod | Null = tok match
       case PRIVATE     => Mod.Private()
+      case PROTECTED   => Mod.Protected()
       case IDENTIFIER =>
         name match
           case nme.ABSTRACTkw => Mod.Abstract()
@@ -2145,7 +2146,10 @@ object Parsers {
         val mod = if isParamName() then null else modOfToken(token, in.name.nn)
         if mod != null && mod.flags.isOneOf(allowed) then
           val mods1 = addModifier(mods, atSpan(in.skipToken())(mod))
-          loop(if token == PRIVATE then classQualifierOpt(mods1) else mods1)
+          loop:
+            if token == PRIVATE || token == PROTECTED
+            then classQualifierOpt(mods1)
+            else mods1
         else if mod != null then
           syntaxError(em"Modifier `${in.name.nn}` is not allowed at this position")
           in.nextToken()
@@ -2285,7 +2289,7 @@ object Parsers {
         if in.token == RPAREN then Nil
         else
           val paramsAreNamed = !paramMods.is(Given) || in.token.match
-            case AT | PRIVATE | VAL | VAR => true
+            case AT | PRIVATE | PROTECTED | VAL | VAR => true
             case IDENTIFIER | BACKQUOTED_IDENT =>
               paramModifierNames.contains(in.name.nn) || in.lookahead.token == COLON
             case _ => false
