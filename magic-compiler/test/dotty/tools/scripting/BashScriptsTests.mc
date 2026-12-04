@@ -2,6 +2,7 @@
 # package tools
 # package scripting
 from .utils import absPath, scripts
+from .TestCategories import BootstrappedOnlyTests
 from java.nio.file import Paths
 from .org.junit import Test, Ignore, AfterClass
 from .org.junit.Assert import assertEquals

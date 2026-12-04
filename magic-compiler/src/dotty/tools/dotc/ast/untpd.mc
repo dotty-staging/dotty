@@ -919,7 +919,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
     abstract class UntypedTreeTraverser extends UntypedTreeAccumulator[Unit]:
         def traverse(tree: Tree)(using Context): Unit
         open def apply(x: Unit, tree: Tree)(using Context): Unit = traverse(tree)
-        protected def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)
+        protected open def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)
 
     class UntypedDeepFolder[X](f: (X, Tree) => X) extends UntypedTreeAccumulator[X]:
         """ Fold `f` over all tree nodes, in depth-first, prefix order"""

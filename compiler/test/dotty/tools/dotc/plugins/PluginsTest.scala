@@ -37,8 +37,6 @@ class PluginsTest {
     List(new P8)
   )
 
-  implicit def clazzToName(cls: Class[?]): String = cls.getName
-
   def debugPlan(plan: List[List[Phase]]): Unit = {
     println(plan.mkString("plan:\n- ", "\n- ", ""))
   }
@@ -46,7 +44,7 @@ class PluginsTest {
   @Test
   def insertAfter = {
     object M1 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
+      override val runsAfter = Set(classOf[P3d].getName)
     }
 
     val updatedPlan = Plugins.schedule(basicPlan, M1 :: Nil)
@@ -56,7 +54,7 @@ class PluginsTest {
   @Test
   def insertBefore = {
     object ConstFold extends TestPhase {
-      override val runsBefore = Set(classOf[P7])
+      override val runsBefore = Set(classOf[P7].getName)
     }
 
     val updatedPlan = Plugins.schedule(basicPlan, ConstFold :: Nil)
@@ -66,8 +64,8 @@ class PluginsTest {
   @Test
   def insertBeforeAfter = {
     object ConstFold extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(classOf[P7], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(classOf[P7].getName, classOf[P8].getName)
     }
 
     // prefers the runsBefore
@@ -78,8 +76,8 @@ class PluginsTest {
   @Test
   def constraintUnsatisfiable = {
     object ConstFold extends TestPhase {
-      override val runsAfter = Set(classOf[P6d])
-      override val runsBefore = Set(classOf[P2], classOf[P8])
+      override val runsAfter = Set(classOf[P6d].getName)
+      override val runsBefore = Set(classOf[P2].getName, classOf[P8].getName)
     }
 
     try {
@@ -93,12 +91,12 @@ class PluginsTest {
   @Test
   def orderingTwoPlugins1 = {
     object M1 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(M2.phaseName, classOf[P7], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(M2.phaseName, classOf[P7].getName, classOf[P8].getName)
     }
     object M2 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(classOf[P7], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(classOf[P7].getName, classOf[P8].getName)
     }
 
     // M1 inserted to plan first
@@ -115,11 +113,11 @@ class PluginsTest {
   @Test
   def orderingTwoPlugins2 = {
     object M1 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d], M2.phaseName)
+      override val runsAfter = Set(classOf[P3d].getName, M2.phaseName)
     }
     object M2 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(classOf[P7], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(classOf[P7].getName, classOf[P8].getName)
     }
 
     // M1 inserted to plan first
@@ -136,12 +134,12 @@ class PluginsTest {
   @Test
   def orderingTwoPlugins3 = {
     object M1 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d], M2.phaseName)
-      override val runsBefore = Set(classOf[P7], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName, M2.phaseName)
+      override val runsBefore = Set(classOf[P7].getName, classOf[P8].getName)
     }
     object M2 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(classOf[P5])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(classOf[P5].getName)
     }
 
     // M1 inserted to plan first
@@ -158,12 +156,12 @@ class PluginsTest {
   @Test
   def orderingTwoPlugins4 = {
     object M1 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(M2.phaseName, classOf[P7])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(M2.phaseName, classOf[P7].getName)
     }
     object M2 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(classOf[P5], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(classOf[P5].getName, classOf[P8].getName)
     }
 
     // M1 inserted to plan first
@@ -180,16 +178,16 @@ class PluginsTest {
   @Test
   def orderingTransitive = {
     object M1 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(M2.phaseName, classOf[P7])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(M2.phaseName, classOf[P7].getName)
     }
     object M2 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(classOf[P5], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(classOf[P5].getName, classOf[P8].getName)
     }
     object M3 extends TestPhase {
-      override val runsAfter = Set(M2.phaseName, classOf[P2])
-      override val runsBefore = Set(classOf[P4], classOf[P8])
+      override val runsAfter = Set(M2.phaseName, classOf[P2].getName)
+      override val runsBefore = Set(classOf[P4].getName, classOf[P8].getName)
     }
 
     // M1 inserted to plan first
@@ -209,12 +207,12 @@ class PluginsTest {
   @Test
   def deterministic = {
     object M1 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(classOf[P7], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(classOf[P7].getName, classOf[P8].getName)
     }
     object M2 extends TestPhase {
-      override val runsAfter = Set(classOf[P3d])
-      override val runsBefore = Set(classOf[P7], classOf[P8])
+      override val runsAfter = Set(classOf[P3d].getName)
+      override val runsBefore = Set(classOf[P7].getName, classOf[P8].getName)
     }
 
     val updatedPlan1 = Plugins.schedule(basicPlan, M1 :: M2 :: Nil)

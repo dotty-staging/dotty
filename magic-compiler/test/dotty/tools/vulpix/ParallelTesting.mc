@@ -879,7 +879,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
 
                     diffTest(testSource, checkFile, actual, reporters, logger)
             # check that the rewritten code compiles
-            new CompilationTest(testSource).checkCompile()
+            CompilationTest(testSource).checkCompile()
 
         override open def onSuccess(testSource: TestSource, reporters: Seq[TestReporter], logger: LoggedRunnable) =
             verifyOutput(testSource, reporters, logger)
@@ -1153,14 +1153,8 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         """
         from .org.junit.Assert import fail
 
-        {{<def this(target: TestSource) =
-          this(List(target), 1, true, None, false, false)>}}
-
-        {{<def this(targets: List[TestSource]) =
-          this(targets, 1, true, None, false, false)>}}
-
         def copy(targets: List[TestSource], times: Int = times, shouldDelete: Boolean = shouldDelete, threadLimit: Option[Int] = threadLimit, shouldFail: Boolean = shouldFail, shouldSuppressOutput: Boolean = shouldSuppressOutput): CompilationTest =
-            CompilationTest(targets, times, shouldDelete, threadLimit, shouldFail, shouldSuppressOutput)
+            new CompilationTest(targets, times, shouldDelete, threadLimit, shouldFail, shouldSuppressOutput)
 
         def name: String = targets.headOption.map(_.name).getOrElse("???")
 
@@ -1365,6 +1359,12 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             # already deleted, everything's fine
 
     object CompilationTest:
+        def apply(target: TestSource): CompilationTest =
+            new CompilationTest(List(target), 1, True, `None`, False, False)
+
+        def apply(targets: List[TestSource]): CompilationTest =
+            new CompilationTest(targets, 1, True, `None`, False, False)
+
         def aggregateTests(tests: *CompilationTest): CompilationTest =
             """ Compose test targets from `tests`
 
@@ -1458,7 +1458,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
                 createOutputDirsForFile(sourceFile, parent, outDir)
             )
 
-        new CompilationTest(target)
+        CompilationTest(target)
 
     def compileDir(f: String, flags: TestFlags, randomOrder: Option[Int] = `None`, recursive: Boolean = True)(using testGroup: TestGroup): CompilationTest =
         """ Compiles a directory `f` using the supplied `flags`. This method does
@@ -1490,7 +1490,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         targetDir = new JFile(outDir, sourceDir.getName)
         targetDir.mkdirs()
         target = JointCompilationSource(testGroup.name, randomized, flags, targetDir)
-        new CompilationTest(target)
+        CompilationTest(target)
 
     def compileList(testName: String, files: List[String], flags: TestFlags)(using testGroup: TestGroup): CompilationTest =
         """ Compiles all `files` together as a single compilation run. It is given a
@@ -1503,7 +1503,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         assert(targetDir.exists, s"couldn't create target directory: {targetDir}")
         target = JointCompilationSource(testGroup.name, files.map(new JFile(_)).toArray, flags, targetDir)
         # Create a CompilationTest and let the user decide whether to execute a pos or a neg test
-        new CompilationTest(target)
+        CompilationTest(target)
 
     def compileFilesInDir(f: String, flags: TestFlags, fileFilter: FileFilter = FileFilter.NoFilter)(using testGroup: TestGroup): CompilationTest =
         """ This function compiles the files and folders contained within directory
@@ -1546,7 +1546,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             .filter(picklerDirFilter)
 
         # Create a CompilationTest and let the user decide whether to execute a pos or a neg test
-        new CompilationTest(targets)
+        CompilationTest(targets)
 
     def compileBestEffortTastyInDir(f: String, flags: TestFlags, picklingFilter: FileFilter, unpicklingFilter: FileFilter)(using testGroup: TestGroup): BestEffortOptionsTest =
         """ A two step compilation test for best effort compilation pickling and unpickling.
@@ -1598,8 +1598,8 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
                 new CompilationFromBestEffortTasty(testGroup.name, f, flags, bestEffortDir)
 
         new BestEffortOptionsTest(
-            new CompilationTest(bestEffortTargets).keepOutput,
-            new CompilationTest(fromTastyTargets).keepOutput,
+            CompilationTest(bestEffortTargets).keepOutput,
+            CompilationTest(fromTastyTargets).keepOutput,
             bestEffortDirs,
             shouldDelete = True
         )
@@ -1652,8 +1652,8 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
                 (step1Compilation, step2Compilation, bestEffortDir)
             .unzip3
         BestEffortOptionsTest(
-            new CompilationTest(step1Targets).keepOutput,
-            new CompilationTest(step2Targets).keepOutput,
+            CompilationTest(step1Targets).keepOutput,
+            CompilationTest(step2Targets).keepOutput,
             bestEffortDirs,
             shouldDelete = True
         )
@@ -1698,7 +1698,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
                 )
 
         # Create a CompilationTest and let the user decide whether to execute a pos or a neg test
-        new CompilationTest(targets)
+        CompilationTest(targets)
 
     private def getCharsetFromEncodingOpt(flags: TestFlags) =
         flags.options.sliding(2).collectFirst:

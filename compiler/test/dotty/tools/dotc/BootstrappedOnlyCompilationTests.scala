@@ -198,7 +198,7 @@ class BootstrappedOnlyCompilationTests {
         SeparateCompilationSource("testPlugins", dir, flags, compileDir)
       }
 
-      new CompilationTest(targets)
+      CompilationTest(targets)
     }
 
     compileFilesInDir("tests/plugins/neg").checkExpectedErrors()

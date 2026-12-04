@@ -45,6 +45,11 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
     private var inPattern := False
     """ Are we printing a pattern?"""
 
+    private var inDefPattern := False
+    """ Are we printing the pattern of a `val` or `var` definition? Unlike other
+        patterns, it may not use `_` as a wildcard type, only `?`.
+    """
+
     private var inType := False
     """ Are we printing a type?"""
 
@@ -1044,7 +1049,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                         case (id: Ident): valDef(ValDef(id.name.asTermName, tpt, rhs)(using tree.source).withMods(mods))
                         case p: patDef(PatDef(mods, p :: Nil, tpt, rhs)(using tree.source))
             else:
-                head = Doc(modsStr(mods) + keyword) ~ pat(pats.head)
+                head = Doc(modsStr(mods) + keyword) ~ defPat(pats.head)
                 rhsDoc(head, if mods.`is`(Mutable): ":=" else: "=", rhs)
 
     private def extMethods(tree: ExtMethods): Doc =
@@ -1231,6 +1236,13 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         """ A pattern, or an expression that is followed by more text on the same line"""
         tree1 = if fromScala: bindKeywordVars(tree) else: tree
         inMode(pattern = True, tpe = False)(noBreaks(expr(tree1)))
+
+    private def defPat(tree: Tree): Doc =
+        """ The pattern of a `val` or `var` definition"""
+        saved = inDefPattern
+        inDefPattern := True
+        try: pat(tree)
+        finally: inDefPattern := saved
 
     private def bindKeywordVars(tree: Tree): Tree =
         """ Rewrites pattern variables whose names are keywords in Magic, such as `from`,
@@ -1498,7 +1510,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case ByNameTypeTree(CapturesAndResult(refs, tpt)):
             Doc("->{") ~ commaSep(refs.map(typ)) ~ "} " ~ typ(tpt)
         case ByNameTypeTree(tpt): Doc(if scalaArrowsAreImpure: "=> " else: "-> ") ~ typ(tpt)
-        case TypeBoundsTree(_, _, _): Doc(if inPattern: "_" else: "?") ~ boundsDoc(tree)
+        case TypeBoundsTree(_, _, _):
+            Doc(if inPattern and not inDefPattern: "_" else: "?") ~ boundsDoc(tree)
         case RefinedTypeTree(prefix, Nil) if fromScala: #[ Scala's `T {}` or `{}` ]# if prefix.isEmpty: Doc("AnyRef") else: typ(prefix)
         case RefinedTypeTree(prefix, decls):
             prefixDoc =
@@ -2447,7 +2460,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         match enums:
         case Nil: blockDoc(body)
         case GenAlias(pattern, rhs) :: rest:
-            (Doc("val ") ~ pat(pattern) ~ " = " ~ expr(rhs)).over(forDoDoc(rest, body))
+            (Doc("val ") ~ defPat(pattern) ~ " = " ~ expr(rhs)).over(forDoDoc(rest, body))
         case enumerator :: Nil: suite(enumDoc(enumerator), body)
         case enumerator :: rest: colon(enumDoc(enumerator)).block(forDoDoc(rest, body))
 

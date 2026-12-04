@@ -146,7 +146,7 @@ class ScalaSettingsTests:
                 (settings.YkindProjector, settings.XkindProjector) :* ":underscores"
 
         for test in tests:
-            val (old: Setting[_], fwd: Setting[_]) = (test.take(2): @unchecked)
+            val (old: Setting[?], fwd: Setting[?]) = (test.take(2): @unchecked)
             for alias in old.allFullNames:
                 assert(old.deprecationMessage != "")
                 argString = if test.size > 2: s"{alias}{test(2)}" else: alias
