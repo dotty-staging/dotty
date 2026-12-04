@@ -139,6 +139,9 @@ object Main {
     y
   }.toString.length
   val chain4 = xs.collect { case x: Int => x }.map[Int](_ + 1)
+  val chain5 = xs.collect { case x: List[_] => x }
+  val (wild1: List[_], wild2: Option[_]) = (List(1), Some(2)): @unchecked
+  for x <- xs; (wild3: List[_], wild4) = (List(x), x) do println(wild4)
   def g(x: Any, y: Any): Int = 0
   val args1 = g(1, {
     val y = 1

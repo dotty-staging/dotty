@@ -178,6 +178,14 @@ object Main:
             case (x: Int): x
         .map[Int](_ + 1)
 
+    val chain5 =
+        xs.collect:
+            case (x: List[_]): x
+
+    val (wild1: List[?], wild2: Option[?]) = ((List(1), Some(2)): @unchecked)
+    for x in xs:
+        val (wild3: List[?], wild4) = (List(x), x)
+        println(wild4)
     def g(x: Any, y: Any): Int = 0
 
     val args1 =
