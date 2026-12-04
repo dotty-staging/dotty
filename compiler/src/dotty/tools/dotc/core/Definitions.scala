@@ -1245,7 +1245,7 @@ class Definitions {
       completeClass(newCompleteClassSymbol(pkg, "ValueBased".toTypeName, flags, List(ObjectType, JavaAnnotationClass.typeRef), newScope))
     else NoSymbol
   }
-  final val JdkInternalValueBasedAnnotCtSymName = "jdk.internal.ValueBased+Annotation"
+  val JdkInternalValueBasedAnnotCtSymName = "jdk.internal.ValueBased+Annotation"
 
   // Initialization annotations
   @tu lazy val InitModule: Symbol = requiredModule("scala.annotation.init")
