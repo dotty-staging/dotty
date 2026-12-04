@@ -19,31 +19,30 @@ class ExpressionEvaluator(sources: Map[String, JPath], options: Array[String], c
         values = localVariables.map(frame.getValue)
         location = frame.location
         thisRef = frame.thisObject  # null in a static context
-        compile(expression, location, localVariables).traverse: expressionClassName =>
-            yield:
-                # we don't need to create a new classloader because we compiled the expression class
-                # in the same outputDir as main classes
-                classLoader = location.declaringType.classLoader
-                expressionClass = thread.loadClass(classLoader, expressionClassName)
+        compile(expression, location, localVariables).map: expressionClassName =>
+            # we don't need to create a new classloader because we compiled the expression class
+            # in the same outputDir as main classes
+            classLoader = location.declaringType.classLoader
+            expressionClass = thread.loadClass(classLoader, expressionClassName)
 
-                nameArray =
-                    thread.createArray(
-                        "java.lang.String",
-                        localVariables.map(v => thread.virtualMachine.mirrorOf(v.name))
-                    )
+            nameArray =
+                thread.createArray(
+                    "java.lang.String",
+                    localVariables.map(v => thread.virtualMachine.mirrorOf(v.name))
+                )
 
-                valueArray = thread.createArray("java.lang.Object", values.map(thread.boxIfPrimitive))
-                args = Seq(thisRef, nameArray, valueArray)
-                exprRef = thread.newInstance(expressionClass, args)
-                try:
-                    output = thread.invoke[ObjectReference](exprRef, "evaluate", "()Ljava/lang/Object;", Seq.empty)
-                    updateVariables(thread, valueArray)
-                    thread.invoke[StringReference](output, "toString", "()Ljava/lang/String;", Seq.empty).value
-                except EvaluationException as e:
-                    # if expr.evaluate() throws an exception, we return exception.toString as the value
-                    # to distinguish it from an evaluation error
-                    # throwing an exception is a valid result of evaluation
-                    e.getMessage
+            valueArray = thread.createArray("java.lang.Object", values.map(thread.boxIfPrimitive))
+            args = Seq(thisRef, nameArray, valueArray)
+            exprRef = thread.newInstance(expressionClass, args)
+            try:
+                output = thread.invoke[ObjectReference](exprRef, "evaluate", "()Ljava/lang/Object;", Seq.empty)
+                updateVariables(thread, valueArray)
+                thread.invoke[StringReference](output, "toString", "()Ljava/lang/String;", Seq.empty).value
+            except EvaluationException as e:
+                # if expr.evaluate() throws an exception, we return exception.toString as the value
+                # to distinguish it from an evaluation error
+                # throwing an exception is a valid result of evaluation
+                e.getMessage
     end evaluate
 
     private def compile(expression: String, location: Location, localVariables: Seq[LocalVariable]): Either[String, String] =

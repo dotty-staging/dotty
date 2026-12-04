@@ -1,7 +1,6 @@
 # package dotty
 # package tools
 # package scripting
-from .utils import absPath
 from .TestCategories import BootstrappedOnlyTests
 from java.nio.file import Files
 from java.nio.charset.StandardCharsets import UTF_8

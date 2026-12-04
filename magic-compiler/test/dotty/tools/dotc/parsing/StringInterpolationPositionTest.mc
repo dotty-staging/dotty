@@ -2,6 +2,7 @@
 # package dotc
 # package parsing
 from .ast.untpd import *
+from .core.Constants import Constant
 from .org.junit import Test
 
 class StringInterpolationPositionTest extends ParserTest:
@@ -25,8 +26,6 @@ class StringInterpolationPositionTest extends ParserTest:
                         trees.collect:
                             case Literal(_) as l: l
 
-            for lit in lits:
-                val Literal(c) = lit
-                for str in {{<List(c.value).collect { case str: String => str}>}}:
-                    fromPos = program.substring(lit.span.start, lit.span.end)
-                    assert(fromPos == str, s"{fromPos} == {str}")
+            for case Literal(Constant(str: String)) as lit in lits:
+                fromPos = program.substring(lit.span.start, lit.span.end)
+                assert(fromPos == str, s"{fromPos} == {str}")
