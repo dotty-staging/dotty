@@ -447,7 +447,7 @@ open class Pickler extends Phase:
                     try:
                         treePkl.pickle(tree :: Nil)
                         True
-                    except Throwable as _ex_ :
+                    except Exception as _ex_ :
                         match _ex_ :
                         case (ex: Exception) if ctx.isBestEffort:
                             report.bestEffortError(ex, "Some best-effort tasty files will not be generated.")

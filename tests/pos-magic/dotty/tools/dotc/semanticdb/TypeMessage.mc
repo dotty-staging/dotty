@@ -3,7 +3,7 @@ from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 from .Type import AnnotatedType, ByNameType, ConstantType, ExistentialType, IntersectionType, LambdaType, MatchType, RepeatedType, SingleType, StructuralType, SuperType, ThisType, TypeRef, UnionType, UniversalType, WithType
 
-@SerialVersionUID((0: Long)) case class TypeMessage(sealedValue: dotty.tools.dotc.semanticdb.TypeMessage.SealedValue = dotty.tools.dotc.semanticdb.TypeMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
+@SerialVersionUID(0) case class TypeMessage(sealedValue: dotty.tools.dotc.semanticdb.TypeMessage.SealedValue = dotty.tools.dotc.semanticdb.TypeMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -417,21 +417,21 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
             _root_.scala.`None`
 
     object SealedValue:
-        @SerialVersionUID((0: Long)) case object Empty extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case object Empty extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             type ValueType = _root_.scala.Nothing
             override def isEmpty: _root_.scala.Boolean = True
             override def isDefined: _root_.scala.Boolean = False
             override def number: _root_.scala.Int = 0
             override def value: _root_.scala.Nothing = raise new java.util.NoSuchElementException("Empty.value")
 
-        @SerialVersionUID((0: Long)) case class TypeRef(value: dotty.tools.dotc.semanticdb.Type.TypeRef) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class TypeRef(value: dotty.tools.dotc.semanticdb.Type.TypeRef) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.TypeRef
             override def isTypeRef: _root_.scala.Boolean = True
             override def typeRef: _root_.scala.Option[dotty.tools.dotc.semanticdb.Type.TypeRef] = Some(value)
             override def number: _root_.scala.Int = 2
 
-        @SerialVersionUID((0: Long)) case class SingleType(value: dotty.tools.dotc.semanticdb.Type.SingleType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class SingleType(value: dotty.tools.dotc.semanticdb.Type.SingleType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.SingleType
             override def isSingleType: _root_.scala.Boolean = True
@@ -441,14 +441,14 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 20
 
-        @SerialVersionUID((0: Long)) case class ThisType(value: dotty.tools.dotc.semanticdb.Type.ThisType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class ThisType(value: dotty.tools.dotc.semanticdb.Type.ThisType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.ThisType
             override def isThisType: _root_.scala.Boolean = True
             override def thisType: _root_.scala.Option[dotty.tools.dotc.semanticdb.Type.ThisType] = Some(value)
             override def number: _root_.scala.Int = 21
 
-        @SerialVersionUID((0: Long)) case class SuperType(value: dotty.tools.dotc.semanticdb.Type.SuperType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class SuperType(value: dotty.tools.dotc.semanticdb.Type.SuperType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.SuperType
             override def isSuperType: _root_.scala.Boolean = True
@@ -458,7 +458,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 22
 
-        @SerialVersionUID((0: Long)) case class ConstantType(value: dotty.tools.dotc.semanticdb.Type.ConstantType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class ConstantType(value: dotty.tools.dotc.semanticdb.Type.ConstantType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.ConstantType
             override def isConstantType: _root_.scala.Boolean = True
@@ -468,7 +468,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 23
 
-        @SerialVersionUID((0: Long)) case class IntersectionType(value: dotty.tools.dotc.semanticdb.Type.IntersectionType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class IntersectionType(value: dotty.tools.dotc.semanticdb.Type.IntersectionType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.IntersectionType
             override def isIntersectionType: _root_.scala.Boolean = True
@@ -478,7 +478,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 17
 
-        @SerialVersionUID((0: Long)) case class UnionType(value: dotty.tools.dotc.semanticdb.Type.UnionType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class UnionType(value: dotty.tools.dotc.semanticdb.Type.UnionType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.UnionType
             override def isUnionType: _root_.scala.Boolean = True
@@ -488,14 +488,14 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 18
 
-        @SerialVersionUID((0: Long)) case class WithType(value: dotty.tools.dotc.semanticdb.Type.WithType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class WithType(value: dotty.tools.dotc.semanticdb.Type.WithType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.WithType
             override def isWithType: _root_.scala.Boolean = True
             override def withType: _root_.scala.Option[dotty.tools.dotc.semanticdb.Type.WithType] = Some(value)
             override def number: _root_.scala.Int = 19
 
-        @SerialVersionUID((0: Long)) case class StructuralType(value: dotty.tools.dotc.semanticdb.Type.StructuralType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class StructuralType(value: dotty.tools.dotc.semanticdb.Type.StructuralType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.StructuralType
             override def isStructuralType: _root_.scala.Boolean = True
@@ -505,7 +505,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 7
 
-        @SerialVersionUID((0: Long)) case class AnnotatedType(value: dotty.tools.dotc.semanticdb.Type.AnnotatedType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class AnnotatedType(value: dotty.tools.dotc.semanticdb.Type.AnnotatedType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.AnnotatedType
             override def isAnnotatedType: _root_.scala.Boolean = True
@@ -515,7 +515,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 8
 
-        @SerialVersionUID((0: Long)) case class ExistentialType(value: dotty.tools.dotc.semanticdb.Type.ExistentialType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class ExistentialType(value: dotty.tools.dotc.semanticdb.Type.ExistentialType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.ExistentialType
             override def isExistentialType: _root_.scala.Boolean = True
@@ -525,7 +525,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 9
 
-        @SerialVersionUID((0: Long)) case class UniversalType(value: dotty.tools.dotc.semanticdb.Type.UniversalType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class UniversalType(value: dotty.tools.dotc.semanticdb.Type.UniversalType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.UniversalType
             override def isUniversalType: _root_.scala.Boolean = True
@@ -535,7 +535,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 10
 
-        @SerialVersionUID((0: Long)) case class ByNameType(value: dotty.tools.dotc.semanticdb.Type.ByNameType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class ByNameType(value: dotty.tools.dotc.semanticdb.Type.ByNameType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.ByNameType
             override def isByNameType: _root_.scala.Boolean = True
@@ -545,7 +545,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 13
 
-        @SerialVersionUID((0: Long)) case class RepeatedType(value: dotty.tools.dotc.semanticdb.Type.RepeatedType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class RepeatedType(value: dotty.tools.dotc.semanticdb.Type.RepeatedType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.RepeatedType
             override def isRepeatedType: _root_.scala.Boolean = True
@@ -555,7 +555,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 14
 
-        @SerialVersionUID((0: Long)) case class MatchType(value: dotty.tools.dotc.semanticdb.Type.MatchType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class MatchType(value: dotty.tools.dotc.semanticdb.Type.MatchType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.MatchType
             override def isMatchType: _root_.scala.Boolean = True
@@ -565,7 +565,7 @@ object TypeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 25
 
-        @SerialVersionUID((0: Long)) case class LambdaType(value: dotty.tools.dotc.semanticdb.Type.LambdaType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
+        @SerialVersionUID(0) case class LambdaType(value: dotty.tools.dotc.semanticdb.Type.LambdaType) extends dotty.tools.dotc.semanticdb.TypeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Type.LambdaType
             override def isLambdaType: _root_.scala.Boolean = True

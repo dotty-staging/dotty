@@ -153,13 +153,13 @@ object Tokens:
         canStartInfixExprTokens | BitSet(INDENT, IF, WHILE, FOR, TRY, RAISE, WITH, MATCH, NOT)
 
     val canStartTypeTokens: TokenSet = BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, SUPER, LPAREN, LBRACE)
-    val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens
+    val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens | BitSet()  # to fool the Magic translator not to turn this into an inline val
     val dclIntroTokens: TokenSet = BitSet(DEF, VAL, VAR, TYPE)
     val defIntroTokens: TokenSet = dclIntroTokens | BitSet(PRIVATE, AT, CLASS, TRAIT, OBJECT, ENUM)
     val arrowTokens: TokenSet = BitSet(ARROW, CTXARROW, THINARROW, THINCTXARROW)
     val modifierTokens: TokenSet = BitSet(PRIVATE)
     val modifierTokensOrCase: TokenSet = modifierTokens | BitSet(CASE)
-    val modifierFollowers = modifierTokensOrCase | defIntroTokens
+    val modifierFollowers = modifierTokensOrCase | defIntroTokens | BitSet()  # to fool the Magic translator not to turn this into an inline val
 
     val mustStartStatTokens: TokenSet =
         defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, FROM, USES, DERIVE)

@@ -3,7 +3,7 @@ from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 from .Tree import ApplyTree, FunctionTree, IdTree, LiteralTree, MacroExpansionTree, OriginalTree, SelectTree, TypeApplyTree
 
-@SerialVersionUID((0: Long)) case class TreeMessage(sealedValue: dotty.tools.dotc.semanticdb.TreeMessage.SealedValue = dotty.tools.dotc.semanticdb.TreeMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
+@SerialVersionUID(0) case class TreeMessage(sealedValue: dotty.tools.dotc.semanticdb.TreeMessage.SealedValue = dotty.tools.dotc.semanticdb.TreeMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -237,14 +237,14 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
             _root_.scala.`None`
 
     object SealedValue:
-        @SerialVersionUID((0: Long)) case object Empty extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case object Empty extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             type ValueType = _root_.scala.Nothing
             override def isEmpty: _root_.scala.Boolean = True
             override def isDefined: _root_.scala.Boolean = False
             override def number: _root_.scala.Int = 0
             override def value: _root_.scala.Nothing = raise new java.util.NoSuchElementException("Empty.value")
 
-        @SerialVersionUID((0: Long)) case class ApplyTree(value: dotty.tools.dotc.semanticdb.Tree.ApplyTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case class ApplyTree(value: dotty.tools.dotc.semanticdb.Tree.ApplyTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Tree.ApplyTree
             override def isApplyTree: _root_.scala.Boolean = True
@@ -254,7 +254,7 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 1
 
-        @SerialVersionUID((0: Long)) case class FunctionTree(value: dotty.tools.dotc.semanticdb.Tree.FunctionTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case class FunctionTree(value: dotty.tools.dotc.semanticdb.Tree.FunctionTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Tree.FunctionTree
             override def isFunctionTree: _root_.scala.Boolean = True
@@ -264,14 +264,14 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 2
 
-        @SerialVersionUID((0: Long)) case class IdTree(value: dotty.tools.dotc.semanticdb.Tree.IdTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case class IdTree(value: dotty.tools.dotc.semanticdb.Tree.IdTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Tree.IdTree
             override def isIdTree: _root_.scala.Boolean = True
             override def idTree: _root_.scala.Option[dotty.tools.dotc.semanticdb.Tree.IdTree] = Some(value)
             override def number: _root_.scala.Int = 3
 
-        @SerialVersionUID((0: Long)) case class LiteralTree(value: dotty.tools.dotc.semanticdb.Tree.LiteralTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case class LiteralTree(value: dotty.tools.dotc.semanticdb.Tree.LiteralTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Tree.LiteralTree
             override def isLiteralTree: _root_.scala.Boolean = True
@@ -281,7 +281,7 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 4
 
-        @SerialVersionUID((0: Long)) case class MacroExpansionTree(value: dotty.tools.dotc.semanticdb.Tree.MacroExpansionTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case class MacroExpansionTree(value: dotty.tools.dotc.semanticdb.Tree.MacroExpansionTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Tree.MacroExpansionTree
             override def isMacroExpansionTree: _root_.scala.Boolean = True
@@ -291,7 +291,7 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 5
 
-        @SerialVersionUID((0: Long)) case class OriginalTree(value: dotty.tools.dotc.semanticdb.Tree.OriginalTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case class OriginalTree(value: dotty.tools.dotc.semanticdb.Tree.OriginalTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Tree.OriginalTree
             override def isOriginalTree: _root_.scala.Boolean = True
@@ -301,7 +301,7 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 6
 
-        @SerialVersionUID((0: Long)) case class SelectTree(value: dotty.tools.dotc.semanticdb.Tree.SelectTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case class SelectTree(value: dotty.tools.dotc.semanticdb.Tree.SelectTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Tree.SelectTree
             override def isSelectTree: _root_.scala.Boolean = True
@@ -311,7 +311,7 @@ object TreeMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.dotc.
 
             override def number: _root_.scala.Int = 7
 
-        @SerialVersionUID((0: Long)) case class TypeApplyTree(value: dotty.tools.dotc.semanticdb.Tree.TypeApplyTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
+        @SerialVersionUID(0) case class TypeApplyTree(value: dotty.tools.dotc.semanticdb.Tree.TypeApplyTree) extends dotty.tools.dotc.semanticdb.TreeMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Tree.TypeApplyTree
             override def isTypeApplyTree: _root_.scala.Boolean = True

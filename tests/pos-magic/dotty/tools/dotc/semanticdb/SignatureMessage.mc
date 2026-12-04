@@ -3,7 +3,7 @@ from .dotty.tools.dotc.semanticdb.internal import *
 from scala.annotation.internal import sharable
 from .Signature import ClassSignature, MethodSignature, TypeSignature, ValueSignature
 
-@SerialVersionUID((0: Long)) case class SignatureMessage(sealedValue: dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue = dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
+@SerialVersionUID(0) case class SignatureMessage(sealedValue: dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue = dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue.Empty) extends SemanticdbGeneratedMessage:
     derive CanEqual
     @transient @sharable private var __serializedSizeMemoized: _root_.scala.Int := 0
 
@@ -151,14 +151,14 @@ object SignatureMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.
             _root_.scala.`None`
 
     object SealedValue:
-        @SerialVersionUID((0: Long)) case object Empty extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
+        @SerialVersionUID(0) case object Empty extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
             type ValueType = _root_.scala.Nothing
             override def isEmpty: _root_.scala.Boolean = True
             override def isDefined: _root_.scala.Boolean = False
             override def number: _root_.scala.Int = 0
             override def value: _root_.scala.Nothing = raise new java.util.NoSuchElementException("Empty.value")
 
-        @SerialVersionUID((0: Long)) case class ClassSignature(value: dotty.tools.dotc.semanticdb.Signature.ClassSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
+        @SerialVersionUID(0) case class ClassSignature(value: dotty.tools.dotc.semanticdb.Signature.ClassSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Signature.ClassSignature
             override def isClassSignature: _root_.scala.Boolean = True
@@ -168,7 +168,7 @@ object SignatureMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.
 
             override def number: _root_.scala.Int = 1
 
-        @SerialVersionUID((0: Long)) case class MethodSignature(value: dotty.tools.dotc.semanticdb.Signature.MethodSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
+        @SerialVersionUID(0) case class MethodSignature(value: dotty.tools.dotc.semanticdb.Signature.MethodSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Signature.MethodSignature
             override def isMethodSignature: _root_.scala.Boolean = True
@@ -178,7 +178,7 @@ object SignatureMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.
 
             override def number: _root_.scala.Int = 2
 
-        @SerialVersionUID((0: Long)) case class TypeSignature(value: dotty.tools.dotc.semanticdb.Signature.TypeSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
+        @SerialVersionUID(0) case class TypeSignature(value: dotty.tools.dotc.semanticdb.Signature.TypeSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Signature.TypeSignature
             override def isTypeSignature: _root_.scala.Boolean = True
@@ -188,7 +188,7 @@ object SignatureMessage extends SemanticdbGeneratedMessageCompanion[dotty.tools.
 
             override def number: _root_.scala.Int = 3
 
-        @SerialVersionUID((0: Long)) case class ValueSignature(value: dotty.tools.dotc.semanticdb.Signature.ValueSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
+        @SerialVersionUID(0) case class ValueSignature(value: dotty.tools.dotc.semanticdb.Signature.ValueSignature) extends dotty.tools.dotc.semanticdb.SignatureMessage.SealedValue:
             derive CanEqual
             type ValueType = dotty.tools.dotc.semanticdb.Signature.ValueSignature
             override def isValueSignature: _root_.scala.Boolean = True

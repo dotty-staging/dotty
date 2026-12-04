@@ -64,7 +64,7 @@ object BCodeUtils:
     # https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-4.html#jvms-4.9.1
     private inline val maxJVMMethodSize = 65535
     # 5% margin, more than enough for the instructions added by the inliner (store / load args, null check for instance methods)
-    private val maxMethodSizeAfterInline = maxJVMMethodSize - (maxJVMMethodSize / 20)
+    private inline val maxMethodSizeAfterInline = maxJVMMethodSize - (maxJVMMethodSize / 20)
 
     object Goto:
         def unapply(instruction: AbstractInsnNode): Option[JumpInsnNode] =

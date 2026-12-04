@@ -22,22 +22,22 @@ sealed abstract class Language(val value: _root_.scala.Int) extends SemanticdbGe
 object Language:
     sealed trait Recognized extends Language
 
-    @SerialVersionUID((0: Long)) case object UNKNOWN_LANGUAGE extends Language(0), Language.Recognized:
+    @SerialVersionUID(0) case object UNKNOWN_LANGUAGE extends Language(0), Language.Recognized:
         val index = 0
         val name = "UNKNOWN_LANGUAGE"
         override def isUnknownLanguage: _root_.scala.Boolean = True
 
-    @SerialVersionUID((0: Long)) case object SCALA extends Language(1), Language.Recognized:
+    @SerialVersionUID(0) case object SCALA extends Language(1), Language.Recognized:
         val index = 1
         val name = "SCALA"
         override def isScala: _root_.scala.Boolean = True
 
-    @SerialVersionUID((0: Long)) case object JAVA extends Language(2), Language.Recognized:
+    @SerialVersionUID(0) case object JAVA extends Language(2), Language.Recognized:
         val index = 2
         val name = "JAVA"
         override def isJava: _root_.scala.Boolean = True
 
-    @SerialVersionUID((0: Long)) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Language(unrecognizedValue), SemanticdbUnrecognizedEnum
+    @SerialVersionUID(0) case class Unrecognized(unrecognizedValue: _root_.scala.Int) extends Language(unrecognizedValue), SemanticdbUnrecognizedEnum
     lazy val values = scala.collection.immutable.Seq(UNKNOWN_LANGUAGE, SCALA, JAVA)
 
     def fromValue(__value: _root_.scala.Int): Language =

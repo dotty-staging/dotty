@@ -2029,12 +2029,12 @@ open class CheckCaptures extends Recheck, SymTransformer:
                 But maybe we can then elide the check during the RefChecks phase under captureChecking?
             """
             new TreeTraverser:
-                open class OverridingPairsCheckerCC(clazz: ClassSymbol, _self_ : Type, tree: Tree)(using Context) extends OverridingPairsChecker(clazz, _self_):
-                    override open def needsCheck(overriding: Symbol, overridden: Symbol)(using Context): Boolean =
+                class OverridingPairsCheckerCC(clazz: ClassSymbol, _self_ : Type, tree: Tree)(using Context) extends OverridingPairsChecker(clazz, _self_):
+                    override def needsCheck(overriding: Symbol, overridden: Symbol)(using Context): Boolean =
                         """ Omit the check if one of {overriding,overridden} was nnot capture checked"""
                         not setup.isPreCC(overriding) and not setup.isPreCC(overridden)
 
-                    override open def adaptOverridePair(member: Symbol, memberTp: Type, otherTp: Type)(using Context): Option[(Type, Type)] =
+                    override def adaptOverridePair(member: Symbol, memberTp: Type, otherTp: Type)(using Context): Option[(Type, Type)] =
                         """ Perform box adaptation for override checking"""
                         if member.isType:
                             match memberTp:
@@ -2084,9 +2084,9 @@ open class CheckCaptures extends Recheck, SymTransformer:
                                     if (actual1 `eq` memberTp) and (expected1 `eq` otherTp): `None` else: Some((actual1, expected1))
                     end adaptOverridePair
 
-                    override open def checkInheritedTraitParameters: Boolean = False
+                    override def checkInheritedTraitParameters: Boolean = False
 
-                    override open def additionalChecks(member: Symbol, other: Symbol)(using Context): Unit =
+                    override def additionalChecks(member: Symbol, other: Symbol)(using Context): Unit =
                         """ Check that overrides don't override a normal parameter or method with a
                             consume parameter or method
                         """

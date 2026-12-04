@@ -435,7 +435,7 @@ object TreeChecker:
                 checkNoOrphans(res.tpe)
                 phasesToCheck.foreach(_.checkPostCondition(res))
                 res
-            except Throwable as _ex_ :
+            except Exception as _ex_ :
                 match _ex_ :
                 case (ex: Exception) if not ctx.run.enrichedErrorMessage:
                     treeStr = tree.show(using ctx.withPhase(ctx.phase.prev.megaPhase))
