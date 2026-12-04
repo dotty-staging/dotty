@@ -1586,7 +1586,7 @@ object SymDenotations {
       this.is(Deferred) ||
       this.is(AbsOverride) && {
         val supersym = superSymbolIn(base)
-        supersym == NoSymbol || supersym.isIncompleteIn(base)
+        supersym == NoSymbol || supersym.denot.isIncompleteIn(base)
       }
 
     /** The class or term symbol up to which this symbol is accessible,
