@@ -211,6 +211,12 @@ class ScalaToMagicConversion extends DottyTest:
    *  parts of one program, so their references to definitions that end up in another
    *  object in the translation of another source are redirected to that object.
    */
+  /** The names of sources whose translations contain the markers `{{<` and `>}}` of
+   *  untranslatable parts in strings and comments, but have no untranslatable parts.
+   *  The `UNTRANSLATABLE` line is not printed for them.
+   */
+  private val mentionsUntranslatableMarkers = Set("MagicPrinter")
+
   private def convert(paths: List[Path], out: (Path, List[String]) => Path, crossSource: Boolean): Unit =
     var clean, untranslatable, failed, skipped, crashed, split = 0
     val parsed = paths.map(path => path -> parse(path))
@@ -242,7 +248,7 @@ class ScalaToMagicConversion extends DottyTest:
             val partPath = outPath.resolveSibling(name)
             // `getBytes` replaces unpaired surrogates, which some tests contain, by `?`
             Files.write(partPath, (text + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8))
-            if text.contains("{{<") then
+            if text.contains("{{<") && !mentionsUntranslatableMarkers.contains(partName) then
               isClean = false
               println(s"UNTRANSLATABLE: $partPath: ${text.linesIterator.count(_.contains("{{<"))} lines")
             else
