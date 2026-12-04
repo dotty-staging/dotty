@@ -57,6 +57,8 @@ object Build {
 
   val buildQuick = taskKey[Unit]("compile the compiler and REPL, write classpath to bin/.cp for use by bin/scalacQ, bin/scalaQ and bin/replQ")
 
+  val magicTranslation = taskKey[Unit]("translate the compiler and its tests to Magic if their Scala sources changed since the last translation")
+
   // Settings used to configure the test language server
   val ideTestsCompilerVersion = taskKey[String]("Compiler version to use in IDE tests")
   val ideTestsCompilerArguments = taskKey[Seq[String]]("Compiler arguments to use in IDE tests")
@@ -164,17 +166,27 @@ object Build {
     // Add `-Ddotty.tomagic.verbose=true` to also report comments that may be lost.
     addCommandAlias("tomagic-tests", toMagicCommand("tests")),
     addCommandAlias("tomagic-compiler", toMagicCommand("compiler")),
-    // Translate the compiler to Magic and compile the translation, see `magic-compiler`.
-    // The translation is compiled from scratch, since incremental compilation does not
-    // recompile sources when only the compiler that compiles them has changed.
-    addCommandAlias("gen-magic-compiler", "; tomagic-compiler ; magic-compiler/clean ; magic-compiler/compile"),
+    // Translate the compiler to Magic and compile the translation from scratch, see
+    // `magic-compiler`. Cleaning deletes the stamp of `magicTranslation`, so compiling
+    // translates again.
+    addCommandAlias("gen-magic-compiler", "; magic-compiler/clean ; magic-compiler/compile"),
     // Compile the Magic compiler with itself, see `magic-compiler-bootstrapped`.
     addCommandAlias("bootstrap-magic-compiler", "; gen-magic-compiler ; magic-compiler-bootstrapped/compile"),
   )
 
   private def toMagicCommand(sources: String) =
-    "scala3-compiler-nonbootstrapped/testOnly dotty.tools.dotc.printing.ScalaToMagicConversion" +
-      s" -- --tests=$sources -Ddotty.tomagic=$sources"
+    "scala3-compiler-nonbootstrapped/testOnly" + toMagicArgs(sources)
+
+  private def toMagicArgs(sources: String) =
+    s" dotty.tools.dotc.printing.ScalaToMagicConversion -- --tests=$sources -Ddotty.tomagic=$sources"
+
+  /** A stamp of the Scala sources in `dirs`, which changes when a source is added,
+   *  removed or changed
+   */
+  private def scalaSourcesStamp(dirs: Seq[File]): String = {
+    val files = dirs.flatMap(dir => (dir ** "*.scala").get()).sortBy(_.getPath)
+    Hash.toHex(Hash(files.map(f => f.getPath + " " + Hash.toHex(Hash(f))).mkString("\n")))
+  }
 
   lazy val disableDocSetting =
       // This is a legacy settings, we should reevaluate generating javadocs
@@ -1611,9 +1623,12 @@ object Build {
     publish / skip := true,
     Compile / unmanagedSourceDirectories := Seq(baseDirectory.value / "src"),
     Compile / unmanagedSources / includeFilter := GlobFilter("*.mc") || GlobFilter("*.scala") || GlobFilter("*.java"),
-    Compile / unmanagedSources ++= {
+    // The sources are listed after `magicTranslation` has brought the translation up to date
+    Compile / unmanagedSources := {
+      (LocalProject("magic-compiler") / magicTranslation).value
       val compilerSrc = (ThisBuild / baseDirectory).value / "compiler" / "src"
-      ((compilerSrc / "scala") ** "*.scala").get() ++ ((compilerSrc / "dotty") ** "*.java").get()
+      ((baseDirectory.value / "src") ** (Compile / unmanagedSources / includeFilter).value).get() ++
+        ((compilerSrc / "scala") ** "*.scala").get() ++ ((compilerSrc / "dotty") ** "*.java").get()
     },
     // The scalajs-ir sources that the non-bootstrapped compiler unpacks and shades
     Compile / sourceGenerators += Def.task {
@@ -1645,6 +1660,27 @@ object Build {
       name := "magic-compiler",
       target := target.value / "magic-compiler",
       bootstrappedScalaInstanceSettings,
+      // Translate the compiler and its tests if one of their Scala sources changed since
+      // the last translation, according to a stamp of the sources. `magic-compiler/clean`
+      // deletes the stamp, so the next compilation translates again.
+      magicTranslation := Def.taskDyn {
+        val root = (ThisBuild / baseDirectory).value
+        val stampFile = target.value / "magic-translation.stamp"
+        val stamp = scalaSourcesStamp(Seq(root / "compiler" / "src" / "dotty", root / "compiler" / "test" / "dotty"))
+        if (stampFile.exists && IO.read(stampFile) == stamp) Def.task(())
+        else Def.sequential(
+          (`scala3-compiler-nonbootstrapped` / Test / testOnly).toTask(toMagicArgs("compiler")),
+          Def.task(IO.write(stampFile, stamp))
+        )
+      }.value,
+      // Incremental compilation does not recompile sources when only the compiler that
+      // compiles them changed, but it recompiles all sources when the compiler options
+      // changed. So an option that is a stamp of the compiler makes it recompile all
+      // sources when the compiler changed.
+      Compile / compile / scalacOptions += {
+        val compilerJar = (`scala3-compiler-nonbootstrapped` / Compile / packageBin).value
+        s"-Xmacro-settings:magic-compiler-stamp=${Hash.toHex(Hash(compilerJar))}"
+      },
     )
 
   /** The sbt compiler bridge for the compiler that `magic-compiler` produces. The bridge
@@ -1685,7 +1721,11 @@ object Build {
       // with the Magic compiler
       Test / unmanagedSourceDirectories := Seq(baseDirectory.value / "test"),
       Test / unmanagedSources / includeFilter := GlobFilter("*.mc") || GlobFilter("*.scala") || GlobFilter("*.java"),
-      Test / unmanagedSources ++= (((ThisBuild / baseDirectory).value / "compiler" / "test") ** "*.java").get(),
+      Test / unmanagedSources := {
+        (LocalProject("magic-compiler") / magicTranslation).value
+        ((baseDirectory.value / "test") ** (Test / unmanagedSources / includeFilter).value).get() ++
+          (((ThisBuild / baseDirectory).value / "compiler" / "test") ** "*.java").get()
+      },
       Test / unmanagedResourceDirectories := Seq((ThisBuild / baseDirectory).value / "compiler" / "test-resources"),
       libraryDependencies ++= Seq(
         Dependencies.sbtJunitInterface % Test,
