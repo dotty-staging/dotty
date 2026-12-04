@@ -55,16 +55,21 @@ class ScalaToMagicConversion extends DottyTest:
     println(s"translations written to $outRoot")
 
   /** Translate the sources of the compiler in `compiler/src/dotty`, writing the
-   *  translations to `tests/pos-magic/dotty`. Since Magic derives the package of a
-   *  source from its directory, the translation of a source goes to the directory
-   *  of its package, which for some sources differs from the directory of the source.
+   *  translations to `magic-compiler/src/dotty`, the sources of the project
+   *  `magic-compiler`. Since Magic derives the package of a source from its
+   *  directory, the translation of a source goes to the directory of its package,
+   *  which for some sources differs from the directory of the source. Translations
+   *  from an earlier run are deleted first, so that none of them is left over.
    */
   @Test def compiler: Unit =
     assumeTrue(selected("compiler"))
     val srcRoot = Paths.get("compiler/src/dotty")
-    val outRoot = Paths.get("tests/pos-magic/dotty")
+    val outRoot = Paths.get("magic-compiler/src/dotty")
     val paths = Files.walk(srcRoot).iterator.asScala
       .filter(_.toString.endsWith(".scala")).toList.sortBy(_.toString)
+    if Files.exists(outRoot) then
+      Files.walk(outRoot).iterator.asScala.filter(_.toString.endsWith(".mc")).toList
+        .foreach(Files.delete)
     ctx = ctx.fresh.setSetting(ctx.settings.language, Nil) // the compiler uses no language imports
     def out(path: Path, pkg: List[String]): Path =
       val name = path.getFileName.toString.stripSuffix(".scala") + ".mc"
