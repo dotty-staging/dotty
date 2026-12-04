@@ -1,7 +1,6 @@
 # package dotty
 # package tools
 # package dotc
-from .TestCategories import BootstrappedOnlyTests, CoverageCompilationTests
 from .org.junit import AfterClass, Ignore, Test
 from .org.junit.experimental.categories import Category
 from scala.concurrent.duration import *

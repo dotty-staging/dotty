@@ -12,8 +12,7 @@ from javax.tools import ToolProvider
 from .org.junit.Assert import *
 from .org.junit import Assume, Test
 from .org.junit.experimental.categories import Category
-from .dotty import Properties
-from .dotty.TestCategories import BootstrappedOnlyTests
+from .dotty import BootstrappedOnlyTests, Properties
 from .dotty.tools import TestSources
 from .dotty.tools.dotc import Main
 from .dotty.tools.dotc import semanticdb

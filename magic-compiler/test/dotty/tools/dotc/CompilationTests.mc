@@ -1,7 +1,6 @@
 # package dotty
 # package tools
 # package dotc
-from .TestCategories import CoverageCompilationTests
 from .org.junit import Test
 from .org.junit.Assume import *
 from .org.junit.experimental.categories import Category

@@ -1,7 +1,6 @@
 # package dotty
 # package tools
 # package scripting
-from .TestCategories import BootstrappedOnlyTests
 from java.nio.file import Files
 from java.nio.charset.StandardCharsets import UTF_8
 from .org.junit import After, Test, Ignore

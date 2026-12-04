@@ -5,7 +5,7 @@ from .org.junit.experimental.categories import Category
 from scala.concurrent.duration import *
 from .TestConfiguration import *
 
-@Category(Array(classOf[dotty.TestCategories.VulpixMetaTests])) class VulpixMetaTests:
+@Category(Array(classOf[dotty.VulpixMetaTests])) class VulpixMetaTests:
     """ Meta tests for the Vulpix test suite. This test follows the structure of
         CompilationTests.scala. It is meant to be called from bash to diff with
         output against an expected result.
