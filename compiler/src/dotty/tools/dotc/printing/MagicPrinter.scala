@@ -804,10 +804,11 @@ extends MagicPrinterComments(sourceComments):
 
   /** Can the Scala class or trait with modifiers `mods` be extended in other compilation
    *  units? This is the case if it is visible there and is not final or sealed. Enums
-   *  cannot be extended, and case classes are sealed in Magic.
+   *  cannot be extended, and case classes are sealed in Magic unless they are `open`.
    */
   private def isExtensibleElsewhere(mods: Modifiers): Boolean =
-    fromScala && !mods.isOneOf(Enum | Case | Final | Sealed) && isVisibleElsewhere(mods)
+    fromScala && !mods.isOneOf(Enum | Final | Sealed) && (!mods.is(Case) || mods.is(Open))
+    && isVisibleElsewhere(mods)
 
   /** Should the Scala class `tree` be printed as `open`? A Scala class can be extended
    *  in other compilation units unless it is final or sealed, whereas Magic requires
