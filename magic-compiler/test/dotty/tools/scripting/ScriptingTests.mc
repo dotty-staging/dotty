@@ -1,7 +1,7 @@
 # package dotty
 # package tools
 # package scripting
-from .utils import absPath, dropExtension, readLines, scripts
+from .utils import readLines, scripts
 from java.io import File
 from java.nio.file import Path
 from .org.junit import Test

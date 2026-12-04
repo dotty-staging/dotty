@@ -74,13 +74,17 @@ object ScalaSourceSplitter:
 
   /** The names of the members of the packages and objects defined in the Scala source
    *  with tree `tree`, as a map from their paths. Only the members of packages and of
-   *  objects that are members of packages or of such objects are included.
+   *  objects that are members of packages or of such objects are included. The members
+   *  include the extension methods of `extension` clauses.
    */
   def membersIn(tree: Tree)(using Context): Members =
     val members = collection.mutable.Map[List[String], Set[String]]()
     def add(path: List[String], stats: List[Tree]): Unit =
       val defs = stats.collect { case stat: MemberDef => stat }
-      members(path) = members.getOrElse(path, Set.empty) ++ defs.map(_.name.toString)
+      val extensionMethods = stats.flatMap:
+        case ExtMethods(_, methods) => methods.collect { case meth: MemberDef => meth }
+        case _ => Nil
+      members(path) = members.getOrElse(path, Set.empty) ++ (defs ++ extensionMethods).map(_.name.toString)
       for case mdef: ModuleDef <- defs do add(path :+ mdef.name.toString, mdef.impl.body)
     def recur(tree: Tree, prefix: List[String]): Unit = tree match
       case PackageDef(pid, stats) =>

@@ -1,7 +1,7 @@
 # package dotty
 # package tools
 # package scripting
-from .utils import absPath, scripts
+from .utils import scripts
 from .TestCategories import BootstrappedOnlyTests
 from java.nio.file import Paths
 from .org.junit import Test, Ignore, AfterClass

@@ -607,7 +607,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
                         VersionConstraint(compiler)
                     )
 
-                Fetch().addDependencies(dep).run().mkString(JFile.pathSeparator)
+                Fetch.FetchTaskOps(Fetch().addDependencies(dep)).run().mkString(JFile.pathSeparator)
 
             pageWidth = TestConfiguration.pageWidth - 20
             fileArgs = files.map(_.getPath)

@@ -26,12 +26,12 @@ object ChildJVMMain:
         end meth
 
         val (cls, m) =
-            {{<try meth
-            catch t =>
-              // Include the failure stack trace to the test output
-              System.out.println(MessageStart)
-              t.printStackTrace()
-              throw t>}}
+            try: meth
+            except Throwable as t:
+                # Include the failure stack trace to the test output
+                System.out.println(MessageStart)
+                t.printStackTrace()
+                raise t
         System.out.println(MessageStart)
         # Access the object only now, since initializing it can print output
         receiver = if Modifier.isStatic(m.getModifiers): None else: cls.getField("MODULE$").get(None)
