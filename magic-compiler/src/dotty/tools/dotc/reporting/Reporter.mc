@@ -243,7 +243,7 @@ abstract class Reporter extends interfaces.ReporterResult:
             report(Warning(msg, NoSourcePosition))
         if not warned: werror()
 
-    def printSummary()(using Context): Unit =
+    open def printSummary()(using Context): Unit =
         """ Print the summary of warnings and errors"""
         s = summary
         if not s.isEmpty: doReport(Warning(s.toMessage, NoSourcePosition))

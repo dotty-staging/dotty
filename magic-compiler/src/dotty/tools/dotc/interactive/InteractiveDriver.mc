@@ -22,7 +22,7 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
     """ A Driver subclass designed to be used from IDEs"""
     from .tpd import *
 
-    override #[protected]# def initCtx: Context =
+    override #[protected]# open def initCtx: Context =
         new InteractiveContextBase(logicalRootPackage).initialCtx
 
     override open def sourcesRequired: Boolean = False

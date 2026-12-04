@@ -1669,14 +1669,50 @@ object Build {
     )
 
   /** The compiler translated to Magic, compiled with itself, that is with the compiler
-   *  that `magic-compiler` produces
+   *  that `magic-compiler` produces. Its tests are the tests of the compiler in
+   *  `compiler/test`, so that `magic-compiler-bootstrapped/testCompilation` runs the
+   *  compilation tests with the Magic compiler.
    */
   lazy val `magic-compiler-bootstrapped` = project.in(file("magic-compiler"))
-    .dependsOn(`scala3-interfaces`, `tasty-core-nonbootstrapped`, `scala3-library-nonbootstrapped`)
+    .dependsOn(`scala3-interfaces`, `tasty-core-nonbootstrapped`, `scala3-library-nonbootstrapped`,
+      `scala3-directives-parser-nonbootstrapped` % Test)
     .settings(magicCompilerSettings)
     .settings(
       name := "magic-compiler-bootstrapped",
       target := target.value / "magic-compiler-bootstrapped",
+      // The tests of the compiler translated to Magic, which `tomagic-compiler` writes to
+      // `magic-compiler/test`, and the Java sources of the tests, compiled against and run
+      // with the Magic compiler
+      Test / unmanagedSourceDirectories := Seq(baseDirectory.value / "test"),
+      Test / unmanagedSources / includeFilter := GlobFilter("*.mc") || GlobFilter("*.scala") || GlobFilter("*.java"),
+      Test / unmanagedSources ++= (((ThisBuild / baseDirectory).value / "compiler" / "test") ** "*.java").get(),
+      Test / unmanagedResourceDirectories := Seq((ThisBuild / baseDirectory).value / "compiler" / "test-resources"),
+      libraryDependencies ++= Seq(
+        Dependencies.sbtJunitInterface % Test,
+        (Dependencies.coursier % Test).cross(CrossVersion.for3Use2_13),
+        Dependencies.scalaReflect % Test,
+      ),
+      Test / forkOptions := (Test / forkOptions).value
+        .withWorkingDirectory((ThisBuild / baseDirectory).value),
+      Test / testOptions += Tests.Argument(
+        TestFrameworks.JUnit,
+        "--run-listener=dotty.tools.ContextEscapeDetector", "--exclude-categories=dotty.BootstrappedOnlyTests",
+      ),
+      Test / javaOptions ++= {
+        val externalDeps = (ThisProject / Runtime / externalDependencyClasspath).value
+        Seq(
+          s"-Ddotty.tests.classes.dottyInterfaces=${(`scala3-interfaces` / Compile / packageBin).value}",
+          s"-Ddotty.tests.classes.dottyCompiler=${(ThisProject / Compile / packageBin).value}",
+          s"-Ddotty.tests.classes.tastyCore=${(`tasty-core-nonbootstrapped` / Compile / packageBin).value}",
+          s"-Ddotty.tests.classes.compilerInterface=${findArtifactPath(externalDeps, "compiler-interface")}",
+          s"-Ddotty.tests.classes.scalaLibrary=${(`scala-library-nonbootstrapped` / Compile / packageBin).value}",
+          s"-Ddotty.tests.classes.asm=${findArtifactPath(externalDeps, "asm")}",
+        )
+      },
+      testCompilation := testCompilationTask(
+        compilerProject = LocalProject("magic-compiler-bootstrapped"),
+        coverageFlag = false
+      ).evaluated,
       managedScalaInstance := false,
       scalaInstance := {
         val externalCompilerDeps = (`magic-compiler` / Compile / externalDependencyClasspath).value.map(_.data).toSet

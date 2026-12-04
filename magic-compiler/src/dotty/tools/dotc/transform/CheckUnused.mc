@@ -114,7 +114,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
         else if not ignoreTree(tree): refUsage(sym, tree.srcPos)
         tree
 
-    override def transformLiteral(tree: Literal)(using Context): {tree} =
+    override open def transformLiteral(tree: Literal)(using Context): {tree} =
         tree.getAttachment(Typer.AdaptedTree).foreach(transformAllDeep)
         tree
 

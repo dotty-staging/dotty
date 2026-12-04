@@ -72,7 +72,7 @@ object Pickler:
         def signalWriteScheduled(): Unit = writeScheduled := True
         """ Called by the pickler once the TASTy write is queued; `sync` then waits for it to finish."""
 
-        def cancel(): Unit =
+        open def cancel(): Unit =
             """ Stop waiting for work that will never happen. Called at the end of a run, which may not
                 have reached the phases this work waits for, e.g. because of errors. A queued TASTy write is not
                 canceled: zinc's callbacks depend on it, and it always completes.

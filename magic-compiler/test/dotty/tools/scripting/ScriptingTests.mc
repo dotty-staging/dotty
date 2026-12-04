@@ -1,0 +1,144 @@
+# package dotty
+# package tools
+# package scripting
+from .utils import absPath, dropExtension, readLines, scripts
+from java.io import File
+from java.nio.file import Path
+from .org.junit import Test
+from .vulpix import TestConfiguration
+from .ScriptTestEnv import *
+from .org.junit.Assume import assumeFalse
+
+class ScriptingTests:
+    """ Runs all tests contained in `compiler/test-resources/scripting/`"""
+    # classpath tests managed by scripting.ClasspathTests.scala
+    def testFiles =
+        scripts("/scripting").filter: sc =>
+            name = sc.getName.toLowerCase
+            not name.contains("classpath") and not name.contains("_scalacli")
+
+    # Call .scala scripts without -save option, verify no jar created
+    @Test def scriptingDriverTests =
+        assumeFalse("Scripts do not yet support Scala 2 library TASTy", Properties.usingScalaLibraryTasty)
+        for (scriptFile, scriptArgs) in scalaFilesWithArgs(".scala"):
+            showScriptUnderTest(scriptFile)
+            unexpectedJar = script2jar(scriptFile)
+            unexpectedJar.delete
+            sys.props("script.path") := scriptFile.absPath
+            ScriptingDriver(compilerArgs = Array("-classpath", TestConfiguration.basicClasspath), scriptFile = scriptFile, scriptArgs = scriptArgs).compileAndRun: ctx ?=>
+                (path: java.nio.file.Path, classpathEntries: Seq[Path], mainClass: String) =>
+                    printf("mainClass from ScriptingDriver: %s\n", mainClass)
+                    True  # call compiled script main method
+            assert(not unexpectedJar.exists, s"not expecting jar file: {unexpectedJar.absPath}")
+
+    # Call .sc scripts without -save option, verify no jar created
+    @Test def scriptingMainTests =
+        assumeFalse("Scripts do not yet support Scala 2 library TASTy", Properties.usingScalaLibraryTasty)
+        for (scriptFile, scriptArgs) in scalaFilesWithArgs(".sc"):
+            showScriptUnderTest(scriptFile)
+            unexpectedJar = script2jar(scriptFile)
+            unexpectedJar.delete
+            sys.props("script.path") := scriptFile.absPath
+
+            val mainArgs: Array[String] =
+                Array("-classpath", TestConfiguration.basicClasspath, "-script", scriptFile.toString) ++ scriptArgs
+
+            Main.main(mainArgs)
+            assert(not unexpectedJar.exists, s"not expecting jar file: {unexpectedJar.absPath}")
+
+    # Call .sc scripts with -save option, verify jar is created.
+    @Test def scriptingJarTest =
+        assumeFalse("Scripts do not yet support Scala 2 library TASTy", Properties.usingScalaLibraryTasty)
+        for (scriptFile, scriptArgs) in scalaFilesWithArgs(".sc"):
+            showScriptUnderTest(scriptFile)
+            expectedJar = script2jar(scriptFile)
+            expectedJar.delete
+            sys.props("script.path") := scriptFile.absPath
+
+            val mainArgs: Array[String] =
+                Array("-classpath", TestConfiguration.basicClasspath.toString, "-save", "-script", scriptFile.toString) ++ scriptArgs
+
+            Main.main(mainArgs)
+            printf("===> test script jar name [%s]\n", expectedJar.getName)
+            assert(expectedJar.exists)
+            callExecutableJar(scriptFile, expectedJar, scriptArgs)
+
+    # Verify that when ScriptingDriver callback returns true, main is called.
+    # Verify that when ScriptingDriver callback returns false, main is not called.
+    @Test def scriptCompileOnlyTests =
+        assumeFalse("Scripts do not yet support Scala 2 library TASTy", Properties.usingScalaLibraryTasty)
+        scriptFile = touchFileScript
+        showScriptUnderTest(scriptFile)
+        # verify main method not called when false is returned
+        printf("testing script compile, with no call to script main method.\n")
+        touchedFile.delete
+        assert(not touchedFile.exists, s"unable to delete {touchedFile}")
+        ScriptingDriver(compilerArgs = Array("-classpath", TestConfiguration.basicClasspath), scriptFile = scriptFile, scriptArgs = Array.empty[String]).compileAndRun: ctx ?=>
+            (path: java.nio.file.Path, classpathEntries: Seq[Path], mainClass: String) =>
+                printf("success: no call to main method in mainClass: %s\n", mainClass)
+                False  # no call to compiled script main method
+        touchedFile.delete
+        assert(not touchedFile.exists, s"unable to delete {touchedFile}")
+        # verify main method is called when true is returned
+        printf("testing script compile, with call to script main method.\n")
+        ScriptingDriver(compilerArgs = Array("-classpath", TestConfiguration.basicClasspath), scriptFile = scriptFile, scriptArgs = Array.empty[String]).compileAndRun: ctx ?=>
+            (path: java.nio.file.Path, classpathEntries: Seq[Path], mainClass: String) =>
+                printf("call main method in mainClass: %s\n", mainClass)
+                True  # call compiled script main method, create touchedFile
+        if touchedFile.exists: printf("success: script created file %s\n", touchedFile)
+        if touchedFile.exists: printf("success: created file %s\n", touchedFile)
+        assert(touchedFile.exists, s"expected to find file {touchedFile}")
+
+    # Compile touchFile.sc to create executable jar, verify jar execution succeeds.
+    @Test def scriptingNoCompileJar: Unit =
+        assumeFalse("Scripts do not yet support Scala 2 library TASTy", Properties.usingScalaLibraryTasty)
+        scriptFile = touchFileScript
+        showScriptUnderTest(scriptFile)
+        expectedJar = script2jar(scriptFile)
+        sys.props("script.path") := scriptFile.absPath
+
+        val mainArgs: Array[String] =
+            Array(
+                "-classpath",
+                TestConfiguration.basicClasspath,
+                "-save",
+                "-script",
+                scriptFile.toString,
+                "-compile-only"
+            )
+
+        expectedJar.delete
+        Main.main(mainArgs)  # create executable jar
+        printf("===> test script jar name [%s]\n", expectedJar.getName)
+        assert(expectedJar.exists, s"unable to create executable jar [{expectedJar}]")
+        touchedFile.delete
+        assert(not touchedFile.exists, s"unable to delete {touchedFile}")
+        printf("calling executable jar %s\n", expectedJar)
+        callExecutableJar(scriptFile, expectedJar)
+        if touchedFile.exists: printf("success: executable jar created file %s\n", touchedFile)
+        assert(touchedFile.exists, s"expected to find file {touchedFile}")
+        touchedFile.delete
+        assert(not touchedFile.exists, s"unable to delete {touchedFile}")
+
+    #/////////////////////////////////
+    def touchFileScript = testFiles.find(_.getName == "touchFile.sc").get
+    def touchedFile = File("touchedFile.out")
+
+    def script2jar(scriptFile: File) =
+        jarName = s"{scriptFile.getName.dropExtension}.jar"
+        File(scriptFile.getParent, jarName)
+
+    def showScriptUnderTest(scriptFile: File): Unit =
+        printf("===> test script name [%s]\n", scriptFile.getName)
+
+    def argss: Map[String, Array[String]] =
+        ([(name, scriptArgs) for argFile in testFiles if argFile.getName.endsWith(".args") for name = argFile.getName.dropExtension for scriptArgs = readLines(argFile).toArray]).toMap
+
+    def scalaFilesWithArgs(`extension`: String) =
+        ([(scriptFile, scriptArgs) for scriptFile in testFiles if scriptFile.getName.endsWith(`extension`) for name = scriptFile.getName.dropExtension for scriptArgs = argss.getOrElse(name, Array.empty[String])]).toList.sortBy: (file, args) =>
+            file.getName
+
+    def callExecutableJar(script: File, jar: File, scriptArgs: Array[String] = Array.empty[String]) =
+        from scala.sys.process import *
+        cmd = Array("java", s"-Dscript.path={script.getName}", "-jar", jar.absPath) ++ scriptArgs
+        Process(cmd).lazyLines_!.foreach(println)

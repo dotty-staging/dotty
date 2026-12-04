@@ -517,7 +517,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
 
         compileSources(sources)
 
-    def printSummary(): Unit =
+    open def printSummary(): Unit =
         """ Print summary of warnings and errors encountered"""
         printMaxConstraint()
         printMaxPath()

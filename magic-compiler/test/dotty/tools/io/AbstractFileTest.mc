@@ -1,0 +1,55 @@
+# package dotty.tools.io
+from .org.junit import Test
+from .dotty.tools.io import AbstractFile
+from java.nio.file.Files import *
+from java.nio.file.attribute import PosixFilePermissions
+
+class AbstractFileTest:
+    #
+    # Cope with symbolic links. Exercised by -d output.
+    #
+    # BytecodeWriters#getFile ensures d.isDirectory for elements in path,
+    # but d.fileNamed and d.subdirectoryNamed also Files.createDirectories
+    # for prefixes, which may optionally fail on an existing symbolic link.
+    #
+    private def exerciseSymbolicLinks(temp: Directory): Unit =
+        base =
+            permissions = PosixFilePermissions.fromString("rwxrwxrwx")
+            attributes = PosixFilePermissions.asFileAttribute(permissions)
+            # Specifying the 'attributes' parameter on Windows prevents a
+            # FileSystemException "A required privilege is not held by the client".
+            target = createTempDirectory(temp.jpath, "real", attributes)
+            link = temp.jpath.resolve("link")
+            createSymbolicLink(link, target)  # may bail early if unsupported
+            AbstractFile.getDirectory(link, "").nn
+
+        file = base.fileNamed("foo")
+        assert(file.exists and not file.isDirectory)
+        dir = base.subdirectoryNamed("bar")
+        assert(dir.isDirectory)
+        leaf = dir.fileNamed("basement")
+        assert(leaf.exists and not leaf.isDirectory)
+
+        nested =
+            AbstractFile.getDirectory(createSymbolicLink(dir.jpath.nn.resolve("link"), dir.subdirectoryNamed("nested").jpath), "").nn
+
+        doubly = nested.fileNamed("doubly")
+        assert(nested.exists and nested.isDirectory)  # /tmp/link/bar/link
+        assert(doubly.exists and not doubly.isDirectory)  # /tmp/link/bar/link/doubly
+        assert(dir.subdirectoryNamed("link").exists)
+
+    @Test def t6450(): Unit =
+        try: Directory.inTempDirectory(exerciseSymbolicLinks)
+        except UnsupportedOperationException: ()
+# Was:
+# [error] Test dotty.tools.io.AbstractFileTest.t6450 failed: java.nio.file.FileAlreadyExistsException: /var/folders/2_/xb149z895wb5f1y632xp2bw40000gq/T/temp9110019868196066936/link, took 0.124 sec
+# [error]     at sun.nio.fs.UnixException.translateToIOException(UnixException.java:88)
+# [error]     at sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:102)
+# [error]     at sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:107)
+# [error]     at sun.nio.fs.UnixFileSystemProvider.createDirectory(UnixFileSystemProvider.java:384)
+# [error]     at java.nio.file.Files.createDirectory(Files.java:674)
+# [error]     at java.nio.file.Files.createAndCheckIsDirectory(Files.java:781)
+# [error]     at java.nio.file.Files.createDirectories(Files.java:727)
+# [error]     at dotty.tools.io.AbstractFile.fileOrSubdirectoryNamed(AbstractFile.scala:242)
+# [error]     at dotty.tools.io.AbstractFile.fileNamed(AbstractFile.scala:262)
+# [error]     at dotty.tools.io.AbstractFileTest.exerciseSymbolicLinks(AbstractFileTest.scala:25)
