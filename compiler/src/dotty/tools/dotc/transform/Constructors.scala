@@ -137,7 +137,7 @@ class Constructors extends MiniPhase with IdentityDenotTransformer { thisPhase =
   private def mightBeDropped(sym: Symbol)(using Context) =
     sym.is(Private, butNot = MethodOrLazy) && !sym.isAllOf(MutableParamAccessor)
 
-  private final val MutableParamAccessor = Mutable | ParamAccessor
+  private val MutableParamAccessor = Mutable | ParamAccessor
 
   override def transformTemplate(tree: Template)(using Context): Tree = {
     val cls = ctx.owner.asClass
