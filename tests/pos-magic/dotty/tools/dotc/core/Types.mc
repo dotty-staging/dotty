@@ -3438,7 +3438,7 @@ object Types extends TypeUtils, TypeApplications:
         private val _self_ : {self} = self
         type ThisName <: Name
         type PInfo <: Type
-        type This >: {self} <: {_: LambdaType with type PInfo = _self_.PInfo}
+        type This >: {self} <: {_: LambdaType with type PInfo = self[LambdaType].PInfo}
         type ParamRefType <: ParamRef
         def paramNames: List[ThisName]
         def paramInfos: List[PInfo]

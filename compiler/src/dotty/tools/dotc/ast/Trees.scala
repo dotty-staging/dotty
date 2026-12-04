@@ -1013,6 +1013,9 @@ object Trees {
 
     def parents(using Context): List[Tree[T]] = parentsOrDerived // overridden by DerivingTemplate
     def derived: List[untpd.Tree] = Nil // overridden by DerivingTemplate
+
+    /** The same as `self`, under a name that is not a keyword in Magic */
+    def selfDef: ValDef[T] = self
   }
 
 
