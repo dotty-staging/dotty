@@ -140,6 +140,7 @@ object Main {
   }.toString.length
   val chain4 = xs.collect { case x: Int => x }.map[Int](_ + 1)
   val chain5 = xs.collect { case x: List[_] => x }
+  val chain6 = xs.collect(_.toString match { case "1" => 1 })
   val (wild1: List[_], wild2: Option[_]) = (List(1), Some(2)): @unchecked
   for x <- xs; (wild3: List[_], wild4) = (List(x), x) do println(wild4)
   def g(x: Any, y: Any): Int = 0
