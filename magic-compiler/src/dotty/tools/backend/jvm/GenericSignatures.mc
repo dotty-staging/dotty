@@ -385,9 +385,8 @@ object GenericSignatures:
             case _: ()
         if builder.length == 0: None else: builder
 
-    #[ Drop redundant types (ones which are implemented by some other parent) from the immediate parents.
-     * This is important on Android because there is otherwise an interface explosion.
-    ]#
+    # Drop redundant types (ones which are implemented by some other parent) from the immediate parents.
+    # This is important on Android because there is otherwise an interface explosion.
     private def minimizeParents(cls: Symbol, parents: Iterable[Type])(using Context): Iterable[Type] =
         if (parents.isEmpty): parents
         else:

@@ -1107,15 +1107,14 @@ object Erasure:
         # TODO: replace with assertion once pattern matcher is active
 
         override open def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} = tree
-        #[ debug help
-        override def typed(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
-          trace(i"erasing $tree, pt = $pt", show = true):
-            try
-              super.typed(tree, pt, locked)
-            catch case ex: AssertionError =>
-              println(i"failure while erasing $tree with $pt")
-              throw ex
-        ]#
+        # debug help
+        #override def typed(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+        #trace(i"erasing $tree, pt = $pt", show = true):
+        #  try
+        #    super.typed(tree, pt, locked)
+        #  catch case ex: AssertionError =>
+        #    println(i"failure while erasing $tree with $pt")
+        #    throw ex
 
     private def takesBridges(sym: Symbol)(using Context): Boolean =
         sym.isClass and not sym.isOneOf(Flags.Trait | Flags.Package)

@@ -1229,15 +1229,14 @@ trait Applications extends Compatibility:
                     originalProto.tupledDual
                 else: originalProto
 
-            #[ TODO (*) Get rid of this case. It is still syntax-based, therefore unreliable.
-             * It is necessary for things like `someDynamic[T](...)`, because in that case,
-             * somehow typedFunPart returns a tree that was typed as `TryDynamicCallType`,
-             * so clearly with the view that an apply insertion was necessary, but doesn't
-             * actually insert the apply!
-             * This is probably something wrong in apply insertion, but I (@sjrd) am out of
-             * my depth there.
-             * In the meantime, this makes tests pass.
-            ]#
+            # TODO (*) Get rid of this case. It is still syntax-based, therefore unreliable.
+            # It is necessary for things like `someDynamic[T](...)`, because in that case,
+            # somehow typedFunPart returns a tree that was typed as `TryDynamicCallType`,
+            # so clearly with the view that an apply insertion was necessary, but doesn't
+            # actually insert the apply!
+            # This is probably something wrong in apply insertion, but I (@sjrd) am out of
+            # my depth there.
+            # In the meantime, this makes tests pass.
             def isInsertedApply =
                 match fun1:
                 case Select(_, nme.apply): fun1.span.isSynthetic

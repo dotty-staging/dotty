@@ -1,14 +1,12 @@
-#[
- * Scala (https://www.scala-lang.org)
- *
- * Copyright EPFL and Lightbend, Inc. dba Akka
- *
- * Licensed under Apache License 2.0
- * (http://www.apache.org/licenses/LICENSE-2.0).
- *
- * See the NOTICE file distributed with this work for
- * additional information regarding copyright ownership.
-]#
+# Scala (https://www.scala-lang.org)
+#
+# Copyright EPFL and Lightbend, Inc. dba Akka
+#
+# Licensed under Apache License 2.0
+# (http://www.apache.org/licenses/LICENSE-2.0).
+#
+# See the NOTICE file distributed with this work for
+# additional information regarding copyright ownership.
 
 # package dotty.tools.backend.jvm.opt
 from .OptimizerWarning import ClassNotFoundWhenBuildingInlineInfoFromSymbol, NoInlineInfoAttribute
@@ -83,17 +81,15 @@ class BTypesFromClassfile(byteCodeRepository: BCodeRepository, cache: ClassBType
 
         flags = classNode.access
 
-        #[
-         * Find all nested classes of classNode. The innerClasses attribute contains all nested classes
-         * that are declared inside classNode or used in the bytecode of classNode. So some of them are
-         * nested in some other class than classNode, and we need to filter them.
-         *
-         * For member classes, innerClassNode.outerName is defined, so we compare that to classNode.name.
-         *
-         * For local and anonymous classes, innerClassNode.outerName is null. Such classes are required
-         * to have an EnclosingMethod attribute declaring the outer class. So we keep those local and
-         * anonymous classes whose outerClass is classNode.name.
-        ]#
+        # Find all nested classes of classNode. The innerClasses attribute contains all nested classes
+        # that are declared inside classNode or used in the bytecode of classNode. So some of them are
+        # nested in some other class than classNode, and we need to filter them.
+        #
+        # For member classes, innerClassNode.outerName is defined, so we compare that to classNode.name.
+        #
+        # For local and anonymous classes, innerClassNode.outerName is null. Such classes are required
+        # to have an EnclosingMethod attribute declaring the outer class. So we keep those local and
+        # anonymous classes whose outerClass is classNode.name.
         def nestedInCurrentClass(innerClassNode: InnerClassNode): Either[OptimizerWarning, Boolean] =
             if innerClassNode.outerName != None and innerClassNode.outerName == classNode.name: Right(True)
             else if innerClassNode.outerName == None:

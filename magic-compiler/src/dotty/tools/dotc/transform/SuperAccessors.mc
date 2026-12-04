@@ -177,19 +177,18 @@ class SuperAccessors(thisPhase: DenotTransformer):
 
         match qual:
         case (_: This) if needsSuperAccessor:
-            #[ Given a protected member m defined in class C,
-             * and a trait T that calls m.
-             *
-             * If T extends C, then we can access it by casting
-             * the qualifier of the select to C.
-             *
-             * That's because the protected method is actually public,
-             * so we can call it.  For truly protected methods, like from
-             * Java, we error instead of emitting the wrong code (i17021.ext-java).
-             *
-             * Otherwise, we need to go through an accessor,
-             * which the implementing class will provide an implementation for.
-            ]#
+            # Given a protected member m defined in class C,
+            # and a trait T that calls m.
+            #
+            # If T extends C, then we can access it by casting
+            # the qualifier of the select to C.
+            #
+            # That's because the protected method is actually public,
+            # so we can call it.  For truly protected methods, like from
+            # Java, we error instead of emitting the wrong code (i17021.ext-java).
+            #
+            # Otherwise, we need to go through an accessor,
+            # which the implementing class will provide an implementation for.
             if ProtectedAccessors.needsAccessorIsSubclass(sym):
                 if sym.`is`(JavaDefined):
                     report.error(

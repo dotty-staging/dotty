@@ -48,11 +48,11 @@ enum SourceVersion:
     def errorOnConversion = isAtLeast(`3.11`)
 
 object SourceVersion extends Property.Key[SourceVersion]:
-    #[ The default source version used by the built compiler ]#
+    # The default source version used by the built compiler
     val defaultSourceVersion = `3.10`
-    #[ Illegal source versions that may not appear in the settings `-source:<...>` ]#
+    # Illegal source versions that may not appear in the settings `-source:<...>`
     val illegalInSettings = List(`2.13`, `3.1-migration`, `never`)
-    #[ Illegal source versions that may not appear as an import `import scala.language.<...>` ]#
+    # Illegal source versions that may not appear as an import `import scala.language.<...>`
     val illegalInImports = List(`3.1-migration`, `never`)
 
     val illegalSourceVersionNames = illegalInImports.map(_.toString.toTermName)

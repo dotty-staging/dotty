@@ -89,18 +89,17 @@ object LocalOptImpls:
         def enqInsnIndex(insnIndex: Int): Unit =
             if (insnIndex < size and not visited.contains(insnIndex)): enq(insnIndex)
 
-        #[ Subroutines are jumps, historically used for `finally` (https://www.artima.com/underthehood/finally.html)
-         *   - JSR pushes the return address (next instruction) on the stack and jumps to a label
-         *   - The subroutine typically saves the address to a local variable (ASTORE x)
-         *   - The subroutine typically jumps back to the return address using `RET x`, where `x` is the local variable
-         *
-         * However, the JVM spec does not require subroutines to `RET x` to their caller, they could return back to an
-         * outer subroutine caller (nested subroutines), or `RETURN`, or use a static jump. Static analysis of subroutines
-         * is therefore complex (https://www21.in.tum.de/~kleing/papers/KleinW-TPHOLS03.pdf).
-         *
-         * The asm.Analyzer however makes the assumption that subroutines only occur in the shape emitted by early
-         * javac, i.e., `RET` always returns to the next enclosing caller. So we do that as well.
-        ]#
+        # Subroutines are jumps, historically used for `finally` (https://www.artima.com/underthehood/finally.html)
+        #   - JSR pushes the return address (next instruction) on the stack and jumps to a label
+        #   - The subroutine typically saves the address to a local variable (ASTORE x)
+        #   - The subroutine typically jumps back to the return address using `RET x`, where `x` is the local variable
+        #
+        # However, the JVM spec does not require subroutines to `RET x` to their caller, they could return back to an
+        # outer subroutine caller (nested subroutines), or `RETURN`, or use a static jump. Static analysis of subroutines
+        # is therefore complex (https://www21.in.tum.de/~kleing/papers/KleinW-TPHOLS03.pdf).
+        #
+        # The asm.Analyzer however makes the assumption that subroutines only occur in the shape emitted by early
+        # javac, i.e., `RET` always returns to the next enclosing caller. So we do that as well.
 
         enq(0)
         while (top != -1):  # TODO suspicious: top never updated in the loop...
@@ -176,7 +175,7 @@ object LocalOptImpls:
            The `liveHandlerRemoved` result depends on `removeUnreachableCode` being executed
            before, so that `OptimizerUtils.isLabelReachable` gives a correct answer.
         """
-        #[ True if there exists code between start and end. ]#
+        # True if there exists code between start and end.
         @tailrec def containsExecutableCode(start: AbstractInsnNode, end: LabelNode): Boolean =
             start != end and:
                 match (start.getOpcode: @switch):
@@ -356,14 +355,12 @@ object LocalOptImpls:
             removeJumpAndAdjustStack(method, jump)
             removeJumpFromMap(jump)
 
-        #[
-         * Removes a conditional jump if it is followed by a GOTO to the same destination.
-         *
-         *      CondJump l;  [nops];  GOTO l;  [...]
-         *      POP*;        [nops];  GOTO l;  [...]
-         *
-         * Introduces 1 or 2 POP instructions, depending on the number of values consumed by the CondJump.
-        ]#
+        # Removes a conditional jump if it is followed by a GOTO to the same destination.
+        #
+        #      CondJump l;  [nops];  GOTO l;  [...]
+        #      POP*;        [nops];  GOTO l;  [...]
+        #
+        # Introduces 1 or 2 POP instructions, depending on the number of values consumed by the CondJump.
         def simplifyThenElseSameTarget(insn: AbstractInsnNode): Boolean =
             match insn:
             case ConditionalJump(jump):
@@ -374,16 +371,14 @@ object LocalOptImpls:
                 case _: False
             case _: False
 
-        #[
-         * Replace jumps to a sequence of GOTO instructions by a jump to the final destination.
-         *
-         * {{{
-         *      Jump l;  [any ops];  l: GOTO m;  [any ops];  m: GOTO n;  [any ops];   n: NotGOTO; [...]
-         *   => Jump n;  [rest unchanged]
-         * }}}
-         *
-         * If there's a loop of GOTOs, the initial jump is replaced by one of the labels in the loop.
-        ]#
+        # Replace jumps to a sequence of GOTO instructions by a jump to the final destination.
+        #
+        # {{{
+        #      Jump l;  [any ops];  l: GOTO m;  [any ops];  m: GOTO n;  [any ops];   n: NotGOTO; [...]
+        #   => Jump n;  [rest unchanged]
+        # }}}
+        #
+        # If there's a loop of GOTOs, the initial jump is replaced by one of the labels in the loop.
         def collapseJumpChains(insn: AbstractInsnNode): Boolean =
             match insn:
             case JumpNonJsr(jump):
@@ -395,16 +390,14 @@ object LocalOptImpls:
                     True
             case _: False
 
-        #[
-         * Eliminates unnecessary jump instructions
-         *
-         * {{{
-         *      Jump l;  [nops];  l: [...]
-         *   => POP*;    [nops];  l: [...]
-         * }}}
-         *
-         * Introduces 0, 1 or 2 POP instructions, depending on the number of values consumed by the Jump.
-        ]#
+        # Eliminates unnecessary jump instructions
+        #
+        # {{{
+        #      Jump l;  [nops];  l: [...]
+        #   => POP*;    [nops];  l: [...]
+        # }}}
+        #
+        # Introduces 0, 1 or 2 POP instructions, depending on the number of values consumed by the Jump.
         def removeJumpToSuccessor(insn: AbstractInsnNode): Boolean =
             match insn:
             case JumpNonJsr(jump) if nextExecutableInstruction(jump, alsoKeep = Set(jump.label)) `contains` jump.label:
@@ -412,18 +405,16 @@ object LocalOptImpls:
                 True
             case _: False
 
-        #[
-         * If the "else" part of a conditional branch is a simple GOTO, negates the conditional branch
-         * and eliminates the GOTO.
-         *
-         * {{{
-         *      CondJump l;         [nops, no jump targets];  GOTO m;  [nops];  l: [...]
-         *   => NegatedCondJump m;  [nops, no jump targets];           [nops];  l: [...]
-         * }}}
-         *
-         * Note that no jump targets are allowed in the first [nops] section. Otherwise, there could
-         * be some other jump to the GOTO, and eliminating it would change behavior.
-        ]#
+        # If the "else" part of a conditional branch is a simple GOTO, negates the conditional branch
+        # and eliminates the GOTO.
+        #
+        # {{{
+        #      CondJump l;         [nops, no jump targets];  GOTO m;  [nops];  l: [...]
+        #   => NegatedCondJump m;  [nops, no jump targets];           [nops];  l: [...]
+        # }}}
+        #
+        # Note that no jump targets are allowed in the first [nops] section. Otherwise, there could
+        # be some other jump to the GOTO, and eliminating it would change behavior.
         def simplifyBranchOverGoto(insn: AbstractInsnNode, inTryBlock: Boolean): Boolean =
             match insn:
             case ConditionalJump(jump):
@@ -441,19 +432,17 @@ object LocalOptImpls:
                 case _: False
             case _: False
 
-        #[
-         * Inlines xRETURN and ATHROW
-         *
-         * {{{
-         *      GOTO l;            [any ops];  l: xRETURN/ATHROW
-         *   => xRETURN/ATHROW;    [any ops];  l: xRETURN/ATHROW
-         * }}}
-         *
-         * inlining is only done if the GOTO instruction is not part of a try block, otherwise the
-         * rewrite might change the behavior. For xRETURN, the reason is that return instructions may throw
-         * an IllegalMonitorStateException, as described here:
-         *   https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-6.html#jvms-6.5.return
-        ]#
+        # Inlines xRETURN and ATHROW
+        #
+        # {{{
+        #      GOTO l;            [any ops];  l: xRETURN/ATHROW
+        #   => xRETURN/ATHROW;    [any ops];  l: xRETURN/ATHROW
+        # }}}
+        #
+        # inlining is only done if the GOTO instruction is not part of a try block, otherwise the
+        # rewrite might change the behavior. For xRETURN, the reason is that return instructions may throw
+        # an IllegalMonitorStateException, as described here:
+        #   https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-6.html#jvms-6.5.return
         def simplifyGotoReturn(instruction: AbstractInsnNode, inTryBlock: Boolean): Boolean =
             not inTryBlock and:
                 match instruction:
@@ -468,20 +457,18 @@ object LocalOptImpls:
                     case _: False
                 case _: False
 
-        #[
-         * Replace conditional jump instructions with GOTO or NOP if statically known to be true or false.
-         *
-         * {{{
-         *      ICONST_0; IFEQ l;
-         *   => ICONST_0; POP; GOTO l;
-         *
-         *      ICONST_1; IFEQ l;
-         *   => ICONST_1; POP;
-         * }}}
-         *
-         * Note that the LOAD/POP pairs will be removed later by `eliminatePushPop`, and the code between
-         * the GOTO and `l` will be removed by DCE (if it's not jumped into from somewhere else).
-        ]#
+        # Replace conditional jump instructions with GOTO or NOP if statically known to be true or false.
+        #
+        # {{{
+        #      ICONST_0; IFEQ l;
+        #   => ICONST_0; POP; GOTO l;
+        #
+        #      ICONST_1; IFEQ l;
+        #   => ICONST_1; POP;
+        # }}}
+        #
+        # Note that the LOAD/POP pairs will be removed later by `eliminatePushPop`, and the code between
+        # the GOTO and `l` will be removed by DCE (if it's not jumped into from somewhere else).
         def simplifyConstantConditions(instruction: AbstractInsnNode): Boolean =
             def replace(jump: JumpInsnNode, success: Boolean): Boolean =
                 if (success): method.instructions.insert(jump, new JumpInsnNode(GOTO, jump.label))

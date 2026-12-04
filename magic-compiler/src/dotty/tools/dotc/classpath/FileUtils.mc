@@ -1,6 +1,4 @@
-#[
- * Copyright (c) 2014 Contributor. All rights reserved.
-]#
+# Copyright (c) 2014 Contributor. All rights reserved.
 # package dotty.tools
 # package dotc.classpath
 import java.io.File as JFile

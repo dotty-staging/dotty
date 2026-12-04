@@ -125,12 +125,10 @@ private[semanticdb] object SemanticSymbolBuilder:
                             # Example:
                             #   `java/nio/file/Files#exists()` - `exists` is a member of type `Files#`
                             #   however in scalac this method is defined only in `module Files`
-                            #[*
-                             * Looks like decl doesn't work for:
-                             *  package a:
-                             *   implicit class <<A>> (i: Int):
-                             *      def inc = i + 1
-                            ]#
+                            # Looks like decl doesn't work for:
+                            #  package a:
+                            #   implicit class <<A>> (i: Int):
+                            #      def inc = i + 1
                             if typeSym.`is`(JavaDefined): typeSym :: owner.info.decl(termName(value)).symbol :: Nil
                             else if typeSym == NoSymbol: owner.info.member(typeName(value)).symbol :: Nil
                             else: typeSym :: Nil

@@ -1,7 +1,6 @@
-#[ NSC -- new Scala compiler
- * Copyright 2005-2013 LAMP/EPFL
- * @author Martin Odersky
-]#
+# NSC -- new Scala compiler
+# Copyright 2005-2013 LAMP/EPFL
+# @author Martin Odersky
 # package dotty.tools.dotc
 # package transform
 from .dotty.tools.dotc.transform.MegaPhase import *
@@ -153,9 +152,9 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
 
     override open def transformTemplate(tree: tpd.Template)(using Context): tpd.Tree =
         if isDerivedValueClass(ctx.owner):
-            #[ This is currently redundant since value classes may not
-               wrap over other value classes anyway.
-              checkNonCyclic(ctx.owner.pos, Set(), ctx.owner) ]#
+            # This is currently redundant since value classes may not
+            # wrap over other value classes anyway.
+            #checkNonCyclic(ctx.owner.pos, Set(), ctx.owner)
             tree
         else if ctx.owner.isStaticOwner:
             match extensionDefs.remove(tree.symbol.owner):

@@ -1226,12 +1226,11 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
             assignType(cpy.New(tree)(tpt1), tpt1)
 
     open def typedTyped(tree: untpd.Typed, pt: Type)(using Context): Tree =
-        #[  Handles three cases:
-         *  @param  ifPat    how to handle a pattern (_: T)
-         *  @param  ifExpr   how to handle an expression (e: T)
-         *  @param  wildName what name `w` to use in the rewriting of
-         *                   (x: T) to (x @ (w: T)). This is either `_` or `_*`.
-        ]#
+        #  Handles three cases:
+        #  @param  ifPat    how to handle a pattern (_: T)
+        #  @param  ifExpr   how to handle an expression (e: T)
+        #  @param  wildName what name `w` to use in the rewriting of
+        #                   (x: T) to (x @ (w: T)). This is either `_` or `_*`.
         def cases(ifPat: => Tree, ifExpr: => Tree, wildName: TermName) =
             match tree.expr:
             case (id: untpd.Ident) if (ctx.mode `is` Mode.Pattern):
@@ -1345,14 +1344,13 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         case _: tree
 
     def typedNamedArg(tree: untpd.NamedArg, pt: Type)(using Context): NamedArg =
-        #[ Special case for resolving types for arguments of an annotation defined in Java.
-         * It allows that value of any type T can appear in positions where Array[T] is expected.
-         * For example, both `@Annot(5)` and `@Annot({5, 6}) are viable calls of the constructor
-         * of annotation defined as `@interface Annot { int[] value() }`
-         * We assume that calling `typedNamedArg` in context of Java implies that we are dealing
-         * with annotation constructor, as named arguments are not allowed anywhere else in Java.
-         * Under explicit nulls, the pt could be nullable. We need to strip `Null` type first.
-        ]#
+        # Special case for resolving types for arguments of an annotation defined in Java.
+        # It allows that value of any type T can appear in positions where Array[T] is expected.
+        # For example, both `@Annot(5)` and `@Annot({5, 6}) are viable calls of the constructor
+        # of annotation defined as `@interface Annot { int[] value() }`
+        # We assume that calling `typedNamedArg` in context of Java implies that we are dealing
+        # with annotation constructor, as named arguments are not allowed anywhere else in Java.
+        # Under explicit nulls, the pt could be nullable. We need to strip `Null` type first.
         arg1 =
             match pt.stripNull():
             case AppliedType(a, typ :: Nil) if ctx.isJava and a.isRef(defn.ArrayClass):

@@ -1,6 +1,5 @@
-#[ NSC -- new Scala compiler
- * Copyright 2005-2013 LAMP/EPFL
-]#
+# NSC -- new Scala compiler
+# Copyright 2005-2013 LAMP/EPFL
 
 # package dotty.tools.io
 from scala.collection import mutable

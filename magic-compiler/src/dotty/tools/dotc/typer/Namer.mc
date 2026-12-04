@@ -79,24 +79,21 @@ open class Namer:
 
     # was `val Deriver`, but that gave shadowing problems with constructor proxies
 
-    #[* A partial map from unexpanded member and pattern defs and to their expansions.
-     *  Populated during enterSyms, emptied during typer.
-    ]#
+    # A partial map from unexpanded member and pattern defs and to their expansions.
+    #  Populated during enterSyms, emptied during typer.
     #lazy val expandedTree = mutable.Map.empty[DefTree, Tree]
-    #[{
-      override def default(tree: DefTree) = tree // can't have defaults on HashMaps :-(
-    }]#
+    #{
+    #override def default(tree: DefTree) = tree // can't have defaults on HashMaps :-(
+    #}
 
-    #[* A map from expanded MemberDef, PatDef or Import trees to their symbols.
-     *  Populated during enterSyms, emptied at the point a typed tree
-     *  with the same symbol is created (this can be when the symbol is completed
-     *  or at the latest when the tree is typechecked.
-    ]#
+    # A map from expanded MemberDef, PatDef or Import trees to their symbols.
+    #  Populated during enterSyms, emptied at the point a typed tree
+    #  with the same symbol is created (this can be when the symbol is completed
+    #  or at the latest when the tree is typechecked.
     #lazy val symOfTree = mutable.Map.empty[Tree, Symbol]
 
-    #[* A map from expanded trees to their typed versions.
-     *  Populated when trees are typechecked during completion (using method typedAhead).
-    ]#
+    # A map from expanded trees to their typed versions.
+    #  Populated when trees are typechecked during completion (using method typedAhead).
     # lazy val typedTree = mutable.Map.empty[Tree, tpd.Tree]
 
     lazy val nestedTyper: mutable.Map[Symbol, Typer] = mutable.Map.empty
@@ -1181,8 +1178,8 @@ open class Namer:
                        Assumes that cls.classInfo.selfType.derivesFrom(sym.owner) is true.
                     """
                     match expr:
-                    #[ Given the usage context below, where cls's self type is a subtype of sym.owner,
-                       it suffices to check if symbol is the same class. ]#
+                    # Given the usage context below, where cls's self type is a subtype of sym.owner,
+                    # it suffices to check if symbol is the same class.
                     case (id: (Ident | This)): #[ Access through self type or this ]# cls == id.symbol
                     case _: False
 
@@ -1564,9 +1561,8 @@ open class Namer:
             parents = impl.parents
             parentRefinements = new mutable.LinkedHashMap[Name, Type]
 
-            #[ The type of a parent constructor. Types constructor arguments
-             * only if parent type contains uninstantiated type parameters.
-            ]#
+            # The type of a parent constructor. Types constructor arguments
+            # only if parent type contains uninstantiated type parameters.
             def parentType(parent: untpd.Tree)(using Context): Type =
                 def typedParentApplication(parent: untpd.Tree): Type =
                     val (core, targs) =

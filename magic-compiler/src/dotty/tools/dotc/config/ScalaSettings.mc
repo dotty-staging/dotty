@@ -29,7 +29,7 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
     val self: SettingGroup
     private val _self_ : {self} = self
 
-    #[ Path related settings ]#
+    # Path related settings
     val semanticdbTarget: Setting[String] =
         PathSetting(
             RootSetting,
@@ -101,11 +101,11 @@ trait AllScalaSettings extends CommonScalaSettings, PluginSettings, VerboseSetti
             aliases = List("-noindent")
         )
 
-    #[ Decompiler settings ]#
+    # Decompiler settings
     val printTasty: Setting[Boolean] =
         BooleanSetting(RootSetting, "print-tasty", "Prints the raw tasty.", aliases = List("--print-tasty"))
 
-    #[ Scala.js-related settings ]#
+    # Scala.js-related settings
     val scalajsGenStaticForwardersForNonTopLevelObjects: Setting[Boolean] =
         BooleanSetting(
             RootSetting,
@@ -152,7 +152,7 @@ trait CommonScalaSettings:
     val self: SettingGroup
     private val _self_ : {self} = self
 
-    #[ Path related settings ]#
+    # Path related settings
     val bootclasspath: Setting[String] =
         PathSetting(
             RootSetting,
@@ -360,7 +360,7 @@ trait CommonScalaSettings:
             "Enable the use of preview features anywhere in the project."
         )
 
-    #[ Coverage settings ]#
+    # Coverage settings
     val coverageOutputDir =
         PathSetting(
             RootSetting,
@@ -388,7 +388,7 @@ trait CommonScalaSettings:
             aliases = List("--coverage-exclude-files")
         )
 
-    #[ Other settings ]#
+    # Other settings
     val encoding: Setting[String] =
         StringSetting(
             RootSetting,
@@ -425,7 +425,7 @@ trait CommonScalaSettings:
             aliases = List("--repl-quit-after-init")
         )
 
-    #[ YSettings shared with scaladoc ]#
+    # YSettings shared with scaladoc
     val Yusejavacp: Setting[Boolean] =
         BooleanSetting(
             ForkSetting,

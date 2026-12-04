@@ -283,7 +283,7 @@ open class TailRec extends MiniPhase:
             trees.mapConserve(noTailTransform).asInstanceOf[List[Tr]]
 
         override open def transform(tree: Tree)(using Context): Tree =
-            #[ Rewrite an Apply to be considered for tail call transformation. ]#
+            # Rewrite an Apply to be considered for tail call transformation.
             def rewriteApply(tree: Apply): Tree =
                 arguments = noTailTransforms(tree.args)
                 def `continue` = cpy.Apply(tree)(noTailTransform(tree.fun), arguments)
@@ -371,10 +371,9 @@ open class TailRec extends MiniPhase:
                                 tempValDefs ::: assigns
                             case nil: Nil
 
-                        #[ The `Typed` node is necessary to perfectly preserve the type of the node.
-                         * Without it, lubbing in enclosing if/else or match can infer a different type,
-                         * which can cause Ycheck errors.
-                        ]#
+                        # The `Typed` node is necessary to perfectly preserve the type of the node.
+                        # Without it, lubbing in enclosing if/else or match can infer a different type,
+                        # which can cause Ycheck errors.
                         tpt = TypeTree(method.info.resultType)
                         seq(assignments, Typed(Return(unitLiteral.withSpan(tree.span), continueLabel), tpt))
                     else: fail("it is not in tail position")

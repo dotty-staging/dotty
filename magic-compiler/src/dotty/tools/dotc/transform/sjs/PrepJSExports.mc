@@ -73,11 +73,10 @@ object PrepJSExports:
         directMemberAnnots = Set[Symbol](JSExportAnnot, JSExportTopLevelAnnot, JSExportStaticAnnot)
         directAnnots = trgSym.annotations.filter(annot => directMemberAnnots.contains(annot.symbol))
 
-        #[ Annotations for this member on the whole unit
-         *
-         * Note that for top-level classes / modules this is always empty, because
-         * packages cannot have annotations.
-        ]#
+        # Annotations for this member on the whole unit
+        #
+        # Note that for top-level classes / modules this is always empty, because
+        # packages cannot have annotations.
         unitAnnots =
             useExportAll =
                 sym.isPublic and not sym.`is`(Synthetic) and not sym.isConstructor and not sym.`is`(Trait)
@@ -157,9 +156,8 @@ object PrepJSExports:
                                 "You may not export a zero-argument method named other than 'toString' under the name 'toString'",
                                 exportPos
                             )
-                        #[ Illegal function application exports, i.e., method named 'apply'
-                         * without an explicit export name.
-                        ]#
+                        # Illegal function application exports, i.e., method named 'apply'
+                        # without an explicit export name.
                         if (not hasExplicitName and sym.name == nme.apply):
                             def shouldBeTolerated =
                                 isExportAll and directAnnots.exists(annot =>
@@ -212,10 +210,9 @@ object PrepJSExports:
                     not unitAnnots.exists(_.symbol == JSExportAllAnnot)
                 else: group.size > 1
         .foreach(_ => report.warning("Found duplicate @JSExport", sym))
-        #[ Check that no field is exported *twice* as static, nor both as static
-         * and as top-level (it is possible to export a field several times as
-         * top-level, though).
-        ]#
+        # Check that no field is exported *twice* as static, nor both as static
+        # and as top-level (it is possible to export a field several times as
+        # top-level, though).
         if (not sym.`is`(Method)):
             for firstStatic in allExportInfos.find(_.destination == ExportDestination.Static):
                 for duplicate in allExportInfos:
@@ -283,9 +280,8 @@ object PrepJSExports:
         else if (sym.isConstructor and sym.owner.`is`(Abstract, butNot = Trait) and not isJSAny(sym)):
             err("You may not export an abstract class")
         else if (sym.isClass and not sym.`is`(ModuleClass) and isJSAny(sym) and not hasAnyNonPrivateCtor):
-            #[ This test is only relevant for JS classes: We'll complain on the
-             * individual exported constructors in case of a Scala class.
-            ]#
+            # This test is only relevant for JS classes: We'll complain on the
+            # individual exported constructors in case of a Scala class.
             err("You may not export a class that has only private constructors")
         else:
             if (sym.isJSSetter): checkSetterSignature(sym, errPos, exported = True)

@@ -51,8 +51,8 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
     private def myState(using Context): MyState = ctx.store(MyState)
     override open def initContext(ctx: FreshContext): Unit = MyState := ctx.addLocation[MyState]()
 
-    #[ Makes sure that, after getters and constructors gen, there doesn't
-     * exist non-deferred definitions that are not implemented. ]#
+    # Makes sure that, after getters and constructors gen, there doesn't
+    # exist non-deferred definitions that are not implemented.
     override open def checkPostCondition(tree: Tree)(using Context): Unit =
         def errorLackImplementation(t: Tree) =
             definingPhase = phaseOf(t.symbol.initial.validFor.firstPhaseId)

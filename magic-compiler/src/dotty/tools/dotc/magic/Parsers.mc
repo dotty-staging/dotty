@@ -80,7 +80,7 @@ object Parsers:
 
         # in.debugTokenStream = true    // uncomment to see the token stream of the standard scanner, but not syntax highlighting
 
-        #[ ------------- POSITIONS ------------------------------------------- ]#
+        # ------------- POSITIONS -------------------------------------------
 
         open def atSpan[T <: Positioned](span: Span)(t: T): T =
             """ Positions tree.
@@ -123,7 +123,7 @@ object Parsers:
             if current.line != last.line and syntheticTokens.contains(`in`.token): `in`.lastOffset
             else: `in`.offset
 
-        #[ -------------- TOKEN CLASSES ------------------------------------------- ]#
+        # -------------- TOKEN CLASSES -------------------------------------------
 
         def isIdent = `in`.isIdent
         def isIdent(name: Name) = `in`.isIdent(name)
@@ -140,7 +140,7 @@ object Parsers:
         def isDefIntro: Boolean =
             `in`.token == AT or defIntroTokens.contains(`in`.token) or `in`.isSoftModifierInModifierPosition
 
-        #[ ------------- ERROR HANDLING ------------------------------------------- ]#
+        # ------------- ERROR HANDLING -------------------------------------------
 
         #[protected]# var lastErrorOffset: Int := -1
         """ The offset where the last syntax error was reported, or if a skip to a
@@ -265,7 +265,7 @@ object Parsers:
                     s"\n            |If you want to use {foundText} as identifier, you may put it in backticks: `{Tokens.tokenString(found)}`.".stripMargin
                 else: ""
 
-        #[ ---- WRAPS ---- ]#
+        # ---- WRAPS ----
 
         # We just need the Type and Pattern bits
         private var currentMode := Mode.`None`
@@ -276,7 +276,7 @@ object Parsers:
             try: body
             finally: currentMode := saved
 
-        #[ ---------- TREE CONSTRUCTION ------------------------------------------- ]#
+        # ---------- TREE CONSTRUCTION -------------------------------------------
 
         def convertToParams(tree: Tree): ParamClause =
             """ Convert tree to formal parameter list"""
@@ -370,7 +370,7 @@ object Parsers:
                 if source.hasAttachment(Backquoted): tree.pushAttachment(Backquoted, ())
                 tree
 
-        #[ --------------- PLACEHOLDERS ------------------------------------------- ]#
+        # --------------- PLACEHOLDERS -------------------------------------------
 
         var placeholderParams: List[ValDef] := Nil
         """ The implicit parameters introduced by `_` in the current expression.
@@ -409,7 +409,7 @@ object Parsers:
                 scalaAny
             else: t
 
-        #[ -------- COMBINATORS -------------------------------------------------------- ]#
+        # -------- COMBINATORS --------------------------------------------------------
 
         def enclosed[T](tok: Token, body: => T): T =
             accept(tok)
@@ -477,7 +477,7 @@ object Parsers:
             if `in`.currentRegion.indentWidth < nextIndentWidth and `in`.currentRegion.closedBy == DEDENT:
                 warning(em"Line is indented too far to the right, or a ':' is missing", `in`.next.offset)
 
-        #[ --------- LOOKAHEAD --------------------------------------- ]#
+        # --------- LOOKAHEAD ---------------------------------------
 
         def followingIsPrefixSpread(): Boolean =
             """ Is current ident a `*`, and is it potentially followed by an infix expression
@@ -526,7 +526,7 @@ object Parsers:
             `in`.token == COLON and not `in`.currentRegion.colonExpected
             and (not `in`.currentRegion.isClosedBy(RPAREN) or `in`.lookahead.isAfterLineEnd)
 
-        #[ --------- OPERAND/OPERATOR STACK --------------------------------------- ]#
+        # --------- OPERAND/OPERATOR STACK ---------------------------------------
 
         var opStack: List[OpInfo] := Nil
 
@@ -575,7 +575,7 @@ object Parsers:
             recur(first)
         end infixOps
 
-        #[ -------- IDENTIFIERS AND LITERALS ------------------------------------------- ]#
+        # -------- IDENTIFIERS AND LITERALS -------------------------------------------
 
         def ident(): TermName =
             """ Accept identifier and return its name as a term name."""
@@ -821,13 +821,13 @@ object Parsers:
                     cpy.Literal(tree)(Constant(trimmed))
         end trim
 
-        #[ ------------- NEW LINES ------------------------------------------------- ]#
+        # ------------- NEW LINES -------------------------------------------------
 
         def newLineOptWhenFollowedBy(token: Int): Unit =
             # note: next is defined here because current == NEWLINE
             if `in`.token == NEWLINE and `in`.next.token == token: `in`.nextToken()
 
-        #[ ------------- TYPES ------------------------------------------------------ ]#
+        # ------------- TYPES ------------------------------------------------------
 
         def typ(): Tree =
             """ Type   ::=  Type1  |  INDENT Type1 DEDENT"""
@@ -1150,7 +1150,7 @@ object Parsers:
                 CapturesAndResult(cs.elems, core())
             case t: t
 
-        #[ ----------- EXPRESSIONS ------------------------------------------------ ]#
+        # ----------- EXPRESSIONS ------------------------------------------------
 
         def suiteExpr(): Tree = suiteOr(expr())
         """ SuiteExpr         ::=  Suite
@@ -1722,7 +1722,7 @@ object Parsers:
                     accept(IN)
                     GenFrom(pat, suiteOr(orExpr()), checkMode)
 
-        #[ -------- PATTERNS ------------------------------------------- ]#
+        # -------- PATTERNS -------------------------------------------
 
         def pattern(): Tree =
             """  Pattern     ::=  SinglePattern { ‘|’ SinglePattern }"""
@@ -1860,7 +1860,7 @@ object Parsers:
 
             commaSeparated(parseArg)
 
-        #[ -------- MODIFIERS and ANNOTATIONS ------------------------------------------- ]#
+        # -------- MODIFIERS and ANNOTATIONS -------------------------------------------
 
         private def modOfToken(tok: Int, name: Name): Mod | Null =
             match tok:
@@ -1978,7 +1978,7 @@ object Parsers:
         def defAnnotsMods(allowed: FlagSet): Modifiers =
             modifiers(allowed, start = annotsAsMods(skipNewLines = True))
 
-        #[ -------- PARAMETERS ------------------------------------------- ]#
+        # -------- PARAMETERS -------------------------------------------
 
         def typeParamsOpt(paramOwner: ParamOwner): List[TypeDef] =
             """ TypeParams        ::=  ‘[’ TypeParam {‘,’ TypeParam} ‘]’
@@ -2178,7 +2178,7 @@ object Parsers:
                 if isBackquoted: bound.pushAttachment(Backquoted, ())
                 bound
 
-        #[ -------- DEFS ------------------------------------------- ]#
+        # -------- DEFS -------------------------------------------
 
         def finalizeDef(md: MemberDef, mods: Modifiers): md.ThisTree[Untyped] =
             retrieveDocString(md.withMods(mods)).asInstanceOf[md.ThisTree[Untyped]]
@@ -2384,7 +2384,7 @@ object Parsers:
             """ Extends  ::=  `extends' {ConstrApp}_','}"""
             if tryAccept(EXTENDS): commaSeparated(constrApp) else: Nil
 
-        #[ -------- STATEMENTS ------------------------------------------- ]#
+        # -------- STATEMENTS -------------------------------------------
 
         def stat(local: Boolean)(stats: ListBuffer[Tree]): Unit =
             """ CommonStat  ::=  Import
@@ -2681,7 +2681,7 @@ object Parsers:
 
         def caseModule(constr: DefDef): Template = Template(constr, extendsClause(), Nil, EmptyValDef, Nil)
 
-        #[ ---------- SCOPES ------------------------------- ]#
+        # ---------- SCOPES -------------------------------
 
         def statSeq(stat: ListBuffer[Tree] => Unit, statKind: String = "statement"): List[Tree] =
             checkNoEscapingPlaceholders:

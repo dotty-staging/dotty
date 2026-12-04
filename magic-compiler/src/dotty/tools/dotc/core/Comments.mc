@@ -240,15 +240,13 @@ object Comments:
                     case `None`: ()
 
             #TODO: enable this once you know how to get `sym.paramss`
-            #[
-            for (params <- sym.paramss; param <- params)
-              mergeSection(srcParams get param.name.toString, dstParams get param.name.toString)
-            for (tparam <- sym.typeParams)
-              mergeSection(srcTParams get tparam.name.toString, dstTParams get tparam.name.toString)
-
-            mergeSection(returnDoc(src, srcSections), returnDoc(dst, dstSections))
-            mergeSection(groupDoc(src, srcSections), groupDoc(dst, dstSections))
-            ]#
+            #for (params <- sym.paramss; param <- params)
+            #mergeSection(srcParams get param.name.toString, dstParams get param.name.toString)
+            #for (tparam <- sym.typeParams)
+            #mergeSection(srcTParams get tparam.name.toString, dstTParams get tparam.name.toString)
+            #
+            #mergeSection(returnDoc(src, srcSections), returnDoc(dst, dstSections))
+            #mergeSection(groupDoc(src, srcSections), groupDoc(dst, dstSections))
 
             if (out.length == 0): dst
             else:

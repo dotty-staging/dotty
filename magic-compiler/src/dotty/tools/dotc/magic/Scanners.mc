@@ -162,7 +162,7 @@ object Scanners:
         private var myLanguageImportContext: Context := ctx
         open def languageImportContext = myLanguageImportContext
         def languageImportContext_=(c: Context) = myLanguageImportContext := c
-        #[ A Buffer for comments ]#
+        # A Buffer for comments
         private val commentBuf = new mutable.ListBuffer[Comment]
 
         def comments: List[Comment] = commentBuf.toList
@@ -1008,7 +1008,7 @@ object Scanners:
             case NEWLINE: "';'"
             case _: if debugTokenStream: showTokenDetailed(token) else: showToken(token)
 
-        #[ Initialization: read first char, then first token ]#
+        # Initialization: read first char, then first token
         nextChar()
         nextToken()
         currentRegion := topLevelRegion(indentWidth(offset))

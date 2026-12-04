@@ -266,11 +266,10 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx):
                             info =
                                 match stableScrut:
                                 case (skolem: SkolemType):
-                                    #[ If it is a skolem type, we cannot have class selections nor
-                                     * abstract type selections. If it is an alias, we try to remove
-                                     * any reference to the skolem from the right-hand-side. If that
-                                     * succeeds, we take the result, otherwise we fail as not-specific.
-                                    ]#
+                                    # If it is a skolem type, we cannot have class selections nor
+                                    # abstract type selections. If it is an alias, we try to remove
+                                    # any reference to the skolem from the right-hand-side. If that
+                                    # succeeds, we take the result, otherwise we fail as not-specific.
 
                                     def adaptToTriggerNotSpecific(info: Type): Type =
                                         match info:

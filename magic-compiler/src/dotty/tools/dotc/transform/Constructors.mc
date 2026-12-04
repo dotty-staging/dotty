@@ -225,15 +225,14 @@ class Constructors extends MiniPhase, IdentityDenotTransformer:
                     else if not sym.owner.`is`(Trait): clsStats += stat
                     else:
                         if not stat.rhs.isEmpty and not isWildcardArg(stat.rhs):
-                            #[ !!! Work around #9390
-                             * This should really just be `sym.setter`. However, if we do that, we'll miss
-                             * setters for mixed in `private var`s. Even though the scope clearly contains the
-                             * setter symbol with the correct Name structure (since the `find` finds it),
-                             * `.decl(setterName)` used by `.setter` through `.accessorNamed` will *not* find it.
-                             * Could it be that the hash table of the `Scope` is corrupted?
-                             * We still try `sym.setter` first as an optimization, since it will work for all
-                             * public vars in traits and all (public or private) vars in classes.
-                            ]#
+                            # !!! Work around #9390
+                            # This should really just be `sym.setter`. However, if we do that, we'll miss
+                            # setters for mixed in `private var`s. Even though the scope clearly contains the
+                            # setter symbol with the correct Name structure (since the `find` finds it),
+                            # `.decl(setterName)` used by `.setter` through `.accessorNamed` will *not* find it.
+                            # Could it be that the hash table of the `Scope` is corrupted?
+                            # We still try `sym.setter` first as an optimization, since it will work for all
+                            # public vars in traits and all (public or private) vars in classes.
                             symSetter =
                                 if sym.setter.exists: sym.setter
                                 else:

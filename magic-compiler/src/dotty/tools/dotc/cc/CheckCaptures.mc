@@ -359,9 +359,8 @@ class CheckCaptures extends Recheck, SymTransformer:
             interpolator.traverse(tp)
         end interpolate
 
-        #[  Also set any previously unset owners of toplevel LocalCap instances to improve
-         *  error diagnostics in separation checking.
-        ]#
+        #  Also set any previously unset owners of toplevel LocalCap instances to improve
+        #  error diagnostics in separation checking.
         private def anchorCaps(sym: Symbol)(using Context) =
             new TypeTraverser:
                 override def traverse(t: Type) =
@@ -1530,21 +1529,20 @@ class CheckCaptures extends Recheck, SymTransformer:
                 )
             tp
 
-        #[ Currently not needed, since capture checking takes place after ElimByName.
-         * Keep around in case we need to get back to it
-        def recheckByNameArg(tree: Tree, pt: Type)(using Context): Type =
-          val closureDef(mdef) = tree: @unchecked
-          val arg = mdef.rhs
-          val localSet = CaptureSet.Var()
-          curEnv = Env(mdef.symbol, localSet, isBoxed = false, curEnv)
-          val result =
-            try
-              inContext(ctx.withOwner(mdef.symbol)) {
-                recheckStart(arg, pt).capturing(localSet)
-              }
-            finally curEnv = curEnv.outer
-          recheckFinish(result, arg, pt)
-        ]#
+        # Currently not needed, since capture checking takes place after ElimByName.
+        # Keep around in case we need to get back to it
+        #def recheckByNameArg(tree: Tree, pt: Type)(using Context): Type =
+        #val closureDef(mdef) = tree: @unchecked
+        #val arg = mdef.rhs
+        #val localSet = CaptureSet.Var()
+        #curEnv = Env(mdef.symbol, localSet, isBoxed = false, curEnv)
+        #val result =
+        #  try
+        #    inContext(ctx.withOwner(mdef.symbol)) {
+        #      recheckStart(arg, pt).capturing(localSet)
+        #    }
+        #  finally curEnv = curEnv.outer
+        #recheckFinish(result, arg, pt)
 
         def pushConstructorEnv()(using Context): Unit =
             """ If environment is owned by a class, run in a new environment owned by
@@ -1608,11 +1606,11 @@ class CheckCaptures extends Recheck, SymTransformer:
                 def apply(notes: List[Note], t: Type) =
                     match t:
                     case CapturingType(t, CaptureSet.EmptyWithProvenance(ref, mapped)):
-                        #[ val (origCore, kind) = original match
-                          case tp @ AnnotatedType(parent, ann) if ann.hasSymbol(defn.ReachCapabilityAnnot) =>
-                            (parent, " deep")
-                          case _ =>
-                            (original, "")]#
+                        # val (origCore, kind) = original match
+                        #case tp @ AnnotatedType(parent, ann) if ann.hasSymbol(defn.ReachCapabilityAnnot) =>
+                        #  (parent, " deep")
+                        #case _ =>
+                        #  (original, "")
                         Note(i"\n                   |\n                   |Note that a capability {ref} in a capture set appearing in contravariant position\n                   |was mapped to {mapped} which is not a capability. Therefore, it was under-approximated to the empty set.") :: notes
                     case _: foldOver(notes, t)
 

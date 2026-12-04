@@ -52,7 +52,7 @@ from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNot
 from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 from .dotty.tools.dotc.core.Decorators import em
 
-#[ Represents an application traitSymbol[typeArguments] ]#
+# Represents an application traitSymbol[typeArguments]
 class Specialization(open val symbol: Symbol, val args: List[Type], open val span: Span)(using Context):
     private val paramToArgList = symbol.typeParams.map(_.typeRef).zip(args)
     # Type parameters marked with Specialized
@@ -99,8 +99,8 @@ class Specialization(open val symbol: Symbol, val args: List[Type], open val spa
                         case Nil: (accumulator, Nil)
         result.toList
 
-    #[ If inline trait Foo[T: Specialized] has a method taking another Foo[T] there's no point specializing the reference
-       since the resulting sp$T$ would be the same as the starting trait. Also A[Object] specializes to A. ]#
+    # If inline trait Foo[T: Specialized] has a method taking another Foo[T] there's no point specializing the reference
+    # since the resulting sp$T$ would be the same as the starting trait. Also A[Object] specializes to A.
     def isSpecialized: Boolean =
         hasSpecializedParams
         and specializedTypeArgs.forall(tpe => not isTopClassOrNothing(specializationOf(tpe).classSymbol))

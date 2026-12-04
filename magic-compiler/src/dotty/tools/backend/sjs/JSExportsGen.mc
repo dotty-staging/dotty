@@ -60,10 +60,9 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             # Scala classes are never exported; their constructors are
             Nil
         else if (sym.`is`(Accessor) or sym.`is`(Module, butNot = ModuleClass)):
-            #[ - Accessors receive the `@JSExportTopLevel` annotation of their associated field,
-             *   but only the field is really exported.
-             * - Module values are not exported; their module class takes care of the export.
-            ]#
+            # - Accessors receive the `@JSExportTopLevel` annotation of their associated field,
+            #   but only the field is really exported.
+            # - Module values are not exported; their module class takes care of the export.
             Nil
         else:
             symForAnnot = if (sym.isConstructor and isScalaClass(sym.owner)): sym.owner else: sym
@@ -182,12 +181,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         newlyDeclaredExportNames.map(genMemberExport(classSym, _))
 
     private def genMemberExport(classSym: ClassSymbol, name: TermName): js.JSMethodPropDef =
-        #[ This used to be `.member(name)`, but it caused #3538, since we were
-         * sometimes selecting mixin forwarders, whose type history does not go
-         * far enough back in time to see varargs. We now explicitly exclude
-         * mixed-in members in addition to bridge methods (the latter are always
-         * excluded by `.member(name)`).
-        ]#
+        # This used to be `.member(name)`, but it caused #3538, since we were
+        # sometimes selecting mixin forwarders, whose type history does not go
+        # far enough back in time to see varargs. We now explicitly exclude
+        # mixed-in members in addition to bridge methods (the latter are always
+        # excluded by `.member(name)`).
         alts =
             classSym.findMemberNoShadowingBasedOnFlags(name, classSym.appliedRef, required = Method, excluded = Bridge | MixedIn).alternatives
 
@@ -214,10 +212,9 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         dispatchMethodsNames.map(genJSClassDispatcher(classSym, _))
 
     private def genJSClassDispatcher(classSym: Symbol, name: JSName): js.JSMethodPropDef =
-        #[ scala-js#3939: Object is not a "real" superclass of JS types.
-         * as such, its methods do not participate in overload resolution.
-         * An exception is toString, which is handled specially in genExportMethod.
-        ]#
+        # scala-js#3939: Object is not a "real" superclass of JS types.
+        # as such, its methods do not participate in overload resolution.
+        # An exception is toString, which is handled specially in genExportMethod.
         alts =
             classSym.info.membersBasedOnFlags(required = Method, excluded = Bridge).map(_.symbol).filter(sym => sym.owner != defn.ObjectClass and sym.jsName == name).toList
 
@@ -244,9 +241,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         witness val pos: Position = span2irPos(alts.head.span)
         namespace = if (static): js.MemberNamespace.PublicStatic else: js.MemberNamespace.Public
         flags = js.MemberFlags.empty.withNamespace(namespace)
-        #[ Separate getters and setters. Since we only have getters and setters, we
-         * simply test the param list size, which is faster than using the full isJSGetter.
-        ]#
+        # Separate getters and setters. Since we only have getters and setters, we
+        # simply test the param list size, which is faster than using the full isJSGetter.
         val (getter, setters) = alts.partition(_.info.paramInfoss.head.isEmpty)
         # We can have at most one getter
         if (getter.sizeIs > 1): reportCannotDisambiguateError(jsName, alts)
@@ -309,15 +305,14 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         # Generate the list of formal parameters
         val (formalArgs, restParam) = formalArgsRegistry.genFormalArgs()
 
-        #[ Generate the body
-         * We have a fast-path for methods that are not overloaded. In addition to
-         * being a fast path, it does a better job than `genExportMethodMultiAlts`
-         * when the only alternative has default parameters, because it avoids a
-         * spurious dispatch.
-         * In scalac, the spurious dispatch was avoided by a more elaborate case
-         * generation in `genExportMethod`, which was very convoluted and was not
-         * ported to dotc.
-        ]#
+        # Generate the body
+        # We have a fast-path for methods that are not overloaded. In addition to
+        # being a fast path, it does a better job than `genExportMethodMultiAlts`
+        # when the only alternative has default parameters, because it avoids a
+        # spurious dispatch.
+        # In scalac, the spurious dispatch was avoided by a more elaborate case
+        # generation in `genExportMethod`, which was very convoluted and was not
+        # ported to dotc.
         body =
             if (alts.tail.isEmpty): alts.head.genBody(formalArgsRegistry)
             else: genExportMethodMultiAlts(formalArgsRegistry, maxNonRepeatedArgc, alts, tpe, jsName)
@@ -453,11 +448,10 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
     private def reportCannotDisambiguateError(jsName: JSName, alts: List[Symbol]): Unit =
         currentClass = currentClassSym.get
 
-        #[ Find a position that is in the current class for decent error reporting.
-         * If there are more than one, always use the "highest" one (i.e., the
-         * one coming last in the source text) so that we reliably display the
-         * same error in all compilers.
-        ]#
+        # Find a position that is in the current class for decent error reporting.
+        # If there are more than one, always use the "highest" one (i.e., the
+        # one coming last in the source text) so that we reliably display the
+        # same error in all compilers.
         validPositions =
             alts.collect:
                 case alt if alt.owner == currentClass: alt.sourcePos
@@ -581,9 +575,8 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                     if (defaultGetter.hasAnnotation(jsdefn.JSOptionalAnnot)): js.Undefined()
                     else: genApplyJSClassMethod(targetTree, defaultGetter, defaultGetterArgs)
                 else if (defaultGetter.owner == targetSym):
-                    #[ We get here if a non-native constructor has a native companion.
-                     * This is reported on a per-class level.
-                    ]#
+                    # We get here if a non-native constructor has a native companion.
+                    # This is reported on a per-class level.
                     assert(
                         sym.isClassConstructor,
                         s"got non-constructor method {sym} with default method in JS native companion"

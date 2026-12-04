@@ -197,13 +197,12 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
     override open def transformTemplate(tree: Template)(using Context): Tree =
         cls = ctx.owner.asClass
 
-        #[ The `parents` of a Template have the same trees as `new` invocations
-         * of the parent classes and traits. That means that `transformApply` may
-         * have wrapped them in a `withContextualJSClassValue`, not knowing where
-         * they belong in the larger tree.
-         * We now unwrap those, canceling out that effect.
-         * TODO Is there a better way to do this?
-        ]#
+        # The `parents` of a Template have the same trees as `new` invocations
+        # of the parent classes and traits. That means that `transformApply` may
+        # have wrapped them in a `withContextualJSClassValue`, not knowing where
+        # they belong in the larger tree.
+        # We now unwrap those, canceling out that effect.
+        # TODO Is there a better way to do this?
         fixedParents =  # fast path
             if (not cls.isJSType): tree.parents
             else: tree.parents.mapConserve(unwrapWithContextualJSClassValue(_))
@@ -269,9 +268,8 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
             jsclassVal = myState.localClass2jsclassVal(sym)
             if (myState.notYetReferencedLocalClasses.remove(cls)): Thicket(List(tree, ValDef(jsclassVal, rhs)))
             else:
-                #[ We are using `jsclassVal` inside the definition of the class.
-                 * We need to declare it as var before and initialize it after the class definition.
-                ]#
+                # We are using `jsclassVal` inside the definition of the class.
+                # We need to declare it as var before and initialize it after the class definition.
                 jsclassVal.setFlag(Mutable)
                 Thicket(List(ValDef(jsclassVal, Literal(Constant(None))), tree, Assign(ref(jsclassVal), rhs)))
         else: tree
@@ -282,11 +280,10 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
         else:
             sym = tree.symbol
             if (sym.isConstructor):
-                #[ Wrap `new`s to inner and local JS classes and objects with
-                 * `withContextualJSClassValue`, to preserve a reified reference to
-                 * the necessary JS class value (the class itself for classes, or the
-                 * super class for objects).
-                ]#
+                # Wrap `new`s to inner and local JS classes and objects with
+                # `withContextualJSClassValue`, to preserve a reified reference to
+                # the necessary JS class value (the class itself for classes, or the
+                # super class for objects).
                 cls = sym.owner
                 if (isInnerOrLocalJSClassOrObject(cls)):
                     if (not isConsideredAnObject(cls)):

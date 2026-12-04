@@ -390,10 +390,9 @@ object JavaScanners:
                 error(em"illegal text block open delimiter sequence, missing line terminator")
                 return
             nextChar()
-            #[ Do a lookahead scan over the full text block to:
-             *   - compute common white space prefix
-             *   - find the offset where the text block ends
-            ]#
+            # Do a lookahead scan over the full text block to:
+            #   - compute common white space prefix
+            #   - find the offset where the text block ends
             var commonWhiteSpacePrefix := Int.MaxValue
             var blockEndOffset := 0
             var blockClosed := False
@@ -568,7 +567,7 @@ object JavaScanners:
             case COMMA: ","
             case _: tokenString(token).nn
 
-        #[ Initialization: read first char, then first token ]#
+        # Initialization: read first char, then first token
         #[protected]# def initialize(): Unit =
             nextChar()
             nextToken()

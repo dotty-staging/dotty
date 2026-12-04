@@ -637,14 +637,12 @@ object Signatures:
             params.map:
                 _.tpe.matchWith:
                     case (e: PreviousErrorType):
-                        #[*
-                          * In case:
-                          *  def foo(i: Int, s: String): Unit = ???
-                          *  def foo(i: Boolean, s: Int, x: Double): Unit = ???
-                          *  foo(false, @@)
-                          *
-                          * `false` has error type: `Required: Int, Found: Boolean`
-                        ]#
+                        # In case:
+                        #  def foo(i: Int, s: String): Unit = ???
+                        #  def foo(i: Boolean, s: Int, x: Double): Unit = ???
+                        #  foo(false, @@)
+                        #
+                        # `false` has error type: `Required: Int, Found: Boolean`
                         match e.msg:
                         case (tm: TypeMismatch): tm.found
                         case _: e

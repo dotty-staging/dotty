@@ -253,22 +253,21 @@ object PatternMatcher:
 
             def matchArgsPlan(components: List[Tree], args: List[Tree], onSuccess: Plan): Plan =
                 """ Plan for matching `components` against argument patterns `args`"""
-                #[ For a case with arguments that have some test on them such as
-                 * ```
-                 * case Foo(1, 2) => someCode
-                 * ```
-                 * all arguments values are extracted before the checks are performed. This shape is expected by `emit`
-                 * to avoid generating deep trees.
-                 * ```
-                 * val x1: Foo = ...
-                 * val x2: Int = x1._1
-                 * val x3: Int = x1._2
-                 * if (x2 == 1) {
-                 *   if (x3 == 2) someCode
-                 *   else ()
-                 * } else ()
-                 * ```
-                ]#
+                # For a case with arguments that have some test on them such as
+                # ```
+                # case Foo(1, 2) => someCode
+                # ```
+                # all arguments values are extracted before the checks are performed. This shape is expected by `emit`
+                # to avoid generating deep trees.
+                # ```
+                # val x1: Foo = ...
+                # val x2: Int = x1._1
+                # val x3: Int = x1._2
+                # if (x2 == 1) {
+                #   if (x3 == 2) someCode
+                #   else ()
+                # } else ()
+                # ```
                 def matchArgsComponentsPlan(components: List[Tree], syms: List[Symbol]): Plan =
                     match components:
                     case component :: components1:
@@ -718,9 +717,8 @@ object PatternMatcher:
 
                         match (skipNonPatmatGenedLets(plan1), skipNonPatmatGenedLets(plan2)):
                         case (testPlan1: TestPlan, testPlan2: TestPlan) if testPlan1 == testPlan2:
-                            #[ Because testPlan2 is the same as testPlan1, it cannot possibly refer to
-                             * the symbols defined by any of the skipped lets.
-                            ]#
+                            # Because testPlan2 is the same as testPlan1, it cannot possibly refer to
+                            # the symbols defined by any of the skipped lets.
                             testPlan1.onSuccess :=
                                 SeqPlan(testPlan1.onSuccess, transferNonPatmatGenedLets(plan2, testPlan2.onSuccess))
                             Some(plan1)  # that's the original plan1, on purpose
@@ -913,10 +911,9 @@ object PatternMatcher:
 
         private def emitSwitchMatch(scrutinee: Tree, cases: List[(List[Tree], Plan)]): Match =
             """ Emit a switch-match"""
-            #[ Make sure to adapt the scrutinee to Int or String, as well as all the
-             * alternatives, so that only Matches on pritimive Ints or Strings survive
-             * this phase.
-            ]#
+            # Make sure to adapt the scrutinee to Int or String, as well as all the
+            # alternatives, so that only Matches on pritimive Ints or Strings survive
+            # this phase.
 
             val (primScrutinee, scrutineeTpe) =
                 if (scrutinee.tpe <:< defn.IntType): (scrutinee, defn.IntType)

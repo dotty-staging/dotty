@@ -321,10 +321,13 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
     comments.zip(followers).flatMap: (comment, following) =>
       commentDoc(comment) :: (if blankBetween(comment.span.end, following) then Doc.blank :: Nil else Nil)
 
-  /** A Scala comment as Magic comment lines. Line comments `//...` become `#...` and
-   *  block comments `/*...*/` become `#[...]#`, unless they contain `#[` or `]#`, in
-   *  which case each of their lines becomes a line comment. Lines after the first
-   *  are indented relative to the start of the comment.
+  /** A Scala comment as Magic comment lines. Line comments `//...` become `#...`.
+   *  A block comment `/*...*/` on lines of its own becomes a line comment for each of
+   *  its lines, without the leading `*` of lines after the first and without an empty
+   *  first or last line. Lines after the first without a leading `*` are aligned with
+   *  the text of the first line. Other block comments become `#[...]#`, unless they contain
+   *  `#[` or `]#`, in which case each of their lines becomes a line comment. Lines after
+   *  the first are indented relative to the start of the comment.
    */
   private def commentDoc(comment: Comment): Doc =
     def lineComment(text: String) = // `#[` would start a block comment
@@ -337,7 +340,18 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
         val column = commentSource.column(comment.span.start)
         val first :: rest = body.split("\n", -1).toList.map(_.stripSuffix("\r")): @unchecked
         val lines = first :: rest.map(line => line.drop(line.takeWhile(_ == ' ').length min column))
-        if body.contains("#[") || body.contains("]#") then lines.map(lineComment)
+        if !sharesLineWithCode(comment) then
+          val first1 = first.stripPrefix("*") // the second star of `/**`
+          // Lines without a leading `*` are aligned with the text of the first line
+          val textColumn = column + 2
+          val rest1 = rest.map: line =>
+            val stripped = line.dropWhile(_ == ' ')
+            if stripped.startsWith("*") then stripped.drop(1)
+            else line.drop(line.takeWhile(_ == ' ').length min textColumn)
+          val all = first1 :: rest1
+          val trimmed = all.dropWhile(_.isBlank).reverse.dropWhile(_.isBlank).reverse
+          (if trimmed.isEmpty then List("") else trimmed).map(lineComment)
+        else if body.contains("#[") || body.contains("]#") then lines.map(lineComment)
         else
           val opened = ("#[" + lines.head) :: lines.tail
           val last = if opened.last.isBlank then "" else opened.last // align `*/` with the comment

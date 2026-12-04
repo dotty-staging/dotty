@@ -152,7 +152,7 @@ object CheckShadowing:
                 ctx.definitions.rootImportTypes.withFilter(_.name.toSimpleName != langPackageName).flatMap:
                     _.typeMembers
 
-        #[ Register an import encountered in the current scope *]#
+        # Register an import encountered in the current scope *
         def registerImport(imp: tpd.Import)(using Context) =
             renamedImps =
                 imp.selectors.collect: sel =>

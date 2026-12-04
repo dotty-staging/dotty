@@ -194,19 +194,18 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
         register(tree)
         ctx
 
-    #[ cf QuotePattern
-    override def transformBind(tree: Bind)(using Context): tree.type =
-      tree.symbol.info match
-      case TypeBounds(lo, hi) =>
-        def resolve(tpe: Type): Unit =
-          val sym = tpe.typeSymbol
-          if sym.exists then
-            resolveUsage(sym, sym.name, NoPrefix)
-        resolve(lo)
-        resolve(hi)
-      case _ =>
-      tree
-    ]#
+    # cf QuotePattern
+    #override def transformBind(tree: Bind)(using Context): tree.type =
+    #tree.symbol.info match
+    #case TypeBounds(lo, hi) =>
+    #  def resolve(tpe: Type): Unit =
+    #    val sym = tpe.typeSymbol
+    #    if sym.exists then
+    #      resolveUsage(sym, sym.name, NoPrefix)
+    #  resolve(lo)
+    #  resolve(hi)
+    #case _ =>
+    #tree
 
     override open def prepareForValDef(tree: ValDef)(using Context): Context =
         if not tree.symbol.`is`(Deferred) and tree.rhs.symbol != defn.Predef_undefined: register(tree)

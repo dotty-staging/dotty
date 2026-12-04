@@ -70,27 +70,24 @@ object QuotePatterns:
             .apply(Set.empty, quotePattern.body)
 
         boundTypeVars = validatePatternAndCollectTypeVars()
-        #[
-         * This part checks well-formedness of arguments to hoas patterns.
-         * (1) Type arguments of a hoas patterns must be introduced in the quote pattern.ctxShow
-         *     Examples
-         *       well-formed: '{ [A] => (x : A) => $a[A](x) } // A is introduced in the quote pattern
-         *       ill-formed:  '{ (x : Int) => $a[Int](x) }    // Int is defined outside of the quote pattern
-         * (2) If value arguments of a hoas pattern has a type with type variables that are introduced in
-         *     the quote pattern, those type variables should be in type arguments to the hoas patternHole
-         *     Examples
-         *       well-formed: '{ [A] => (x : A) => $a[A](x) } // a : [A] => (x:A) => A
-         *       ill-formed:  '{ [A] => (x : A) => $a(x) }    // a : (x:A) => A ...but A is undefined; hence ill-formed
-        ]#
+        # This part checks well-formedness of arguments to hoas patterns.
+        # (1) Type arguments of a hoas patterns must be introduced in the quote pattern.ctxShow
+        #     Examples
+        #       well-formed: '{ [A] => (x : A) => $a[A](x) } // A is introduced in the quote pattern
+        #       ill-formed:  '{ (x : Int) => $a[Int](x) }    // Int is defined outside of the quote pattern
+        # (2) If value arguments of a hoas pattern has a type with type variables that are introduced in
+        #     the quote pattern, those type variables should be in type arguments to the hoas patternHole
+        #     Examples
+        #       well-formed: '{ [A] => (x : A) => $a[A](x) } // a : [A] => (x:A) => A
+        #       ill-formed:  '{ [A] => (x : A) => $a(x) }    // a : (x:A) => A ...but A is undefined; hence ill-formed
         new tpd.TreeTraverser:
             override def traverse(tree: tpd.Tree)(using Context): Unit =
                 match tree:
                 case (tree: SplicePattern):
                     def uncapturedTypeVars(arg: tpd.Tree, capturedTypeVars: List[tpd.Tree]): Set[Type] =
-                        #[ Sometimes arg is untyped when a splice pattern is ill-formed.
-                         * Return early in such case.
-                         * Refer to QuoteAndSplices::typedSplicePattern
-                        ]#
+                        # Sometimes arg is untyped when a splice pattern is ill-formed.
+                        # Return early in such case.
+                        # Refer to QuoteAndSplices::typedSplicePattern
                         if not arg.hasType: return Set.empty
                         capturedTypeVarsSet = capturedTypeVars.map(_.symbol).toSet
                         new TypeAccumulator[Set[Type]]:

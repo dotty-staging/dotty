@@ -251,12 +251,10 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
         def nonElidedRequests(methodNode: MethodNode): Set[InlineRequest] =
             requestsByMethod(methodNode).diff(elided)
 
-        #[
-         * Break cycles in the inline request graph by removing callsites.
-         *
-         * The list `requests` is traversed left-to-right, removing those callsites that are part of a
-         * cycle. Elided callsites are also removed from the `inlineRequestsForMethod` map.
-        ]#
+        # Break cycles in the inline request graph by removing callsites.
+        #
+        # The list `requests` is traversed left-to-right, removing those callsites that are part of a
+        # cycle. Elided callsites are also removed from the `inlineRequestsForMethod` map.
         def breakInlineCycles: List[(MethodNode, List[InlineRequest])] =
             # is there a path of inline requests from start to goal?
             def isReachable(start: MethodNode, goal: MethodNode): Boolean =
@@ -766,17 +764,15 @@ class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType
                             if toLoad != None: bTypesFromClassfile.bTypeForDescriptorFromClassfile(toLoad)
                         res
 
-        #[
-         * Check if `instruction` can be transplanted to `destinationClass`.
-         *
-         * If the instruction references a class, method or field that cannot be found in the
-         * byteCodeRepository, it is considered as not legal. This is known to happen in mixed
-         * compilation: for Java classes there is no classfile that could be parsed, nor does the
-         * compiler generate any bytecode.
-         *
-         * Returns a warning message describing the problem if checking the legality for the instruction
-         * failed.
-        ]#
+        # Check if `instruction` can be transplanted to `destinationClass`.
+        #
+        # If the instruction references a class, method or field that cannot be found in the
+        # byteCodeRepository, it is considered as not legal. This is known to happen in mixed
+        # compilation: for Java classes there is no classfile that could be parsed, nor does the
+        # compiler generate any bytecode.
+        #
+        # Returns a warning message describing the problem if checking the legality for the instruction
+        # failed.
         def isLegal(instruction: AbstractInsnNode): Either[OptimizerWarning, Boolean] =
             match instruction:
             case (ti: TypeInsnNode):

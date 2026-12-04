@@ -97,7 +97,7 @@ object Parsers:
     abstract class ParserCommon(val source: SourceFile)(using Context):
         val `in`: ScannerCommon
 
-        #[ ------------- POSITIONS ------------------------------------------- ]#
+        # ------------- POSITIONS -------------------------------------------
 
         open def atSpan[T <: Positioned](span: Span)(t: T): T =
             """ Positions tree.
@@ -140,7 +140,7 @@ object Parsers:
             last = `in`.sourcePos(`in`.lastOffset)
             if (current.line != last.line): `in`.lastOffset else: `in`.offset
 
-        #[ ------------- ERROR HANDLING ------------------------------------------- ]#
+        # ------------- ERROR HANDLING -------------------------------------------
 
         #[protected]# var lastErrorOffset: Int := -1
         """ The offset where the last syntax error was reported, or if a skip to a
@@ -191,7 +191,7 @@ object Parsers:
             accept(EOF)
             t
 
-        #[ -------------- TOKEN CLASSES ------------------------------------------- ]#
+        # -------------- TOKEN CLASSES -------------------------------------------
 
         def isIdent = `in`.isIdent
         def isIdent(name: Name) = `in`.isIdent(name)
@@ -245,7 +245,7 @@ object Parsers:
             `in`.token == IDENTIFIER and `in`.name.nn(0) == c'$'
             and (if `in`.name.nn.length == 1: `in`.lookahead.token == LBRACE else: (staged & StageKind.Quoted) != 0)
 
-        #[ ------------- ERROR HANDLING ------------------------------------------- ]#
+        # ------------- ERROR HANDLING -------------------------------------------
 
         def isLeqIndented(offset1: Int, offset2: Int): Boolean =
             """ Is offset1 less or equally indented than offset2?
@@ -438,7 +438,7 @@ object Parsers:
             try: op
             finally: staged := saved
 
-        #[ ---------- TREE CONSTRUCTION ------------------------------------------- ]#
+        # ---------- TREE CONSTRUCTION -------------------------------------------
 
         def convertToParams(tree: Tree): List[ValDef] =
             """ Convert tree to formal parameter list"""
@@ -486,7 +486,7 @@ object Parsers:
                 syntaxError(IdentifierExpected(tree.show), tree.span)
                 tree
 
-        #[ --------------- PLACEHOLDERS ------------------------------------------- ]#
+        # --------------- PLACEHOLDERS -------------------------------------------
 
         var placeholderParams: List[ValDef] := Nil
         """ The implicit parameters introduced by `_` in the current expression.
@@ -527,7 +527,7 @@ object Parsers:
                 fallbackTree
             else: t
 
-        #[ -------------- XML ---------------------------------------------------- ]#
+        # -------------- XML ----------------------------------------------------
 
         lazy val xmlp: xml.MarkupParsers.MarkupParser =
             """ The markup parser.
@@ -556,7 +556,7 @@ object Parsers:
             )
             tree
 
-        #[ -------- COMBINATORS -------------------------------------------------------- ]#
+        # -------- COMBINATORS --------------------------------------------------------
 
         def enclosed[T](tok: Token, body: => T): T =
             accept(tok)
@@ -661,7 +661,7 @@ object Parsers:
                 if `in`.currentRegion.indentWidth < nextIndentWidth and `in`.currentRegion.closedBy == OUTDENT:
                     warning(IndentationWarning(missing = *Seq(LBRACE, COLONop)), `in`.next.offset)
 
-        #[ -------- REWRITES ----------------------------------------------------------- ]#
+        # -------- REWRITES -----------------------------------------------------------
 
         var possibleColonOffset: Int := -1
         """ The last offset where a colon at the end of line would be required if a subsequent { ... }
@@ -866,7 +866,7 @@ object Parsers:
                 patch(source, t.span.endPos, ")")
                 dropTerminator()
 
-        #[ --------- LOOKAHEAD --------------------------------------- ]#
+        # --------- LOOKAHEAD ---------------------------------------
 
         def followedByToken(query: Token): Boolean =
             """ In the tokens following the current one, does `query` precede any of the tokens that
@@ -1048,7 +1048,7 @@ object Parsers:
             or ctx.mode.`is`(Mode.Interactive)
         # in interactive mode the next tokens might be missing
 
-        #[ --------- OPERAND/OPERATOR STACK --------------------------------------- ]#
+        # --------- OPERAND/OPERATOR STACK ---------------------------------------
 
         var opStack: List[OpInfo] := Nil
 
@@ -1158,7 +1158,7 @@ object Parsers:
             res
         end infixOps
 
-        #[ -------- IDENTIFIERS AND LITERALS ------------------------------------------- ]#
+        # -------- IDENTIFIERS AND LITERALS -------------------------------------------
 
         def ident(): TermName =
             """ Accept identifier and return its name as a term name."""
@@ -1512,7 +1512,7 @@ object Parsers:
 
                     cpy.Literal(tree)(Constant(trimmed))
 
-        #[ ------------- NEW LINES ------------------------------------------------- ]#
+        # ------------- NEW LINES -------------------------------------------------
 
         def newLineOpt(): Unit = if (`in`.token == NEWLINE): `in`.nextToken()
         def newLinesOpt(): Unit = if `in`.isNewLine: `in`.nextToken()
@@ -1613,7 +1613,7 @@ object Parsers:
                 `in`.nextToken()
         end checkEndMarker
 
-        #[ ------------- TYPES ------------------------------------------------------ ]#
+        # ------------- TYPES ------------------------------------------------------
 
         def toplevelTyp(inContextBound: Boolean = False): Tree =
             """ Same as [[typ]], but if this results in a wildcard it emits a syntax error and
@@ -2305,7 +2305,7 @@ object Parsers:
             else if location.inPattern: rejectWildcardType(refinedType(inPatternType = True))
             else: rejectWildcardType(infixType())
 
-        #[ ----------- EXPRESSIONS ------------------------------------------------ ]#
+        # ----------- EXPRESSIONS ------------------------------------------------
 
         def toBeContinued(altToken: Token): Boolean =
             """ Does the current conditional expression continue after
@@ -2568,32 +2568,31 @@ object Parsers:
 
                 mkIf(cond, thenp, elsep)
 
-        #[ When parsing (what will become) a sub sub match, that is,
-         * when in a guard of case of a match, in a guard of case of a match;
-         * we will eventually reach Scanners.handleNewLine at the end of the sub sub match
-         * with an in.currentRegion of the shape `InCase +: Indented :+ InCase :+ Indented :+ ...`
-         * if we did not do dropInnerCaseRegion.
-         * In effect, a single outdent would be inserted by handleNewLine after the sub sub match.
-         * This causes the remaining cases of the outer match to be included in the intermediate sub match.
-         * For example:
-         *    match
-         *      case x1 if x1 match
-         *        case y if y match
-         *          case z => "a"
-         *      case x2 => "b"
-         * would become
-         *    match
-         *      case x1 if x1 match {
-         *        case y if y match {
-         *          case z => "a"
-         *        }
-         *        case x2 => "b"
-         *     }
-         * This issue is avoided by dropping the `InCase` region when parsing match clause,
-         * since `Indented :+ Indented :+ ...` now allows handleNewLine to insert two outdents.
-         * Note that this _could_ break previous code which relied on matches within guards
-         * being considered as a separate region without explicit indentation.
-        ]#
+        # When parsing (what will become) a sub sub match, that is,
+        # when in a guard of case of a match, in a guard of case of a match;
+        # we will eventually reach Scanners.handleNewLine at the end of the sub sub match
+        # with an in.currentRegion of the shape `InCase +: Indented :+ InCase :+ Indented :+ ...`
+        # if we did not do dropInnerCaseRegion.
+        # In effect, a single outdent would be inserted by handleNewLine after the sub sub match.
+        # This causes the remaining cases of the outer match to be included in the intermediate sub match.
+        # For example:
+        #    match
+        #      case x1 if x1 match
+        #        case y if y match
+        #          case z => "a"
+        #      case x2 => "b"
+        # would become
+        #    match
+        #      case x1 if x1 match {
+        #        case y if y match {
+        #          case z => "a"
+        #        }
+        #        case x2 => "b"
+        #     }
+        # This issue is avoided by dropping the `InCase` region when parsing match clause,
+        # since `Indented :+ Indented :+ ...` now allows handleNewLine to insert two outdents.
+        # Note that this _could_ break previous code which relied on matches within guards
+        # being considered as a separate region without explicit indentation.
         private def dropInnerCaseRegion(): Unit =
             match `in`.currentRegion:
             case Indented(width, prefix, Scanners.InCase(r)): `in`.currentRegion := Indented(width, prefix, r)
@@ -3194,7 +3193,7 @@ object Parsers:
                         t
                 )
 
-        #[ -------- PATTERNS ------------------------------------------- ]#
+        # -------- PATTERNS -------------------------------------------
 
         def pattern(location: Location = Location.InPattern): Tree =
             """  Pattern           ::=  Pattern1 { `|' Pattern1 }"""
@@ -3362,7 +3361,7 @@ object Parsers:
             """
             inParensWithCommas(patternsOpt(Location.InPatternArgs))
 
-        #[ -------- MODIFIERS and ANNOTATIONS ------------------------------------------- ]#
+        # -------- MODIFIERS and ANNOTATIONS -------------------------------------------
 
         private def modOfToken(tok: Int, name: Name): Mod =
             match tok:
@@ -3492,7 +3491,7 @@ object Parsers:
         def defAnnotsMods(allowed: BitSet): Modifiers =
             modifiers(allowed, annotsAsMods(skipNewLines = True))
 
-        #[ -------- PARAMETERS ------------------------------------------- ]#
+        # -------- PARAMETERS -------------------------------------------
 
         def typeOrTermParamClauses(paramOwner: ParamOwner, numLeadParams: Int = 0): List[List[TypeDef] | List[ValDef]] =
             """ DefParamClauses       ::= DefParamClause { DefParamClause }  -- and two DefTypeParamClause cannot be adjacent
@@ -3782,7 +3781,7 @@ object Parsers:
             recur(numLeadParams, firstClause = True)
         end termParamClauses
 
-        #[ -------- DEFS ------------------------------------------- ]#
+        # -------- DEFS -------------------------------------------
 
         def finalizeDef(md: MemberDef, mods: Modifiers, start: Int): md.ThisTree[Untyped] =
             def checkName(): Unit =
@@ -4561,7 +4560,7 @@ object Parsers:
                 if meths.isEmpty: syntaxErrorOrIncomplete(em"`def` expected")
                 meths.toList
 
-        #[ -------- TEMPLATES ------------------------------------------- ]#
+        # -------- TEMPLATES -------------------------------------------
 
         val constrApp: () => Tree =
             """ ConstrApp  ::=  AnnotType1 {ParArgumentExprs}"""
@@ -4683,7 +4682,7 @@ object Parsers:
             Template(constr, parents, Nil, _self_, stats).withSpan:
                 Span(constr.span.orElse(parents.head.span).start, `in`.lastOffset)
 
-        #[ -------- STATSEQS ------------------------------------------- ]#
+        # -------- STATSEQS -------------------------------------------
 
         def makePackaging(start: Int, pkg: Tree, stats: List[Tree]): PackageDef =
             """ Create a tree representing a packaging"""

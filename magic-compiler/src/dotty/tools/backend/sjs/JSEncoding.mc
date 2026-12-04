@@ -88,18 +88,17 @@ object JSEncoding:
 
         def localSymbolName(sym: Symbol)(using Context): LocalName =
             localSymbolNames.getOrElseUpdate(sym, local:
-                #[ The emitter does not like local variables that start with a '$',
-                 * because it needs to encode them not to clash with emitter-generated
-                 * names. There are two common cases, caused by scalac-generated names:
-                 * - the `$this` parameter of tailrec methods and "extension" methods of
-                 *   AnyVals, which scalac knows as `nme.SELF`, and
-                 * - the `$outer` parameter of inner class constructors, which scalac
-                 *   knows as `nme.OUTER`.
-                 * We choose different base names for those two cases instead, so that
-                 * the avoidance mechanism of the emitter doesn't happen as a common
-                 * case. It can still happen for user-defined variables, but in that case
-                 * the emitter will deal with it.
-                ]#
+                # The emitter does not like local variables that start with a '$',
+                # because it needs to encode them not to clash with emitter-generated
+                # names. There are two common cases, caused by scalac-generated names:
+                # - the `$this` parameter of tailrec methods and "extension" methods of
+                #   AnyVals, which scalac knows as `nme.SELF`, and
+                # - the `$outer` parameter of inner class constructors, which scalac
+                #   knows as `nme.OUTER`.
+                # We choose different base names for those two cases instead, so that
+                # the avoidance mechanism of the emitter doesn't happen as a common
+                # case. It can still happen for user-defined variables, but in that case
+                # the emitter will deal with it.
                 base =
                     match sym.name:
                     case nme.SELF: "this$"  # instead of $this
@@ -121,9 +120,8 @@ object JSEncoding:
             if (returnLabelName.isEmpty): returnLabelName := Some(freshLabelName("_return"))
             returnLabelName.get
 
-        #[ If this `LocalNameGenerator` has a `returnLabelName` (often added in the
-         * construction of the `body` argument), wrap the resulting js.Tree to use that label.
-        ]#
+        # If this `LocalNameGenerator` has a `returnLabelName` (often added in the
+        # construction of the `body` argument), wrap the resulting js.Tree to use that label.
         def makeLabeledIfRequiresEnclosingReturn(tpe: jstpe.Type)(body: js.Tree)(using pos: ir.Position): js.Tree =
             match returnLabelName:
             case `None`: body
@@ -235,12 +233,11 @@ object JSEncoding:
 
     def encodeClassName(sym: Symbol)(using Context): ClassName =
         sym1 = if (sym.isAllOf(ModuleClass | JavaDefined)): sym.linkedClass else: sym
-        #[ Some rewirings:
-         * - scala.runtime.BoxedUnit to java.lang.Void, as the IR expects.
-         *   BoxedUnit$ is a JVM artifact.
-         * - scala.Nothing to scala.runtime.Nothing$.
-         * - scala.Null to scala.runtime.Null$.
-        ]#
+        # Some rewirings:
+        # - scala.runtime.BoxedUnit to java.lang.Void, as the IR expects.
+        #   BoxedUnit$ is a JVM artifact.
+        # - scala.Nothing to scala.runtime.Nothing$.
+        # - scala.Null to scala.runtime.Null$.
         if (sym1 == defn.BoxedUnitClass): jswkn.BoxedUnitClass
         else if (sym1 == defn.NothingClass): ScalaRuntimeNothingClassName
         else if (sym1 == defn.NullClass): ScalaRuntimeNullClassName
@@ -312,14 +309,12 @@ object JSEncoding:
             else: primitiveOrClassToTypeRef(t.symbol)
         # Common reference to a type such as scala.Int or java.lang.String
         case Types.ClassInfo(_, sym, _, _, _):
-            #[ We get here, for example, for genLoadModule, which invokes
-             * toTypeKind(moduleClassSymbol.info)
-            ]#
+            # We get here, for example, for genLoadModule, which invokes
+            # toTypeKind(moduleClassSymbol.info)
             primitiveOrClassToTypeRef(sym)
-        #[ AnnotatedType should (probably) be eliminated by erasure. However we know it happens for
-         * meta-annotated annotations (@(ann @getter) val x = 0), so we don't emit a warning.
-         * The type in the AnnotationInfo is an AnnotatedTpe. Tested in jvm/annotations.scala.
-        ]#
+        # AnnotatedType should (probably) be eliminated by erasure. However we know it happens for
+        # meta-annotated annotations (@(ann @getter) val x = 0), so we don't emit a warning.
+        # The type in the AnnotationInfo is an AnnotatedTpe. Tested in jvm/annotations.scala.
         case AnnotatedType(t, _) as a:
             #debuglog(s"typeKind of annotated type $a")
             toTypeRefInternal(t)

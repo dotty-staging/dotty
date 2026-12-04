@@ -113,7 +113,7 @@ class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], g
         # This is later than possible but correct.
         if compilerCallback != None: allUnits.foreach(u => compilerCallback.onSourceCompiled(u.source))
 
-    #[ Frees resources used by the code generation. Only call once per instance. ]#
+    # Frees resources used by the code generation. Only call once per instance.
     def close(): Unit =
         classfileWriter.close()
         match executor:

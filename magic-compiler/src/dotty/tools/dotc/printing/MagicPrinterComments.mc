@@ -329,10 +329,13 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
             commentDoc(comment) :: (if blankBetween(comment.span.end, following): Doc.blank :: Nil else: Nil)
 
     private def commentDoc(comment: Comment): Doc =
-        """ A Scala comment as Magic comment lines. Line comments `//...` become `#...` and
-            block comments `/*...*/` become `#[...]#`, unless they contain `#[` or `]#`, in
-            which case each of their lines becomes a line comment. Lines after the first
-            are indented relative to the start of the comment.
+        """ A Scala comment as Magic comment lines. Line comments `//...` become `#...`.
+            A block comment `/*...*/` on lines of its own becomes a line comment for each of
+            its lines, without the leading `*` of lines after the first and without an empty
+            first or last line. Lines after the first without a leading `*` are aligned with
+            the text of the first line. Other block comments become `#[...]#`, unless they contain
+            `#[` or `]#`, in which case each of their lines becomes a line comment. Lines after
+            the first are indented relative to the start of the comment.
         """
         def lineComment(text: String) = if text.startsWith("["): "# " + text else: "#" + text  # `#[` would start a block comment
 
@@ -343,7 +346,21 @@ private[printing] trait MagicPrinterComments(sourceComments: List[Comment])(usin
                 column = commentSource.column(comment.span.start)
                 val first :: rest = (body.split("\n", -1).toList.map(_.stripSuffix("\r")): @unchecked)
                 lines = first :: rest.map(line => line.drop(line.takeWhile(_ == c' ').length `min` column))
-                if body.contains("#[") or body.contains("]#"): lines.map(lineComment)
+                if not sharesLineWithCode(comment):
+                    first1 = first.stripPrefix("*")  # the second star of `/**`
+                    # Lines without a leading `*` are aligned with the text of the first line
+                    textColumn = column + 2
+
+                    rest1 =
+                        rest.map: line =>
+                            stripped = line.dropWhile(_ == c' ')
+                            if stripped.startsWith("*"): stripped.drop(1)
+                            else: line.drop(line.takeWhile(_ == c' ').length `min` textColumn)
+
+                    all = first1 :: rest1
+                    trimmed = all.dropWhile(_.isBlank).reverse.dropWhile(_.isBlank).reverse
+                    (if trimmed.isEmpty: List("") else: trimmed).map(lineComment)
+                else if body.contains("#[") or body.contains("]#"): lines.map(lineComment)
                 else:
                     opened = ("#[" + lines.head) :: lines.tail
                     last = if opened.last.isBlank: "" else: opened.last  # align `*/` with the comment

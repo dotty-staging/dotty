@@ -50,11 +50,10 @@ object SymDenotations:
         #assert(symbol.id != 4940, name)
 
         override open def hasUniqueSym: Boolean = exists
-        #[* Debug only
-        override def validFor_=(p: Period) = {
-          super.validFor_=(p)
-        }
-        ]#
+        # Debug only
+        #override def validFor_=(p: Period) = {
+        #super.validFor_=(p)
+        #}
         if (Config.checkNoSkolemsInInfo): assertNoSkolems(initInfo)
         # ------ Getting and setting fields -----------------------------
 
@@ -174,16 +173,15 @@ object SymDenotations:
                         atPhase(validFor.firstPhaseId)(completer.complete(self))
 
         #[protected[dotc]]# def info_=(tp: Type): Unit =
-            #[ // DEBUG
-             def illegal: String = s"illegal type for $this: $tp"
-            if (this is Module) // make sure module invariants that allow moduleClass and sourceModule to work are kept.
-              tp match {
-                case tp: ClassInfo => assert(tp.selfInfo.isInstanceOf[TermRefBySym], illegal)
-                case tp: NamedType => assert(tp.isInstanceOf[TypeRefBySym], illegal)
-                case tp: ExprType => assert(tp.resultType.isInstanceOf[TypeRefBySym], illegal)
-                case _ =>
-              }
-            ]#
+            # // DEBUG
+            #def illegal: String = s"illegal type for $this: $tp"
+            #if (this is Module) // make sure module invariants that allow moduleClass and sourceModule to work are kept.
+            #tp match {
+            #  case tp: ClassInfo => assert(tp.selfInfo.isInstanceOf[TermRefBySym], illegal)
+            #  case tp: NamedType => assert(tp.isInstanceOf[TypeRefBySym], illegal)
+            #  case tp: ExprType => assert(tp.resultType.isInstanceOf[TypeRefBySym], illegal)
+            #  case _ =>
+            #}
             if (Config.checkNoSkolemsInInfo): assertNoSkolems(tp)
             myInfo := tp
 
@@ -1087,16 +1085,15 @@ object SymDenotations:
 
         # ------ access to related symbols ---------------------------------
 
-        #[ Modules and module classes are represented as follows:
-         *
-         * object X extends Y { def f() }
-         *
-         * <module> lazy val X: X$ = new X$
-         * <module> class X$ extends Y { this: X.type => def f() }
-         *
-         * During completion, references to moduleClass and sourceModules are stored in
-         * the completers.
-        ]#
+        # Modules and module classes are represented as follows:
+        #
+        # object X extends Y { def f() }
+        #
+        # <module> lazy val X: X$ = new X$
+        # <module> class X$ extends Y { this: X.type => def f() }
+        #
+        # During completion, references to moduleClass and sourceModules are stored in
+        # the completers.
 
         def moduleClass(using Context): Symbol =
             """ If this a module, return the corresponding class, if this is a module, return itself,

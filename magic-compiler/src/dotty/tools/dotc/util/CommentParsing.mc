@@ -1,8 +1,6 @@
-#[
- * Port of DocStrings.scala from nsc
- * @author Martin Odersky
- * @author Felix Mulder
-]#
+# Port of DocStrings.scala from nsc
+# @author Martin Odersky
+# @author Felix Mulder
 # package dotty.tools.dotc.util
 from scala.collection import mutable
 

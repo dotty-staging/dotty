@@ -1,14 +1,12 @@
-#[
- * Scala (https://www.scala-lang.org)
- *
- * Copyright EPFL and Lightbend, Inc. dba Akka
- *
- * Licensed under Apache License 2.0
- * (http://www.apache.org/licenses/LICENSE-2.0).
- *
- * See the NOTICE file distributed with this work for
- * additional information regarding copyright ownership.
-]#
+# Scala (https://www.scala-lang.org)
+#
+# Copyright EPFL and Lightbend, Inc. dba Akka
+#
+# Licensed under Apache License 2.0
+# (http://www.apache.org/licenses/LICENSE-2.0).
+#
+# See the NOTICE file distributed with this work for
+# additional information regarding copyright ownership.
 
 # package dotty.tools
 # package backend.jvm
@@ -45,16 +43,14 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
 
             var maxStackGrowth := 0
 
-            #[ Method M1 for eliminating box-unbox pairs (see doc comment in the beginning of this file) ]#
+            # Method M1 for eliminating box-unbox pairs (see doc comment in the beginning of this file)
             def replaceBoxOperationsSingleCreation(creation: BoxCreation, finalCons: Set[BoxConsumer], boxKind: BoxKind, keepBox: Boolean): Unit =
-                #[
-                 * If the box is eliminated, all copy operations (loads, stores, others) of the box need to
-                 * be removed. This method returns all copy operations that should be removed.
-                 *
-                 * Returns `None` in case some exotic copy operation is found that cannot be removed
-                 * (DUP2_X1 and friends - these are never emitted by scalac). In this case, the box cannot
-                 * be eliminated.
-                ]#
+                # If the box is eliminated, all copy operations (loads, stores, others) of the box need to
+                # be removed. This method returns all copy operations that should be removed.
+                #
+                # Returns `None` in case some exotic copy operation is found that cannot be removed
+                # (DUP2_X1 and friends - these are never emitted by scalac). In this case, the box cannot
+                # be eliminated.
                 def copyOpsToEliminate: Option[Set[AbstractInsnNode]] =
                     var elidableCopyOps := Set.empty[AbstractInsnNode]
                     var replaceOK := True
@@ -115,25 +111,23 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                             else: toReplace(extraction.consumer) := loadOps
                             toDelete ++= extraction.allInsns - extraction.consumer
 
-            #[ Method M2 for eliminating box-unbox pairs (see doc comment in the beginning of this file) ]#
+            # Method M2 for eliminating box-unbox pairs (see doc comment in the beginning of this file)
             def replaceBoxOperationsMultipleCreations(allCreations: Set[BoxCreation], allConsumers: Set[BoxConsumer], boxKind: BoxKind): Unit =
-                #[
-                 * If a single-value size-1 box is eliminated, local variables slots holding the box are
-                 * reused to hold the unboxed value. In case there's an entry for that local variable in the
-                 * method's local variables table (debug info), adapt the type.
-                 *
-                 * If there are multiple entries for a local variable that's changing types, then all
-                 * entries for that variable are deleted - it's not obvious how to find the correct entry.
-                 * Note that scalac never re-uses local variable slots for non-overlapping locals. Also note
-                 * that all locals that are newly created during the optimizer don't have an entry either.
-                 *
-                 * Finally, note that variables that become unused are removed later from the table by
-                 * removeUnusedLocalVariableNodes in LocalOpt.
-                 *
-                 * Unlike modifications that affect the method's instructions (which uses toReplace etc.),
-                 * we can directly modify the local variable table - it does not affect the frames of the
-                 * ProdCons analysis.
-                ]#
+                # If a single-value size-1 box is eliminated, local variables slots holding the box are
+                # reused to hold the unboxed value. In case there's an entry for that local variable in the
+                # method's local variables table (debug info), adapt the type.
+                #
+                # If there are multiple entries for a local variable that's changing types, then all
+                # entries for that variable are deleted - it's not obvious how to find the correct entry.
+                # Note that scalac never re-uses local variable slots for non-overlapping locals. Also note
+                # that all locals that are newly created during the optimizer don't have an entry either.
+                #
+                # Finally, note that variables that become unused are removed later from the table by
+                # removeUnusedLocalVariableNodes in LocalOpt.
+                #
+                # Unlike modifications that affect the method's instructions (which uses toReplace etc.),
+                # we can directly modify the local variable table - it does not affect the frames of the
+                # ProdCons analysis.
                 def updateLocalVariableTypes(reTypedLocals: Map[Int, Type]): Unit =
                     lazy val localsByIndex = method.localVariables.asScala.groupBy(_.index)
                     for (index, tp) in reTypedLocals:
@@ -142,7 +136,7 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                         case Some(locals): locals `foreach` method.localVariables.remove
                         case _: ()
 
-                #[ Remove box creations - leave the boxed value(s) on the stack instead. ]#
+                # Remove box creations - leave the boxed value(s) on the stack instead.
                 def replaceCreationOps(): Unit =
                     for creation in allCreations:
                         match creation.loadInitialValues:
@@ -151,12 +145,10 @@ class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes):
                             toReplace(creation.valuesConsumer) := ops
                             toDelete ++= creation.allInsns - creation.valuesConsumer
 
-                #[
-                 * Replace a value extraction operation. For a single-value box, the extraction operation can
-                 * just be removed. An extraction from a multi-value box is replaced by POP operations for the
-                 * non-used values, and an xSTORE / xLOAD for the extracted value. Example: tuple3._2 becomes
-                 * POP; xSTORE n; POP; xLOAD n.
-                ]#
+                # Replace a value extraction operation. For a single-value box, the extraction operation can
+                # just be removed. An extraction from a multi-value box is replaced by POP operations for the
+                # non-used values, and an xSTORE / xLOAD for the extracted value. Example: tuple3._2 becomes
+                # POP; xSTORE n; POP; xLOAD n.
                 def replaceExtractionOps(): Unit =
                     if (boxKind.boxedTypes.lengthCompare(1) == 0):
                         # fast path for single-value boxes

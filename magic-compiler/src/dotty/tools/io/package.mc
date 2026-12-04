@@ -1,7 +1,6 @@
-#[ NSC -- new Scala compiler
- * Copyright 2005-2012 LAMP/EPFL
- * @author Paul Phillips
-]#
+# NSC -- new Scala compiler
+# Copyright 2005-2012 LAMP/EPFL
+# @author Paul Phillips
 
 # package dotty.tools
 # package io

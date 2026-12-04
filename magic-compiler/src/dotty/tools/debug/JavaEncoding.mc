@@ -16,9 +16,8 @@ private object JavaEncoding:
         case AnnotatedType(t, _): encode(t)
 
     def encode(sym: TypeSymbol)(using Context): String =
-        #[ When compiling Array.scala, the type parameter T is not erased and shows up in method
-         * signatures, e.g. `def apply(i: Int): T`. A TypeRef to T is replaced by ObjectReference.
-        ]#
+        # When compiling Array.scala, the type parameter T is not erased and shows up in method
+        # signatures, e.g. `def apply(i: Int): T`. A TypeRef to T is replaced by ObjectReference.
         if not sym.isClass: "java.lang.Object"
         else if sym.isPrimitiveValueClass: primitiveName(sym)
         else: className(sym)
@@ -59,10 +58,9 @@ private object JavaEncoding:
 
     private def className(sym: Symbol)(using Context): String =
         sym1 = if (sym.isAllOf(ModuleClass | JavaDefined)): sym.linkedClass else: sym
-        #[ Some re-wirings:
-         * - scala.Nothing to scala.runtime.Nothing$.
-         * - scala.Null to scala.runtime.Null$.
-        ]#
+        # Some re-wirings:
+        # - scala.Nothing to scala.runtime.Nothing$.
+        # - scala.Null to scala.runtime.Null$.
         if sym1 == defn.NothingClass: "scala.runtime.Nothing$"
         else if sym1 == defn.NullClass: "scala.runtime.Null$"
         else: sym1.javaClassName

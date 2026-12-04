@@ -65,7 +65,7 @@ object ClassPath:
         """ Expand single path entry"""
         wildSuffix = File.separator + "*"
 
-        #[ Get all subdirectories, jars, zips out of a directory. ]#
+        # Get all subdirectories, jars, zips out of a directory.
         def lsDir(dir: Directory, filt: String => Boolean = _ => True) =
             dir.list.filter(x => filt(x.name) and (x.isDirectory or x.ext.isJarOrZip)).map(_.path).toList
 

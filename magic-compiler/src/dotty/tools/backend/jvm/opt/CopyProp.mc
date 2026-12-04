@@ -1,14 +1,12 @@
-#[
- * Scala (https://www.scala-lang.org)
- *
- * Copyright EPFL and Lightbend, Inc. dba Akka
- *
- * Licensed under Apache License 2.0
- * (http://www.apache.org/licenses/LICENSE-2.0).
- *
- * See the NOTICE file distributed with this work for
- * additional information regarding copyright ownership.
-]#
+# Scala (https://www.scala-lang.org)
+#
+# Copyright EPFL and Lightbend, Inc. dba Akka
+#
+# Licensed under Apache License 2.0
+# (http://www.apache.org/licenses/LICENSE-2.0).
+#
+# See the NOTICE file distributed with this work for
+# additional information regarding copyright ownership.
 
 # package dotty.tools
 # package backend.jvm
@@ -267,24 +265,20 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
             var nullCheckAdded := False
             prodCons = budget.prodConsAnalyzer(method, owner)
 
-            #[
-             * Returns the producers for the stack value `inputSlot` consumed by `cons`, if the consumer
-             * instruction is the only consumer for all of these producers.
-             *
-             * If a producer has multiple consumers, or the value is the caught exception in a catch
-             * block, this method returns Set.empty.
-            ]#
+            # Returns the producers for the stack value `inputSlot` consumed by `cons`, if the consumer
+            # instruction is the only consumer for all of these producers.
+            #
+            # If a producer has multiple consumers, or the value is the caught exception in a catch
+            # block, this method returns Set.empty.
             def producersIfSingleConsumer(cons: AbstractInsnNode, inputSlot: Int): Set[AbstractInsnNode] =
-                #[
-                 * True if the values produced by `prod` are all the same. Most instructions produce a single
-                 * value. DUP and DUP2 (with a size-2 input) produce two equivalent values. However, there
-                 * are some exotic instructions that produce multiple non-equal values (DUP_X1, SWAP, ...).
-                 *
-                 * Assume we have `DUP_X2; POP`. In order to remove the `POP` we need to change the DUP_X2
-                 * into something else, which is not straightforward.
-                 *
-                 * Since scalac never emits any of those exotic bytecodes, we don't optimize them.
-                ]#
+                # True if the values produced by `prod` are all the same. Most instructions produce a single
+                # value. DUP and DUP2 (with a size-2 input) produce two equivalent values. However, there
+                # are some exotic instructions that produce multiple non-equal values (DUP_X1, SWAP, ...).
+                #
+                # Assume we have `DUP_X2; POP`. In order to remove the `POP` we need to change the DUP_X2
+                # into something else, which is not straightforward.
+                #
+                # Since scalac never emits any of those exotic bytecodes, we don't optimize them.
                 def producerHasSingleOutput(prod: AbstractInsnNode): Boolean =
                     match prod:
                     case (_: ExceptionProducer[_]) | (_: UninitializedLocalProducer):
@@ -311,10 +305,8 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
 
                 if (singleConsumer): prods else: Set.empty
 
-            #[
-             * For a POP instruction that is the single consumer of its producers, remove the POP and
-             * enqueue the producers.
-            ]#
+            # For a POP instruction that is the single consumer of its producers, remove the POP and
+            # enqueue the producers.
             def handleInitialPop(pop: AbstractInsnNode): Unit =
                 prods = producersIfSingleConsumer(pop, prodCons.frameAt(pop).stackTop)
                 if (prods.nonEmpty):
@@ -322,10 +314,8 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                     size = if (pop.getOpcode == POP2): 2 else: 1
                     queue ++= prods.map(ProducedValue(_, size))
 
-            #[
-             * Traverse the method in its initial state and collect all POP instructions and side effect
-             * free constructor invocations that can be eliminated.
-            ]#
+            # Traverse the method in its initial state and collect all POP instructions and side effect
+            # free constructor invocations that can be eliminated.
             def collectInitialPopsAndPureConstrs(): Unit =
                 it = method.instructions.iterator
                 while (it.hasNext):
@@ -337,12 +327,10 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                         if (ts.isSideEffectFreeConstructorCall(mi)): sideEffectFreeCreations += mi
                     case _: ()
 
-            #[
-             * Eliminate the `numArgs` inputs of the instruction `prod` (which was eliminated). For
-             * each input value
-             *   - if the `prod` instruction is the single consumer, enqueue the producers of the input
-             *   - otherwise, insert a POP instruction to POP the input value
-            ]#
+            # Eliminate the `numArgs` inputs of the instruction `prod` (which was eliminated). For
+            # each input value
+            #   - if the `prod` instruction is the single consumer, enqueue the producers of the input
+            #   - otherwise, insert a POP instruction to POP the input value
             def handleInputs(prod: AbstractInsnNode, numArgs: Int): Unit =
                 frame = prodCons.frameAt(prod)
                 pops = mutable.ListBuffer.empty[InsnNode]
@@ -357,7 +345,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                 handle(numArgs - 1)  # handle stack offsets (numArgs - 1) to 0
                 if (pops.nonEmpty): toInsertBefore(prod) := pops.toList
 
-            #[ Eliminate LMF `indy` and its inputs. ]#
+            # Eliminate LMF `indy` and its inputs.
             def handleClosureInst(indy: InvokeDynamicInsnNode): Unit =
                 toRemove += indy
                 callGraph.removeClosureInstantiation(indy, method)
@@ -573,13 +561,11 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                 case (store: VarInsnNode, _): store.`var` == load.asInstanceOf[VarInsnNode].`var`
                 case _: False
 
-        #[
-         * Try to pair `insn` with its correspondent on the stack
-         *   - if the stack top is a store and `insn` is a corresponding load, create a pair
-         *   - otherwise, check the two top stack values for `null; store`. if it matches, create
-         *     a pair and continue pairing `insn` on the remaining stack
-         *   - otherwise, empty the stack and mark the local variables in it live
-        ]#
+        # Try to pair `insn` with its correspondent on the stack
+        #   - if the stack top is a store and `insn` is a corresponding load, create a pair
+        #   - otherwise, check the two top stack values for `null; store`. if it matches, create
+        #     a pair and continue pairing `insn` on the remaining stack
+        #   - otherwise, empty the stack and mark the local variables in it live
         def tryToPairInstruction(insn: AbstractInsnNode): Unit =
             @tailrec def emptyStack(): Unit =
                 if (pairStartStack.nonEmpty):

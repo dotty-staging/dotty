@@ -772,12 +772,10 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
                 actual = captured ++ hidden
                 partPeaks = PeaksPair(actual.allPeaks, hidden.allPeaks)
 
-                #[
-                println(i"""check parts $parts
-                           |current = ${currentPeaks.actual}/${currentPeaks.hidden}
-                           |new = $captured/${captured.hiddenSet.pruned}
-                           |new = ${captured.peaks}/${captured.hiddenSet.pruned.peaks}""")
-                ]#
+                #println(i"""check parts $parts
+                #         |current = ${currentPeaks.actual}/${currentPeaks.hidden}
+                #         |new = $captured/${captured.hiddenSet.pruned}
+                #         |new = ${captured.peaks}/${captured.hiddenSet.pruned.peaks}""")
 
                 def clashingPart(argPeaks: Refs, selector: PeaksPair => Refs): Type =
                     match partsWithPeaks.find((prev, prevPeaks) => not selector(prevPeaks).sharedPeaks(argPeaks).isEmpty):

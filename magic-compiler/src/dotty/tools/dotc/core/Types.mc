@@ -3078,13 +3078,12 @@ object Types extends TypeUtils, TypeApplications:
 
     # --- FlexibleType -----------------------------------------------------------------
 
-    #[ A flexible type is a type with a custom subtyping relationship.
-     * It is used by explicit nulls to represent a type coming from Java which can be
-     * considered as nullable or non-nullable depending on the context, in a similar way to Platform
-     * Types in Kotlin. A `FlexibleType(T)` generally behaves like a type variable with special bounds
-     * `T | Null .. T`, so that `T | Null <: FlexibleType(T) <: T`.
-     * A flexible type will be erased to its original type `T`.
-    ]#
+    # A flexible type is a type with a custom subtyping relationship.
+    # It is used by explicit nulls to represent a type coming from Java which can be
+    # considered as nullable or non-nullable depending on the context, in a similar way to Platform
+    # Types in Kotlin. A `FlexibleType(T)` generally behaves like a type variable with special bounds
+    # `T | Null .. T`, so that `T | Null <: FlexibleType(T) <: T`.
+    # A flexible type will be erased to its original type `T`.
     object FlexibleType:
         def apply(tp: Type)(using Context): Type =
             assert(tp.isValueType, s"Should not flexify {tp}")
@@ -4917,14 +4916,13 @@ object Types extends TypeUtils, TypeApplications:
                         match tycon.info:
                         case (_: RealTypeBounds): recAbstractTypeConstructor(pat)
                         case TypeAlias(HKTypeLambda(onlyParam :: Nil, resType: RefinedType) as tl):
-                            #[ Unlike for eta-expanded classes, the typer does not automatically
-                             * dealias poly type aliases to refined types. So we have to give them
-                             * a chance here.
-                             * We are quite specific about the shape of type aliases that we are willing
-                             * to dealias this way, because we must not dealias arbitrary type constructors
-                             * that could refine the bounds of the captures; those would amount of
-                             * type-test + capture combos, which are out of the specced match types.
-                            ]#
+                            # Unlike for eta-expanded classes, the typer does not automatically
+                            # dealias poly type aliases to refined types. So we have to give them
+                            # a chance here.
+                            # We are quite specific about the shape of type aliases that we are willing
+                            # to dealias this way, because we must not dealias arbitrary type constructors
+                            # that could refine the bounds of the captures; those would amount of
+                            # type-test + capture combos, which are out of the specced match types.
                             rec(pat.superType, variance)
                         case _: MatchTypeCaseError.Alias(tyconSym)
                 case AppliedType(tycon: TypeParamRef, _) as pat if variance == 1: recAbstractTypeConstructor(pat)
@@ -4935,10 +4933,9 @@ object Types extends TypeUtils, TypeApplications:
                         refinedMemberBounds = refinedMember.info
                         captureBounds = caseLambda.paramInfos(num)
                         if captureBounds.contains(refinedMemberBounds):
-                            #[ In this case, we know that any member we eventually find during reduction
-                             * will have bounds that fit in the bounds of the capture. Therefore, no
-                             * type-test + capture combo is necessary, and we can apply the specced match types.
-                            ]#
+                            # In this case, we know that any member we eventually find during reduction
+                            # will have bounds that fit in the bounds of the capture. Therefore, no
+                            # type-test + capture combo is necessary, and we can apply the specced match types.
                             capture = rec(alias, variance = 0).asInstanceOf[MatchTypeCasePattern.Capture]
                             MatchTypeCasePattern.TypeMemberExtractor(refinedName, capture)
                         else:
@@ -5333,7 +5330,7 @@ object Types extends TypeUtils, TypeApplications:
     object UnspecifiedErrorType extends ErrorType:
         override def msg(using Context): Message = em"unspecified error"
 
-    #[ Type used to track Select nodes that could not resolve a member and their qualifier is a scala.Dynamic. ]#
+    # Type used to track Select nodes that could not resolve a member and their qualifier is a scala.Dynamic.
     object TryDynamicCallType extends FlexType
 
     abstract case class WildcardType(optBounds: Type) extends CachedGroundType, TermType:
