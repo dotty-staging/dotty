@@ -1,6 +1,7 @@
 # package dotty
 # package tools
 # package scripting
+from .TestCategories import BootstrappedOnlyTests
 from .org.junit import Test, AfterClass
 from .org.junit.Assert import assertEquals
 from .org.junit.Assume import assumeFalse

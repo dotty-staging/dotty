@@ -6251,7 +6251,7 @@ object Types extends TypeUtils, TypeApplications:
     abstract class TypeTraverser(using Context) extends TypeAccumulator[Unit]:
         def traverse(tp: Type): Unit
         open def apply(x: Unit, tp: Type): Unit = traverse(tp)
-        protected def traverseChildren(tp: Type): Unit = foldOver((), tp)
+        protected open def traverseChildren(tp: Type): Unit = foldOver((), tp)
 
     open class ExistsAccumulator(p: Type => Boolean, override open val stopAt: StopAt, forceLazy: Boolean)(using Context) extends TypeAccumulator[Boolean]:
         open def apply(x: Boolean, tp: Type): Boolean =

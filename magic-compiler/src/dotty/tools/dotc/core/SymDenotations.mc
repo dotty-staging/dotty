@@ -962,7 +962,7 @@ object SymDenotations:
                 """
                 match pre:
                 case (_: ThisType): True
-                case (pre: TermRef) if pre.isStable: isThisPrefix(pre.underlying)
+                case (pre: TermRef): isThisPrefix(pre.underlying) and pre.prefix.isStable
                 case _: False
 
             def isProtectedAccessOK: Boolean =

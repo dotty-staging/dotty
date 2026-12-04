@@ -1,6 +1,7 @@
 # package dotty
 # package tools
 # package dotc
+from .TestCategories import BootstrappedOnlyTests, CoverageCompilationTests
 from .org.junit import AfterClass, Ignore, Test
 from .org.junit.experimental.categories import Category
 from scala.concurrent.duration import *
@@ -121,7 +122,7 @@ from java.nio.file import *
 
                     SeparateCompilationSource("testPlugins", dir, flags, compileDir)
 
-            new CompilationTest(targets)
+            CompilationTest(targets)
 
         compileFilesInDir("tests/plugins/neg").checkExpectedErrors()
         compileDir("tests/plugins/custom/analyzer", withCompilerOptions.`and`("-Yretain-trees")).checkCompile()

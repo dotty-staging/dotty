@@ -290,7 +290,7 @@ class ScalaToMagicConversion extends DottyTest:
    *  untranslatable parts in strings and comments, but have no untranslatable parts.
    *  The `UNTRANSLATABLE` line is not printed for them.
    */
-  private val mentionsUntranslatableMarkers = Set("MagicPrinter", "MagicPrinterTest", "ScalaToMagicConversion")
+  private val mentionsUntranslatableMarkers = Set("MagicPrinter", "MagicPrinterTest", "ScalaToMagicConversion", "ParallelTesting")
 
   private def convert(paths: List[Path], out: (Path, List[String]) => Path, crossSource: Boolean): Unit =
     var clean, untranslatable, failed, skipped, crashed, split = 0

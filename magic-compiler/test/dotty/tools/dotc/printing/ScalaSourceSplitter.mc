@@ -140,12 +140,23 @@ object ScalaSourceSplitter:
 
     private def isImport(stat: Tree) = stat.isInstanceOf[ImportOrExport]
 
+    private abstract class SourceTraverser extends UntypedTreeTraverser:
+        """ A traverser that also visits the annotations of definitions, which
+            `UntypedTreeTraverser` skips. Annotations refer to definitions like other code,
+            as in `@Category(Array(classOf[BootstrappedOnlyTests]))`.
+        """
+        override protected def traverseChildren(tree: Tree)(using Context): Unit =
+            match tree:
+            case (tree: MemberDef): tree.mods.annotations.foreach(traverse)
+            case _: ()
+            super.traverseChildren(tree)
+
     private def namesIn(trees: List[Tree])(using Context): Set[String] =
         """ The names of the identifiers and selections in `trees`"""
         names = collection.mutable.Set[String]()
 
         collect =
-            new UntypedTreeTraverser:
+            new SourceTraverser:
                 def traverse(tree: Tree)(using Context): Unit =
                     match tree:
                     case Ident(name): names += name.toString
@@ -189,7 +200,7 @@ object ScalaSourceSplitter:
             parents = collection.mutable.ListBuffer[Tree]()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case (impl: Template): parents ++= impl.parents
@@ -204,7 +215,7 @@ object ScalaSourceSplitter:
             names = collection.mutable.Set[String]()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case (tdef: TypeDef) if tdef.mods.`is`(Sealed): names += tdef.name.toString
@@ -435,7 +446,7 @@ object ScalaSourceSplitter:
             aliases = collection.mutable.Map[String, List[String]]()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case Import(qual, sels):
@@ -455,7 +466,7 @@ object ScalaSourceSplitter:
             names = collection.mutable.Set[String]()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case (tree: MemberDef): names += tree.name.toString
@@ -482,7 +493,7 @@ object ScalaSourceSplitter:
             names = collection.mutable.Set[String]()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case PackageDef(_, stats): for case (stat: MemberDef) in stats: names += stat.name.toString
@@ -516,7 +527,7 @@ object ScalaSourceSplitter:
                     (clausePackages.map(_ ++ names) ++ wildcardImports.map(_ ++ names) :+ names).find(members.contains)
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case Import(qual, sels):
@@ -568,7 +579,7 @@ object ScalaSourceSplitter:
                     case _: ()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case GenFrom(pat, _, _): addPattern((), pat)
@@ -585,7 +596,7 @@ object ScalaSourceSplitter:
             names = collection.mutable.Set[String]()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case Ident(name): names += name.toString
@@ -600,7 +611,7 @@ object ScalaSourceSplitter:
             names = collection.mutable.Set[String]()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     def traverse(tree: Tree)(using Context): Unit =
                         match tree:
                         case Select(_, name): names += name.toString
@@ -623,7 +634,7 @@ object ScalaSourceSplitter:
             val `uses` = collection.mutable.ListBuffer[(String, List[Set[String]])]()
 
             collect =
-                new UntypedTreeTraverser:
+                new SourceTraverser:
                     var enclosing: List[Set[String]] := Nil  # the members of the enclosing classes
 
                     def traverse(tree: Tree)(using Context): Unit =
@@ -720,6 +731,10 @@ object ScalaSourceSplitter:
                 case (tree: Block):
                     tree1 = super.transform(tree).asInstanceOf[Block]
                     cpy.Block(tree1)(redirectImports(tree1.stats), tree1.expr)
+                case (tree: MemberDef):
+                    # `UntypedTreeMap` does not transform the annotations of definitions
+                    tree1 = super.transform(tree).asInstanceOf[MemberDef]
+                    tree1.withMods(tree1.mods.withAnnotations(tree1.mods.annotations.mapConserve(transform)))
                 case _: super.transform(tree)
 
         private def withImports(tree: Tree, imports: List[Tree]): Tree =

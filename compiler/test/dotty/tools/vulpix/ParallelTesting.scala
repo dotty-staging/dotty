@@ -939,7 +939,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
       }
 
       // check that the rewritten code compiles
-      new CompilationTest(testSource).checkCompile()
+      CompilationTest(testSource).checkCompile()
     }
 
     override def onSuccess(testSource: TestSource, reporters: Seq[TestReporter], logger: LoggedRunnable) =
@@ -1209,19 +1209,13 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
   ) {
     import org.junit.Assert.fail
 
-    def this(target: TestSource) =
-      this(List(target), 1, true, None, false, false)
-
-    def this(targets: List[TestSource]) =
-      this(targets, 1, true, None, false, false)
-
     def copy(targets: List[TestSource],
       times: Int = times,
       shouldDelete: Boolean = shouldDelete,
       threadLimit: Option[Int] = threadLimit,
       shouldFail: Boolean = shouldFail,
       shouldSuppressOutput: Boolean = shouldSuppressOutput): CompilationTest =
-        CompilationTest(targets, times, shouldDelete, threadLimit, shouldFail, shouldSuppressOutput)
+        new CompilationTest(targets, times, shouldDelete, threadLimit, shouldFail, shouldSuppressOutput)
 
     def name: String =
       targets.headOption.map(_.name).getOrElse("???")
@@ -1422,6 +1416,12 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
 
   object CompilationTest:
 
+    def apply(target: TestSource): CompilationTest =
+      new CompilationTest(List(target), 1, true, None, false, false)
+
+    def apply(targets: List[TestSource]): CompilationTest =
+      new CompilationTest(targets, 1, true, None, false, false)
+
     /** Compose test targets from `tests`
      *
      *  It does this, only if all the tests are mutually compatible.
@@ -1496,7 +1496,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
       flags,
       createOutputDirsForFile(sourceFile, parent, outDir)
     )
-    new CompilationTest(target)
+    CompilationTest(target)
   }
 
   /** Compiles a directory `f` using the supplied `flags`. This method does
@@ -1530,7 +1530,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     targetDir.mkdirs()
 
     val target = JointCompilationSource(testGroup.name, randomized, flags, targetDir)
-    new CompilationTest(target)
+    CompilationTest(target)
   }
 
   /** Compiles all `files` together as a single compilation run. It is given a
@@ -1546,7 +1546,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     val target = JointCompilationSource(testGroup.name, files.map(new JFile(_)).toArray, flags, targetDir)
 
     // Create a CompilationTest and let the user decide whether to execute a pos or a neg test
-    new CompilationTest(target)
+    CompilationTest(target)
   }
 
   /** This function compiles the files and folders contained within directory
@@ -1592,7 +1592,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
       .filter(picklerDirFilter)
 
     // Create a CompilationTest and let the user decide whether to execute a pos or a neg test
-    new CompilationTest(targets)
+    CompilationTest(targets)
   }
 
   /** A two step compilation test for best effort compilation pickling and unpickling.
@@ -1680,8 +1680,8 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
       }
 
     new BestEffortOptionsTest(
-      new CompilationTest(bestEffortTargets).keepOutput,
-      new CompilationTest(fromTastyTargets).keepOutput,
+      CompilationTest(bestEffortTargets).keepOutput,
+      CompilationTest(fromTastyTargets).keepOutput,
       bestEffortDirs,
       shouldDelete = true
     )
@@ -1728,8 +1728,8 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     }.unzip3
 
     BestEffortOptionsTest(
-      new CompilationTest(step1Targets).keepOutput,
-      new CompilationTest(step2Targets).keepOutput,
+      CompilationTest(step1Targets).keepOutput,
+      CompilationTest(step2Targets).keepOutput,
       bestEffortDirs,
       shouldDelete = true
     )
@@ -1781,7 +1781,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     }
 
     // Create a CompilationTest and let the user decide whether to execute a pos or a neg test
-    new CompilationTest(targets)
+    CompilationTest(targets)
   }
 
   private def getCharsetFromEncodingOpt(flags: TestFlags) =
