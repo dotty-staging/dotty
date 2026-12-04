@@ -895,6 +895,9 @@ object Trees:
         def parents(using Context): List[Tree[T]] = parentsOrDerived  # overridden by DerivingTemplate
         def derived: List[untpd.Tree] = Nil  # overridden by DerivingTemplate
 
+        def selfDef: ValDef[T] = _self_
+        """ The same as `self`, under a name that is not a keyword in Magic"""
+
     abstract class ImportOrExport[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends DenotingTree[T]:
         type ThisTree[#[+]#T <: Untyped] <: ImportOrExport[T]
         val expr: Tree[T]

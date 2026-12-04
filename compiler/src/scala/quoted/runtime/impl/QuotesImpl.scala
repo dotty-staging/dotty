@@ -297,7 +297,7 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
         def parents: List[Tree] =
           self.rhs.asInstanceOf[tpd.Template].parents
         def self: Option[ValDef] =
-          optional(self.rhs.asInstanceOf[tpd.Template].self)
+          optional(self.rhs.asInstanceOf[tpd.Template].selfDef)
         def body: List[Statement] =
           self.rhs.asInstanceOf[tpd.Template].body
       end extension
