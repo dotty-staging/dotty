@@ -22,7 +22,7 @@ trait UniqueMessagePositions extends Reporter:
         super.isHidden(dia)
         or dia.pos.exists and not ctx.settings.YshowSuppressedErrors.value and (dia.pos.start `to` dia.pos.end).exists(offset => positions.get((ctx.source, offset)).exists(_.hides(dia)))
 
-    override open def markReported(dia: Diagnostic)(using Context): Unit =
+    override def markReported(dia: Diagnostic)(using Context): Unit =
         if dia.pos.exists:
             for offset in dia.pos.start `to` dia.pos.end:
                 match positions.get((ctx.source, offset)):

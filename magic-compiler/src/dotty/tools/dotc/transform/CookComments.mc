@@ -4,7 +4,7 @@ from .dotty.tools.dotc.core.Contexts import *
 from .dotty.tools.dotc.core.ContextOps import *
 from .dotty.tools.dotc.typer import Docstrings
 
-open class CookComments extends MegaPhase.MiniPhase:
+class CookComments extends MegaPhase.MiniPhase:
     override open def phaseName: String = CookComments.name
     override open def description: String = CookComments.description
 

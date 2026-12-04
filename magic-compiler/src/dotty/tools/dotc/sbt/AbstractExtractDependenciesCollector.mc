@@ -59,7 +59,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
     # Only reference DependencyByMacroExpansion if it an be found on the classpath,
     # as it was added later to the zinc.apiinfo DependencyContext enum
     # e.g. pre 1.10.x sbt would throw java.lang.NoSuchFieldError errors here
-    open lazy val allowsDependencyByMacroExpansion =
+    lazy val allowsDependencyByMacroExpansion =
         classOf[DependencyContext].getFields().exists(_.getName() == "DependencyByMacroExpansion")
 
     private def addMacroDependency(trees: List[Tree])(using Context): Unit =
@@ -86,12 +86,12 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
             # can happen for constructor proxies. Test case is pos-macros/i13532.
             True
 
-    #[protected]# open def recordInlineCallArgs(tree: Tree)(using Context) =
+    #[protected]# def recordInlineCallArgs(tree: Tree)(using Context) =
         match tree:
         case TypeApply(fun, args) if fun.symbol.`is`(Inline): addMacroDependency(args)
         case _: ()
 
-    #[protected]# open def recordTree(tree: Tree)(using Context): Unit =
+    #[protected]# def recordTree(tree: Tree)(using Context): Unit =
         match tree:
         case Match(selector, _): addPatMatDependency(selector.tpe)
         case Import(expr, selectors):
@@ -214,14 +214,14 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
                 case (tp: ParamRef): traverse(tp.underlying)
                 case _: traverseChildren(tp)
 
-    open def addTypeDependency(tpe: Type)(using Context): Unit =
+    def addTypeDependency(tpe: Type)(using Context): Unit =
         traverser =
             new TypeDependencyTraverser:
                 def addDependency(symbol: Symbol) = addMemberRefDependency(symbol)
 
         traverser.traverse(tpe)
 
-    open def addPatMatDependency(tpe: Type)(using Context): Unit =
+    def addPatMatDependency(tpe: Type)(using Context): Unit =
         traverser =
             new TypeDependencyTraverser:
                 def addDependency(symbol: Symbol) =

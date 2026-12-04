@@ -632,7 +632,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
         js.UnaryOp(js.UnaryOp.Throw, js.JSNew(js.JSGlobalRef("TypeError"), js.StringLiteral(msg) :: Nil))
 
     # Parameters participating in overload resolution.
-    abstract class Exported(open val sym: Symbol, open val params: scala.collection.immutable.IndexedSeq[JSParamInfo]):
+    abstract class Exported(val sym: Symbol, val params: scala.collection.immutable.IndexedSeq[JSParamInfo]):
         assert(not params.exists(_.capture), "illegal capture params in Exported")
 
         private val paramsHasDefault =
@@ -641,25 +641,25 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                 targetSym = targetSymForDefaultGetter(sym)
                 params.indices.map(i => defaultGetterDenot(targetSym, sym, i).exists)
 
-        open def hasDefaultAt(paramIndex: Int): Boolean =
+        def hasDefaultAt(paramIndex: Int): Boolean =
             paramIndex < paramsHasDefault.size and paramsHasDefault(paramIndex)
 
-        open val hasRepeatedParam = params.nonEmpty and params.last.repeated
+        val hasRepeatedParam = params.nonEmpty and params.last.repeated
 
-        open val minArgc =
+        val minArgc =
             # Find the first default param or repeated param
             params.indices.find(i => hasDefaultAt(i) or params(i).repeated).getOrElse(params.size)
 
-        open val maxNonRepeatedArgc = if (hasRepeatedParam): params.size - 1 else: params.size
+        val maxNonRepeatedArgc = if (hasRepeatedParam): params.size - 1 else: params.size
         open def pos: SourcePosition = sym.sourcePos
 
-        open def exportArgTypeAt(paramIndex: Int): Type =
+        def exportArgTypeAt(paramIndex: Int): Type =
             if (paramIndex < params.length): params(paramIndex).info
             else:
                 assert(hasRepeatedParam, i"{sym} does not have varargs nor enough params for {paramIndex}")
                 params.last.info
 
-        open def typeInfo: String = sym.info.toString
+        def typeInfo: String = sym.info.toString
         def genBody(formalArgsRegistry: FormalArgsRegistry): js.Tree
 
     private class ExportedSymbol(sym: Symbol, static: Boolean) extends Exported(sym, sym.jsParamInfos.toIndexedSeq):
@@ -722,14 +722,14 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             if (index < 0): m += (key, List(elem)) else: m(index) := (key, elem :: m(index)._2)
         m.toList
 
-    open class FormalArgsRegistry(open val minArgc: Int, needsRestParam: Boolean):
+    class FormalArgsRegistry(val minArgc: Int, needsRestParam: Boolean):
         private val fixedParamNames: scala.collection.immutable.IndexedSeq[jsNames.LocalName] =
             (0 `until` minArgc).toIndexedSeq.map(_ => freshLocalIdent("arg")(using NoPosition).name)
 
         private val restParamName: jsNames.LocalName | Null =
             if (needsRestParam): freshLocalIdent("rest")(using NoPosition).name else: None
 
-        open def genFormalArgs()(using pos: Position): (List[js.ParamDef], Option[js.ParamDef]) =
+        def genFormalArgs()(using pos: Position): (List[js.ParamDef], Option[js.ParamDef]) =
             fixedParamDefs =
                 fixedParamNames.toList.map: paramName =>
                     js.ParamDef(js.LocalIdent(paramName), NoOriginalName, jstpe.AnyType, mutable = False)
@@ -741,11 +741,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
 
             (fixedParamDefs, restParam)
 
-        open def genArgRef(index: Int)(using pos: Position): js.Tree =
+        def genArgRef(index: Int)(using pos: Position): js.Tree =
             if (index < minArgc): js.VarRef(fixedParamNames(index))(jstpe.AnyType)
             else: js.JSSelect(genRestArgRef(), js.IntLiteral(index - minArgc))
 
-        open def genVarargRef(fixedParamCount: Int)(using pos: Position): js.Tree =
+        def genVarargRef(fixedParamCount: Int)(using pos: Position): js.Tree =
             assert(
                 fixedParamCount >= minArgc,
                 s"genVarargRef({fixedParamCount}) with minArgc = {minArgc} at {pos}"
@@ -759,11 +759,11 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
                     List(js.IntLiteral(fixedParamCount - minArgc))
                 )
 
-        open def genRestArgRef()(using pos: Position): js.Tree =
+        def genRestArgRef()(using pos: Position): js.Tree =
             assert(restParamName != None, s"trying to generate a reference to non-existent rest param at {pos}")
             js.VarRef(restParamName)(jstpe.AnyType)
 
-        open def genAllArgsRefsForForwarder()(using pos: Position): List[js.TreeOrJSSpread] =
+        def genAllArgsRefsForForwarder()(using pos: Position): List[js.TreeOrJSSpread] =
             fixedArgRefs = fixedParamNames.toList.map(paramName => js.VarRef(paramName)(jstpe.AnyType))
             if (restParamName != None):
                 restArgRef = js.VarRef(restParamName)(jstpe.AnyType)

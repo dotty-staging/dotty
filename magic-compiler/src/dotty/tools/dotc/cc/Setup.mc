@@ -86,7 +86,7 @@ end Setup
 
 from .Setup import *
 
-open class Setup extends PreRecheck, SymTransformer, SetupAPI:
+class Setup extends PreRecheck, SymTransformer, SetupAPI:
     """ Phase that sets up everything for capture checking.
 
         A tree traverser that prepares a compilation unit to be capture checked.
@@ -139,7 +139,7 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
         else: symd.flags
     end newFlagsFor
 
-    open def isPreCC(sym: Symbol)(using Context): Boolean =
+    def isPreCC(sym: Symbol)(using Context): Boolean =
         """ Symbol is a term member of a class that was not capture checked
             The info of these symbols is made fluid.
         """
@@ -187,7 +187,7 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
         else: symd
     end transformSym
 
-    open def toResultInReturnType(sym: Symbol)(tp: Type)(using Context): Type =
+    def toResultInReturnType(sym: Symbol)(tp: Type)(using Context): Type =
         """ Apply toResult to the return types of def methods, so that local `any` capabilties
             are mapped to `fresh` in the return type of the resulting methodic types.
         """
@@ -517,14 +517,14 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
         toBeUpdated -= sym
 
     extension (sym: Symbol):
-        open def nextInfo(using Context): Type =
+        def nextInfo(using Context): Type =
             """ The info of `sym` at the CheckCaptures phase"""
             atPhase(thisPhase.next)(sym.info)
 
-    open val capturedBy: mutable.Map[Symbol, Symbol] = mutable.Map.empty
-    open val anonFunCallee: mutable.Map[Symbol, Symbol] = mutable.Map.empty
+    val capturedBy: mutable.Map[Symbol, Symbol] = mutable.Map.empty
+    val anonFunCallee: mutable.Map[Symbol, Symbol] = mutable.Map.empty
 
-    open def setupTraverser(checker: CheckerAPI) =
+    def setupTraverser(checker: CheckerAPI) =
         """ A traverser that adds knownTypes and updates symbol infos"""
         new TreeTraverserWithPreciseImportContexts:
             from .checker import *
@@ -808,7 +808,7 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case _: False
         .showing(i"instance can be impure {tp} = {result}", capt)
 
-    open def needsVariable(tp: Type)(using Context): Boolean =
+    def needsVariable(tp: Type)(using Context): Boolean =
         """ Should a capture set variable be added on type `tp`?
             Notable exceptions are:
              - If type refers to a class which is Pure, or it is Any, it does not need a variable.
@@ -830,7 +830,7 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case AnnotatedType(parent, _): needsVariable(parent)
             case _: False
 
-    open def decorate(tp: Type, added: CaptureSet.Refs => CaptureSet, handleAlias: Type => Type, typeArgFormal: Type = NoType)(using Context): Type =
+    def decorate(tp: Type, added: CaptureSet.Refs => CaptureSet, handleAlias: Type => Type, typeArgFormal: Type = NoType)(using Context): Type =
         """ Add a capture set variable or <fluid> set to `tp` if necessary.
             Dealias `tp` (but keep annotations and opaque types) if doing
             so ends up adding a capture set.
@@ -900,7 +900,7 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
         _anonymous_()
 
-    open def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit =
+    def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit =
         """ Run setup on a compilation unit with given `tree`.
             @param recheckDef   the function to run for completing a val or def
         """
@@ -986,7 +986,7 @@ open class Setup extends PreRecheck, SymTransformer, SetupAPI:
         if not tpt.span.isZeroExtent and enclosingInlineds.isEmpty:
             todoAtPostCheck += (ctx1 => checkWellformed(parent, ann, tpt)(using ctx1.withOwner(ctx.owner)))
 
-    open def postCheck()(using Context): Unit =
+    def postCheck()(using Context): Unit =
         """ Run all well formedness tests that were deferred to post check"""
         for chk in todoAtPostCheck: chk(ctx)
         todoAtPostCheck.clear()

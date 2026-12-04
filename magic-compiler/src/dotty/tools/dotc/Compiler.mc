@@ -51,7 +51,7 @@ open class Compiler:
     # when the underlying issue is fixed, please update dotc.profiler.RealProfiler.chromeTrace logic
     private var runId: Periods.RunId := Periods.InitialRunId
 
-    open def nextRunId: Periods.RunId =
+    def nextRunId: Periods.RunId =
         runId += 1
         runId
 

@@ -328,7 +328,7 @@ object ClassfileConstants:
     from .Flags import *
 
     abstract class FlagTranslation:
-        #[protected]# open def baseFlags(jflags: Int): FlagSet = EmptyFlags
+        #[protected]# def baseFlags(jflags: Int): FlagSet = EmptyFlags
         #[protected]# open def isClass: Boolean = False
 
         private def translateFlag(jflag: Int): FlagSet =
@@ -360,7 +360,7 @@ object ClassfileConstants:
             res := addFlag(res, jflags & JAVA_ACC_ANNOTATION)
             res
 
-        open def flags(jflags: Int): FlagSet = translateFlags(jflags, baseFlags(jflags))
+        def flags(jflags: Int): FlagSet = translateFlags(jflags, baseFlags(jflags))
 
     val classTranslation: FlagTranslation =
         new FlagTranslation:

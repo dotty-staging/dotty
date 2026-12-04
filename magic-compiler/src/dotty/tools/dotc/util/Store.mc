@@ -3,20 +3,20 @@ object Store:
     open class Location[T](private[Store] val idx: Int) extends AnyVal
     val empty: Store = new Store(Array())
 
-open class Store(private val elems: Array[AnyRef | Null]) extends AnyVal:
+class Store(private val elems: Array[AnyRef | Null]) extends AnyVal:
     from .Store import *
 
-    open def newLocation[T](): (Location[T], Store) =
+    def newLocation[T](): (Location[T], Store) =
         elems1 = new Array[AnyRef | Null](elems.length + 1)
         System.arraycopy(elems, 0, elems1, 0, elems.length)
         (new Location(elems.length), new Store(elems1))
 
-    open def newLocation[T](initial: T): (Location[T], Store) =
+    def newLocation[T](initial: T): (Location[T], Store) =
         val (loc, store) = newLocation[T]()
         store.elems(loc.idx) := initial.asInstanceOf[AnyRef | Null]
         (loc, store)
 
-    open def updated[T](loc: Location[T], value: T): Store =
+    def updated[T](loc: Location[T], value: T): Store =
         elems1 = elems.clone
         elems1(loc.idx) := value.asInstanceOf[AnyRef | Null]
         new Store(elems1)

@@ -10,7 +10,7 @@ from .core.StdNames import nme
 from .core.Symbols import *
 from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
-open class AddLocalJSFakeNews extends MiniPhase:
+class AddLocalJSFakeNews extends MiniPhase:
     """ Adds fake calls to the constructors of local JS classes in calls to
         `createLocalJSClass`.
 

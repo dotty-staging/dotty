@@ -12,7 +12,7 @@ from .Decorators import *
 from .Flags import *
 from scala.collection import mutable
 
-open class RepeatableAnnotations extends MiniPhase:
+class RepeatableAnnotations extends MiniPhase:
     override open def phaseName: String = RepeatableAnnotations.name
     override open def description: String = RepeatableAnnotations.description
     override open def transformTypeDef(tree: TypeDef)(using Context): Tree = transformDef(tree)

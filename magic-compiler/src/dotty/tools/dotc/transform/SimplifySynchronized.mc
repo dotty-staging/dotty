@@ -7,7 +7,7 @@ from .dotty.tools.dotc.core.StdNames import nme
 from .dotty.tools.dotc.core.Symbols import *
 from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
-open class SimplifySynchronized extends MiniPhase:
+class SimplifySynchronized extends MiniPhase:
     override open def phaseName: String = SimplifySynchronized.name
     override open def description: String = SimplifySynchronized.description
 

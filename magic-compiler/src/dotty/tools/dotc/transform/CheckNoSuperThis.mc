@@ -14,7 +14,7 @@ object CheckNoSuperThis:
     val name: String = "checkNoSuperThis"
     val description: String = "check that supercalls don't contain references to This"
 
-open class CheckNoSuperThis extends MiniPhase:
+class CheckNoSuperThis extends MiniPhase:
     """ Checks that super and this calls do not pass `this` as (part of) an argument."""
     private val thisPhase: {self} = self
     from .tpd import *

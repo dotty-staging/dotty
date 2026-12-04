@@ -51,7 +51,7 @@ from .dotty.tools.dotc.reporting.messages import VarianceInSpecializedTraitsLimi
 from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNothing
 from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 from .dotty.tools.dotc.core.Decorators import em
-open class AnonymousClassInstance(open val srcPos: SrcPos, open val symbol: Symbol, open val body: List[Tree], open val parentCalls: List[Tree], open val ctor: Name, open val typeTree: TypeTree)
+class AnonymousClassInstance(val srcPos: SrcPos, open val symbol: Symbol, val body: List[Tree], val parentCalls: List[Tree], val ctor: Name, val typeTree: TypeTree)
 
 object AnonymousClassInstance:
     def unapply(tree: Tree)(using Context) =

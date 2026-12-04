@@ -46,7 +46,7 @@ object PostTyper:
     val name: String = "posttyper"
     val description: String = "additional checks and cleanups after type checking"
 
-open class PostTyper extends MacroTransform, InfoTransformer:
+class PostTyper extends MacroTransform, InfoTransformer:
     """ A macro transform that runs immediately after typer and that performs the following functions:
 
         (1) Add super accessors (@see SuperAccessors)
@@ -134,9 +134,9 @@ open class PostTyper extends MacroTransform, InfoTransformer:
         that has a polymorphic closure type.
     """
 
-    open val superAcc: SuperAccessors = new SuperAccessors(thisPhase)
-    open val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
-    open val beanProps: BeanProperties = new BeanProperties(thisPhase)
+    val superAcc: SuperAccessors = new SuperAccessors(thisPhase)
+    val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
+    val beanProps: BeanProperties = new BeanProperties(thisPhase)
 
     private def newPart(tree: Tree): Option[New] =
         match methPart(tree):
@@ -146,7 +146,7 @@ open class PostTyper extends MacroTransform, InfoTransformer:
     # TODO fill in
     private def checkValidJavaAnnotation(annot: Tree)(using Context): Unit = ()
 
-    open class PostTyperTransformer extends Transformer:
+    class PostTyperTransformer extends Transformer:
         private var inJavaAnnot: Boolean := False
 
         private val seenUnrolledMethods: util.EqHashMap[Symbol, Boolean] =
@@ -154,7 +154,7 @@ open class PostTyper extends MacroTransform, InfoTransformer:
 
         private var noCheckNews: Set[New] := Set.empty
 
-        open def isValidUnrolledMethod(method: Symbol, origin: SrcPos)(using Context): Boolean =
+        def isValidUnrolledMethod(method: Symbol, origin: SrcPos)(using Context): Boolean =
             seenUnrolledMethods.getOrElseUpdate(method, local:
                 isCtor = method.isConstructor
                 if method.name.`is`(DefaultGetterName): False  # not an error, but not an expandable unrolled method
@@ -164,7 +164,7 @@ open class PostTyper extends MacroTransform, InfoTransformer:
                 else: True
             )
 
-        open def withNoCheckNews[T](ts: List[New])(op: => T): T =
+        def withNoCheckNews[T](ts: List[New])(op: => T): T =
             saved = noCheckNews
             noCheckNews ++= ts
             try: op
@@ -351,7 +351,7 @@ open class PostTyper extends MacroTransform, InfoTransformer:
                 TypeTree(AnnotatedType(tpt.tpe, Annotation(defn.InferredAnnot, tpt.span))).withSpan(tpt.span)
             case _: tpt
 
-        open def checkUsableAsValue(tree: Tree)(using Context): Tree =
+        def checkUsableAsValue(tree: Tree)(using Context): Tree =
             def unusable(msg: Symbol => Message) = errorTree(tree, msg(tree.symbol))
             sym = tree.symbol
             if sym.`is`(PhantomSymbol):
@@ -360,7 +360,7 @@ open class PostTyper extends MacroTransform, InfoTransformer:
             else if sym.isContextBoundCompanion: unusable(ContextBoundCompanionNotValue(_))
             else: tree
 
-        open def checkStableSelection(tree: Tree)(using Context): Unit =
+        def checkStableSelection(tree: Tree)(using Context): Unit =
             def check(qual: Tree) =
                 if not qual.tpe.isStable:
                     report.error(em"Parameter untupling cannot be used for call-by-name parameters", tree.srcPos)
@@ -372,7 +372,7 @@ open class PostTyper extends MacroTransform, InfoTransformer:
         # generic select .apply[T](n)         Apply(TypeApply(Select(qual, _), _), _)
         # context closure x ?=> f(using x)    Block(List(DefDef($anonfun, _, _, Apply(Select(Select(qual, _n), _), _)))
 
-        open def checkNotPackage(tree: Tree)(using Context): Tree =
+        def checkNotPackage(tree: Tree)(using Context): Tree =
             if not tree.symbol.`is`(Package): tree
             else: errorTree(tree, em"{tree.symbol} cannot be used as a type")
 

@@ -60,7 +60,7 @@ object MatchReducer:
             case Stuck: "Stuck"
             case NoInstance(fails): "NoInstance(" ~ Text(fails.map(p.toText(_) ~ p.toText(_)), ", ") ~ ")"
 
-open class MatchReducer(initctx: Context) extends TypeComparer(initctx):
+class MatchReducer(initctx: Context) extends TypeComparer(initctx):
     """ A [[TypeComparer]] for reducing match types.
 
         This needs to be a [[TypeComparer]] because it mutates the `caseLambda`
@@ -68,9 +68,9 @@ open class MatchReducer(initctx: Context) extends TypeComparer(initctx):
     """
     from .MatchReducer import *
     init(initctx)
-    override open def matchReducer = self
+    override def matchReducer = self
 
-    open def matchCases(scrut0: Type, cases: List[MatchTypeCaseSpec])(using Context): Type =
+    def matchCases(scrut0: Type, cases: List[MatchTypeCaseSpec])(using Context): Type =
         ctx.handleRecursive("match cases for", scrut0):
             # a reference for the type parameters poisoned during matching
             # for use during the reduction step

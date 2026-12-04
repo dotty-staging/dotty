@@ -20,7 +20,7 @@ private[sbt] trait ThunkHolder:
             # Forcing thunks may create new thunks
             forceThunks()
 
-    open def lzy[T <: AnyRef](t: => T): api.Lazy[T] =
+    def lzy[T <: AnyRef](t: => T): api.Lazy[T] =
         """ Store the by-name parameter `s` in a `Lazy` container without evaluating it.
             It will be forced by the next call to `forceThunks()`
         """

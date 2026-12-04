@@ -13,7 +13,7 @@ from .Symbols import *
 from .Constants import Constant
 from .Decorators import *
 
-open class TreeTypeMap(open val typeMap: Type => Type = IdentityTypeMap, open val treeMap: tpd.Tree => tpd.Tree = identity, open val oldOwners: List[Symbol] = Nil, open val newOwners: List[Symbol] = Nil, open val substFrom: List[Symbol] = Nil, open val substTo: List[Symbol] = Nil, cpy: tpd.TreeCopier = tpd.cpy)(using Context) extends tpd.TreeMap(cpy):
+open class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, open val treeMap: tpd.Tree => tpd.Tree = identity, val oldOwners: List[Symbol] = Nil, val newOwners: List[Symbol] = Nil, val substFrom: List[Symbol] = Nil, val substTo: List[Symbol] = Nil, cpy: tpd.TreeCopier = tpd.cpy)(using Context) extends tpd.TreeMap(cpy):
     """ A map that applies three functions and a substitution together to a tree and
         makes sure they are coordinated so that the result is well-typed. The functions are
         @param typeMap   A function from Type to Type that gets applied to the
@@ -42,7 +42,7 @@ open class TreeTypeMap(open val typeMap: Type => Type = IdentityTypeMap, open va
     open def copy(typeMap: Type => Type, treeMap: Tree => Tree, oldOwners: List[Symbol], newOwners: List[Symbol], substFrom: List[Symbol], substTo: List[Symbol])(using Context): TreeTypeMap =
         new TreeTypeMap(typeMap, treeMap, oldOwners, newOwners, substFrom, substTo)
 
-    open def mapOwner(sym: Symbol): Symbol = sym.subst(oldOwners, newOwners)
+    def mapOwner(sym: Symbol): Symbol = sym.subst(oldOwners, newOwners)
     """ If `sym` is one of `oldOwners`, replace by corresponding symbol in `newOwners`"""
 
     private val mapOwnerThis =
@@ -61,7 +61,7 @@ open class TreeTypeMap(open val typeMap: Type => Type = IdentityTypeMap, open va
                 case (tp: NamedType): tp.derivedSelect(mapPrefix(oldOwners, newOwners, tp.prefix))
                 case _: mapOver(tp)
 
-    open def mapType(tp: Type): Type =
+    def mapType(tp: Type): Type =
         substMap =
             new TypeMap():
                 def apply(tp: Type): Type =
@@ -141,7 +141,7 @@ open class TreeTypeMap(open val typeMap: Type => Type = IdentityTypeMap, open va
     override open def transformStats(trees: List[Tree], exprOwner: Symbol)(using Context): List[Tree] =
         transformDefs(trees)._2
 
-    open def transformDefs[TT <: Tree](trees: List[TT])(using Context): (TreeTypeMap, List[TT]) =
+    def transformDefs[TT <: Tree](trees: List[TT])(using Context): (TreeTypeMap, List[TT]) =
         tmap = withMappedSyms(localSyms(trees))
         (tmap, tmap.transformSub(trees))
 
@@ -160,7 +160,7 @@ open class TreeTypeMap(open val typeMap: Type => Type = IdentityTypeMap, open va
     open def apply[ThisTree <: Tree](tree: ThisTree): ThisTree = transform(tree).asInstanceOf[ThisTree]
     open def apply(annot: Annotation): Annotation = annot.derivedAnnotation(apply(annot.tree))
 
-    open def withSubstitution(`from`: List[Symbol], to: List[Symbol]): TreeTypeMap =
+    def withSubstitution(`from`: List[Symbol], to: List[Symbol]): TreeTypeMap =
         """ The current tree map composed with a substitution [from -> to]"""
         if (`from` `eq` to): self
         else:

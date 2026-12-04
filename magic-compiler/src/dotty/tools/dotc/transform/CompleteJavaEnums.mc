@@ -19,7 +19,7 @@ object CompleteJavaEnums:
     private val nameParamName: TermName = "_$name".toTermName
     private val ordinalParamName: TermName = "_$ordinal".toTermName
 
-open class CompleteJavaEnums extends MiniPhase, InfoTransformer:
+class CompleteJavaEnums extends MiniPhase, InfoTransformer:
     """ For Scala enums that inherit from java.lang.Enum:
         Add constructor parameters for `name` and `ordinal` to pass from each
         case to the java.lang.Enum class.

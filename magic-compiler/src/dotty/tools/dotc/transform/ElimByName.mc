@@ -16,7 +16,7 @@ from .typer import RefChecks
 from .reporting import trace
 from .dotty.tools.dotc.core.Names import Name
 
-open class ElimByName extends MiniPhase, InfoTransformer:
+class ElimByName extends MiniPhase, InfoTransformer:
     """ This phase implements the following transformations:
 
         1. For types of method and class parameters:
@@ -100,7 +100,7 @@ open class ElimByName extends MiniPhase, InfoTransformer:
     override open def infoMayChange(sym: Symbol)(using Context): Boolean =
         sym.`is`(Method) or exprBecomesFunction(sym)
 
-    open def byNameClosure(arg: Tree, argType: Type)(using Context): Tree =
+    def byNameClosure(arg: Tree, argType: Type)(using Context): Tree =
         report.log(i"creating by name closure for {argType}")
         meth = newAnonFun(ctx.owner, MethodType(Nil, argType), coord = arg.span)
         # Note: this will forget any captures on the original by-name type

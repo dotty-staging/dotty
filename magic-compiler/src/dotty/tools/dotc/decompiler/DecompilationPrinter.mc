@@ -8,7 +8,7 @@ from .dotty.tools.dotc.core.Phases import Phase
 from .dotty.tools.io import File
 from scala.quoted.runtime.impl import QuotesImpl
 
-open class DecompilationPrinter extends Phase:
+class DecompilationPrinter extends Phase:
     """ Phase that prints the trees in all loaded compilation units.
 
         @author Nicolas Stucki

@@ -11,7 +11,7 @@ from .org.objectweb.asm.tree.analysis import *
 from .org.objectweb.asm import MethodVisitor, Type
 from .dotty.tools.backend.jvm.BCodeUtils import getValue, peekStack, stackTop, isLoad, isStore, isLoadOrStore
 
-open class InitialProducerSourceInterpreter(budget: AnalysisBudget) extends SourceInterpreter(org.objectweb.asm.Opcodes.ASM7):
+class InitialProducerSourceInterpreter(budget: AnalysisBudget) extends SourceInterpreter(org.objectweb.asm.Opcodes.ASM7):
     override open def merge(d: SourceValue, w: SourceValue): SourceValue =
         budget.charge(d.insns.size + w.insns.size)
         super.merge(d, w)
@@ -19,10 +19,10 @@ open class InitialProducerSourceInterpreter(budget: AnalysisBudget) extends Sour
     override open def newParameterValue(isInstanceMethod: Boolean, local: Int, tp: Type): SourceValue =
         new SourceValue(tp.getSize, ParameterProducer(local))
 
-    override open def newEmptyValue(local: Int): SourceValue =
+    override def newEmptyValue(local: Int): SourceValue =
         new SourceValue(1, UninitializedLocalProducer(local))
 
-    override open def newExceptionValue(tryCatchBlockNode: TryCatchBlockNode, handlerFrame: Frame[SourceValue], exceptionType: Type): SourceValue =
+    override def newExceptionValue(tryCatchBlockNode: TryCatchBlockNode, handlerFrame: Frame[SourceValue], exceptionType: Type): SourceValue =
         # -1 to go from the number of locals to the (0-based) index of the last local
         # +1 because this value is about to be pushed onto `handlerFrame`
         handlerStackTop = handlerFrame.getLocals - 1 + 1

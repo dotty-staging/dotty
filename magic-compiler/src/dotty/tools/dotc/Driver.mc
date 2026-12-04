@@ -23,7 +23,7 @@ open class Driver:
     #[protected]# open def newCompiler(using Context): Compiler =
         if (ctx.settings.fromTasty.value): new TASTYCompiler else: new Compiler
 
-    #[protected]# open def emptyReporter: Reporter = new StoreReporter(None)
+    #[protected]# def emptyReporter: Reporter = new StoreReporter(None)
 
     @nowarn("msg=Catching StackOverflowError can lead to unexpected behavior") #[protected]# open def doCompile(compiler: Compiler, files: List[AbstractFile])(using Context): Reporter =  # yes, but we immediately exit
         if files.nonEmpty:
@@ -59,7 +59,7 @@ open class Driver:
                 case _: raise
         ctx.reporter
 
-    #[protected]# open def finish(compiler: Compiler, run: Run)(using Context): Unit =
+    #[protected]# def finish(compiler: Compiler, run: Run)(using Context): Unit =
         run.printSummary()
         if not ctx.reporter.errorsReported and run.suspendedUnits.nonEmpty:
             suspendedUnits = run.suspendedUnits.toList
@@ -74,7 +74,7 @@ open class Driver:
 
     #[protected]# open def initCtx: Context = (new ContextBase).initialCtx
     #[protected]# open def sourcesRequired: Boolean = True
-    #[protected]# open def command: CompilerCommand = ScalacCommand
+    #[protected]# def command: CompilerCommand = ScalacCommand
 
     open def setup(args: Array[String], rootCtx: Context): Option[(List[AbstractFile], Context)] =
         """ Setup context with initialized settings from CLI arguments, then check if there are any settings that
@@ -107,7 +107,7 @@ open class Driver:
                 files = fileNames.flatMap(ctx.getFile)
                 (files, fromTastySetup(files))
 
-    #[protected]# open def fromTastySetup(files: List[AbstractFile])(using Context): Context =
+    #[protected]# def fromTastySetup(files: List[AbstractFile])(using Context): Context =
         """ Setup extra classpath of tasty and jar files"""
         if ctx.settings.fromTasty.value:
             val newEntries: List[String] =
@@ -207,4 +207,4 @@ open class Driver:
         case Some((files, compileCtx)): doCompile(newCompiler(using compileCtx), files)(using compileCtx)
         case `None`: rootCtx.reporter
 
-    open def main(args: Array[String]): Unit = sys.exit(if (process(args).hasErrors): 1 else: 0)
+    def main(args: Array[String]): Unit = sys.exit(if (process(args).hasErrors): 1 else: 0)

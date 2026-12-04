@@ -51,7 +51,7 @@ abstract class GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple
     open def size: Int = used
     """ The number of elements in the set"""
 
-    #[protected]# open def isDense = limit < DenseLimit
+    #[protected]# def isDense = limit < DenseLimit
 
     #[protected]# def hash(x: Key): Int
     """ Hashcode, to be implemented in subclass"""
@@ -98,7 +98,7 @@ abstract class GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple
         used += 1
         if used > limit: growTable()
 
-    open def remove(key: Key): Value | Null =
+    def remove(key: Key): Value | Null =
         Stats.record(statsItem("remove"))
         var idx := firstIndex(key)
         var k := keyAt(idx)
@@ -186,18 +186,18 @@ abstract class GenericHashMap[Key, Value](initialCapacity: Int, capacityMultiple
         new EntryIterator:
             def entry(idx: Int) = (keyAt(idx), valueAt(idx))
 
-    open def keysIterator: Iterator[Key] =
+    def keysIterator: Iterator[Key] =
         new EntryIterator:
             def entry(idx: Int) = keyAt(idx)
 
-    open def valuesIterator: Iterator[Value] =
+    def valuesIterator: Iterator[Value] =
         new EntryIterator:
             def entry(idx: Int) = valueAt(idx)
 
     override open def toString: String =
         iterator.map((k, v) => s"{k} -> {v}").mkString("HashMap(", ", ", ")")
 
-    #[protected]# open def statsItem(op: String) =
+    #[protected]# def statsItem(op: String) =
         prefix = if isDense: "HashMap(dense)." else: "HashMap."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"

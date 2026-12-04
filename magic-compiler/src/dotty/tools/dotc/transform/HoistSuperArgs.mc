@@ -18,7 +18,7 @@ object HoistSuperArgs:
     val name: String = "hoistSuperArgs"
     val description: String = "hoist complex arguments of supercalls to enclosing scope"
 
-open class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
+class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
     """ This phase hoists complex arguments of supercalls and this-calls out of the enclosing class.
         Example:
 
@@ -53,12 +53,12 @@ open class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
 
     # By name closures need to be introduced first in order to be hoisted out here.
 
-    open class Hoister(cls: Symbol)(using Context):
+    class Hoister(cls: Symbol)(using Context):
         """ Defines methods for hoisting complex supercall arguments out of
             parent super calls and constructor definitions.
             Hoisted superarg methods are collected in `superArgDefs`
         """
-        open val superArgDefs: mutable.ListBuffer[DefDef] = new mutable.ListBuffer
+        val superArgDefs: mutable.ListBuffer[DefDef] = new mutable.ListBuffer
 
         private def hoistSuperArg(arg: Tree, cdef: DefDef, lifted: List[Symbol]): Tree =
             """ If argument is complex, hoist it out into its own method and refer to the
@@ -177,7 +177,7 @@ open class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                 res
             case _: arg
 
-        open def hoistSuperArgsFromCall(superCall: Tree, cdef: DefDef, lifted: mutable.ListBuffer[Symbol]): Tree =
+        def hoistSuperArgsFromCall(superCall: Tree, cdef: DefDef, lifted: mutable.ListBuffer[Symbol]): Tree =
             """ Hoist complex arguments in super call out of the class."""
             match superCall:
             case Block(defs, expr) if not expr.symbol.owner.`is`(Scala2x):
@@ -202,7 +202,7 @@ open class HoistSuperArgs extends MiniPhase, IdentityDenotTransformer:
                 )
             case _: superCall
 
-        open def hoistSuperArgsFromConstr(stat: Tree): Tree =
+        def hoistSuperArgsFromConstr(stat: Tree): Tree =
             """ Hoist complex arguments in this-constructor call of secondary constructor out of the class."""
             match stat:
             case (constr: DefDef) if constr.symbol.isClassConstructor:

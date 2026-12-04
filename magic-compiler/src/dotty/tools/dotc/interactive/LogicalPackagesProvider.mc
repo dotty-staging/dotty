@@ -11,11 +11,11 @@ from .dotty.tools.io import Path
 from .dotty.tools.dotc.classpath import ClassPath
 from scala.io import Codec
 
-open class LogicalPackagesProvider(sourcePath: String):
+class LogicalPackagesProvider(sourcePath: String):
     """A compiler component that adds support for parsing Scala and Java source files and finding out
        the logical package structure of the whole source path.
     """
-    open def root(using Context): LogicalPackage =
+    def root(using Context): LogicalPackage =
         """Parse all source files in the sourcepath and build the logical package structure."""
         val pkg: ParsedLogicalPackage = newPackage()
 

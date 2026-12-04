@@ -30,7 +30,7 @@ abstract class StringReader:
 
     private var lastUnicodeOffset := -1
 
-    open def isUnicodeEscape: Boolean = charOffset == lastUnicodeOffset
+    def isUnicodeEscape: Boolean = charOffset == lastUnicodeOffset
     " Is last character a unicode escape \\\\uxxxx?"
 
     def nextChar(): Unit =
@@ -47,7 +47,7 @@ abstract class StringReader:
                 skipCR()
                 potentialLineEnd()
 
-    open def getc(): Char =
+    def getc(): Char =
         nextChar()
         ch
 
@@ -104,17 +104,17 @@ abstract class StringReader:
         """ Handle line ends"""
         if (ch == LF or ch == FF): lineStartOffset := charOffset
 
-    open def isAtEnd: Boolean = charOffset >= endIdx
+    def isAtEnd: Boolean = charOffset >= endIdx
 
-    open def lookaheadReader(): StringLookaheadReader = new StringLookaheadReader
+    def lookaheadReader(): StringLookaheadReader = new StringLookaheadReader
     """ A new reader that takes off at the current character position"""
 
-    open def lookaheadChar(): Char = lookaheadReader().getc()
+    def lookaheadChar(): Char = lookaheadReader().getc()
 
-    open class StringLookaheadReader extends StringReader:
-        open val buf: String = _self_.buf
-        open val endIdx = _self_.endIdx
+    class StringLookaheadReader extends StringReader:
+        val buf: String = _self_.buf
+        val endIdx = _self_.endIdx
         self.charOffset := _self_.charOffset
         self.ch := _self_.ch
         override open def decodeUni: Boolean = _self_.decodeUni
-        open def error(msg: String, offset: Int): Unit = _self_.error(msg, offset)
+        def error(msg: String, offset: Int): Unit = _self_.error(msg, offset)

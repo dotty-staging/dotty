@@ -13,7 +13,7 @@ from .Flags import *
 from .NameOps import *
 from scala.collection import mutable
 
-open class Getters extends MiniPhase, SymTransformer:
+class Getters extends MiniPhase, SymTransformer:
     """ Performs the following rewritings for fields of a class:
 
           <mods> val x: T = e
@@ -85,9 +85,9 @@ open class Getters extends MiniPhase, SymTransformer:
         d1
 
     private val NoGetterNeededFlags = Method | Param | JavaDefined | JavaStatic | PhantomSymbol | Erased
-    open val newSetters = mutable.Set.empty[Symbol]
+    val newSetters = mutable.Set.empty[Symbol]
 
-    open def ensureSetter(sym: TermSymbol)(using Context): Symbol =
+    def ensureSetter(sym: TermSymbol)(using Context): Symbol =
         setter = sym.setter
         if setter.exists or newSetters.contains(setter): setter
         else:

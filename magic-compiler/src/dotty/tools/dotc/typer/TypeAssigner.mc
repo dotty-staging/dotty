@@ -30,7 +30,7 @@ trait TypeAssigner:
     from .tpd import *
     from .TypeAssigner import *
 
-    open def qualifyingClass(tree: untpd.Tree, qual: Name, packageOK: Boolean)(using Context): Symbol =
+    def qualifyingClass(tree: untpd.Tree, qual: Name, packageOK: Boolean)(using Context): Symbol =
         """ The qualifying class of a this or super with prefix `qual` (which might be empty).
             @param packageOK   The qualifier may refer to a package.
         """
@@ -50,23 +50,23 @@ trait TypeAssigner:
             )
             NoSymbol
 
-    open def avoidingType(expr: Tree, bindings: List[Tree])(using Context): Type =
+    def avoidingType(expr: Tree, bindings: List[Tree])(using Context): Type =
         avoidingType(expr.tpe, bindings)
 
-    open def avoidingType(tpe: Type, bindings: List[Tree])(using Context): Type =
+    def avoidingType(tpe: Type, bindings: List[Tree])(using Context): Type =
         syms = localSyms(bindings).filterConserve(_.isTerm)
         replacements = bindings.flatMap(b => b.getAttachment(InlineProxySkolem).map(x => (b.symbol, x)))
         if replacements.isEmpty: TypeOps.avoid(tpe, syms) else: TypeOps.avoid(tpe, syms, replacements.toMap)
 
-    open def avoidPrivateLeaks(sym: Symbol)(using Context): Type =
+    def avoidPrivateLeaks(sym: Symbol)(using Context): Type =
         if sym.owner.isClass and not sym.isOneOf(JavaOrPrivateOrSynthetic): checkNoPrivateLeaks(sym)
         else: sym.info
 
     private def toRepeated(tree: Tree, `from`: ClassSymbol)(using Context): Tree =
         Typed(tree, TypeTree(tree.tpe.widen.translateToRepeated(`from`), inferred = True))
 
-    open def seqToRepeated(tree: Tree)(using Context): Tree = toRepeated(tree, defn.SeqClass)
-    open def arrayToRepeated(tree: Tree)(using Context): Tree = toRepeated(tree, defn.ArrayClass)
+    def seqToRepeated(tree: Tree)(using Context): Tree = toRepeated(tree, defn.SeqClass)
+    def arrayToRepeated(tree: Tree)(using Context): Tree = toRepeated(tree, defn.ArrayClass)
 
     def reallyExists(denot: Denotation)(using Context): Boolean =
         """ A denotation exists really if it exists and does not point to a stale symbol."""
@@ -79,7 +79,7 @@ trait TypeAssigner:
             case _: True
         except StaleSymbol as ex: False
 
-    open def accessibleType(tpe: Type, superAccess: Boolean)(using Context): Type =
+    def accessibleType(tpe: Type, superAccess: Boolean)(using Context): Type =
         """ If `tpe` is a named type, return the type with those alternatives as denotations
             which are accessible (or NoType, if no alternatives are accessible).
 
@@ -118,7 +118,7 @@ trait TypeAssigner:
                 else: inaccessibleErrorType(tpe, superAccess, pos)
             case _: tpe
 
-    open def maybeSkolemizePrefix(qualType: Type, name: Name)(using Context): Type =
+    def maybeSkolemizePrefix(qualType: Type, name: Name)(using Context): Type =
         """ Return a potentially skolemized version of `qualTpe` to be used
             as a prefix when selecting `name`.
 
@@ -127,7 +127,7 @@ trait TypeAssigner:
         if (name.isTermName and not TypeOps.isLegalPrefix(qualType)): QualSkolemType(qualType)
         else: qualType
 
-    open def selectionType(tree: untpd.RefTree, qual1: Tree)(using Context): Type =
+    def selectionType(tree: untpd.RefTree, qual1: Tree)(using Context): Type =
         """ The type of the selection `tree`, where `qual1` is the typed qualifier part."""
         qualType =
             qualType0 = qual1.tpe.widenIfUnstable
@@ -174,7 +174,7 @@ trait TypeAssigner:
 
     open def importSuggestionAddendum(pt: Type)(using Context): String = ""
 
-    open def notAMemberErrorType(tree: untpd.Select, qual: Tree, proto: Type)(using Context): ErrorType =
+    def notAMemberErrorType(tree: untpd.Select, qual: Tree, proto: Type)(using Context): ErrorType =
         qualType = qual.tpe.widenIfUnstable
         def kind = if tree.isType: "type" else: "value"
 
@@ -195,10 +195,10 @@ trait TypeAssigner:
 
         errorType(msg, tree.srcPos)
 
-    open def inaccessibleErrorType(tpe: NamedType, superAccess: Boolean, pos: SrcPos)(using Context): Type =
+    def inaccessibleErrorType(tpe: NamedType, superAccess: Boolean, pos: SrcPos)(using Context): Type =
         if tpe.isError: tpe else: errorType(CannotBeAccessed(tpe, superAccess), pos)
 
-    open def processAppliedType(tp: Type)(using Context): Type =
+    def processAppliedType(tp: Type)(using Context): Type =
         match tp:
         case AppliedType(tycon, args):
             constr = tycon.typeSymbol
@@ -207,7 +207,7 @@ trait TypeAssigner:
             else: tp
         case _: tp
 
-    open def assignType(tree: untpd.Ident, tp: Type)(using Context): Ident =
+    def assignType(tree: untpd.Ident, tp: Type)(using Context): Ident =
         """ Type assignment method. Each method takes as parameters
              - an untpd.Tree to which it assigns a type,
              - typed child trees it needs to access to compute that type,
@@ -215,16 +215,16 @@ trait TypeAssigner:
         """
         tree.withType(tp)
 
-    open def assignType(tree: untpd.Select, tp: Type)(using Context): Select =
+    def assignType(tree: untpd.Select, tp: Type)(using Context): Select =
         ConstFold.Select(tree.withType(tp))
 
-    open def assignType(tree: untpd.Select, qual: Tree)(using Context): Select =
+    def assignType(tree: untpd.Select, qual: Tree)(using Context): Select =
         rawType = selectionType(tree, qual)
         checkedType = ensureAccessible(rawType, qual.isInstanceOf[Super], tree.srcPos)
         ownType = checkedType.orElse(notAMemberErrorType(tree, qual, WildcardType))
         assignType(tree, ownType)
 
-    open def typeOfNew(tpt: Tree)(using Context): Type =
+    def typeOfNew(tpt: Tree)(using Context): Type =
         """ Normalize type T appearing in a new T by following eta expansions to
             avoid higher-kinded types.
         """
@@ -232,9 +232,9 @@ trait TypeAssigner:
         case TypeApplications.EtaExpansion(tycon): tycon
         case t: tpt.tpe
 
-    open def assignType(tree: untpd.New, tpt: Tree)(using Context): New = tree.withType(typeOfNew(tpt))
+    def assignType(tree: untpd.New, tpt: Tree)(using Context): New = tree.withType(typeOfNew(tpt))
 
-    open def assignType(tree: untpd.Literal)(using Context): Literal =
+    def assignType(tree: untpd.Literal)(using Context): Literal =
         tree.withType:
             value = tree.const
             match value.tag:
@@ -242,7 +242,7 @@ trait TypeAssigner:
             case NullTag: defn.NullType
             case _: if (ctx.erasedTypes): value.tpe else: ConstantType(value)
 
-    open def assignType(tree: untpd.This)(using Context): This =
+    def assignType(tree: untpd.This)(using Context): This =
         cls = qualifyingClass(tree, tree.qual.name, packageOK = False)
         tree.withType:
             if (cls.isClass): cls.thisType
@@ -270,13 +270,13 @@ trait TypeAssigner:
 
             SuperType(cls.thisType, owntype)
 
-    open def assignType(tree: untpd.Super, qual: Tree, mixinClass: Symbol = NoSymbol)(using Context): Super =
+    def assignType(tree: untpd.Super, qual: Tree, mixinClass: Symbol = NoSymbol)(using Context): Super =
         untpd.cpy.Super(tree)(qual, tree.mix).withType:
             superType(qual.tpe, tree.mix, mixinClass, tree.srcPos)
 
     private type SkolemBuffer = mutable.ListBuffer[(Tree, SkolemType)]
 
-    open def safeSubstParam(tp: Type, pref: ParamRef, argType: Type, recordSkolem: (SkolemType => Unit) | Null = None)(using Context): Type =
+    def safeSubstParam(tp: Type, pref: ParamRef, argType: Type, recordSkolem: (SkolemType => Unit) | Null = None)(using Context): Type =
         """ Substitute argument type `argType` for parameter `pref` in type `tp`,
             skolemizing the argument type if it is not stable and `pref` occurs in `tp`.
             If skolemization happens the new SkolemType is passed to `recordSkolem`
@@ -301,7 +301,7 @@ trait TypeAssigner:
             safeSubstParams(tp1, params.tail, args1, skolems)
         case Nil: tp
 
-    open def assignType(tree: untpd.Apply, fn: Tree, args: List[Tree])(using Context): Apply =
+    def assignType(tree: untpd.Apply, fn: Tree, args: List[Tree])(using Context): Apply =
         var skolems: SkolemBuffer | Null := None
 
         ownType =
@@ -332,7 +332,7 @@ trait TypeAssigner:
             app.putAttachment(SkolemizedArgs, skolems.nn.toMap)
         ConstFold.Apply(app)
 
-    open def assignType(tree: untpd.TypeApply, fn: Tree, args: List[Tree])(using Context): TypeApply =
+    def assignType(tree: untpd.TypeApply, fn: Tree, args: List[Tree])(using Context): TypeApply =
         def fail = tree.withType(errorType(err.takesNoParamsMsg(fn, "type "), tree.srcPos))
         ConstFold:
             match fn.tpe.widen:
@@ -407,23 +407,20 @@ trait TypeAssigner:
                 #println(i"bad type: $fn: ${fn.symbol} / ${fn.symbol.isType} / ${fn.symbol.info}") // DEBUG
                 fail
 
-    open def assignType(tree: untpd.Typed, tpt: Tree)(using Context): Typed = tree.withType(tpt.tpe)
+    def assignType(tree: untpd.Typed, tpt: Tree)(using Context): Typed = tree.withType(tpt.tpe)
+    def assignType(tree: untpd.NamedArg, arg: Tree)(using Context): NamedArg = tree.withType(arg.tpe)
+    def assignType(tree: untpd.Assign)(using Context): Assign = tree.withType(defn.UnitType)
 
-    open def assignType(tree: untpd.NamedArg, arg: Tree)(using Context): NamedArg =
-        tree.withType(arg.tpe)
-
-    open def assignType(tree: untpd.Assign)(using Context): Assign = tree.withType(defn.UnitType)
-
-    open def assignType(tree: untpd.Block, stats: List[Tree], expr: Tree)(using Context): Block =
+    def assignType(tree: untpd.Block, stats: List[Tree], expr: Tree)(using Context): Block =
         tree.withType(avoidingType(expr, stats))
 
-    open def assignType(tree: untpd.Inlined, bindings: List[Tree], expansion: Tree)(using Context): Inlined =
+    def assignType(tree: untpd.Inlined, bindings: List[Tree], expansion: Tree)(using Context): Inlined =
         tree.withType(avoidingType(expansion, bindings))
 
-    open def assignType(tree: untpd.If, thenp: Tree, elsep: Tree)(using Context): If =
+    def assignType(tree: untpd.If, thenp: Tree, elsep: Tree)(using Context): If =
         tree.withType(thenp.tpe | elsep.tpe)
 
-    open def assignType(tree: untpd.Closure, meth: Tree, target: Tree)(using Context): Closure =
+    def assignType(tree: untpd.Closure, meth: Tree, target: Tree)(using Context): Closure =
         tree.withType:
             if target.isEmpty:
                 def methTypeWithoutEnv(info: Type): Type =
@@ -463,7 +460,7 @@ trait TypeAssigner:
                 )
             else: target.tpe
 
-    open def assignType(tree: untpd.CaseDef, pat: Tree, body: Tree)(using Context): CaseDef =
+    def assignType(tree: untpd.CaseDef, pat: Tree, body: Tree)(using Context): CaseDef =
         ownType =
             if (body.isType):
                 params1 = pat.bindTypeSymbols
@@ -485,28 +482,26 @@ trait TypeAssigner:
 
         tree.withType(ownType)
 
-    open def assignType(tree: untpd.Match, scrutinee: Tree, cases: List[CaseDef])(using Context): Match =
+    def assignType(tree: untpd.Match, scrutinee: Tree, cases: List[CaseDef])(using Context): Match =
         tree.withType(TypeComparer.lub(cases.tpes))
 
-    open def assignType(tree: untpd.Labeled)(using Context): Labeled =
-        tree.withType(tree.bind.symbol.info)
+    def assignType(tree: untpd.Labeled)(using Context): Labeled = tree.withType(tree.bind.symbol.info)
+    def assignType(tree: untpd.Return)(using Context): Return = tree.withType(defn.NothingType)
 
-    open def assignType(tree: untpd.Return)(using Context): Return = tree.withType(defn.NothingType)
-
-    open def assignType(tree: untpd.WhileDo)(using Context): WhileDo =
+    def assignType(tree: untpd.WhileDo)(using Context): WhileDo =
         tree.withType(if (tree.cond `eq` EmptyTree): defn.NothingType else: defn.UnitType)
 
-    open def assignType(tree: untpd.Try, expr: Tree, cases: List[CaseDef])(using Context): Try =
+    def assignType(tree: untpd.Try, expr: Tree, cases: List[CaseDef])(using Context): Try =
         if (cases.isEmpty): tree.withType(expr.tpe)
         else: tree.withType(TypeComparer.lub(expr.tpe :: cases.tpes))
 
-    open def assignType(tree: untpd.SeqLiteral, elems: List[Tree], elemtpt: Tree)(using Context): SeqLiteral =
+    def assignType(tree: untpd.SeqLiteral, elems: List[Tree], elemtpt: Tree)(using Context): SeqLiteral =
         tree.withType(seqLitType(tree, elemtpt.tpe))
 
-    open def assignType(tree: untpd.SingletonTypeTree, ref: Tree)(using Context): SingletonTypeTree =
+    def assignType(tree: untpd.SingletonTypeTree, ref: Tree)(using Context): SingletonTypeTree =
         tree.withType(ref.tpe)
 
-    open def assignType(tree: untpd.RefinedTypeTree, parent: Tree, refinements: List[Tree], refineCls: ClassSymbol)(using Context): RefinedTypeTree =
+    def assignType(tree: untpd.RefinedTypeTree, parent: Tree, refinements: List[Tree], refineCls: ClassSymbol)(using Context): RefinedTypeTree =
         """ Assign type of RefinedType.
             Refinements are typed as if they were members of refinement class `refineCls`.
         """
@@ -520,7 +515,7 @@ trait TypeAssigner:
         refined = refinements.foldLeft(parent.tpe)(addRefinement)
         tree.withType(RecType.closeOver(rt => refined.substThis(refineCls, rt.recThis)))
 
-    open def assignType(tree: untpd.AppliedTypeTree, tycon: Tree, args: List[Tree])(using Context): AppliedTypeTree =
+    def assignType(tree: untpd.AppliedTypeTree, tycon: Tree, args: List[Tree])(using Context): AppliedTypeTree =
         assert(not hasNamedArg(args) or ctx.reporter.errorsReported, tree)
         tparams = tycon.tpe.typeParams
 
@@ -530,7 +525,7 @@ trait TypeAssigner:
 
         tree.withType(ownType)
 
-    open def assignType(tree: untpd.LambdaTypeTree, tparamDefs: List[TypeDef], body: Tree)(using Context): LambdaTypeTree =
+    def assignType(tree: untpd.LambdaTypeTree, tparamDefs: List[TypeDef], body: Tree)(using Context): LambdaTypeTree =
         validParams =
             tparamDefs.filterConserve: tdef =>
                 ok = tdef.symbol.isType
@@ -539,66 +534,63 @@ trait TypeAssigner:
 
         tree.withType(HKTypeLambda.fromParams(validParams.map(_.symbol.asType), body.tpe))
 
-    open def assignType(tree: untpd.MatchTypeTree, bound: Tree, scrutinee: Tree, cases: List[CaseDef])(using Context): MatchTypeTree =
+    def assignType(tree: untpd.MatchTypeTree, bound: Tree, scrutinee: Tree, cases: List[CaseDef])(using Context): MatchTypeTree =
         boundType = if (bound.isEmpty): defn.AnyType else: bound.tpe
         tree.withType(MatchType(boundType, scrutinee.tpe, cases.tpes))
 
-    open def assignType(tree: untpd.ByNameTypeTree, result: Tree)(using Context): ByNameTypeTree =
+    def assignType(tree: untpd.ByNameTypeTree, result: Tree)(using Context): ByNameTypeTree =
         tree.withType(ExprType(result.tpe))
 
-    open def assignType(tree: untpd.TypeBoundsTree, lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree =
+    def assignType(tree: untpd.TypeBoundsTree, lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree =
         tree.withType:
             if not alias.isEmpty: alias.tpe
             else if lo `eq` hi: AliasingBounds(lo.tpe)
             else: TypeBounds(lo.tpe, hi.tpe)
 
-    open def assignType(tree: untpd.Bind, sym: Symbol)(using Context): Bind =
+    def assignType(tree: untpd.Bind, sym: Symbol)(using Context): Bind =
         tree.withType(NamedType(NoPrefix, sym))
 
-    open def assignType(tree: untpd.Alternative, trees: List[Tree])(using Context): Alternative =
+    def assignType(tree: untpd.Alternative, trees: List[Tree])(using Context): Alternative =
         tree.withType(TypeComparer.lub(trees.tpes))
 
-    open def assignType(tree: untpd.UnApply, proto: Type)(using Context): UnApply = tree.withType(proto)
+    def assignType(tree: untpd.UnApply, proto: Type)(using Context): UnApply = tree.withType(proto)
 
-    open def assignType(tree: untpd.Splice, expr: Tree)(using Context): Splice =
+    def assignType(tree: untpd.Splice, expr: Tree)(using Context): Splice =
         tpe =  # Quotes ?=> Expr[T]  # Expr[T]
             expr.tpe.baseType(defn.FunctionSymbol(1, isContextual = True)).argTypes.last.baseType(defn.QuotedExprClass).argTypes.head
         # T
 
         tree.withType(tpe)
 
-    open def assignType(tree: untpd.QuotePattern, proto: Type)(using Context): QuotePattern =
+    def assignType(tree: untpd.QuotePattern, proto: Type)(using Context): QuotePattern =
         tree.withType(proto)
 
-    open def assignType(tree: untpd.ValDef, sym: Symbol)(using Context): ValDef =
+    def assignType(tree: untpd.ValDef, sym: Symbol)(using Context): ValDef =
         tree.withType(if (sym.exists): assertExists(sym.termRef) else: NoType)
 
-    open def assignType(tree: untpd.DefDef, sym: Symbol)(using Context): DefDef =
-        tree.withType(sym.termRef)
+    def assignType(tree: untpd.DefDef, sym: Symbol)(using Context): DefDef = tree.withType(sym.termRef)
 
-    open def assignType(tree: untpd.TypeDef, sym: Symbol)(using Context): TypeDef =
+    def assignType(tree: untpd.TypeDef, sym: Symbol)(using Context): TypeDef =
         tree.withType(sym.typeRef)
 
-    open def assertExists(tp: Type): Type =
+    def assertExists(tp: Type): Type =
         assert(tp != NoType)
         tp
 
-    open def assignType(tree: untpd.Import, sym: Symbol)(using Context): Import =
-        tree.withType(sym.termRef)
+    def assignType(tree: untpd.Import, sym: Symbol)(using Context): Import = tree.withType(sym.termRef)
+    def assignType(tree: untpd.Export)(using Context): Export = tree.withType(defn.UnitType)
 
-    open def assignType(tree: untpd.Export)(using Context): Export = tree.withType(defn.UnitType)
-
-    open def assignType(tree: untpd.Annotated, arg: Tree, annotTree: Tree)(using Context): Annotated =
+    def assignType(tree: untpd.Annotated, arg: Tree, annotTree: Tree)(using Context): Annotated =
         assert(tree.isType)  # annotating a term is done via a Typed node, can't use Annotate directly
         if annotClass(annotTree).exists: tree.withType(AnnotatedType(arg.tpe, Annotation(annotTree)))
         else:
             # this can happen if cyclic reference errors occurred when typing the annotation
             tree.withType(errorType(em"Malformed annotation {tree}, will be ignored", annotTree.srcPos))
 
-    open def assignType(tree: untpd.PackageDef, pid: Tree)(using Context): PackageDef =
+    def assignType(tree: untpd.PackageDef, pid: Tree)(using Context): PackageDef =
         tree.withType(pid.symbol.termRef)
 
-    open def assignType(tree: untpd.Hole, tpt: Tree)(using Context): Hole = tree.withType(tpt.tpe)
+    def assignType(tree: untpd.Hole, tpt: Tree)(using Context): Hole = tree.withType(tpt.tpe)
 
 object TypeAssigner extends TypeAssigner:
     private[dotc] val SkolemizedArgs = new Property.StickyKey[Map[tpd.Tree, SkolemType]]

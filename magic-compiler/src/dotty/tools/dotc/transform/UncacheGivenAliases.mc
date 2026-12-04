@@ -12,7 +12,7 @@ object UncacheGivenAliases:
     val name: String = "uncacheGivenAliases"
     val description: String = "avoid caching RHS of simple parameterless given aliases"
 
-open class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
+class UncacheGivenAliases extends MiniPhase, IdentityDenotTransformer:
     """ This phase optimizes alias givens represented as lazy vals to be uncached
         if that does not change runtime behavior. A definition does not need to be
         cached if its right hand side has a stable type and is of one of them forms

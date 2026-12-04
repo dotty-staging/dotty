@@ -10,7 +10,7 @@ from .Decorators import *
 from .StdNames import nme
 from .NameKinds import AdaptedClosureName
 
-open class EtaReduce extends MiniPhase:
+class EtaReduce extends MiniPhase:
     """ Rewrite `(x1, ... xN) => f(x1, ... xN)` for N >= 0 to `f`,
         provided `f` is a pure path of function type.
 

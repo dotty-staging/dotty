@@ -27,7 +27,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
     from .TreeInfo import *
     from .tpd import cpy as _, *
 
-    open def statPurity(tree: Tree)(using Context): PurityLevel =
+    def statPurity(tree: Tree)(using Context): PurityLevel =
         """ The purity level of this statement.
             @return   Pure        if statement has no side effects
                       Idempotent  if running the statement a second time has no side effects
@@ -41,7 +41,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         # TODO: It seem like this should be exprPurity(tree)
         # But if we do that the repl/vars test break. Need to figure out why that's the case.
 
-    open def exprPurity(tree: Tree)(using Context): PurityLevel =
+    def exprPurity(tree: Tree)(using Context): PurityLevel =
         """ The purity level of this expression. See docs for PurityLevel for what that means
 
             Note that purity and idempotency are treated differently.
@@ -77,38 +77,38 @@ trait TypedTreeInfo extends TreeInfo[Type]:
 
     private def minOf(l0: PurityLevel, ls: List[PurityLevel]) = ls.foldLeft(l0)(_ `min` _)
 
-    open def isPurePath(tree: Tree)(using Context): Boolean =
+    def isPurePath(tree: Tree)(using Context): Boolean =
         match tree.tpe:
         case (tpe: ConstantType): exprPurity(tree) >= Pure
         case _: exprPurity(tree) == PurePath
 
-    open def isPureExpr(tree: Tree)(using Context): Boolean = exprPurity(tree) >= Pure
+    def isPureExpr(tree: Tree)(using Context): Boolean = exprPurity(tree) >= Pure
 
-    open def isIdempotentPath(tree: Tree)(using Context): Boolean =
+    def isIdempotentPath(tree: Tree)(using Context): Boolean =
         match tree.tpe:
         case (tpe: ConstantType): exprPurity(tree) >= Idempotent
         case _: exprPurity(tree) >= IdempotentPath
 
-    open def isIdempotentExpr(tree: Tree)(using Context): Boolean = exprPurity(tree) >= Idempotent
-    open def isPureBinding(tree: Tree)(using Context): Boolean = statPurity(tree) >= Pure
+    def isIdempotentExpr(tree: Tree)(using Context): Boolean = exprPurity(tree) >= Idempotent
+    def isPureBinding(tree: Tree)(using Context): Boolean = statPurity(tree) >= Pure
 
-    open def isPureSyntheticCaseApply(sym: Symbol)(using Context): Boolean =
+    def isPureSyntheticCaseApply(sym: Symbol)(using Context): Boolean =
         sym.isAllOf(SyntheticMethod) and sym.name == nme.apply and sym.owner.`is`(Module) and:
             cls = sym.owner.companionClass
             cls.`is`(Case) and cls.isNoInitsRealClass
 
-    open def isKnownPureOp(sym: Symbol)(using Context): Boolean =
+    def isKnownPureOp(sym: Symbol)(using Context): Boolean =
         """ True for operations known not to observe their arguments, such as primitive arithmetic."""
         sym.owner.isPrimitiveValueClass or sym.owner == defn.StringClass or defn.pureMethods.contains(sym)
 
-    open def isPureApply(tree: Tree, fn: Tree)(using Context): Boolean =  # A constant expression with pure arguments is pure.  # constructors of no-inits classes are stable
+    def isPureApply(tree: Tree, fn: Tree)(using Context): Boolean =  # A constant expression with pure arguments is pure.  # constructors of no-inits classes are stable
         """ Is the application `tree` with function part `fn` known to be pure?
             Function value and arguments can still be impure.
         """
         tree.tpe.isInstanceOf[ConstantType] and tree.symbol != NoSymbol and isKnownPureOp(tree.symbol) or fn.symbol.isStableMember and fn.symbol.isConstructor
         or isPureSyntheticCaseApply(fn.symbol)
 
-    open def refPurity(tree: Tree)(using Context): PurityLevel =
+    def refPurity(tree: Tree)(using Context): PurityLevel =
         """ The purity level of this reference.
             @return
               PurePath        if reference is (nonlazy and stable)
@@ -131,10 +131,10 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         else if sym.isAllOf(InlineParam): Impure
         else: PurePath
 
-    open def isPureRef(tree: Tree)(using Context): Boolean = refPurity(tree) == PurePath
-    open def isIdempotentRef(tree: Tree)(using Context): Boolean = refPurity(tree) >= IdempotentPath
+    def isPureRef(tree: Tree)(using Context): Boolean = refPurity(tree) == PurePath
+    def isIdempotentRef(tree: Tree)(using Context): Boolean = refPurity(tree) >= IdempotentPath
 
-    open def constToLiteral(tree: Tree)(using Context): Tree =
+    def constToLiteral(tree: Tree)(using Context): Tree =
         """ (1) If `tree` is a constant expression, its value as a Literal,
             or `tree` itself otherwise.
 
@@ -212,13 +212,13 @@ trait TypedTreeInfo extends TreeInfo[Type]:
                     Block(pre :: Nil, Literal(value)).withSpan(tree.span)
         case _: tree1
 
-    open def isExtMethodApply(tree: Tree)(using Context): Boolean =
+    def isExtMethodApply(tree: Tree)(using Context): Boolean =
         match methPart(tree):
         case Inlined(call, _, _): isExtMethodApply(call)
         case Select(qual, nme.apply) as tree: tree.symbol.`is`(ExtensionMethod) or isExtMethodApply(qual)
         case tree: tree.symbol.`is`(ExtensionMethod)
 
-    open def isSpuriousApply(fn: Tree, args: List[Trees.Tree[?]])(using Context): Boolean =
+    def isSpuriousApply(fn: Tree, args: List[Trees.Tree[?]])(using Context): Boolean =
         """ Is `fn()` as spurious type application? This is the case if `fn` is a parameterless function,
             the list of arguents `args` is empty, and `fn` overrides a Java method (which would
             be a zero-parameter method). We accept such applications when unpickling and when
@@ -228,7 +228,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         and fn.symbol.allOverriddenSymbols.exists(sym => sym.`is`(JavaDefined) or sym.owner == defn.AnyClass)
     # include Any_toString and Any_hashCode
 
-    open def mayBeVarGetter(sym: Symbol)(using Context): Boolean =
+    def mayBeVarGetter(sym: Symbol)(using Context): Boolean =
         """ Is symbol potentially a getter of a mutable variable?"""
         def maybeGetterType(tpe: Type): Boolean =
             match tpe:
@@ -239,7 +239,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
 
         sym.owner.isClass and not sym.isStableMember and maybeGetterType(sym.info)
 
-    open def isVariableOrGetter(tree: Tree)(using Context): Boolean =
+    def isVariableOrGetter(tree: Tree)(using Context): Boolean =
         """ Is tree a reference to a mutable variable, or to a potential getter
             that has a setter in the same class?
         """
@@ -255,13 +255,13 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             case _: False
         case _: False
 
-    open def isSelf(tree: Tree, enclClass: Symbol)(using Context): Boolean =
+    def isSelf(tree: Tree, enclClass: Symbol)(using Context): Boolean =
         """ Is tree a `this` node which belongs to `enclClass`?"""
         match unsplice(tree):
         case This(_): tree.symbol == enclClass
         case _: False
 
-    open def stripCast(tree: Tree)(using Context): Tree =
+    def stripCast(tree: Tree)(using Context): Tree =
         """ Strips layers of `.asInstanceOf[T]` / `_.$asInstanceOf[T]()` from an expression"""
         def isCast(sel: Tree) = sel.symbol.isTypeCast
         match unsplice(tree):
@@ -269,7 +269,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         case Apply(TypeApply(Select(inner, _) as sel, _), Nil) if isCast(sel): stripCast(inner)
         case t: t
 
-    open def allArgss(tree: Tree): List[List[Tree]] =
+    def allArgss(tree: Tree): List[List[Tree]] =
         """ The type and term arguments of a possibly curried call, in the order they are given"""
         @tailrec def loop(tree: Tree, argss: List[List[Tree]]): List[List[Tree]] =
             match tree:
@@ -278,7 +278,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
 
         loop(tree, Nil)
 
-    open def funPart(tree: Tree): Tree =
+    def funPart(tree: Tree): Tree =
         """ The function part of a possibly curried call. Unlike `methPart` this one does
             not decompose blocks
         """
@@ -286,7 +286,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         case (tree: GenericApply): funPart(tree.fun)
         case tree: tree
 
-    open def decomposeTemplateBody(body: List[Tree])(using Context): (List[Tree], List[Tree]) =
+    def decomposeTemplateBody(body: List[Tree])(using Context): (List[Tree], List[Tree]) =
         """ Decompose a template body into parameters and other statements"""
         body.partition:
             case (stat: TypeDef): stat.symbol.`is`(Flags.Param)
@@ -333,13 +333,13 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             case Typed(expr, _): unapply(expr)
             case _: closureDef.unapply(tree)
 
-    open def closureBody(tree: Tree)(using Context): Tree =
+    def closureBody(tree: Tree)(using Context): Tree =
         """ If tree is a closure, its body, otherwise tree itself"""
         match tree:
         case closureDef(meth): meth.rhs
         case _: tree
 
-    open def isEtaExpansion(mdef: DefDef)(using Context): Boolean =
+    def isEtaExpansion(mdef: DefDef)(using Context): Boolean =
         """ Is `mdef` an eta-expansion of a method reference? To recognize this, we use
             the following criterion: A method definition is an eta expansion, if
             it contains at least one term paramter, the parameter has a zero extent span,
@@ -348,7 +348,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         """
         not rhsOfEtaExpansion(mdef).isEmpty
 
-    open def rhsOfEtaExpansion(mdef: DefDef)(using Context): Tree =
+    def rhsOfEtaExpansion(mdef: DefDef)(using Context): Tree =
         match mdef.paramss:
         case (param :: _) :: _ if param.asInstanceOf[Tree].span.isZeroExtent:
             match mdef.rhs:
@@ -357,7 +357,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             case _: EmptyTree
         case _: EmptyTree
 
-    open def patVars(tree: Tree)(using Context): List[Symbol] =
+    def patVars(tree: Tree)(using Context): List[Symbol] =
         """ The variables defined by a pattern, in reverse order of their appearance."""
         acc =
             new TreeAccumulator[List[Symbol]]:
@@ -378,7 +378,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
 
         acc(Nil, tree)
 
-    open def isCatchCase(cdef: CaseDef)(using Context): Boolean =
+    def isCatchCase(cdef: CaseDef)(using Context): Boolean =
         """ Is this pattern node a catch-all or type-test pattern?"""
         match cdef:
         case CaseDef(Typed(Ident(nme.WILDCARD), tpt), EmptyTree, _): isSimpleThrowable(tpt.tpe)
@@ -392,7 +392,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             and not tp.symbol.`is`(Trait)
         case _: False
 
-    open def localSyms(stats: List[Tree])(using Context): List[Symbol] =
+    def localSyms(stats: List[Tree])(using Context): List[Symbol] =
         """ The symbols defined locally in a statement list"""
         if stats.isEmpty: Nil
         else:
@@ -403,11 +403,11 @@ trait TypedTreeInfo extends TreeInfo[Type]:
                     if sym.exists: locals += sym
             locals.toList
 
-    open def definedSym(tree: Tree)(using Context): Symbol =
+    def definedSym(tree: Tree)(using Context): Symbol =
         """ If `tree` is a DefTree, the symbol defined by it, otherwise NoSymbol"""
         if (tree.isDef): tree.symbol else: NoSymbol
 
-    open def defPath(sym: Symbol, root: Tree)(using Context): List[Tree] =
+    def defPath(sym: Symbol, root: Tree)(using Context): List[Tree] =
         """ Going from child to parent, the path of tree nodes that starts
             with a definition of symbol `sym` and ends with `root`, or Nil
             if no such path exists.
@@ -427,7 +427,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
 
             accum(Nil, root)
 
-    open def topLevelClasses(tree: Tree)(using Context): List[ClassSymbol] =
+    def topLevelClasses(tree: Tree)(using Context): List[ClassSymbol] =
         """ The top level classes in this tree, including only those module classes that
             are not a linked class of some other class in the result.
         """
@@ -436,7 +436,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         case (tdef: TypeDef) if tdef.symbol.isClass: tdef.symbol.asClass :: Nil
         case _: Nil
 
-    open def sliceTopLevel(tree: Tree, cls: ClassSymbol)(using Context): List[Tree] =
+    def sliceTopLevel(tree: Tree, cls: ClassSymbol)(using Context): List[Tree] =
         """ The tree containing only the top-level classes and objects matching either `cls` or its companion object"""
         match tree:
         case PackageDef(pid, stats):
@@ -453,7 +453,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             if (cls == sym.companionClass or cls == sym.moduleClass): vdef :: Nil else: Nil
         case tree: tree :: Nil
 
-    open def definingStats(sym: Symbol)(using Context): List[Tree] =
+    def definingStats(sym: Symbol)(using Context): List[Tree] =
         """ The statement sequence that contains a definition of `sym`, or Nil
             if none was found.
             For a tree to be found, The symbol must have a position and its definition
@@ -472,7 +472,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
                 case _: Nil
             case nil: Nil
 
-    open def tupleArgs(tree: Tree)(using Context): List[Tree] =
+    def tupleArgs(tree: Tree)(using Context): List[Tree] =
         """ If `tree` is an instance of `TupleN[...](e1, ..., eN)`, the arguments `e1, ..., eN`
             otherwise the empty list.
         """
@@ -483,7 +483,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             args
         case _: Nil
 
-    open def qualifier(tree: Tree)(using Context): Tree =
+    def qualifier(tree: Tree)(using Context): Tree =
         """ The qualifier part of a Select or Ident.
             For an Ident, this is the `This` of the current class.
         """
@@ -492,7 +492,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         case (tree: Ident): desugarIdentPrefix(tree)
         case _: This(ctx.owner.enclosingClass.asClass)
 
-    open def isStructuralTermSelectOrApply(tree: Tree)(using Context): Boolean =
+    def isStructuralTermSelectOrApply(tree: Tree)(using Context): Boolean =
         """ Is this a (potentially applied) selection of a member of a structural type
             that is not a member of an underlying class or trait?
         """
@@ -531,7 +531,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
         case stats: (Nil, stats)
 
     extension (t1: Tree):
-        open def ===(t2: Tree)(using Context): Boolean =
+        def ===(t2: Tree)(using Context): Boolean =
             """ Structural tree comparison (since == on trees is reference equality).
                 For the moment, only Ident, Select, Literal, Apply and TypeApply are supported
             """
@@ -555,7 +555,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
                 case TypeApply(f1, ts1): ts1.foldLeft(f1.hash)((h, arg) => h * 41 + arg.tpe.hash)
                 case _: t1.hashCode
 
-    open def assertAllPositioned(tree: Tree)(using Context): Unit =
+    def assertAllPositioned(tree: Tree)(using Context): Unit =
         tree.foreachSubTree:
             case (t: WithoutTypeOrPos[_]): ()
             case t: assert(t.span.exists, i"{t}")
@@ -582,14 +582,14 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             if tree.symbol.isTypeSplice: Some(tree.qualifier) else: `None`
 
     extension (tree: tpd.Quote):
-        open def bodyType(using Context): Type =
+        def bodyType(using Context): Type =
             """ Type of the quoted expression as seen from outside the quote"""
             quoteType = tree.tpe  # `Quotes ?=> Expr[T]` or `Quotes ?=> Type[T]`
             exprType = quoteType.argInfos.last  # `Expr[T]` or `Type[T]`
             exprType.argInfos.head  # T
 
     extension (tree: tpd.QuotePattern):
-        open def bodyType(using Context): Type =
+        def bodyType(using Context): Type =
             """ Type of the quoted pattern"""
             quoteType = tree.tpe  # `Expr[T]` or `Type[T]`
             quoteType.argInfos.head  # T

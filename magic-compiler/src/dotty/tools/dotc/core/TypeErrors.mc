@@ -17,7 +17,7 @@ from .config.Printers import cyclicErrors, noPrinter
 from .collection import mutable
 
 abstract class TypeError(using creationContext: Context) extends Exception(""):
-    open def computeStackTrace: Boolean =
+    def computeStackTrace: Boolean =
         """ Will the stack trace of this exception be filled in?
             This is expensive and only useful for debugging purposes.
         """
@@ -48,12 +48,12 @@ object TypeError:
             def toMessage(using Context) = msg
 end TypeError
 
-open class MalformedType(pre: Type, denot: Denotation, absMembers: Set[Name])(using Context) extends TypeError:
-    open def toMessage(using Context) =
+class MalformedType(pre: Type, denot: Denotation, absMembers: Set[Name])(using Context) extends TypeError:
+    def toMessage(using Context) =
         em"malformed type: {pre} is not a legal prefix for {denot} because it contains abstract type member{if (absMembers.size == 1): "" else: "s"} {absMembers.mkString(", ")}"
 
-open class MissingType(open val pre: Type, open val name: Name)(using Context) extends TypeError:
-    open def reason(using Context): String =
+class MissingType(val pre: Type, open val name: Name)(using Context) extends TypeError:
+    def reason(using Context): String =
         def missingClassFile = "The classfile defining the type might be missing from the classpath"
         cls = pre.classSymbol
 
@@ -71,25 +71,25 @@ open class MissingType(open val pre: Type, open val name: Name)(using Context) e
             i"{name} is a private member in a base class"
         case _: missingClassFile
 
-    override open def toMessage(using Context): Message =
+    override def toMessage(using Context): Message =
         if ctx.debug: printStackTrace()
         em"Cannot resolve reference to type {pre}.{name}.\n        |{reason}."
 end MissingType
 
-open class CyclicReference(open val denot: SymDenotation, open val optTrace: Array[CyclicReference.TraceElement] | Null)(using Context) extends TypeError:
+class CyclicReference(open val denot: SymDenotation, val optTrace: Array[CyclicReference.TraceElement] | Null)(using Context) extends TypeError:
     """This TypeError signals that completing denot encountered a cycle: it asked for denot.info (or similar),
        so it requires knowing denot already.
        @param denot
     """
     var inImplicitSearch: Boolean := False
-    open val cycleSym = denot.symbol
+    val cycleSym = denot.symbol
     # cycleSym.flags would try completing denot and would fail, but here we can use flagsUNSAFE to detect flags
     # set by the parser.
-    open def unsafeFlags = cycleSym.flagsUNSAFE
+    def unsafeFlags = cycleSym.flagsUNSAFE
     open def isMethod = unsafeFlags.`is`(Method)
     open def isVal = not isMethod and cycleSym.isTerm
 
-    override open def toMessage(using Context): Message =
+    override def toMessage(using Context): Message =
         unsafeFlags = cycleSym.flagsUNSAFE
         isMethod = unsafeFlags.`is`(Method)
         isVal = not isMethod and cycleSym.isTerm
@@ -147,8 +147,8 @@ object CyclicReference:
         trace((ctx: Context) ?=> i"{prefix}{sym}")(op)
 end CyclicReference
 
-open class UnpicklingError(denot: Denotation, where: String, cause: Throwable)(using Context) extends TypeError:
-    override open def toMessage(using Context): Message =
+class UnpicklingError(denot: Denotation, where: String, cause: Throwable)(using Context) extends TypeError:
+    override def toMessage(using Context): Message =
         debugUnpickling =
             match cause:
             case (cause: UnpicklingError): ""

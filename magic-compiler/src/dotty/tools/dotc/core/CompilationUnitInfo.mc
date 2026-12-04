@@ -6,11 +6,11 @@ from .dotty.tools.io import AbstractFile
  *  this symbol was generated. ]#
 
 # Lazy because such information requires reading files, but is not needed from many compilation units.
-open class CompilationUnitInfo(open val associatedFile: AbstractFile | Null, tastyInfoLoader: () => Option[TastyInfo] = () => `None`):
+class CompilationUnitInfo(val associatedFile: AbstractFile | Null, tastyInfoLoader: () => Option[TastyInfo] = () => `None`):
     """ Information about the compilation unit of a class symbol."""
     private var cachedTastyInfo: Option[TastyInfo] | Null := None
 
-    open def tastyInfo: Option[TastyInfo] =
+    def tastyInfo: Option[TastyInfo] =
         """ Information about the TASTy from which this class was loaded.
             [[None]] if not loaded from TASTy.
         """

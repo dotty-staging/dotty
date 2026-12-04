@@ -42,15 +42,15 @@ object Phases:
     trait PhasesBase:
         val self: ContextBase
         # drop NoPhase at beginning
-        open def allPhases: Array[Phase] = (if (fusedPhases.nonEmpty): fusedPhases else: phases).tail
+        def allPhases: Array[Phase] = (if (fusedPhases.nonEmpty): fusedPhases else: phases).tail
         private var myRecheckPhaseIds: Long := 0
 
-        open def recheckPhaseIds: Long = myRecheckPhaseIds
+        def recheckPhaseIds: Long = myRecheckPhaseIds
         """ A bitset of the ids of the phases extending `transform.Recheck`.
             Recheck phases must have id 63 or less.
         """
 
-        open def recordRecheckPhase(phase: Recheck): Unit =
+        def recordRecheckPhase(phase: Recheck): Unit =
             id = phase.id
             assert(id < 64, s"Recheck phase with id {id} outside range 0..63, cannot use Long bits encoding")
             myRecheckPhaseIds |= (1: Long) << id
@@ -59,7 +59,7 @@ object Phases:
             def phaseName: String = "<some phase>"
             #[protected]# def run(using Context): Unit = unsupported("run")
 
-        open class TerminalPhase extends DenotTransformer:
+        class TerminalPhase extends DenotTransformer:
             """ A sentinel transformer object"""
             open def phaseName: String = "terminal"
             #[protected]# open def run(using Context): Unit = unsupported("run")
@@ -67,7 +67,7 @@ object Phases:
             open def transform(ref: SingleDenotation)(using Context): SingleDenotation =
                 unsupported("transform")
 
-            override open def lastPhaseId(using Context): PhaseId = id
+            override def lastPhaseId(using Context): PhaseId = id
 
         def phasePlan: List[List[Phase]] = self.phasesPlan
         def setPhasePlan(phasess: List[List[Phase]]): Unit = self.phasesPlan := phasess
@@ -193,7 +193,7 @@ object Phases:
             config.println(s"Phases = {phases.toList}")
             config.println(s"nextDenotTransformerId = {nextDenotTransformerId.toList}")
 
-        open def unlinkPhaseAsDenotTransformer(phase: Phase)(using Context) =
+        def unlinkPhaseAsDenotTransformer(phase: Phase)(using Context) =
             """ Unlink `phase` from Denot transformer chain. This means that
                 any denotation transformer defined by the phase will not be executed.
             """
@@ -447,7 +447,7 @@ object Phases:
 
         open def initContext(ctx: FreshContext): Unit = ()
 
-        open def printingContext(ctx: Context): Context = ctx
+        def printingContext(ctx: Context): Context = ctx
         """ A hook that allows to transform the usual context passed to the function
             that prints a compilation unit after a phase
         """
@@ -463,13 +463,13 @@ object Phases:
         private var mySameParentsStartId := NoPhaseId
         private var mySameBaseTypesStartId := NoPhaseId
 
-        open def id: PhaseId = myPeriod.firstPhaseId
+        def id: PhaseId = myPeriod.firstPhaseId
         """ The sequence position of this phase in the given context where 0
            is reserved for NoPhase and the first real phase is at position 1.
            -1 if the phase is not installed in the context.
         """
 
-        open def period: Period = myPeriod
+        def period: Period = myPeriod
         open def start: PhaseId = myPeriod.firstPhaseId
         open def end: PhaseId = myPeriod.lastPhaseId
         def erasedTypes: Boolean = myErasedTypes  # Phase is after erasure

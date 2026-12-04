@@ -9,8 +9,8 @@ object Highlighting:
         def text: String
         open def show(using Context): String = if ctx.useColors: highlight + text + Console.RESET else: text
         override open def toString: String = highlight + text + Console.RESET
-        open def +(other: Highlight)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
-        open def +(other: String)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
+        def +(other: Highlight)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
+        def +(other: String)(using Context): HighlightBuffer = new HighlightBuffer(self) + other
 
     abstract class Modifier(private val mod: String, text: String) extends Highlight(Console.RESET):
         override open def show(using Context): String =

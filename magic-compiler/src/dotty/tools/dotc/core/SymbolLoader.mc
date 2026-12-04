@@ -41,7 +41,7 @@ abstract class SymbolLoader extends LazyType:
         being processed by this loader
     """
 
-    open def proxy: SymbolLoader =
+    def proxy: SymbolLoader =
         """ A proxy to this loader that keeps the doComplete operation
             but provides fresh slots for scope/sourceModule/moduleClass
         """
@@ -101,7 +101,7 @@ abstract class SymbolLoader extends LazyType:
                 postProcess(root, other)
                 if (not root.isRoot): postProcess(other, root.symbol)
 
-    #[protected]# open def rootDenots(rootDenot: ClassDenotation)(using Context): (ClassDenotation, ClassDenotation) =
+    #[protected]# def rootDenots(rootDenot: ClassDenotation)(using Context): (ClassDenotation, ClassDenotation) =
         linkedDenot =
             match rootDenot.scalacLinkedClass.denot:
             case (d: ClassDenotation): d

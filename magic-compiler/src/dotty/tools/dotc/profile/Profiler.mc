@@ -72,8 +72,8 @@ object Profiler:
 
         private def readHeapUsage() = RealProfiler.memoryMx.getHeapMemoryUsage.getUsed
 
-    private[profile] open class RealProfiler(reporter: ProfileReporter)(using Context) extends Profiler, NotificationListener:
-        open val id: Int = RealProfiler.idGen.incrementAndGet()
+    private[profile] class RealProfiler(reporter: ProfileReporter)(using Context) extends Profiler, NotificationListener:
+        val id: Int = RealProfiler.idGen.incrementAndGet()
         private val mainThread = Thread.currentThread()
         private val gcEvents = UnrolledBuffer[GcEventData]()
         private var nextAfterUnitSnap: Long := System.nanoTime()
@@ -83,7 +83,7 @@ object Profiler:
             def name: String = self.toString.toLowerCase()
             case Run, Phase, File, TypeCheck, Implicit, Inline, Completion
 
-        private[profile] open val chromeTrace =
+        private[profile] val chromeTrace =
             if ctx.settings.YprofileTrace.isDefault: None
             else:
                 filename = ctx.settings.YprofileTrace.value
@@ -97,10 +97,10 @@ object Profiler:
 
         private val compilerRunEvent: TracedEventId = traceDurationStart(Category.Run, s"scalac-{id}")
 
-        open def completeBackground(threadRange: ProfileRange): Unit =
+        def completeBackground(threadRange: ProfileRange): Unit =
             reporter.reportBackground(self, threadRange)
 
-        open def outDir: AbstractFile = ctx.settings.outputDir.value
+        def outDir: AbstractFile = ctx.settings.outputDir.value
 
         @nowarn private def doGC(): Unit =
             System.gc()
@@ -111,7 +111,7 @@ object Profiler:
             case gc: println(s"Cant connect gcListener to {gc.getClass}")
         reporter.header(self)
 
-        override open def finished(): Unit =
+        override def finished(): Unit =
             #we may miss a GC event if gc is occurring as we call this
             RealProfiler.gcMx.foreach:
                 case (emitter: NotificationEmitter): emitter.removeNotificationListener(self)
@@ -125,7 +125,7 @@ object Profiler:
                     chromeTrace.traceDurationEvent(gcEvent.name, startNanos, durationNanos, tid = GcThreadId)
                 chromeTrace.close()
 
-        override open def handleNotification(notification: Notification, handback: scala.Any): Unit =
+        override def handleNotification(notification: Notification, handback: scala.Any): Unit =
             import java.lang.Long as jLong
             import java.lang.Integer as jInt
             reportNs = System.nanoTime()
@@ -145,7 +145,7 @@ object Profiler:
                 synchronized(gcEvents += gcEvent)
                 reporter.reportGc(gcEvent)
 
-        override open def afterPhase(event: TracedEventId, phase: Phase, snapBefore: ProfileSnap): Unit =
+        override def afterPhase(event: TracedEventId, phase: Phase, snapBefore: ProfileSnap): Unit =
             assert(mainThread `eq` Thread.currentThread())
             initialSnap = RealProfiler.snapThread(0)
             if (ctx.settings.YprofileExternalTool.value.contains(phase.toString)):
@@ -165,7 +165,7 @@ object Profiler:
                 ProfileRange(snapBefore, finalSnap, phase, "", 0, Thread.currentThread)
             )
 
-        override open def beforePhase(phase: Phase): (TracedEventId, ProfileSnap) =
+        override def beforePhase(phase: Phase): (TracedEventId, ProfileSnap) =
             assert(mainThread `eq` Thread.currentThread())
             traceThreadSnapshotCounters()
             eventId = traceDurationStart(Category.Phase, escapeSpecialChars(phase.phaseName))
@@ -175,14 +175,14 @@ object Profiler:
                 ExternalToolHook.before()
             (eventId, RealProfiler.snapThread(0))
 
-        override open def beforeUnit(phase: Phase, unit: CompilationUnit): TracedEventId =
+        override def beforeUnit(phase: Phase, unit: CompilationUnit): TracedEventId =
             assert(mainThread `eq` Thread.currentThread())
             if chromeTrace != None:
                 traceThreadSnapshotCounters()
                 traceDurationStart(Category.File, escapeSpecialChars(unit.source.name))
             else: TracedEventId.Empty
 
-        override open def afterUnit(event: TracedEventId): Unit =
+        override def afterUnit(event: TracedEventId): Unit =
             assert(mainThread `eq` Thread.currentThread())
             if chromeTrace != None:
                 traceDurationEnd(Category.File, event)
@@ -210,25 +210,24 @@ object Profiler:
                 chromeTrace.traceCounterEvent("idleTime", "idleTime", snap.idleTimeNanos, processWide = False)
                 nextAfterUnitSnap := System.nanoTime() + 10 * 1000 * 1000
 
-        override open def beforeTypedDef(sym: Symbol): TracedEventId =
+        override def beforeTypedDef(sym: Symbol): TracedEventId =
             traceDurationStart(Category.TypeCheck, symbolName(sym))
 
-        override open def afterTypedDef(event: TracedEventId): Unit =
-            traceDurationEnd(Category.TypeCheck, event)
+        override def afterTypedDef(event: TracedEventId): Unit = traceDurationEnd(Category.TypeCheck, event)
 
-        override open def beforeImplicitSearch(pt: Type): TracedEventId =
+        override def beforeImplicitSearch(pt: Type): TracedEventId =
             traceDurationStart(Category.Implicit, s"?[{symbolName(pt.typeSymbol)}]", colour = "yellow")
 
-        override open def afterImplicitSearch(event: TracedEventId): Unit =
+        override def afterImplicitSearch(event: TracedEventId): Unit =
             traceDurationEnd(Category.Implicit, event, colour = "yellow")
 
-        override open def beforeInlineCall(inlineSym: Symbol): TracedEventId =
+        override def beforeInlineCall(inlineSym: Symbol): TracedEventId =
             traceDurationStart(Category.Inline, s"«{symbolName(inlineSym)}»", colour = "olive")
 
-        override open def afterInlineCall(event: TracedEventId): Unit =
+        override def afterInlineCall(event: TracedEventId): Unit =
             traceDurationEnd(Category.Inline, event, colour = "olive")
 
-        override open def beforeCompletion(root: Symbol, associatedFileName: => Option[String]): (TracedEventId, String) =
+        override def beforeCompletion(root: Symbol, associatedFileName: => Option[String]): (TracedEventId, String) =
             if chromeTrace == None: EmptyCompletionEvent
             else:
                 completionName = self.completionName(root)
@@ -238,7 +237,7 @@ object Profiler:
                 chromeTrace.traceDurationEventStart(Category.Completion.name, completionName)
                 (event, completionName)
 
-        override open def afterCompletion(event: TracedEventId, completionName: String): Unit =
+        override def afterCompletion(event: TracedEventId, completionName: String): Unit =
             if chromeTrace != None:
                 chromeTrace.traceDurationEventEnd(Category.Completion.name, completionName)
                 chromeTrace.traceDurationEventEnd(Category.File.name, event)
@@ -294,24 +293,24 @@ object Profiler:
         override def reportGc(data: GcEventData): Unit =
             println(s"Profiler GC reported {data.gcEndMillis - data.gcStartMillis}ms")
 
-    private[profile] open class StreamProfileReporter(out: PrintWriter) extends ProfileReporter:
-        override open def header(profiler: RealProfiler): Unit =
+    private[profile] class StreamProfileReporter(out: PrintWriter) extends ProfileReporter:
+        override def header(profiler: RealProfiler): Unit =
             out.println(s"info, {profiler.id}, version, 2, output, {profiler.outDir}")
             out.println:
                 s"header(main/background),startNs,endNs,runId,phaseId,phaseName,purpose,task-count,threadId,threadName,runNs,idleNs,cpuTimeNs,userTimeNs,allocatedByte,heapSize"
             out.println(s"header(GC),startNs,endNs,startMs,endMs,name,action,cause,threads")
 
-        override open def reportBackground(profiler: RealProfiler, threadRange: ProfileRange): Unit =
+        override def reportBackground(profiler: RealProfiler, threadRange: ProfileRange): Unit =
             reportCommon(EventType.BACKGROUND, profiler, threadRange)
 
-        override open def reportForeground(profiler: RealProfiler, threadRange: ProfileRange): Unit =
+        override def reportForeground(profiler: RealProfiler, threadRange: ProfileRange): Unit =
             reportCommon(EventType.MAIN, profiler, threadRange)
 
         @nowarn("cat=deprecation") private def reportCommon(tpe: EventType, profiler: RealProfiler, threadRange: ProfileRange): Unit =
             out.println:
                 s"{tpe},{threadRange.start.snapTimeNanos},{threadRange.end.snapTimeNanos},{profiler.id},{threadRange.phase.id},{threadRange.phase.phaseName.replace(c',', c' ')},{threadRange.purpose},{threadRange.taskCount},{threadRange.thread.getId},{threadRange.thread.getName},{threadRange.runNs},{threadRange.idleNs},{threadRange.cpuNs},{threadRange.userNs},{threadRange.allocatedBytes},{threadRange.end.heapBytes} "
 
-        override open def reportGc(data: GcEventData): Unit =
+        override def reportGc(data: GcEventData): Unit =
             duration = TimeUnit.MILLISECONDS.toNanos(data.gcEndMillis - data.gcStartMillis + 1)
             start = data.reportTimeNs - duration
             out.println:

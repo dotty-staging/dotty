@@ -26,7 +26,7 @@ abstract class MacroTransform extends Phase:
     """
 
     open class Transformer extends TreeMapWithPreciseStatContexts(cpy = cpyBetweenPhases):
-        #[protected]# open def localCtx(tree: Tree)(using Context): FreshContext =
+        #[protected]# def localCtx(tree: Tree)(using Context): FreshContext =
             ctx.fresh.setTree(tree).setOwner(localOwner(tree))
 
         override open def transform(tree: Tree)(using Context): Tree =
@@ -47,5 +47,5 @@ abstract class MacroTransform extends Phase:
                 report.error(ex, tree.srcPos)
                 tree
 
-        open def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
+        def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
     end Transformer

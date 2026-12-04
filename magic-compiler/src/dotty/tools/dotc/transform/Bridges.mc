@@ -20,7 +20,7 @@ from .TypeErasure import transformInfo
 from .TypeErasure import disallowSpecializedCtx
 from .Erasure.Boxing import adaptClosure
 
-open class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
+class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context):
     """ A helper class for generating bridge methods in class `root`."""
     from .ast.tpd import *
     assert(ctx.phase == erasurePhase.next)
@@ -46,13 +46,13 @@ open class Bridges(root: ClassSymbol, thisPhase: DenotTransformer)(using Context
         override def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
             OverridingPairs.isOverridingPair(sym1, sym2, parent.thisType)
 
-    open val site = root.thisType
+    val site = root.thisType
     private var toBeRemoved := immutable.Set.empty[Symbol]
     private val bridges = mutable.ListBuffer.empty[Tree]
     private val bridgesScope = newScope
     private val bridgeTarget = MutableSymbolMap[Symbol]()
 
-    open def bridgePosFor(member: Symbol): SrcPos =
+    def bridgePosFor(member: Symbol): SrcPos =
         (if (member.owner == root and member.span.exists): member else: root).srcPos
 
     private def addBridgeIfNeeded(member: Symbol, other: Symbol) =

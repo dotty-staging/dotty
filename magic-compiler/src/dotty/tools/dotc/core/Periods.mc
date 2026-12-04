@@ -25,7 +25,7 @@ object Periods:
         period == p
         or period.runId == p.runId and unfusedPhases(period.lastPhaseId).sameBaseTypesStartId == unfusedPhases(p.lastPhaseId).sameBaseTypesStartId
 
-    open class Period #[private[Periods]]# (private val code: Int) extends AnyVal, Showable:
+    class Period #[private[Periods]]# (private val code: Int) extends AnyVal, Showable:
         """ A period is a contiguous sequence of phase ids in some run.
             It is coded as follows:
 
@@ -62,20 +62,20 @@ object Periods:
            (assert (= code2 (concat r2 l2 d2)))
         ]#
 
-        open def runId: RunId = code >>> (PhaseWidth * 2)
+        def runId: RunId = code >>> (PhaseWidth * 2)
         """ The run identifier of this period."""
 
-        open def withLastPhaseId(pid: PhaseId): Period =
+        def withLastPhaseId(pid: PhaseId): Period =
             new Period(code + (pid - lastPhaseId) * ((1 << PhaseWidth) + 1))
         """ This period with its last phase moved to `pid`: same run, same first phase"""
 
-        open def inRun(rid: RunId): Period = new Period(code | (rid << (PhaseWidth * 2)))
+        def inRun(rid: RunId): Period = new Period(code | (rid << (PhaseWidth * 2)))
         """ This period's phases in run `rid`, for a period of `NoRunId`"""
 
         open def lastPhaseId: PhaseId = (code >>> PhaseWidth) & PhaseMask
         """ The last phase of this period"""
 
-        open def firstPhaseId: PhaseId =
+        def firstPhaseId: PhaseId =
             """ The first phase of this period"""
             #[ More obvious version with one more bitmask: (lastPhaseId - (code & PhaseMask))
                SMT proof, given the definitions above:
@@ -91,7 +91,7 @@ object Periods:
             ]#
             ((code >>> PhaseWidth) - code) & PhaseMask
 
-        open def containsPhaseId(id: PhaseId): Boolean =
+        def containsPhaseId(id: PhaseId): Boolean =
             #[ More obvious version: firstPhaseId <= id && id <= lastPhaseId
                SMT proof, given the definitions above:
                  (declare-fun lastPhaseId () (_ BitVec 32))
@@ -115,7 +115,7 @@ object Periods:
             diff = code & PhaseMask
             ((id + diff - lastPhaseId) ^ Int.MinValue) <= (diff ^ Int.MinValue)
 
-        open def containsPhaseIdNotFirst(id: PhaseId): Boolean =
+        def containsPhaseIdNotFirst(id: PhaseId): Boolean =
             """ Same as `containsPhaseId`, except the first phase of this period isn't included in the range being tested"""
             firstPhaseId < id and id <= lastPhaseId
         # not yet optimized
@@ -142,7 +142,7 @@ object Periods:
             ]#
             (((self.code ^ that.code) & (-1 << (PhaseWidth * 2))) | (((that.firstPhaseId - self.firstPhaseId) | (self.lastPhaseId - that.lastPhaseId)) & Int.MinValue)) == 0
 
-        open def overlaps(that: Period): Boolean =
+        def overlaps(that: Period): Boolean =
             """ Does this period overlap with given period?"""
             self.runId == that.runId and self.firstPhaseId <= that.lastPhaseId
             and that.firstPhaseId <= self.lastPhaseId
@@ -188,8 +188,8 @@ object Periods:
             case Period(runId, p1, pn) if p1 == pn: s"Period({runId}.{p1})"
             case Period(runId, p1, pn): s"Period({runId}.{p1}-{pn})"
 
-        open def ==(that: Period): Boolean = self.code == that.code
-        open def !=(that: Period): Boolean = self.code != that.code
+        def ==(that: Period): Boolean = self.code == that.code
+        def !=(that: Period): Boolean = self.code != that.code
 
     object Period:
         def apply(rid: RunId, pid: PhaseId): Period =

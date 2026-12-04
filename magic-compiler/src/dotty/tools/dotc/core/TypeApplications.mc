@@ -100,7 +100,7 @@ object TypeApplications:
         if (tparams.isEmpty): args
         else: args.zipWithConserve(tparams)((arg, tparam) => arg.etaExpandIfHK(tparam.paramInfoOrCompleter))
 
-    open class Reducer(tycon: TypeLambda, args: List[Type])(using Context) extends TypeMap:
+    class Reducer(tycon: TypeLambda, args: List[Type])(using Context) extends TypeMap:
         """ A type map that tries to reduce (part of) the result type of the type lambda `tycon`
             with the given `args`(some of which are wildcard arguments represented by type bounds).
             Non-wildcard arguments are substituted everywhere as usual. A wildcard argument
@@ -138,12 +138,12 @@ object TypeApplications:
         """
         private var available := (0 `until` args.length).toSet
         var allReplaced: Boolean := True
-        open def hasWildcardArg(p: TypeParamRef): Boolean = p.binder == tycon and isBounds(args(p.paramNum))
+        def hasWildcardArg(p: TypeParamRef): Boolean = p.binder == tycon and isBounds(args(p.paramNum))
 
-        open def canReduceWildcard(p: TypeParamRef): Boolean =
+        def canReduceWildcard(p: TypeParamRef): Boolean =
             not ctx.mode.`is`(Mode.AllowLambdaWildcardApply) or available.contains(p.paramNum)
 
-        open def atNestedLevel(op: => Type): Type =
+        def atNestedLevel(op: => Type): Type =
             saved = available
             available := Set()
             try: op
@@ -151,7 +151,7 @@ object TypeApplications:
 
         # If this is a reference to a reducable type parameter corresponding to a
         # wildcard argument, return the wildcard argument, otherwise apply recursively.
-        open def applyArg(arg: Type): Type =
+        def applyArg(arg: Type): Type =
             match arg:
             case (p: TypeParamRef) if hasWildcardArg(p) and canReduceWildcard(p):
                 available -= p.paramNum
@@ -254,16 +254,16 @@ trait TypeApplications:
             # for ticket0137.scala
             case _: Nil
 
-        open def isLambdaSub(using Context): Boolean = hkResult.exists
+        def isLambdaSub(using Context): Boolean = hkResult.exists
         """ Is self type bounded by a type lambda or AnyKind?"""
 
-        open def hasSimpleKind(using Context): Boolean =
+        def hasSimpleKind(using Context): Boolean =
             """ Is self type of kind "*"?"""
             typeParams.isEmpty and not _self_.hasAnyKind or:
                 alias = _self_.dealias
                 (alias `ne` _self_) and alias.hasSimpleKind
 
-        open def topType(using Context): Type =
+        def topType(using Context): Type =
             """ The top type with the same kind as `self`. This is largest type capturing
                 the parameter shape of a type without looking at precise bounds.
                   - The top-type of simple-kinded types is Any
@@ -275,7 +275,7 @@ trait TypeApplications:
                 case (tp: HKTypeLambda): tp.derivedLambdaType(resType = tp.resultType.topType)
                 case _: defn.AnyKindType
 
-        open def hkResult(using Context): Type =
+        def hkResult(using Context): Type =
             """ If self type is higher-kinded, its result type, otherwise NoType.
                 Note: The hkResult of an any-kinded type is again AnyKind.
             """
@@ -296,7 +296,7 @@ trait TypeApplications:
             case (_self_ : TypeProxy): _self_.superType.hkResult
             case _: NoType
 
-        open def hasSameKindAs(other: Type)(using Context): Boolean =
+        def hasSameKindAs(other: Type)(using Context): Boolean =
             """ Do self and other have the same kinds (not counting bounds and variances)?
                 Note: An any-kinded type "has the same kind" as any other type.
             """
@@ -313,14 +313,14 @@ trait TypeApplications:
                     and _self_.typeParams.corresponds(other.typeParams)((sparam, oparam) => sparam.paramInfo.hasSameKindAs(oparam.paramInfo))
                 else: not otherResult.exists
 
-        open def safeDealias(using Context): Type =
+        def safeDealias(using Context): Type =
             """ Dealias type if it can be done without forcing the TypeRef's info"""
             match _self_ :
             case (_self_ : TypeRef) if _self_.denot.exists and _self_.symbol.isAliasType and not _self_.symbol.isProvisional:
                 _self_.superType.stripTypeVar.safeDealias
             case _: _self_
 
-        open def etaExpand(using Context): Type =
+        def etaExpand(using Context): Type =
             """ Convert a type constructor `TC` which has type parameters `X1, ..., Xn`
                 to `[X1, ..., Xn] -> TC[X1, ..., Xn]`.
             """
@@ -347,14 +347,14 @@ trait TypeApplications:
                 , tl => tl.integrate(tparams, resType))
             case _: HKTypeLambda.fromParams(tparams, resType)
 
-        open def ensureLambdaSub(using Context): Type =
+        def ensureLambdaSub(using Context): Type =
             """ If self is not lambda-bound, eta expand it."""
             if isLambdaSub: _self_
             else:
                 assert(_self_.typeParams.nonEmpty, _self_)
                 _self_.etaExpand
 
-        open def etaExpandIfHK(bound: Type)(using Context): Type =
+        def etaExpandIfHK(bound: Type)(using Context): Type =
             """ Eta expand if `self` is a (non-lambda) class reference and `bound` is a higher-kinded type"""
             hkParams = bound.hkTypeParams
             if (hkParams.isEmpty): _self_
@@ -364,7 +364,7 @@ trait TypeApplications:
                     etaExpand
                 case _: _self_
 
-        open def etaCollapse(using Context): Type =
+        def etaCollapse(using Context): Type =
             """ Maps [Ts] => C[Ts] to C"""
             match _self_ :
             case EtaExpansion(classType): classType
@@ -467,7 +467,7 @@ trait TypeApplications:
             case (_self_ : TypeBounds): _self_  # this can happen for wildcard args
             case _: AliasingBounds(_self_)
 
-        open def translateParameterized(`from`: ClassSymbol, to: ClassSymbol, wildcardArg: Boolean = False)(using Context): Type =
+        def translateParameterized(`from`: ClassSymbol, to: ClassSymbol, wildcardArg: Boolean = False)(using Context): Type =
             """ Translate a type of the form From[T] to either To[T] or To[? <: T] (if `wildcardArg` is set). Keep other types as they are.
                 `from` and `to` must be static classes, both with one type parameter, and the same variance.
                 Do the same for by name types => From[T] and => To[T]
@@ -495,7 +495,7 @@ trait TypeApplications:
                     to.typeRef.appliedTo(arg1)
                 else: _self_
 
-        open def translateFromRepeated(toArray: Boolean, translateWildcard: Boolean = False)(using Context): Type =
+        def translateFromRepeated(toArray: Boolean, translateWildcard: Boolean = False)(using Context): Type =
             """ If this is a repeated parameter `*T`, translate it to either `Seq[T]` or
                 `Array[? <: T]` depending on the value of `toArray`.
                 Additionally, if `translateWildcard` is true, a wildcard type
@@ -510,11 +510,11 @@ trait TypeApplications:
                 translateParameterized(defn.RepeatedParamClass, seqClass, wildcardArg = toArray)
             else: _self_
 
-        open def translateToRepeated(`from`: ClassSymbol)(using Context): Type =
+        def translateToRepeated(`from`: ClassSymbol)(using Context): Type =
             """ Translate a `From[T]` into a `*T`."""
             translateParameterized(`from`, defn.RepeatedParamClass)
 
-        open def translateJavaArrayElementType(using Context): Type =
+        def translateJavaArrayElementType(using Context): Type =
             """ Translate `T` to `T & Object` in the situations where an `Array[T]`
                 coming from Java would need to be interpreted as an `Array[T & Object]`
                 to be erased correctly.
@@ -559,13 +559,13 @@ trait TypeApplications:
             case defn.PolyFunctionOf(mt: MethodType): (mt.paramInfos :+ mt.resultType)
             case _: _self_.dropFunctionRefinement.dealias.argInfos
 
-        open def argTypes(using Context): List[Type] = argInfos `mapConserve` noBounds
+        def argTypes(using Context): List[Type] = argInfos `mapConserve` noBounds
         """ Argument types where existential types in arguments are disallowed"""
 
-        open def argTypesLo(using Context): List[Type] = argInfos.mapConserve(_.loBound)
+        def argTypesLo(using Context): List[Type] = argInfos.mapConserve(_.loBound)
         """ Argument types where existential types in arguments are approximated by their lower bound"""
 
-        open def argTypesHi(using Context): List[Type] = argInfos.mapConserve(_.hiBound)
+        def argTypesHi(using Context): List[Type] = argInfos.mapConserve(_.hiBound)
         """ Argument types where existential types in arguments are approximated by their upper bound"""
 
         def argInfo(using Context): Type =
@@ -577,13 +577,13 @@ trait TypeApplications:
             case (_self_ : TypeBounds): _self_
             case _: NoType
 
-        open def dropAlias(using Context): Type =
+        def dropAlias(using Context): Type =
             """ If this is a type alias, its underlying type, otherwise the type itself"""
             match _self_ :
             case TypeAlias(alias): alias
             case _: _self_
 
-        open def elemType(using Context): Type =
+        def elemType(using Context): Type =
             """ The element type of a sequence or array"""
             match _self_.widenDealias:
             case defn.ArrayOf(elemtp): elemtp

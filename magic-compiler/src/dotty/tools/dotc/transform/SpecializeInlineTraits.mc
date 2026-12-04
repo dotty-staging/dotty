@@ -21,7 +21,7 @@ from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 from .dotty.tools.dotc.ast import TreeTypeMap
 from scala.util.chaining import *
 
-open class SpecializeInlineTraits extends MiniPhase:
+class SpecializeInlineTraits extends MiniPhase:
     from .tpd import *
     override open def phaseName: String = SpecializeInlineTraits.name
     override open def description: String = SpecializeInlineTraits.description

@@ -18,7 +18,7 @@ from .util.Spans import *
 from .Decorators import *
 from .NameKinds import SuperAccessorName, ExpandPrefixName
 
-open class SuperAccessors(thisPhase: DenotTransformer):
+class SuperAccessors(thisPhase: DenotTransformer):
     """ This class adds super accessors for all super calls that either
         appear in a trait or have as a target a member of some outer class.
 
@@ -51,7 +51,7 @@ open class SuperAccessors(thisPhase: DenotTransformer):
         contains the symbol that is not a valid owner.
     """
 
-    open def withInvalidCurrentClass[A](trans: => A)(using Context): A =
+    def withInvalidCurrentClass[A](trans: => A)(using Context): A =
         saved = invalidEnclClass
         invalidEnclClass := ctx.owner.enclosingClass
         try: trans
@@ -201,7 +201,7 @@ open class SuperAccessors(thisPhase: DenotTransformer):
         case Super(_, mix): transformSuperSelect(sel)
         case _: sel
 
-    open def wrapTemplate(tree: Template)(op: Template => Template)(using Context): Template =
+    def wrapTemplate(tree: Template)(op: Template => Template)(using Context): Template =
         """ Wrap template to template transform `op` with needed initialization and finalization"""
         accDefs(currentClass) := new mutable.ListBuffer[Tree]
         impl = op(tree)
@@ -215,6 +215,6 @@ open class SuperAccessors(thisPhase: DenotTransformer):
                     case _: False
             cpy.Template(impl)(body = params ++ accessors ++ rest)
 
-    open def wrapDefDef(ddef: DefDef)(op: => DefDef)(using Context): DefDef =
+    def wrapDefDef(ddef: DefDef)(op: => DefDef)(using Context): DefDef =
         """ Wrap `DefDef` producing operation `op`, potentially setting `invalidClass` info"""
         if (isMethodWithExtension(ddef.symbol)): withInvalidCurrentClass(op) else: op

@@ -24,7 +24,7 @@ from scala.jdk.CollectionConverters import *
 from scala.collection import mutable
 from scala.io import Codec
 
-open class DependencyRecorder:
+class DependencyRecorder:
     """ Record dependencies using `addUsedName`/`addClassDependency` and inform Zinc using `sendToZinc()`.
 
         Note: As an alternative design choice, we could directly call the appropriate
@@ -35,12 +35,12 @@ open class DependencyRecorder:
     """
     from .ExtractDependencies import *
 
-    open def foundDeps: util.ReadOnlyMap[Symbol, FoundDepsInClass] = _foundDeps
+    def foundDeps: util.ReadOnlyMap[Symbol, FoundDepsInClass] = _foundDeps
     """ A map from a non-local class to the names and classes it uses, this does not include
         names which are only defined and not referenced.
     """
 
-    open def addUsedName(sym: Symbol, includeSealedChildren: Boolean = False)(using Context): Unit =
+    def addUsedName(sym: Symbol, includeSealedChildren: Boolean = False)(using Context): Unit =
         """ Record a reference to the name of `sym` from the current non-local
             enclosing class.
 
@@ -48,7 +48,7 @@ open class DependencyRecorder:
         """
         addUsedRawName(sym.zincMangledName, includeSealedChildren)
 
-    open def addUsedRawName(name: Name, includeSealedChildren: Boolean = False)(using Context): Unit =
+    def addUsedRawName(name: Name, includeSealedChildren: Boolean = False)(using Context): Unit =
         """ Record a reference to `name` from the current non-local enclosing class (aka, "from class").
 
             Most of the time, prefer to use `addUsedName` which takes
@@ -125,7 +125,7 @@ open class DependencyRecorder:
                     builder.append(", ")
             builder.toString()
 
-    open def addClassDependency(toClass: Symbol, context: DependencyContext)(using Context): Unit =
+    def addClassDependency(toClass: Symbol, context: DependencyContext)(using Context): Unit =
         """ Record a dependency to the class `to` in a given `context`
             from the current non-local enclosing class.
         """
@@ -134,7 +134,7 @@ open class DependencyRecorder:
 
     private val _foundDeps = new util.EqHashMap[Symbol, FoundDepsInClass]
 
-    open def sendToZinc()(using Context): Unit =
+    def sendToZinc()(using Context): Unit =
         """ Send the collected dependency information to Zinc and clear the local caches."""
         if ctx.settings.YdumpSbtInc.value: dumpInc()
         ctx.withIncCallback: cb =>

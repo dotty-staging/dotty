@@ -10,7 +10,7 @@ from .config.Printers import pickling
 from .ast.untpd import Tree
 from java.util import Arrays
 
-open class TreeBuffer extends TastyBuffer(50000):
+class TreeBuffer extends TastyBuffer(50000):
     private inline val ItemsOverOffsets = 2
     private val initialOffsetSize = bytes.length / (AddrWidth * ItemsOverOffsets)
     private var offsets := new Array[Int](initialOffsetSize)
@@ -20,14 +20,14 @@ open class TreeBuffer extends TastyBuffer(50000):
     private val treeAddrs = util.IntMap[Tree](initialCapacity = 8192)
     """ A map from trees to the address at which a tree is pickled."""
 
-    open def registerTreeAddr(tree: Tree): Addr =
+    def registerTreeAddr(tree: Tree): Addr =
         idx = treeAddrs(tree)
         if idx < 0:
             treeAddrs(tree) := currentAddr.index
             currentAddr
         else: Addr(idx)
 
-    open def addrOfTree(tree: Tree): Addr =
+    def addrOfTree(tree: Tree): Addr =
         idx = treeAddrs(tree)
         if idx < 0: NoAddr else: Addr(idx)
 
@@ -41,32 +41,32 @@ open class TreeBuffer extends TastyBuffer(50000):
         isRelative(numOffsets) := relative
         numOffsets += 1
 
-    open def reserveRef(relative: Boolean): Addr =
+    def reserveRef(relative: Boolean): Addr =
         """ Reserve space for a reference, to be adjusted later"""
         addr = currentAddr
         keepOffset(relative)
         reserveAddr()
         addr
 
-    open def writeRef(target: Addr): Unit =
+    def writeRef(target: Addr): Unit =
         """ Write reference right adjusted into freshly reserved field."""
         keepOffset(relative = False)
         fillAddr(reserveAddr(), target)
 
-    open def fillRef(at: Addr, target: Addr, relative: Boolean): Unit =
+    def fillRef(at: Addr, target: Addr, relative: Boolean): Unit =
         """ Fill previously reserved field with a reference"""
         addr = if (relative): target.relativeTo(at) else: target
         fillAddr(at, addr)
 
-    open def deltaAt(at: Addr, scratch: ScratchData): Int =
+    def deltaAt(at: Addr, scratch: ScratchData): Int =
         """ The amount by which the bytes at the given address are shifted under compression"""
         idx = bestFit(offsets, numOffsets, at.index - 1)
         if (idx < 0): 0 else: scratch.delta(idx)
 
-    open def adjusted(x: Addr, scratch: ScratchData): Addr = x - deltaAt(x, scratch)
+    def adjusted(x: Addr, scratch: ScratchData): Addr = x - deltaAt(x, scratch)
     """ The address to which `x` is translated under compression"""
 
-    open def compactify(scratch: ScratchData): Unit =
+    def compactify(scratch: ScratchData): Unit =
         """ Final assembly, involving the following steps:
              - compute deltas
              - adjust deltas until additional savings are < 1% of total

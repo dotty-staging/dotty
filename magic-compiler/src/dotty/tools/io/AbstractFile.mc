@@ -75,7 +75,7 @@ abstract class AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
     open def enclosing: Option[AbstractFile] = `None`
     """ Gets the file that encloses this file, such as an archive, if this file is enclosed."""
 
-    open def file: JFile | Null =
+    def file: JFile | Null =
         """ Returns the underlying File if any and null otherwise."""
         try:
             jpath = self.jpath
@@ -189,9 +189,9 @@ abstract class AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
         assert(isDirectory, "Tried to find '%s' in '%s' but it is not a directory".format(name, path))
         fileOrSubdirectoryNamed(name, isDir = True)
 
-    #[protected]# open def unsupported(): Nothing = unsupported(None)
+    #[protected]# def unsupported(): Nothing = unsupported(None)
 
-    #[protected]# open def unsupported(msg: String | Null): Nothing =
+    #[protected]# def unsupported(msg: String | Null): Nothing =
         raise new UnsupportedOperationException(msg)
 
     override open def toString(): String = path

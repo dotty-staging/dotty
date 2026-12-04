@@ -12,11 +12,11 @@ from scala.collection import mutable
 private[classpath] trait JFileDirectoryLookup[FileEntryType] extends DirectoryLookup[FileEntryType]:
     type F = JFile
 
-    #[protected]# open def getSubDir(packageDirName: String): Option[JFile] =
+    #[protected]# def getSubDir(packageDirName: String): Option[JFile] =
         packageDir = new JFile(dir, packageDirName)
         if (packageDir.exists and packageDir.isDirectory): Some(packageDir) else: `None`
 
-    #[protected]# open def listChildren(dir: JFile, filter: Option[JFile => Boolean]): Iterable[JFile] =
+    #[protected]# def listChildren(dir: JFile, filter: Option[JFile => Boolean]): Iterable[JFile] =
         listing =
             match filter:
             case Some(f): dir.listFiles(file => f(file))
@@ -39,8 +39,8 @@ private[classpath] trait JFileDirectoryLookup[FileEntryType] extends DirectoryLo
             listing
         else: Iterable.empty
 
-    #[protected]# open def getName(f: JFile): String = f.getName
-    #[protected]# open def toAbstractFile(f: JFile): AbstractFile = f.toPath.toPlainFile
+    #[protected]# def getName(f: JFile): String = f.getName
+    #[protected]# def toAbstractFile(f: JFile): AbstractFile = f.toPath.toPlainFile
     #[protected]# open def isPackage(f: JFile): Boolean = f.isPackage
 
     override open def searchLocations: Iterable[AbstractFile] =

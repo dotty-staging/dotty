@@ -8,7 +8,7 @@ from .Symbols import *
 from .ast.tpd import *
 from .transform import TailRec
 
-open class MagicTailRec extends TailRec:
+class MagicTailRec extends TailRec:
     """ `TailRec` for programs that may contain Magic code. Magic has no `final`
         modifier, but a method of a Magic class that is neither `open` nor abstract
         can only be overridden in its own compilation unit. Such a method cannot be
@@ -31,7 +31,7 @@ open class MagicTailRec extends TailRec:
             classesUnit := ctx.compilationUnit
         unitClasses
 
-    override #[protected]# open def isNotOverridden(method: Symbol)(using Context): Boolean =
+    override #[protected]# def isNotOverridden(method: Symbol)(using Context): Boolean =
         super.isNotOverridden(method)
         or:
             owner = method.owner

@@ -28,10 +28,10 @@ object LambdaLift:
         private val outerParam = new HashMap[Symbol, Symbol]
         """ The outer parameter of a constructor"""
 
-        open val liftedDefs: HashMap[Symbol, ListBuffer[Tree]] = new HashMap
+        val liftedDefs: HashMap[Symbol, ListBuffer[Tree]] = new HashMap
         """ Buffers for lifted out classes and methods, indexed by owner"""
 
-        open val deps: Dependencies =
+        val deps: Dependencies =
             new Dependencies(ctx.compilationUnit.tpdTree, ctx.withPhase(thisPhase)):
                 def isExpr(sym: Symbol)(using Context): Boolean =
                     sym.`is`(Method) or sym.hasAnnotation(defn.ScalaStaticAnnot)
@@ -55,8 +55,8 @@ object LambdaLift:
             of that function or class to the proxy symbols accessing them.
         """
 
-        open def proxyOf(sym: Symbol, fv: Symbol): Symbol = proxyMap.getOrElse(sym, Map.empty)(fv)
-        open def proxies(sym: Symbol): List[Symbol] = deps.freeVars(sym).toList.map(proxyOf(sym, _))
+        def proxyOf(sym: Symbol, fv: Symbol): Symbol = proxyMap.getOrElse(sym, Map.empty)(fv)
+        def proxies(sym: Symbol): List[Symbol] = deps.freeVars(sym).toList.map(proxyOf(sym, _))
 
         private def newName(sym: Symbol)(using Context): Name =
             if (sym.isAnonymousFunction and sym.owner.`is`(Method)):
@@ -119,7 +119,7 @@ object LambdaLift:
                 if (not deps.logicalOwner.contains(local)):
                     local.copySymDenotation(info = liftedInfo(local)).installAfter(thisPhase)
 
-        open def currentEnclosure(using Context): Symbol = ctx.owner.enclosingMethodOrClass
+        def currentEnclosure(using Context): Symbol = ctx.owner.enclosingMethodOrClass
         private def inCurrentOwner(sym: Symbol)(using Context) = sym.enclosure == currentEnclosure
 
         private def proxy(sym: Symbol)(using Context): Symbol =
@@ -143,7 +143,7 @@ object LambdaLift:
 
             if (inCurrentOwner(sym)): sym else: searchIn(currentEnclosure)
 
-        open def memberRef(sym: Symbol)(using Context): Tree =
+        def memberRef(sym: Symbol)(using Context): Tree =
             clazz = sym.enclosingClass
 
             qual =
@@ -158,15 +158,15 @@ object LambdaLift:
 
             thisPhase.transformFollowingDeep(qual.select(sym))
 
-        open def proxyRef(sym: Symbol)(using Context): Tree =
+        def proxyRef(sym: Symbol)(using Context): Tree =
             psym = atPhase(thisPhase)(proxy(sym))
             thisPhase.transformFollowingDeep(if (psym.owner.isTerm): ref(psym) else: memberRef(psym))
 
-        open def addFreeArgs(sym: Symbol, args: List[Tree])(using Context): List[Tree] =
+        def addFreeArgs(sym: Symbol, args: List[Tree])(using Context): List[Tree] =
             fvs = deps.freeVars(sym)
             if fvs.nonEmpty: fvs.toList.map(proxyRef(_)) ++ args else: args
 
-        open def addFreeParams(tree: Tree, proxies: List[Symbol])(using Context): Tree =
+        def addFreeParams(tree: Tree, proxies: List[Symbol])(using Context): Tree =
             match proxies:
             case Nil: tree
             case proxies:
@@ -196,12 +196,12 @@ object LambdaLift:
                     )
                 case (tree: Template): cpy.Template(tree)(body = freeParamDefs ++ tree.body)
 
-        open def liftDef(tree: MemberDef)(using Context): Tree =
+        def liftDef(tree: MemberDef)(using Context): Tree =
             buf = liftedDefs(tree.symbol.owner)
             thisPhase.transformFollowing(rename(tree, tree.symbol.name)).foreachInThicket(buf += _)
             EmptyTree
 
-        open def needsLifting(sym: Symbol): Boolean = deps.logicalOwner.contains(sym)
+        def needsLifting(sym: Symbol): Boolean = deps.logicalOwner.contains(sym)
         # initialization
         atPhase(thisPhase.next):
             generateProxies()
@@ -209,7 +209,7 @@ object LambdaLift:
     end Lifter
 end LambdaLift
 
-open class LambdaLift extends MiniPhase, IdentityDenotTransformer:
+class LambdaLift extends MiniPhase, IdentityDenotTransformer:
     """ This phase performs the necessary rewritings to eliminate classes and methods
         nested in other methods. In detail:
          1. It adds all free variables of local functions as additional parameters (proxies).

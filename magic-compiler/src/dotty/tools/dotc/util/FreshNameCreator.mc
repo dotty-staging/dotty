@@ -10,11 +10,11 @@ abstract class FreshNameCreator:
     def newName(prefix: TermName, unique: UniqueNameKind): TermName
 
 object FreshNameCreator:
-    open class Default extends FreshNameCreator:
+    class Default extends FreshNameCreator:
         #[protected]# var counter: Int := 0
-        #[protected]# open val counters: mutable.Map[String, Int] = mutable.Map.empty.withDefaultValue(0)
+        #[protected]# val counters: mutable.Map[String, Int] = mutable.Map.empty.withDefaultValue(0)
 
-        open def newName(prefix: TermName, unique: UniqueNameKind): TermName =
+        def newName(prefix: TermName, unique: UniqueNameKind): TermName =
             """Create a fresh name with the given prefix. It is guaranteed
                that the returned name has never been returned by a previous
                call to this function (provided the prefix does not end in a digit).

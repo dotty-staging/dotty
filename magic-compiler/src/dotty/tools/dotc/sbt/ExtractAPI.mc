@@ -26,7 +26,7 @@ from scala.collection import mutable
 from scala.util.hashing import MurmurHash3
 from .dotty.tools.dotc.util.chaining import *
 
-open class ExtractAPI extends Phase:
+class ExtractAPI extends Phase:
     """ This phase sends a representation of the API of classes to sbt via callbacks.
 
         This is used by sbt for incremental recompilation.

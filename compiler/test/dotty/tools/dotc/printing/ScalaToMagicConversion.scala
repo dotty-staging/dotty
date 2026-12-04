@@ -131,23 +131,88 @@ class ScalaToMagicConversion extends DottyTest:
       yield (src.pkg, defName, move)
     moves.groupBy(_._1).view.mapValues(_.map((_, defName, move) => defName -> move).toMap).toMap
 
-  /** Translate `src`, redirecting its references to the definitions in `moved`,
-   *  where `members` gives the members of the packages and objects of all sources.
-   *  If `crossSource` is set, a package object in a source `package.scala` is unwrapped,
-   *  see `unwrapPackageObject`.
+  /** A source `src` that is ready to be printed, as the parts it is split into */
+  private case class Prepared(src: Parsed, parts: List[ScalaSourceSplitter.Part])
+
+  /** Prepare `src` for printing, redirecting its references to the definitions in
+   *  `moved`, where `members` gives the members of the packages and objects of all
+   *  sources, and splitting it into parts. If `crossSource` is set, a package object
+   *  in a source `package.scala` is unwrapped, see `unwrapPackageObject`.
    */
-  private def translate(src: Parsed, moved: ScalaSourceSplitter.Moved, members: ScalaSourceSplitter.Members,
-      crossSource: Boolean): Result =
+  private def prepare(src: Parsed, moved: ScalaSourceSplitter.Moved, members: ScalaSourceSplitter.Members,
+      crossSource: Boolean): Prepared | Result =
     inContext(src.parseCtx):
       try
         val tree0 = ScalaSourceSplitter.withMovedReferences(src.name, src.tree, moved, members)
         val tree = if crossSource && src.name == "package" then unwrapPackageObject(tree0) else tree0
+        Prepared(src, ScalaSourceSplitter.split(src.name, tree, src.comments))
+      catch case ex: (Exception | StackOverflowError) => Result.Crashed(ex)
+
+  /** Translate the parts of `prepared`, where `extensions` gives what is known about
+   *  the extensions and overrides in the other parts
+   */
+  private def translate(path: Path, prepared: Prepared, extensions: PartKey => MagicPrinter.Extensions): Result =
+    val src = prepared.src
+    inContext(src.parseCtx):
+      try
         val scalaPrinter = RefinedPrinter(ctx.fresh.setSetting(ctx.settings.color, "never"))
         val parts =
-          for part <- ScalaSourceSplitter.split(src.name, tree, src.comments) yield
-            part.name -> MagicPrinter(scalaPrinter, fromScala = true, part.comments).toText(part.tree).mkString()
+          for part <- prepared.parts yield
+            part.name -> MagicPrinter(scalaPrinter, fromScala = true, part.comments, extensions((path, part.name)))
+              .toText(part.tree).mkString()
         Result.Translated(parts, src.comments, src.pkg)
       catch case ex: (Exception | StackOverflowError) => Result.Crashed(ex)
+
+  /** The names of the classes that `tree` extends, in class definitions and in
+   *  instance creations with a template, and the names of the members that it
+   *  defines with `override`
+   */
+  private def extensionNames(tree: untpd.Tree)(using Context): (Set[String], Set[String]) =
+    import untpd.*
+    def parentName(parent: Tree): Option[String] = parent match
+      case Apply(fn, _) => parentName(fn)
+      case TypeApply(fn, _) => parentName(fn)
+      case Select(New(tpt), core.StdNames.nme.CONSTRUCTOR) => parentName(tpt)
+      case New(tpt) => parentName(tpt)
+      case AppliedTypeTree(tpt, _) => parentName(tpt)
+      case Annotated(tpt, _) => parentName(tpt)
+      case Parens(t) => parentName(t)
+      case Ident(name) => Some(name.toString)
+      case Select(_, name) => Some(name.toString)
+      case _ => None
+    val extended = collection.mutable.Set[String]()
+    val overridden = collection.mutable.Set[String]()
+    val collect = new UntypedTreeTraverser:
+      def traverse(tree: Tree)(using Context): Unit =
+        tree match
+          case impl: Template => extended ++= impl.parents.flatMap(parentName)
+          case mdef: ValOrDefDef if mdef.mods.is(core.Flags.Override) => overridden += mdef.name.toString
+          case _ =>
+        traverseChildren(tree)
+    collect.traverse(tree)
+    (extended.toSet, overridden.toSet)
+
+  /** A part of a source, given by the path of the source and the name of the part */
+  private type PartKey = (Path, String)
+
+  /** For each part of the sources `prepared`, given by its key, what is known about the
+   *  extensions and overrides in the other parts. A class is extended elsewhere if another
+   *  part extends a class with its name, and a member is overridden elsewhere if another
+   *  part overrides a member with its name. Since parts are compilation units of their own,
+   *  the parts of the same source count as other parts.
+   */
+  private def extensionsOf(prepared: List[(Path, Prepared)]): PartKey => MagicPrinter.Extensions =
+    val names =
+      for (path, p) <- prepared; part <- p.parts yield
+        (path, part.name) -> extensionNames(part.tree)(using p.src.parseCtx)
+    def partsWith(select: ((Set[String], Set[String])) => Set[String]): Map[String, Set[PartKey]] =
+      names.flatMap((key, ns) => select(ns).map(_ -> key))
+        .groupMap(_._1)(_._2).view.mapValues(_.toSet).toMap
+    val extendedIn = partsWith(_._1)
+    val overriddenIn = partsWith(_._2)
+    key => MagicPrinter.Extensions(
+      name => extendedIn.getOrElse(name, Set.empty).exists(_ != key),
+      name => overriddenIn.getOrElse(name, Set.empty).exists(_ != key))
 
   /** `tree` with a package object `p` in a package clause replaced by a nested package
    *  clause `p` with the statements of the object. The translation of a source
@@ -227,9 +292,16 @@ class ScalaToMagicConversion extends DottyTest:
         srcs.flatMap(src => ScalaSourceSplitter.membersIn(src.tree)(using src.parseCtx))
           .groupMapReduce(_._1)(_._2)(_ ++ _)
       else Map.empty
-    for (path, parsedOrResult) <- parsed do
-      val result = parsedOrResult match
-        case src: Parsed => translate(src, moved, members, crossSource)
+    val prepared = parsed.map: (path, parsedOrResult) =>
+      path -> (parsedOrResult match
+        case src: Parsed => prepare(src, moved, members, crossSource)
+        case result: Result => result)
+    val extensions =
+      if crossSource then extensionsOf(prepared.collect { case (path, p: Prepared) => (path, p) })
+      else (_: PartKey) => MagicPrinter.Extensions.unknown
+    for (path, preparedOrResult) <- prepared do
+      val result = preparedOrResult match
+        case p: Prepared => translate(path, p, extensions)
         case result: Result => result
       result match
         case Result.Skipped(msg) =>

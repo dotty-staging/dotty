@@ -22,13 +22,13 @@ object CheckRealizable:
 
     object Realizable extends Realizability("")
     object NotConcrete extends Realizability(" is not a concrete type")
-    open class NotFinal(sym: Symbol)(using Context) extends Realizability(i" refers to nonfinal {sym}")
-    open class HasProblemBounds(name: Name, info: Type)(using Context) extends Realizability(i" has a member {name} with possibly conflicting bounds {info.bounds.lo} <: ... <: {info.bounds.hi}")
-    open class HasProblemBaseArg(typ: Type, argBounds: TypeBounds)(using Context) extends Realizability(i" has a base type {typ} with possibly conflicting parameter bounds {argBounds.lo} <: ... <: {argBounds.hi}")
-    open class HasProblemBase(base1: Type, base2: Type)(using Context) extends Realizability(i" has conflicting base types {base1} and {base2}")
-    open class HasProblemField(fld: SingleDenotation, problem: Realizability)(using Context) extends Realizability(i" has a member {fld} which is not a legal path\nsince {fld.symbol.name}: {fld.info}{problem.msg}")
+    class NotFinal(sym: Symbol)(using Context) extends Realizability(i" refers to nonfinal {sym}")
+    class HasProblemBounds(name: Name, info: Type)(using Context) extends Realizability(i" has a member {name} with possibly conflicting bounds {info.bounds.lo} <: ... <: {info.bounds.hi}")
+    class HasProblemBaseArg(typ: Type, argBounds: TypeBounds)(using Context) extends Realizability(i" has a base type {typ} with possibly conflicting parameter bounds {argBounds.lo} <: ... <: {argBounds.hi}")
+    class HasProblemBase(base1: Type, base2: Type)(using Context) extends Realizability(i" has conflicting base types {base1} and {base2}")
+    class HasProblemField(fld: SingleDenotation, problem: Realizability)(using Context) extends Realizability(i" has a member {fld} which is not a legal path\nsince {fld.symbol.name}: {fld.info}{problem.msg}")
 
-    open class ProblemInUnderlying(tp: Type, problem: Realizability)(using Context) extends Realizability(i"s underlying type {tp}{problem.msg}"):
+    class ProblemInUnderlying(tp: Type, problem: Realizability)(using Context) extends Realizability(i"s underlying type {tp}{problem.msg}"):
         assert(problem != Realizable)
 
     def realizability(tp: Type)(using Context): Realizability = (new CheckRealizable).realizability(tp)
@@ -36,7 +36,7 @@ object CheckRealizable:
     def boundsRealizability(tp: Type)(using Context): Realizability =
         (new CheckRealizable).boundsRealizability(tp)
 
-open class CheckRealizable(using Context):
+class CheckRealizable(using Context):
     """ Compute realizability status.
 
        A type T is realizable iff it is inhabited by non-null values. This ensures that its type members have good bounds
@@ -58,7 +58,7 @@ open class CheckRealizable(using Context):
         (note we exclude modules here, because their realizability is ensured separately)
     """
 
-    open def realizability(tp: Type): Realizability =
+    def realizability(tp: Type): Realizability =
         """ The realizability status of given type `tp`"""
         match tp.dealias:
         #[

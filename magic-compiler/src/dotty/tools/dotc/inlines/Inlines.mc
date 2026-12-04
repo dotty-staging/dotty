@@ -52,7 +52,7 @@ object Inlines:
         precise type isn't available in transparent inline call inside an inline method.
     """
 
-    private[dotc] open class MissingInlineInfo extends Exception
+    private[dotc] class MissingInlineInfo extends Exception
     """ An exception signalling that an inline info cannot be computed due to a
         cyclic reference. i14772.scala shows a case where this happens.
     """
@@ -905,13 +905,13 @@ object Inlines:
 
             defs.map(ttmap(_))
 
-        #[protected]# open class InlineTraitTypeMap extends InlinerTypeMap:
+        #[protected]# class InlineTraitTypeMap extends InlinerTypeMap:
             override open def apply(t: Type) =
                 match super.apply(t):
                 case (t: ThisType) if t.cls == parentSym: childThisType
                 case t: mapOver(t)
 
-        #[protected]# open class InlineTraitTreeMap extends InlinerTreeMap:
+        #[protected]# class InlineTraitTreeMap extends InlinerTreeMap:
             override open def apply(tree: Tree) =
                 match super.apply(tree):
                 case (tree: This) if tree.symbol == parentSym:
@@ -1121,13 +1121,13 @@ object Inlines:
     # For symbols created during inlining of an inline trait, the chain of inlined symbols which produced it.
     # The order is not important as this is used as a "seen list" for cycle checking.
     # Persists across invocations of InlineParentTrait.
-    open class InlineTraitState(open val inlineOrigins: mutable.Map[Symbol, Set[Symbol]] = mutable.Map.empty[Symbol, Set[Symbol]].withDefaultValue(Set.empty), open val inlineTraitsPhase: InlineTraitState.InlineContext = InlineTraitState.InlineContext.`None`):
-        open def registerInlineOrigin(newSym: Symbol, owner: Symbol, parentSym: Symbol): Unit =
+    class InlineTraitState(val inlineOrigins: mutable.Map[Symbol, Set[Symbol]] = mutable.Map.empty[Symbol, Set[Symbol]].withDefaultValue(Set.empty), val inlineTraitsPhase: InlineTraitState.InlineContext = InlineTraitState.InlineContext.`None`):
+        def registerInlineOrigin(newSym: Symbol, owner: Symbol, parentSym: Symbol): Unit =
             inlineOrigins(newSym) := inlineOrigins(owner) + parentSym
 
-        open def registerInlineOrigin(newSym: Symbol, parentSym: Symbol): Unit =
+        def registerInlineOrigin(newSym: Symbol, parentSym: Symbol): Unit =
             inlineOrigins(newSym) += parentSym
 
-        open def copyInPhase(phase: InlineTraitState.InlineContext) = InlineTraitState(inlineOrigins, phase)
+        def copyInPhase(phase: InlineTraitState.InlineContext) = InlineTraitState(inlineOrigins, phase)
     end InlineTraitState
 end Inlines

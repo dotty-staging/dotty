@@ -16,7 +16,7 @@ object ElimOpaque:
     val name: String = "elimOpaque"
     val description: String = "turn opaque into normal aliases"
 
-open class ElimOpaque extends MiniPhase, DenotTransformer:
+class ElimOpaque extends MiniPhase, DenotTransformer:
     """ Rewrites opaque type aliases to normal alias types"""
     private val thisPhase: {self} = self
     from .ast.tpd import *

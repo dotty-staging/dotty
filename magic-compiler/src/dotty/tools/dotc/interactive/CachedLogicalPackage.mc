@@ -19,7 +19,7 @@ from .reporting import *
 from .util import *
 
 # Assumes the context does not change; only use if this is true!
-open class CachedLogicalPackage(extractor: Context ?=> Option[LogicalPackage]):
+class CachedLogicalPackage(extractor: Context ?=> Option[LogicalPackage]):
     private var cached: Option[LogicalPackage] | Null := None
     open def value(using Context): Option[LogicalPackage] = initialize(cached, cached := _, extractor)
 

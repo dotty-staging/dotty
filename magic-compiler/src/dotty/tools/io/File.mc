@@ -19,7 +19,7 @@ object File:
     def apply(path: String)(using codec: Codec): File = apply(Paths.get(path))
     def apply(path: JPath)(using codec: Codec): File = new File(path)
 
-open class File(jpath: JPath)(using constructorCodec: Codec) extends Path(jpath):
+class File(jpath: JPath)(using constructorCodec: Codec) extends Path(jpath):
     """ An abstraction for files.  For character data, a Codec
         can be supplied at either creation time or when a method
         involving character data is called (with the latter taking
@@ -40,10 +40,10 @@ open class File(jpath: JPath)(using constructorCodec: Codec) extends Path(jpath)
     override open def walkFilter(cond: Path => Boolean): Iterator[Path] =
         if (cond(self)): Iterator.single(self) else: Iterator.empty
 
-    open def inputStream(): InputStream = Files.newInputStream(jpath)
+    def inputStream(): InputStream = Files.newInputStream(jpath)
     """ Obtains an InputStream."""
 
-    open def outputStream(append: Boolean = False): OutputStream =
+    def outputStream(append: Boolean = False): OutputStream =
         """ Obtains a OutputStream."""
         if (append): Files.newOutputStream(jpath, CREATE, APPEND, LinkOption.NOFOLLOW_LINKS)
         else: Files.newOutputStream(jpath, CREATE, TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)
@@ -55,17 +55,17 @@ open class File(jpath: JPath)(using constructorCodec: Codec) extends Path(jpath)
         """
         new OutputStreamWriter(outputStream(append), codec.charSet)
 
-    open def bufferedWriter(): BufferedWriter = bufferedWriter(append = False)
+    def bufferedWriter(): BufferedWriter = bufferedWriter(append = False)
     """ Wraps a BufferedWriter around the result of writer()."""
 
-    open def bufferedWriter(append: Boolean): BufferedWriter = bufferedWriter(append, constructorCodec)
+    def bufferedWriter(append: Boolean): BufferedWriter = bufferedWriter(append, constructorCodec)
 
-    open def bufferedWriter(append: Boolean, codec: Codec): BufferedWriter =
+    def bufferedWriter(append: Boolean, codec: Codec): BufferedWriter =
         new BufferedWriter(writer(append, codec))
 
-    open def printWriter(): PrintWriter = new PrintWriter(bufferedWriter(), True)
+    def printWriter(): PrintWriter = new PrintWriter(bufferedWriter(), True)
 
-    open def writeAll(strings: *String): Unit =
+    def writeAll(strings: *String): Unit =
         """ Creates a new file and writes all the Strings to it."""
         out = bufferedWriter()
         try: strings.foreach(out.write(_))

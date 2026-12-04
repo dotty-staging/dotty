@@ -4,15 +4,15 @@ from java.nio.file import FileSystemAlreadyExistsException, FileSystems, Invalid
 from java.util.jar import Attributes, JarInputStream
 from scala.jdk.CollectionConverters import *
 
-open class JarArchive #[private]# (underlying: Path, root: Directory) extends PlainDirectory(root):
+class JarArchive #[private]# (underlying: Path, root: Directory) extends PlainDirectory(root):
     """This class implements an [[AbstractFile]] backed by a jar
        that be can used as the compiler's output directory.
     """
     open def close(): Unit = self.synchronized(jpath.getFileSystem().close())
     override open val path: String = underlying.path
-    override open def ext: FileExtension = underlying.ext
+    override def ext: FileExtension = underlying.ext
     override open def exists: Boolean = jpath.getFileSystem().isOpen() and super.exists
-    open def underlyingSource: AbstractFile = new PlainFile(underlying)
+    def underlyingSource: AbstractFile = new PlainFile(underlying)
 
 object JarArchive:
     def create(path: Path): JarArchive =

@@ -65,7 +65,7 @@ object VarianceChecker:
         checkType(bounds.hi)
     end checkLambda
 
-open class VarianceChecker(using Context):
+class VarianceChecker(using Context):
     from .VarianceChecker import *
     from .tpd import *
 

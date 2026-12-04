@@ -64,7 +64,7 @@ open class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int =
     private def firstIndex(k: Key) = tableIndex(hash(k))
     private def nextIndex(idx: Int) = tableIndex(idx + 1)
 
-    open def key(idx: Int) = keys(idx).asInstanceOf[Key]
+    def key(idx: Int) = keys(idx).asInstanceOf[Key]
     """ The key at index `idx`"""
 
     private def setKey(e: Int, k: Key) = keys(e) := k.asInstanceOf[AnyRef]
@@ -125,5 +125,5 @@ open class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int =
         Array.copy(oldKeys, 0, keys, 0, oldKeys.length)
         if not isDense: rehash()
 
-    open def keysIterator: Iterator[Key] = keys.iterator.take(used).asInstanceOf[Iterator[Key]]
+    def keysIterator: Iterator[Key] = keys.iterator.take(used).asInstanceOf[Iterator[Key]]
 end PerfectHashing

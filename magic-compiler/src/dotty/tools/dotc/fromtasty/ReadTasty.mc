@@ -12,7 +12,7 @@ from .ast.Trees import Tree
 from .Phases import Phase
 from .core.tasty import Attributes
 
-open class ReadTasty extends Phase:
+class ReadTasty extends Phase:
     """ Load trees from TASTY files"""
     open def phaseName: String = "readTasty"
     override open def isRunnable(using Context): Boolean = ctx.settings.fromTasty.value
@@ -25,10 +25,10 @@ open class ReadTasty extends Phase:
                 if addTasty(nextUnits += _)(using unitContext): ()
             nextUnits.toList
 
-    open def addTasty(fn: CompilationUnit => Unit)(using Context): Boolean =
+    def addTasty(fn: CompilationUnit => Unit)(using Context): Boolean =
         monitor(phaseName)(readTASTY(ctx.compilationUnit).foreach(fn))
 
-    open def readTASTY(unit: CompilationUnit)(using Context): Option[CompilationUnit] =
+    def readTASTY(unit: CompilationUnit)(using Context): Option[CompilationUnit] =
         match unit:
         case (unit: TASTYCompilationUnit):
             className = unit.className.toTypeName

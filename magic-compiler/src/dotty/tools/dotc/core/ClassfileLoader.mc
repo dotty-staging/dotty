@@ -25,7 +25,7 @@ from .parsing.Parsers import OutlineParser
 from .dotty.tools.tasty import UnpickleException
 from .dotty.tools.tasty.besteffort import BestEffortTastyHeaderUnpickler
 
-open class ClassfileLoader(open val classfile: AbstractFile) extends SymbolLoader:
+open class ClassfileLoader(val classfile: AbstractFile) extends SymbolLoader:
     open def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(classfile)
     open def description(using Context): String = "class file " + classfile.toString
 

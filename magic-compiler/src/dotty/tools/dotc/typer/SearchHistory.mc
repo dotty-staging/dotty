@@ -63,7 +63,7 @@ abstract class SearchHistory:
 
     def openSearchPairs: List[(Candidate, Type)]
 
-    open def nest(cand: Candidate, pt: Type)(using Context): OpenSearch = OpenSearch(cand, pt, self)
+    def nest(cand: Candidate, pt: Type)(using Context): OpenSearch = OpenSearch(cand, pt, self)
     """Create the state for a nested implicit search.
        @param cand The candidate implicit to be explored.
        @param pt   The target type for the above candidate.

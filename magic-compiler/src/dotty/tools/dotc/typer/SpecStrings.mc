@@ -26,7 +26,7 @@ trait SpecStrings:
 
     type QuoteSpan = (start: Int, end: Int, nquotes: Int)
 
-    open def firstQuoteSpan(str: String, startFrom: Int): Option[QuoteSpan] =
+    def firstQuoteSpan(str: String, startFrom: Int): Option[QuoteSpan] =
         """ The interval defining the first code in `...` or ```...```"""
         opening = str.indexOf(c'`', #[fromIndex =]# startFrom)
         if opening >= 0:
@@ -43,7 +43,7 @@ trait SpecStrings:
             findClosing(start)
         else: `None`
 
-    open def tryAnalyze(start: Int, end: Int, parse: Parser => untpd.Tree, typeCheck: untpd.Tree => Context ?=> tpd.Tree)(using Context): untpd.TypedSplice | Context =
+    def tryAnalyze(start: Int, end: Int, parse: Parser => untpd.Tree, typeCheck: untpd.Tree => Context ?=> tpd.Tree)(using Context): untpd.TypedSplice | Context =
         """ Try to analyze code block between `start` and `end` source offsets, using
             parsing operation `parse` and type-checking operation `typeCheck`. If
             successful, return the resulting tree as a TypedSplice tree. If
@@ -92,7 +92,7 @@ trait SpecStrings:
             case (tree: untpd.TypedSplice): extract(tree)
         case `None`: strLit :: Nil
 
-    open def processSpecSegment(tree: untpd.Tree)(using Context): List[untpd.Tree] =
+    def processSpecSegment(tree: untpd.Tree)(using Context): List[untpd.Tree] =
         """ Process an interpolated spec string segment"""
         match tree:
         case Thicket(strLit :: expr :: Nil):
@@ -101,6 +101,6 @@ trait SpecStrings:
             case prefix :+ last: prefix :+ untpd.Thicket(last :: expr :: Nil)
         case (strLit: Literal): extractBackquoted(strLit, 0)
 
-    open def processSpec(segments: List[untpd.Tree])(using Context): List[untpd.Tree] =
+    def processSpec(segments: List[untpd.Tree])(using Context): List[untpd.Tree] =
         """ Process an interpolated spec string consisting of given segments"""
         segments.flatMap(processSpecSegment)

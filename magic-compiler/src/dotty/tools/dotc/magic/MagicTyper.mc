@@ -56,7 +56,7 @@ object MagicTyper:
     val Inheritance = BindingKind(BindingPrec.Inheritance, 2)
     val Definition = BindingKind(BindingPrec.Definition, 3)
 
-    open class TopLevelNameCache:
+    class TopLevelNameCache:
         """ A class to cache toplevel names visible for name resolution once the
             definitions of the top level objects have been looked up. Used as an
             optimization to avoid fruitless traversals of top-level imports for
@@ -109,14 +109,14 @@ object MagicTyper:
                 cand.copy(kind = cand.kind & ~Implicits.Candidate.Conversion)
         .filterConserve(_.kind != Implicits.Candidate.`None`)
 
-open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache = TopLevelNameCache()) extends Typer(nestingLevel):
+class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache = TopLevelNameCache()) extends Typer(nestingLevel):
     from .MagicTyper import *
     from .Typer import *
     from .tpd import cpy as _, *
     from .untpd import cpy
     override open def newLikeThis(nestingLevel: Int): Typer = MagicTyper(nestingLevel, topNames)
 
-    override #[protected]# open def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
+    override #[protected]# def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
         """ Magic has no `L` suffix for long literals. A whole number literal that
             does not fit in an `Int` is a `Long` instead, unless the expected type
             determines its type.
@@ -469,10 +469,10 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
             else: super.typedApply(cpy.Apply(tree)(untpd.TypedSplice(fn1), arg :: Nil), pt)
         case _: super.typedApply(tree, pt)
 
-    override #[protected]# open def infixOperandIsSingle(using Context): Boolean = True
+    override #[protected]# def infixOperandIsSingle(using Context): Boolean = True
     """ In Magic, `l op (a, b)` always passes the tuple `(a, b)` as a single argument"""
 
-    override open def typedInfixOp(tree: untpd.InfixOp, pt: Type)(using Context): Tree =
+    override def typedInfixOp(tree: untpd.InfixOp, pt: Type)(using Context): Tree =
         match MagicDesugar.infixOp(tree):
         case (tree1: untpd.InfixOp): super.typedInfixOp(tree1, pt)
         case tree1: typedUnadapted(tree1, pt)
@@ -487,7 +487,7 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
             rhsCtx := rhsCtx.withProperty(CaughtExeption, Some(pat1.symbol))
         caseRest(tree, pat1, pt, originalCtx)(using rhsCtx)
 
-    override open def typedThrow(tree: untpd.Throw)(using Context): Tree =
+    override def typedThrow(tree: untpd.Throw)(using Context): Tree =
         """ Map  `raise`                 to `throw exc` where `exc` is the closest
                                                         enclosing handled exception
             Map  `raise exc from cause`  to `throw exc.initCause(cause)`
@@ -526,12 +526,12 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
         assignType(cpy.RefinedTypeTree(tree)(tpt1, refinements1), tpt1, refinements1, refineCls)
     end typedRefinedTypeTree
 
-    override open def typedImportQualifier(imp: untpd.Import, typd: (untpd.Tree, Type) => Tree)(using Context): Tree =
+    override def typedImportQualifier(imp: untpd.Import, typd: (untpd.Tree, Type) => Tree)(using Context): Tree =
         match imp.expr:
         case untpd.EmptyTree: super.typedImportQualifier(imp, typd)
         case _: typd(anchorQualid(imp.expr), AnySelectionProto)
 
-    open def anchorQualid(tree: untpd.Tree)(using Context): untpd.Tree =
+    def anchorQualid(tree: untpd.Tree)(using Context): untpd.Tree =
         """ Map relative imports '.p' to 'p'
             Map absolute imports and package clauses `p` to `_root_.p`.
         """
@@ -541,7 +541,7 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
         case Select(qual, name): cpy.Select(tree)(anchorQualid(qual), name)
         case _: tree
 
-    override open def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
+    override def typedPackageId(tree: untpd.Tree)(using Context): untpd.Tree =
         """ The outermost package clause is anchored at the root. A nested package clause,
             which the parser generates for each further directory of a source's path, is
             relative to its enclosing package.
@@ -580,10 +580,10 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
             case _: ()
             False
 
-    override open def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
+    override def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
         typedUnadapted(MagicDesugar(tree, pt), pt, locked)
 
-    override open def preprocessDef(tree: untpd.DefTree)(using Context): untpd.Tree =
+    override def preprocessDef(tree: untpd.DefTree)(using Context): untpd.Tree =
         match tree:
         case (tree: untpd.TypeDef) if tree.isClassDef:
             cpy.TypeDef(tree)(tree.name, MagicDesugar.preprocessTemplate(tree.rhs.asInstanceOf[Template]))
@@ -593,7 +593,7 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
             cpy.PatDef(tree)(tree.mods, tree.pats.mapConserve(MagicDesugar.bindAsPatterns), tree.tpt, tree.rhs)
         case _: tree
 
-    override open def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
+    override def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
         """ In addition to what Typer does:
              - Given a `inline val x: T = rhs` if `rhs` is and `T` is a matching non-constant type,
                narrow `T` to the type of `rhs`.
@@ -604,7 +604,7 @@ open class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCa
             tpd.cpy.ValDef(vdef)(tpt = TypeTree(vdef.rhs.tpe).withSpan(vdef.tpt.span))
         case mdef: mdef
 
-    override open def typedInterpolated(tree: untpd.InterpolatedString, pt: Type, locked: TypeVars)(using Context) =
+    override def typedInterpolated(tree: untpd.InterpolatedString, pt: Type, locked: TypeVars)(using Context) =
         """ A character literal `c'x'` or `c"x"`, which applies the `c` interpolator of
             package `magic` to a string with a single character, is the Char constant `'x'`.
             This holds for expressions as well as patterns.

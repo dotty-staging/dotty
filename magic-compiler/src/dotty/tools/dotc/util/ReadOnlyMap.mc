@@ -14,7 +14,7 @@ abstract class ReadOnlyMap[Key, Value]:
         case None: `None`
         case v: Some(v)
 
-    open def getOrElse(key: Key, value: => Value) =
+    def getOrElse(key: Key, value: => Value) =
         match lookup(key):
         case None: value
         case v: v
@@ -26,7 +26,7 @@ abstract class ReadOnlyMap[Key, Value]:
         case None: raise new NoSuchElementException(s"{key}")
         case v: v
 
-    open def toArray: Array[(Key, Value)] =
+    def toArray: Array[(Key, Value)] =
         result = new Array[(Key, Value)](size)
         var idx := 0
         for pair in iterator:
@@ -34,4 +34,4 @@ abstract class ReadOnlyMap[Key, Value]:
             idx += 1
         result
 
-    open def toSeq: Seq[(Key, Value)] = toArray.toSeq
+    def toSeq: Seq[(Key, Value)] = toArray.toSeq

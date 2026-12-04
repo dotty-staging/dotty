@@ -13,7 +13,7 @@ from .ast import TreeTypeMap
 from .Constants import Constant
 from scala.collection.mutable import ListBuffer
 
-open class BetaReduce extends MiniPhase:
+class BetaReduce extends MiniPhase:
     """ Rewrite an application
 
           (([X1, ..., Xm] => (x1, ..., xn) => b): T)[T1, ..., Tm](y1, ..., yn)

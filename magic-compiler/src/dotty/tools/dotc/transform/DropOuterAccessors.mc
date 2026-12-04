@@ -17,7 +17,7 @@ object DropOuterAccessors:
     val name: String = "dropOuterAccessors"
     val description: String = "drop unused outer accessors"
 
-open class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
+class DropOuterAccessors extends MiniPhase, IdentityDenotTransformer:
     """ Drops unused outer accessors of inner classes that are visible only in one
         toplevel class. For other classes, we can't tell whether an outer accessor
         is used or not. It could for instance be used in a type test in some other source.

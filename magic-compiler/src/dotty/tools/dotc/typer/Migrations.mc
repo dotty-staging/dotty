@@ -40,7 +40,7 @@ trait Migrations:
         """ Run `migration`, provided we are in the proper Typer (not a ReTyper)"""
         if not self.isInstanceOf[ReTyper]: migration
 
-    open def kindProjectorQMark(tree: untpd.TypeDef, sym: Symbol)(using Context): Unit =
+    def kindProjectorQMark(tree: untpd.TypeDef, sym: Symbol)(using Context): Unit =
         """ Flag & migrate `?` used as a higher-kinded type parameter
             Warning in 3.0-migration, error from 3.0
         """
@@ -93,7 +93,7 @@ trait Migrations:
             patch(Span(qual.span.end, tree.span.end), suffix)
         res
 
-    open def contextBoundParams(tree: Tree, tp: Type, pt: FunProto)(using Context): Unit =
+    def contextBoundParams(tree: Tree, tp: Type, pt: FunProto)(using Context): Unit =
         """ Flag & migrate explicit normal arguments to parameters coming from context bounds
             Warning in 3.4, error in 3.5, rewrite in 3.5-migration.
         """
@@ -120,7 +120,7 @@ trait Migrations:
             if mversion.needsPatch and pt.args.nonEmpty: patch(Span(pt.args.head.span.start), "using ")
     end contextBoundParams
 
-    open def implicitParams(tree: Tree, tp: MethodOrPoly, pt: FunProto)(using Context): Unit =
+    def implicitParams(tree: Tree, tp: MethodOrPoly, pt: FunProto)(using Context): Unit =
         """ Report implicit parameter lists and rewrite implicit parameter list to contextual params"""
         mversion = mv.ImplicitParamsWithoutUsing
         if tp.companion == ImplicitMethodType and pt.applyKind != ApplyKind.Using and pt.args.nonEmpty and pt.args.head.span.exists:

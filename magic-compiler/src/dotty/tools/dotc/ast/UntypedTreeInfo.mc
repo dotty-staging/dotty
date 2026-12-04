@@ -26,7 +26,7 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
     private val _self_ : {self} = self
     from .untpd import *
 
-    override open def unsplice(tree: Tree): Tree =
+    override def unsplice(tree: Tree): Tree =
         """ The underlying tree when stripping any TypedSplice or Parens nodes"""
         match tree:
         case TypedSplice(tree1): tree1
@@ -40,7 +40,7 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
         case Typed(arg1, _) if isSpread(arg): refersTo(arg1, param)
         case _: False
 
-    open def functionWithUnknownParamType(tree: Tree): Option[Tree] =
+    def functionWithUnknownParamType(tree: Tree): Option[Tree] =
         match tree:
         case Function(args, _):
             if:
@@ -54,16 +54,16 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
         case NamedArg(_, expr): functionWithUnknownParamType(expr)
         case _: `None`
 
-    open def isFunctionWithUnknownParamType(tree: Tree): Boolean =
+    def isFunctionWithUnknownParamType(tree: Tree): Boolean =
         functionWithUnknownParamType(tree).isDefined
 
-    open def isFunction(tree: Tree): Boolean =
+    def isFunction(tree: Tree): Boolean =
         match tree:
         case Function(_, _) | Match(EmptyTree, _): True
         case Block(Nil, expr): isFunction(expr)
         case _: False
 
-    open def isContextualClosure(tree: Tree)(using Context): Boolean =
+    def isContextualClosure(tree: Tree)(using Context): Boolean =
         """ Is `tree` an context function or closure, possibly nested in a block?"""
         match unsplice(tree):
         case (tree: FunctionWithMods): tree.mods.`is`(Given)
@@ -73,7 +73,7 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
         case Block(DefDef(nme.ANON_FUN, params :: _, _, _) :: Nil, cl: Closure): isUsingClause(params)
         case _: False
 
-    open def isConsumeAnnot(tree: Tree)(using Context): Boolean =
+    def isConsumeAnnot(tree: Tree)(using Context): Boolean =
         match unsplice(tree):
         case Apply(Select(New(Select(Select(Select(Select(Ident(nme.ROOTPKG), nme.scala), nme.caps), nme.internal), tpnme.consume)), _), _):
             True
@@ -98,13 +98,13 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
         case (tree: ValDef): if (tree.unforcedRhs == EmptyTree): NoInitsInterface else: EmptyFlags
         case _: EmptyFlags
 
-    open def bodyKind(body: List[Tree])(using Context): FlagSet =
+    def bodyKind(body: List[Tree])(using Context): FlagSet =
         """  The largest subset of {NoInits, PureInterface} that a
              trait or class with this body can have as flags.
         """
         body.foldLeft(NoInitsInterface)((fs, stat) => fs & defKind(stat))
 
-    open def hasDerivedTree(tree: Tree)(using Context): Boolean =
+    def hasDerivedTree(tree: Tree)(using Context): Boolean =
         """ Is `tree` a DerivedTypeTree, possibly followed by type arguments?"""
         match tree:
         case (tree: DerivedTypeTree): True
@@ -146,6 +146,6 @@ trait UntypedTreeInfo extends TreeInfo[Untyped]:
             case _: `None`
     end ImpureByNameTypeTree
 
-    open def flagSourcePos(mdef: DefTree, flag: FlagSet): SrcPos =
+    def flagSourcePos(mdef: DefTree, flag: FlagSet): SrcPos =
         """ The position of the modifier associated with given flag in this definition."""
         mdef.mods.mods.find(_.flags == flag).getOrElse(mdef).srcPos

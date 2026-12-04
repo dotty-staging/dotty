@@ -58,13 +58,13 @@ object Diagnostic:
 
     def Error(str: => String, pos: SourcePosition): Error = new Error(str.toMessage, pos)
 
-    open class StickyError(msg: Message, pos: SourcePosition) extends Error(msg, pos)
+    class StickyError(msg: Message, pos: SourcePosition) extends Error(msg, pos)
     """ A sticky error is an error that should not be hidden by backtracking and
         trying some alternative path. Typically, errors issued after catching
         a TypeError exception are sticky.
     """
 
-    trait OriginWarning(open val origin: String):
+    trait OriginWarning(val origin: String):
         """ A Warning with an origin. The semantics of `origin` depend on the warning.
             For example, an unused import warning has an origin that specifies the unused selector.
             The origin of a deprecation is the deprecated element.
@@ -75,13 +75,13 @@ object Diagnostic:
     object OriginWarning:
         val NoOrigin = "..."
 
-    open class LintWarning(msg: Message, pos: SourcePosition, origin: String = OriginWarning.NoOrigin) extends Warning(msg, pos), OriginWarning(origin)
+    class LintWarning(msg: Message, pos: SourcePosition, origin: String = OriginWarning.NoOrigin) extends Warning(msg, pos), OriginWarning(origin)
     """ Lints are likely to be filtered. Provide extra axes for filtering by `-Wconf`."""
 
-    open class Warning(msg: Message, pos: SourcePosition) extends Diagnostic(msg, pos, WARNING):
-        open def toError: Error = Error(msg, pos).tap(e => if isVerbose: e.setVerbose())
-        open def toInfo: Info = Info(msg, pos).tap(e => if isVerbose: e.setVerbose())
-        open def isSummarizedConditional(using Context): Boolean = False
+    class Warning(msg: Message, pos: SourcePosition) extends Diagnostic(msg, pos, WARNING):
+        def toError: Error = Error(msg, pos).tap(e => if isVerbose: e.setVerbose())
+        def toInfo: Info = Info(msg, pos).tap(e => if isVerbose: e.setVerbose())
+        def isSummarizedConditional(using Context): Boolean = False
 
     open class Info(msg: Message, pos: SourcePosition) extends Diagnostic(msg, pos, INFO)
 
@@ -91,41 +91,41 @@ object Diagnostic:
 
     abstract class ConditionalWarning(msg: Message, pos: SourcePosition) extends Warning(msg, pos):
         def enablingOption(using Context): Setting[Boolean]
-        override open def isSummarizedConditional(using Context): Boolean = not enablingOption.value
+        override def isSummarizedConditional(using Context): Boolean = not enablingOption.value
 
-    open class FeatureWarning(msg: Message, pos: SourcePosition) extends ConditionalWarning(msg, pos):
-        open def enablingOption(using Context): Setting[Boolean] = ctx.settings.feature
+    class FeatureWarning(msg: Message, pos: SourcePosition) extends ConditionalWarning(msg, pos):
+        def enablingOption(using Context): Setting[Boolean] = ctx.settings.feature
 
-    open class UncheckedWarning(msg: Message, pos: SourcePosition) extends ConditionalWarning(msg, pos):
-        open def enablingOption(using Context): Setting[Boolean] = ctx.settings.unchecked
+    class UncheckedWarning(msg: Message, pos: SourcePosition) extends ConditionalWarning(msg, pos):
+        def enablingOption(using Context): Setting[Boolean] = ctx.settings.unchecked
 
-    open class DeprecationWarning(msg: Message, pos: SourcePosition, origin: String) extends ConditionalWarning(msg, pos), OriginWarning(origin):
-        open def enablingOption(using Context): Setting[Boolean] = ctx.settings.deprecation
+    class DeprecationWarning(msg: Message, pos: SourcePosition, origin: String) extends ConditionalWarning(msg, pos), OriginWarning(origin):
+        def enablingOption(using Context): Setting[Boolean] = ctx.settings.deprecation
 
-    open class ConfigurationWarning(msg: Message, pos: SourcePosition) extends ConditionalWarning(msg, pos):
-        open def enablingOption(using Context): Setting[Boolean] = ConfigurationWarning.setting
-        override open def isSummarizedConditional(using Context): Boolean = False
+    class ConfigurationWarning(msg: Message, pos: SourcePosition) extends ConditionalWarning(msg, pos):
+        def enablingOption(using Context): Setting[Boolean] = ConfigurationWarning.setting
+        override def isSummarizedConditional(using Context): Boolean = False
 
     object ConfigurationWarning:
         private val setting = Setting.internal("-configuration", value = True)
 
-    open class MigrationWarning(msg: Message, pos: SourcePosition) extends Warning(msg, pos)
+    class MigrationWarning(msg: Message, pos: SourcePosition) extends Warning(msg, pos)
     open class OptimizerWarning(msg: Message, site: String, #[ TODO: show this ]# pos: SourcePosition) extends Warning(msg, pos)
 
-open class Diagnostic(open val msg: Message, open val pos: SourcePosition, open val level: Int) extends interfaces.Diagnostic:
+class Diagnostic(open val msg: Message, open val pos: SourcePosition, open val level: Int) extends interfaces.Diagnostic:
     private var verbose: Boolean := False
-    open def isVerbose: Boolean = verbose
+    def isVerbose: Boolean = verbose
 
-    open def setVerbose(): {self} =
+    def setVerbose(): {self} =
         verbose := True
         self
 
-    override open def position: Optional[interfaces.SourcePosition] =
+    override def position: Optional[interfaces.SourcePosition] =
         if (pos.exists and pos.source.exists): Optional.of(pos) else: Optional.empty()
 
-    override open def message: String = msg.message.replaceAll("\u001b\\[[;\\d]*m", "")
+    override def message: String = msg.message.replaceAll("\u001b\\[[;\\d]*m", "")
 
-    open def relatedInformation: List[Diagnostic.RelatedInformation] =
+    def relatedInformation: List[Diagnostic.RelatedInformation] =
         """ Structured related information for this diagnostic (scalameta/metals#3214). Currently the
             chain of inline call-sites surrounding the reported position: the filtering mirrors
             `MessageRendering.messageAndPos`, so the list matches the rendered "Inline stack trace" and
@@ -136,7 +136,7 @@ open class Diagnostic(open val msg: Message, open val pos: SourcePosition, open 
         pos.inlinePosStack.filterNot(outermost.contains(_)).filter(_.exists).map: p =>
             Diagnostic.RelatedInformation(p, Diagnostic.inlinedCodeMessage)
 
-    override open def diagnosticRelatedInformation: JList[interfaces.DiagnosticRelatedInformation] =
+    override def diagnosticRelatedInformation: JList[interfaces.DiagnosticRelatedInformation] =
         """ The structured related information surfaced through the public compiler interface, so tooling
             can offer one clickable entry per related location (scalameta/metals#3214).
         """

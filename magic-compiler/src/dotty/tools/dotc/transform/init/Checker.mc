@@ -46,9 +46,9 @@ open class Checker extends Phase:
 
     override #[protected]# open def run(using Context): Unit = unsupported("run")
 
-    open class InitTreeTraverser extends TreeTraverser:
+    class InitTreeTraverser extends TreeTraverser:
         private val classes: mutable.ArrayBuffer[ClassSymbol] = new mutable.ArrayBuffer
-        open def getClasses(): List[ClassSymbol] = classes.toList
+        def getClasses(): List[ClassSymbol] = classes.toList
 
         override open def traverse(tree: Tree)(using Context): Unit =
             traverseChildren(tree)

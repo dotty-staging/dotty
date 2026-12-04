@@ -4,7 +4,7 @@ from .core import *
 from .dotty.tools.dotc.transform.MegaPhase import *
 from .Contexts import *
 
-open class SeqLiterals extends MiniPhase:
+class SeqLiterals extends MiniPhase:
     """ A transformer that eliminates SeqLiteral's, transforming `SeqLiteral(elems)` to an operation
         equivalent to
 
@@ -24,7 +24,7 @@ open class SeqLiterals extends MiniPhase:
         case (tpd: SeqLiteral): assert(tpd.isInstanceOf[JavaSeqLiteral])
         case _: ()
 
-    override open def transformSeqLiteral(tree: SeqLiteral)(using Context): Tree =
+    override def transformSeqLiteral(tree: SeqLiteral)(using Context): Tree =
         match tree:
         case (tree: JavaSeqLiteral): tree
         case _:

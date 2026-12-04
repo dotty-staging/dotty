@@ -24,7 +24,7 @@ object CountOuterAccesses:
 
         (sym.`is`(OuterAccessor) or sym.isOuterParamAccessor) and isLocal(sym.owner)
 
-open class CountOuterAccesses extends MiniPhase:
+class CountOuterAccesses extends MiniPhase:
     """ Counts number of accesses to outer accessors and outer fields of
         classes that are visible only within one source file. The info
         is collected in `outerAccessCount` and used in the subsequent
@@ -38,7 +38,7 @@ open class CountOuterAccesses extends MiniPhase:
 
     # LambdaLift can create outer paths. These need to be known in this phase.
 
-    open val outerAccessCount = mutable.Map.empty[Symbol, Int].withDefaultValue(0)
+    val outerAccessCount = mutable.Map.empty[Symbol, Int].withDefaultValue(0)
     """ The number of times an outer accessor that might be dropped is accessed"""
 
     private def markAccessed(tree: RefTree)(using Context): Tree =

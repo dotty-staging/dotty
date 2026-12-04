@@ -10,8 +10,8 @@ from .dotty.tools.dotc.core.Types import *
 from .dotty.tools.dotc.printing.Texts import *
 from .dotty.tools.dotc.typer import ImportInfo
 
-open class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
-    open val debugPrint = _ctx.settings.YprintDebug.value
+class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
+    val debugPrint = _ctx.settings.YprintDebug.value
 
     private def importSiteMatches(site: Type, owner: Symbol)(using Context): Boolean =
         site.exists and (site.termSymbol == owner or site.termSymbol.moduleClass == owner)
@@ -91,7 +91,7 @@ open class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
         else if (const.tag == Constants.StringTag): Str(s"{qSc}{const.value}{qSc}")
         else: Str(const.value.toString)
 
-    override open def dclText(sym: Symbol): Text =
+    override def dclText(sym: Symbol): Text =
         if (debugPrint): super.dclText(sym)
         else:
             ("lazy": Text).provided(sym.`is`(Lazy)) ~~ toText(sym) ~ local:
@@ -103,7 +103,7 @@ open class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
                 else if (sym.isType or sym.isClass): ""
                 else: ":" ~~ toText(sym.info)
 
-    override open def toTextSingleton(tp: SingletonType): Text =
+    override def toTextSingleton(tp: SingletonType): Text =
         if (debugPrint): super.toTextSingleton(tp)
         else:
             match tp:
@@ -112,5 +112,5 @@ open class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
 
     # We don't want the colors coming from RefinedPrinter as the REPL uses its
     # own syntax coloring mechanism.
-    override open def coloredStr(text: String, color: String): String = text
-    override open def coloredText(text: Text, color: String): Text = text
+    override def coloredStr(text: String, color: String): String = text
+    override def coloredText(text: Text, color: String): Text = text

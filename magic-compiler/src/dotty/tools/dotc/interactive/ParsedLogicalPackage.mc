@@ -3,7 +3,7 @@ from scala.collection import mutable
 from .dotty.tools.io import AbstractFile
 from scala.jdk.CollectionConverters import *
 
-open class ParsedLogicalPackage(open val name: String, open val parent: Option[ParsedLogicalPackage]) extends LogicalPackage:
+class ParsedLogicalPackage(open val name: String, val parent: Option[ParsedLogicalPackage]) extends LogicalPackage:
     """Represent a package and its contents in a way that's close to the file system.
 
        A package contains any number of nested packages and source files. It is mutable in order to allow adding
@@ -22,11 +22,11 @@ open class ParsedLogicalPackage(open val name: String, open val parent: Option[P
     open def fullName: String =
         if (parent.isEmpty or parent.get.name.isEmpty): name else: s"{parent.get.fullName}.{name}"
 
-    open def removeEmptyPackages(): Unit =
+    def removeEmptyPackages(): Unit =
         subpackages.values.foreach(_.removeEmptyPackages())
         if subpackages.isEmpty and directSources.isEmpty: parent.foreach(_.subpackages.remove(name))
 
-    open def enterPackage(name: String): ParsedLogicalPackage =
+    def enterPackage(name: String): ParsedLogicalPackage =
         """Return the existing member package, or create a new one and add it to this package."""
         synchronized:
             match subpackages.get(name):
@@ -36,9 +36,9 @@ open class ParsedLogicalPackage(open val name: String, open val parent: Option[P
                 subpackages(name) := p
                 p
 
-    open def getPackage(name: String): Option[ParsedLogicalPackage] = subpackages.get(name)
+    def getPackage(name: String): Option[ParsedLogicalPackage] = subpackages.get(name)
 
-    open def enterSource(file: AbstractFile): {self} =
+    def enterSource(file: AbstractFile): {self} =
         synchronized:
             directSources += file
             self

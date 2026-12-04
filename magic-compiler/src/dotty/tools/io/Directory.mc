@@ -19,7 +19,7 @@ object Directory:
     def apply(path: String): Directory = apply(Paths.get(path))
     def apply(path: JPath): Directory = new Directory(path)
 
-open class Directory(jpath: JPath) extends Path(jpath):
+class Directory(jpath: JPath) extends Path(jpath):
     """ An abstraction for directories.
 
         @author  Paul Phillips
@@ -32,7 +32,7 @@ open class Directory(jpath: JPath) extends Path(jpath):
     override open def toFile: File = new File(jpath)
     override open def normalize: Directory = super.normalize.toDirectory
 
-    open def list: Iterator[Path] =
+    def list: Iterator[Path] =
         """ An iterator over the contents of this directory."""
         if (isDirectory):
             fileStream = Files.list(jpath)
@@ -41,11 +41,11 @@ open class Directory(jpath: JPath) extends Path(jpath):
             files.iterator.map(Path.apply)
         else: Iterator.empty
 
-    open def dirs: Iterator[Directory] =
+    def dirs: Iterator[Directory] =
         list.collect:
             case (x: Directory): x
 
-    open def files: Iterator[File] =
+    def files: Iterator[File] =
         list.collect:
             case (x: File): x
 

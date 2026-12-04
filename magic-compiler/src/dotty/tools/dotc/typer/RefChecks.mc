@@ -249,7 +249,7 @@ object RefChecks:
         #[protected]# open def additionalChecks(overriding: Symbol, overridden: Symbol)(using Context): Unit =
             ()
 
-        open def checkAll(checkOverride: (Symbol, Symbol) => Unit) =
+        def checkAll(checkOverride: (Symbol, Symbol) => Unit) =
             while hasNext:
                 if needsCheck(overriding, overridden):
                     checkOverride(overriding, overridden)
@@ -1298,7 +1298,7 @@ object RefChecks:
 
 from .RefChecks import *
 
-open class RefChecks extends MiniPhase:
+class RefChecks extends MiniPhase:
     """ Post-attribution checking and transformation, which fulfills the following roles
 
         1. This phase performs the following checks.

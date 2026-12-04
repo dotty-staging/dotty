@@ -33,8 +33,8 @@ abstract class MutableSet[T]:
                               reallocating tables.
     """
 
-    open def ++=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self += _)
-    open def --=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self -= _)
+    def ++=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self += _)
+    def --=(xs: IterableOnce[T]): Unit = xs.iterator.foreach(self -= _)
     open def contains(x: T): Boolean = lookup(x) != None
     open def foreach[U](f: T => U): Unit = iterator.foreach(f)
     open def toList: List[T] = iterator.toList

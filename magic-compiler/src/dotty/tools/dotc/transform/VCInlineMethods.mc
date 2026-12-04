@@ -12,7 +12,7 @@ from .ExtensionMethods import *
 from .ValueClasses import *
 from .Decorators import *
 
-open class VCInlineMethods extends MiniPhase, IdentityDenotTransformer:
+class VCInlineMethods extends MiniPhase, IdentityDenotTransformer:
     """ This phase inlines calls to methods of value classes.
 
         A value class V after [[ExtensionMethods]] will look like:

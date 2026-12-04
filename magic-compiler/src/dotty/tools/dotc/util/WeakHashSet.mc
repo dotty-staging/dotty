@@ -18,7 +18,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
     from .WeakHashSet import *
     type This = WeakHashSet[A]
 
-    #[protected]# open val queue = new ReferenceQueue[A]
+    #[protected]# val queue = new ReferenceQueue[A]
     """queue of Entries that hold elements scheduled for GC
        the removeStaleEntries() method works through the queue to remove
        stale entries from the table
@@ -58,7 +58,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
         case _: prevEntry.tail := entry.tail
         count -= 1
 
-    #[protected]# open def removeStaleEntries(): Unit =
+    #[protected]# def removeStaleEntries(): Unit =
         """remove entries associated with elements that have been gc'ed"""
         def poll(): Entry[A] | Null = queue.poll().asInstanceOf
 
@@ -76,7 +76,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
 
         queueLoop()
 
-    #[protected]# open def resize(): Unit =
+    #[protected]# def resize(): Unit =
         """Double the size of the internal table"""
         Stats.record(statsItem("resize"))
         oldTable = table
@@ -117,7 +117,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
 
         linkedListLoop(table(bucket))
 
-    #[protected]# open def addEntryAt(bucket: Int, elem: A, elemHash: Int, oldHead: Entry[A] | Null): A =
+    #[protected]# def addEntryAt(bucket: Int, elem: A, elemHash: Int, oldHead: Entry[A] | Null): A =
         Stats.record(statsItem("addEntryAt"))
         table(bucket) := new Entry(elem, elemHash, oldHead, queue)
         count += 1
@@ -207,16 +207,16 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
                     entry := entry.nn.tail
                     result
 
-    #[protected]# open def statsItem(op: String): String =
+    #[protected]# def statsItem(op: String): String =
         prefix = "WeakHashSet."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"
 
-    private[util] open class Diagnostics:
+    private[util] class Diagnostics:
         """Diagnostic information about the internals of this set. Not normally
            needed by ordinary code, but may be useful for diagnosing performance problems
         """
-        open def fullyValidate(): Unit =
+        def fullyValidate(): Unit =
             """Verify that the internal structure of this hash set is fully consistent.
                Throws an assertion error on any problem. In order for it to be reliable
                the entries must be stable. If any are garbage collected during validation
@@ -250,21 +250,21 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
                 s"The computed count was {computedCount} but should have been {count}"
             )
 
-        open def dump: String = java.util.Arrays.toString(table.asInstanceOf[Array[AnyRef | Null]])
+        def dump: String = java.util.Arrays.toString(table.asInstanceOf[Array[AnyRef | Null]])
         """ Produces a diagnostic dump of the table that underlies this hash set."""
 
-        open def collisionBucketsCount: Int =
+        def collisionBucketsCount: Int =
             """Number of buckets that hold collisions. Useful for diagnosing performance issues."""
             (table `count` (entry => entry != None and entry.tail != None))
 
-        open def fullBucketsCount: Int =
+        def fullBucketsCount: Int =
             """Number of buckets that are occupied in this hash table."""
             (table `count` (entry => entry != None))
 
-        open def bucketsCount: Int = table.size
+        def bucketsCount: Int = table.size
         """ Number of buckets in the table"""
 
-    private[util] open def diagnostics: Diagnostics = new Diagnostics
+    private[util] def diagnostics: Diagnostics = new Diagnostics
 
 object WeakHashSet:
     """Companion object for WeakHashSet"""

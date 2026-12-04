@@ -16,7 +16,7 @@ from java.io import InputStream
 from java.net import URL, URLConnection
 from scala.jdk.CollectionConverters import IteratorHasAsJava
 
-open class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: String, parent: ClassLoader) extends ClassLoader(parent):
+class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: String, parent: ClassLoader) extends ClassLoader(parent):
     private var _searchLocations := entries.flatMap(open)
     # Needs to be publicly exposed to be consumed by the eldritch horror that is ClasspathFromClassloader
     open def searchLocations: Seq[AbstractFile] = _searchLocations
@@ -27,17 +27,17 @@ open class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: Strin
         if not entry.exists or entry.isDirectory: Some(entry)
         else: Option(AbstractFile.getDirectory(entry.path, jarVersion))
 
-    override #[protected]# open def findClass(name: String): Class[?] =
+    override #[protected]# def findClass(name: String): Class[?] =
         searchLocations.iterator.flatMap(_.lookupPath(name, c'.', lastSuffix = ".class", directory = False)).nextOption().map(file => defineClass(name, file.toByteArray)).getOrElse:
             raise new ClassNotFoundException(name)
 
-    override #[protected]# open def findResource(name: String): URL | Null =
+    override #[protected]# def findResource(name: String): URL | Null =
         all = findResources(name)
         if all.hasMoreElements: all.nextElement() else: None
 
     # on JDK 20 the URL constructor we're using is deprecated,
     # but the recommended replacement, URL.of, doesn't exist on JDK 17
-    @annotation.nowarn("cat=deprecation") override #[protected]# open def findResources(name: String): java.util.Enumeration[URL] =
+    @annotation.nowarn("cat=deprecation") override #[protected]# def findResources(name: String): java.util.Enumeration[URL] =
         searchLocations.iterator.flatMap(_.lookupPath(name, c'/', directory = False)).map: file =>
             new URL(None, s"memory:{file.path}", url =>
                 new URLConnection(url):
@@ -47,5 +47,5 @@ open class AbstractFileClassLoader(entries: Seq[AbstractFile], jarVersion: Strin
         .asJavaEnumeration
 
     # overrideable for the REPL
-    #[protected]# open def defineClass(name: String, bytes: Array[Byte]): Class[?] =
+    #[protected]# def defineClass(name: String, bytes: Array[Byte]): Class[?] =
         defineClass(name, bytes, 0, bytes.length)

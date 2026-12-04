@@ -11,7 +11,7 @@ from .MegaPhase import *
 from .Types import *
 from .dotty.tools.dotc.ast import tpd
 
-open class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
+class TupleOptimizations extends MiniPhase, IdentityDenotTransformer:
     """ Optimize generic operations on tuples"""
     from .tpd import *
     override open def phaseName: String = TupleOptimizations.name

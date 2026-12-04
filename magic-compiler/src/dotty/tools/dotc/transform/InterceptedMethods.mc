@@ -13,7 +13,7 @@ object InterceptedMethods:
     val name: String = "intercepted"
     val description: String = "rewrite universal `!=`, `##`, `toString()` and `getClass()` methods"
 
-open class InterceptedMethods extends MiniPhase:
+class InterceptedMethods extends MiniPhase:
     """ Replace member references as follows:
 
        - `x != y` for != in class Any becomes `!(x == y)` with == in class Any.

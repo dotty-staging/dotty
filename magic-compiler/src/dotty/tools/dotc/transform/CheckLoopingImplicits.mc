@@ -15,7 +15,7 @@ object CheckLoopingImplicits:
     val name: String = "checkLoopingImplicits"
     val description: String = "check that implicit defs do not call themselves in an infinite loop"
 
-open class CheckLoopingImplicits extends MiniPhase:
+class CheckLoopingImplicits extends MiniPhase:
     """ Checks that some definitions do not call themselves in an infinite loop
         This is an incomplete check, designed to catch some likely bugs instead
         of being exhaustive. The situations where infinite loops are diagnosed are

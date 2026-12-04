@@ -9,7 +9,7 @@ object DropParentRefinements:
     val name: String = "dropParentRefinements"
     val description: String = "drop parent refinements from a template"
 
-open class DropParentRefinements extends MiniPhase, IdentityDenotTransformer:
+class DropParentRefinements extends MiniPhase, IdentityDenotTransformer:
     """ Drop parent refinements from a template, as they are generated without
        an implementation. These refinements are unusally required for tracked
        members with more specific types.

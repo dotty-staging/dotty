@@ -21,12 +21,12 @@ trait Showable extends Any:
     open def show(using Context): String = toText(ctx.printer).show
     """ The string representation of this showable element."""
 
-    open def showIndented(margin: Int)(using Context): String = show.replace("\n", "\n" + " " * margin)
+    def showIndented(margin: Int)(using Context): String = show.replace("\n", "\n" + " " * margin)
     """ The string representation with each line after the first one indented
         by the given given margin (in spaces).
     """
 
-    open def showSummary(depth: Int = summarizeDepth)(using Context): String =
+    def showSummary(depth: Int = summarizeDepth)(using Context): String =
         """ The summarized string representation of this showable element.
             Recursion depth is limited to some smallish value. Default is
             Config.summarizeDepth.

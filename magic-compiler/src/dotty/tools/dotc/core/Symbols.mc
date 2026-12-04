@@ -39,7 +39,7 @@ object Symbols extends SymUtils:
     val Ids: Property.Key[Array[String]] = new Property.Key
     """ Tree attachment containing the identifiers in a tree as a sorted array"""
 
-    open class Symbol #[private[Symbols]]# (private var myCoord: Coord, open val id: Int, open val nestingLevel: Int) extends ParamInfo, SrcPos, printing.Showable:
+    class Symbol #[private[Symbols]]# (private var myCoord: Coord, val id: Int, open val nestingLevel: Int) extends ParamInfo, SrcPos, printing.Showable:
         """ A Symbol represents a Scala definition/declaration or a package.
             @param myCoord The coordinates of the symbol (a position or an index)
             @param id     A unique identifier of the symbol (unique per ContextBase)
@@ -47,9 +47,9 @@ object Symbols extends SymUtils:
         type ThisName <: Name
         #assert(id != 723)
 
-        open def coord: Coord = myCoord
+        def coord: Coord = myCoord
 
-        private[core] open def coord_=(c: Coord): Unit =
+        private[core] def coord_=(c: Coord): Unit =
             """ Set the coordinate of this class, this is only useful when the coordinate is
                 not known at symbol creation. This is the case for root symbols
                 unpickled from TASTY.
@@ -63,15 +63,15 @@ object Symbols extends SymUtils:
 
         private var myDefTree: Tree | Null := None
 
-        open def defTree: Tree =
+        def defTree: Tree =
             """ The tree defining the symbol at pickler time, EmptyTree if none was retained"""
             if (myDefTree == None): tpd.EmptyTree else: myDefTree.nn
 
-        open def defTree_=(tree: Tree)(using Context): Unit =
+        def defTree_=(tree: Tree)(using Context): Unit =
             """ Set defining tree if this symbol retains its definition tree"""
             if (retainsDefTree): myDefTree := tree
 
-        open def retainsDefTree(using Context): Boolean =
+        def retainsDefTree(using Context): Boolean =
             """ Does this symbol retain its definition tree?
                 A good policy for this needs to balance costs and benefits, where
                 costs are mainly memory leaks, in particular across runs.
@@ -83,9 +83,9 @@ object Symbols extends SymUtils:
         """ The last denotation of this symbol"""
 
         private var checkedPeriod: Period := Nowhere
-        private[core] open def invalidateDenotCache(): Unit = checkedPeriod := Nowhere
+        private[core] def invalidateDenotCache(): Unit = checkedPeriod := Nowhere
 
-        private[core] open def denot_=(d: SymDenotation): Unit =
+        private[core] def denot_=(d: SymDenotation): Unit =
             """ Set the denotation of this symbol
                 `denot` should always be initialized when a new Symbol is created.
             """
@@ -106,7 +106,7 @@ object Symbols extends SymUtils:
             checkedPeriod := now
             if lastd.validFor.contains(now): lastd else: recomputeDenot(lastd)
 
-        #[protected]# open def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation =
+        #[protected]# def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation =
             """ Overridden in NoSymbol"""
             util.Stats.record("Symbol.recomputeDenot")
             newd = lastd.current.asInstanceOf[SymDenotation]
@@ -129,7 +129,7 @@ object Symbols extends SymUtils:
             """ The last known denotation of this symbol, without going through `current`"""
             lastDenot
 
-        private[dotc] open def defRunId: RunId = lastDenot.validFor.runId
+        private[dotc] def defRunId: RunId = lastDenot.validFor.runId
 
         private inline def associatedFileMatches(inline filter: AbstractFile => Boolean)(using Context): Boolean =
             try:
@@ -198,7 +198,7 @@ object Symbols extends SymUtils:
                 if (self.`is`(Module)): self.owner.asClass.enter(self.moduleClass)
             self
 
-        open def enteredAfter(phase: DenotTransformer)(using Context): {self} =
+        def enteredAfter(phase: DenotTransformer)(using Context): {self} =
             """ Enter this symbol in its class owner after given `phase`. Create a fresh
                 denotation for its owner class if the class does not already have one
                 that starts being valid after `phase`.
@@ -224,7 +224,7 @@ object Symbols extends SymUtils:
             self.owner.asClass.delete(self)
             if (self.`is`(Module)): self.owner.asClass.delete(self.moduleClass)
 
-        open def dropAfter(phase: DenotTransformer)(using Context): Unit =
+        def dropAfter(phase: DenotTransformer)(using Context): Unit =
             """ Remove symbol from scope of owning class after given `phase`. Create a fresh
                 denotation for its owner class if the class does not already have one that starts being valid after `phase`.
                 @pre  Symbol is a class member
@@ -243,13 +243,13 @@ object Symbols extends SymUtils:
             """ This symbol, if it exists, otherwise the result of evaluating `that`"""
             if (self.exists): self else: that
 
-        open def filter(p: Symbol => Boolean): Symbol = if (p(self)): self else: NoSymbol
+        def filter(p: Symbol => Boolean): Symbol = if (p(self)): self else: NoSymbol
         """ If this symbol satisfies predicate `p` this symbol, otherwise `NoSymbol`"""
 
         def name(using Context): ThisName = denot.name.asInstanceOf[ThisName]
         """ The current name of this symbol"""
 
-        open def associatedFile(using Context): AbstractFile | Null =
+        def associatedFile(using Context): AbstractFile | Null =
             """ The source or class file from which this class or
                 the class containing this symbol was generated, null if not applicable.
                 Note that the returned classfile might be from the top-level class
@@ -258,7 +258,7 @@ object Symbols extends SymUtils:
             compUnitInfo = compilationUnitInfo
             if compUnitInfo == None: None else: compUnitInfo.associatedFile
 
-        open def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
+        def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
             """ The compilation unit info (associated file, tasty versions, ...).
                 Note that the returned CompilationUnitInfo might be from the top-level class
                 containing this symbol instead of the directly enclosing class.
@@ -266,7 +266,7 @@ object Symbols extends SymUtils:
             """
             lastDenot.topLevelClass.compilationUnitInfo
 
-        open def tastyInfo(using Context): Option[TastyInfo] =
+        def tastyInfo(using Context): Option[TastyInfo] =
             """ The info of the TASTy from which this symbol was loaded, None if not applicable."""
             compUnitInfo = compilationUnitInfo
             if compUnitInfo == None: `None` else: compUnitInfo.tastyInfo
@@ -353,13 +353,13 @@ object Symbols extends SymUtils:
         """
 
         # ParamInfo types and methods
-        open def isTypeParam(using Context): Boolean = denot.`is`(TypeParam)
-        open def paramName(using Context): ThisName = name.asInstanceOf[ThisName]
-        open def paramInfo(using Context): Type = denot.info
-        open def paramInfoAsSeenFrom(pre: Type)(using Context): Type = pre.memberInfo(self)
-        open def paramInfoOrCompleter(using Context): Type = denot.infoOrCompleter
-        open def paramVariance(using Context): Variance = denot.variance
-        open def paramRef(using Context): TypeRef = denot.typeRef
+        def isTypeParam(using Context): Boolean = denot.`is`(TypeParam)
+        def paramName(using Context): ThisName = name.asInstanceOf[ThisName]
+        def paramInfo(using Context): Type = denot.info
+        def paramInfoAsSeenFrom(pre: Type)(using Context): Type = pre.memberInfo(self)
+        def paramInfoOrCompleter(using Context): Type = denot.infoOrCompleter
+        def paramVariance(using Context): Variance = denot.variance
+        def paramRef(using Context): TypeRef = denot.typeRef
 
         open def copy(using Context)(owner: Symbol = self.owner, name: ThisName = name, flags: FlagSet = self.flags, info: Type = self.info, privateWithin: Symbol = self.privateWithin, coord: Coord = NoCoord, #[ Can be `= owner.coord` once we have new default args ]# compUnitInfo: CompilationUnitInfo | Null = None): Symbol =  # Can be `= owner.compilationUnitInfo` once we have new default args
             """ Copy a symbol, overriding selective fields.
@@ -382,17 +382,17 @@ object Symbols extends SymUtils:
 
         # -------- Printing --------------------------------------------------------
 
-        #[protected]# open def prefixString: String = "Symbol"
+        #[protected]# def prefixString: String = "Symbol"
         """ The prefix string to be used when displaying this symbol without denotation"""
 
         override open def toString: String = lastDenot.toString  # + "#" + id // !!! DEBUG
         open def toText(printer: Printer): Text = printer.toText(self)
-        open def showLocated(using Context): String = ctx.printer.locatedText(self).show
-        open def showExtendedLocation(using Context): String = ctx.printer.extendedLocationText(self).show
-        open def showDcl(using Context): String = ctx.printer.dclText(self).show
-        open def showKind(using Context): String = ctx.printer.kindString(self)
-        open def showName(using Context): String = ctx.printer.nameString(self)
-        open def showFullName(using Context): String = ctx.printer.fullNameString(self)
+        def showLocated(using Context): String = ctx.printer.locatedText(self).show
+        def showExtendedLocation(using Context): String = ctx.printer.extendedLocationText(self).show
+        def showDcl(using Context): String = ctx.printer.dclText(self).show
+        def showKind(using Context): String = ctx.printer.kindString(self)
+        def showName(using Context): String = ctx.printer.nameString(self)
+        def showFullName(using Context): String = ctx.printer.fullNameString(self)
         override open def hashCode(): Int = id  # for debugging.
 
     object Symbol:
@@ -727,18 +727,18 @@ object Symbols extends SymUtils:
     type TermSymbol = {_: Symbol with type ThisName = TermName}
     type TypeSymbol = {_: Symbol with type ThisName = TypeName}
 
-    open class ClassSymbol #[private[Symbols]]# (coord: Coord, open val compUnitInfo: CompilationUnitInfo | Null, id: Int, nestingLevel: Int) extends Symbol(coord, id, nestingLevel):
+    class ClassSymbol #[private[Symbols]]# (coord: Coord, val compUnitInfo: CompilationUnitInfo | Null, id: Int, nestingLevel: Int) extends Symbol(coord, id, nestingLevel):
         type ThisName = TypeName
         type TreeOrProvider = tpd.TreeProvider | tpd.Tree
         private var myTree: TreeOrProvider := tpd.EmptyTree
 
-        open def rootTree(using Context): Tree = rootTreeContaining("")
+        def rootTree(using Context): Tree = rootTreeContaining("")
         """ If this is a top-level class and `-Yretain-trees` (or `-from-tasty`) is set.
            Returns the TypeDef tree (possibly wrapped inside PackageDefs) for this class, otherwise EmptyTree.
            This will force the info of the class.
         """
 
-        open def rootTreeContaining(id: String)(using Context): Tree =
+        def rootTreeContaining(id: String)(using Context): Tree =
             """ Same as `tree` but load tree only if `id == ""` or the tree might contain `id`.
                 For Tasty trees this means consulting whether the name table defines `id`.
                 For already loaded trees, we maintain the referenced ids in an attachment.
@@ -755,8 +755,8 @@ object Symbols extends SymUtils:
                 else: tpd.EmptyTree
             case (tree: Tree @unchecked): if (id.isEmpty or mightContain(tree, id)): tree else: tpd.EmptyTree
 
-        open def rootTreeOrProvider: TreeOrProvider = myTree
-        private[dotc] open def rootTreeOrProvider_=(t: TreeOrProvider)(using Context): Unit = myTree := t
+        def rootTreeOrProvider: TreeOrProvider = myTree
+        private[dotc] def rootTreeOrProvider_=(t: TreeOrProvider)(using Context): Unit = myTree := t
 
         private def mightContain(tree: Tree, id: String)(using Context): Boolean =
             ids =
@@ -774,7 +774,7 @@ object Symbols extends SymUtils:
 
             ids.binarySearch(id) >= 0
 
-        override open def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
+        override def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
             """ The source or class file from which this class was generated, null if not applicable."""
             if compUnitInfo != None or self.`is`(Package) or self.owner.`is`(Package): compUnitInfo
             else: super.compilationUnitInfo
@@ -804,7 +804,7 @@ object Symbols extends SymUtils:
                 mySource
 
         def classDenot(using Context): ClassDenotation = denot.asInstanceOf[ClassDenotation]
-        override #[protected]# open def prefixString: String = "ClassSymbol"
+        override #[protected]# def prefixString: String = "ClassSymbol"
 
     object ClassSymbol:
         """ Forwarders that make the operations of a class symbol's class denotation available

@@ -10,7 +10,7 @@ from .MegaPhase import MiniPhase
 from .ast import tpd
 from .dotty.tools.dotc.core.StdNames import str
 
-open class PruneInlineTraits extends MiniPhase, SymTransformer:
+class PruneInlineTraits extends MiniPhase, SymTransformer:
     private val thisTransform: {self} = self
     from .tpd import cpy as _, *
     from .PruneInlineTraits import *

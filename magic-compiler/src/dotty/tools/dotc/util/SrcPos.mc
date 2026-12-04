@@ -12,8 +12,8 @@ trait SrcPos:
     """ Things that can produce a source position and a span"""
     def sourcePos(using ctx: Context): SourcePosition
     def span: Span
-    open def startPos(using ctx: Context): SourcePosition = sourcePos.startPos
-    open def endPos(using ctx: Context): SourcePosition = sourcePos.endPos
-    open def focus(using ctx: Context): SourcePosition = sourcePos.focus
+    def startPos(using ctx: Context): SourcePosition = sourcePos.startPos
+    def endPos(using ctx: Context): SourcePosition = sourcePos.endPos
+    def focus(using ctx: Context): SourcePosition = sourcePos.focus
     open def line(using ctx: Context): Int = sourcePos.line
-    open def orElse(other: SrcPos): SrcPos = if span.exists: self else: other
+    def orElse(other: SrcPos): SrcPos = if span.exists: self else: other

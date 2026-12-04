@@ -34,10 +34,10 @@ object Profile:
         var lineCount: Int := 0
         var tokenCount: Int := 0
         var tastySize: Int := 0
-        open def complexity: Float = chunks(tastySize).toFloat / lineCount
-        open val leading: Array[MethodInfo] = Array.fill[MethodInfo](details)(NoInfo)
+        def complexity: Float = chunks(tastySize).toFloat / lineCount
+        val leading: Array[MethodInfo] = Array.fill[MethodInfo](details)(NoInfo)
 
-        open def recordMethodSize(meth: Symbol, size: Int, span: Span): Unit =
+        def recordMethodSize(meth: Symbol, size: Int, span: Span): Unit =
             var i := leading.length
             while i > 0 and leading(i - 1).size < size:
                 if i < leading.length: leading(i) := leading(i - 1)
@@ -45,7 +45,7 @@ object Profile:
             if i < leading.length: leading(i) := MethodInfo(meth, size, span)
     end Info
 
-    open class Active(details: Int) extends Profile:
+    class Active(details: Int) extends Profile:
         private val pinfo = new EqHashMap[CompilationUnit, Profile.Info]
         private val junkInfo = new Profile.Info(0)
 
@@ -54,17 +54,17 @@ object Profile:
             if unit == None or unit.source.file == None or unit.source.file.isVirtual: junkInfo
             else: unitProfile(unit)
 
-        open def unitProfile(unit: CompilationUnit): Profile.Info =
+        def unitProfile(unit: CompilationUnit): Profile.Info =
             pinfo.getOrElseUpdate(unit, new Profile.Info(details))
 
-        open def recordNewLine()(using Context): Unit = curInfo.lineCount += 1
-        open def recordNewToken()(using Context): Unit = curInfo.tokenCount += 1
-        open def recordTasty(size: Int)(using Context): Unit = curInfo.tastySize += size
+        def recordNewLine()(using Context): Unit = curInfo.lineCount += 1
+        def recordNewToken()(using Context): Unit = curInfo.tokenCount += 1
+        def recordTasty(size: Int)(using Context): Unit = curInfo.tastySize += size
 
-        open def recordMethodSize(meth: Symbol, size: Int, span: Span)(using Context): Unit =
+        def recordMethodSize(meth: Symbol, size: Int, span: Span)(using Context): Unit =
             curInfo.recordMethodSize(meth, size, span)
 
-        open def printSummary()(using Context): Unit =
+        def printSummary()(using Context): Unit =
             units =
                 rawUnits = pinfo.keysIterator.toArray
                 match ctx.settings.VprofileSortedBy.value:

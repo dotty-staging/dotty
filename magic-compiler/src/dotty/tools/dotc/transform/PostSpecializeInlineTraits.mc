@@ -11,7 +11,7 @@ from .dotty.tools.dotc.core.Contexts import Context
 from .dotty.tools.dotc import CompilationUnit
 from .dotty.tools.dotc.config.Feature import inlineTraitsEnabledSomewhere
 
-open class PostSpecializeInlineTraits extends Phase:
+class PostSpecializeInlineTraits extends Phase:
     from .tpd import *
     override open def phaseName: String = PostSpecializeInlineTraits.name
     override open def description: String = PostSpecializeInlineTraits.description

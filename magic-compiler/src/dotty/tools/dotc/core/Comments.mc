@@ -22,19 +22,19 @@ object Comments:
         def docCtx: Option[ContextDocstrings] = c.property(ContextDoc)
         """ Decorator for getting docbase out of context"""
 
-    open class ContextDocstrings:
+    class ContextDocstrings:
         """ Context for Docstrings, contains basic functionality for getting
            docstrings via `Symbol` and expanding templates
         """
         private val _docstrings: MutableSymbolMap[Comment] = MutableSymbolMap(512)
-        open val templateExpander: CommentExpander = new CommentExpander
-        open def docstrings: ReadOnlyMap[Symbol, Comment] = _docstrings
-        open def docstring(sym: Symbol): Option[Comment] = _docstrings.get(sym)
+        val templateExpander: CommentExpander = new CommentExpander
+        def docstrings: ReadOnlyMap[Symbol, Comment] = _docstrings
+        def docstring(sym: Symbol): Option[Comment] = _docstrings.get(sym)
 
-        open def addDocstring(sym: Symbol, doc: Option[Comment]): Unit =
+        def addDocstring(sym: Symbol, doc: Option[Comment]): Unit =
             doc.foreach(d => _docstrings.update(sym, d))
 
-        open def removeStale()(using Context): Unit =
+        def removeStale()(using Context): Unit =
             """ Drop the docstrings of symbols that are no longer valid in the current run.
 
                 This instance lives on the root context, so it is shared by all runs of
@@ -138,7 +138,7 @@ object Comments:
 
             UseCase(code, codePos, tree, `None`)
 
-    open class CommentExpander:
+    class CommentExpander:
         """Port of DocComment.scala from nsc
            @author Martin Odersky
            @author Felix Mulder
@@ -146,11 +146,11 @@ object Comments:
         from .dotc.config.Printers import scaladoc
         from scala.collection import mutable
 
-        open def expand(sym: Symbol, site: Symbol)(using Context): String =
+        def expand(sym: Symbol, site: Symbol)(using Context): String =
             parent = if site != NoSymbol: site else: sym
             expandedDocComment(sym, parent)
 
-        open def expandedDocComment(sym: Symbol, site: Symbol, docStr: String = "")(using Context): String =
+        def expandedDocComment(sym: Symbol, site: Symbol, docStr: String = "")(using Context): String =
             """ The cooked doc comment of symbol `sym` after variable expansion, or "" if missing.
 
                 @param sym  The symbol for which doc comment is returned
@@ -176,7 +176,7 @@ object Comments:
         private def replaceInheritDocToInheritdoc(docStr: String): String =
             docStr.replaceAll("\\{@inheritDoc\\p{Zs}*\\}", "@inheritdoc")
 
-        #[protected]# open def superComment(sym: Symbol, findClasses: Boolean = False)(using Context): Option[String] =
+        #[protected]# def superComment(sym: Symbol, findClasses: Boolean = False)(using Context): Option[String] =
             """ The cooked doc comment of an overridden symbol"""
             searchList =
                 if sym.isClass and findClasses: sym.info.baseClasses.tail else: allInheritedOverriddenSymbols(sym)
@@ -185,7 +185,7 @@ object Comments:
 
         private val cookedDocComments = MutableSymbolMap[String]()
 
-        open def cookedDocComment(sym: Symbol, docStr: String = "")(using Context): String =
+        def cookedDocComment(sym: Symbol, docStr: String = "")(using Context): String =
             """ The raw doc comment of symbol `sym`, minus usecase and define sections, augmented by
                 missing sections of an inherited doc comment.
                 If a symbol does not have a doc comment but some overridden version of it does,
@@ -255,7 +255,7 @@ object Comments:
                 out `append` dst.substring(copied)
                 out.toString
 
-        open def expandInheritdoc(parent: String, child: String, sym: Symbol): String =
+        def expandInheritdoc(parent: String, child: String, sym: Symbol): String =
             """Expand inheritdoc tags
                 - for the main comment we transform the inheritdoc into the super variable,
                 and the variable expansion can expand it further
@@ -321,7 +321,7 @@ object Comments:
                 out.append("*/")
                 out.toString
 
-        #[protected]# open def expandVariables(initialStr: String, sym: Symbol, site: Symbol)(using Context): String =
+        #[protected]# def expandVariables(initialStr: String, sym: Symbol, site: Symbol)(using Context): String =
             expandLimit = 10
 
             @tailrec def expandInternal(str: String, depth: Int): String =
@@ -398,7 +398,7 @@ object Comments:
             in their doc comments
         """
 
-        open def clearCaches(): Unit = defs.clear()
+        def clearCaches(): Unit = defs.clear()
         """ Forget the cached `@define`s; they are recomputed on demand from the docstrings."""
 
         private val Trim = "(?s)^[\\s&&[^\n\r]]*(.*?)\\s*$".r
@@ -440,7 +440,7 @@ object Comments:
                 searchList.iterator.flatMap(x => getDefs(x).get(variable)).nextOption().orElse:
                     lookupVariable(variable, site.owner)
 
-        open def docCommentPos(sym: Symbol)(using Context): Span =
+        def docCommentPos(sym: Symbol)(using Context): Span =
             """ The position of the raw doc comment of symbol `sym`, or NoPosition if missing
                 If a symbol does not have a doc comment but some overridden version of it does,
                 the position of the doc comment of the overridden version is returned instead.
@@ -457,4 +457,4 @@ object Comments:
 
         #else sym.owner.ancestors map (sym overriddenSymbol _) filter (_ != NoSymbol)
 
-        open class ExpansionLimitExceeded(str: String) extends Exception
+        class ExpansionLimitExceeded(str: String) extends Exception

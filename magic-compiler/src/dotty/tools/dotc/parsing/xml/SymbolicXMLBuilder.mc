@@ -91,7 +91,7 @@ open class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context
     private def _scala_xml__Elem = _scala_xml(__Elem)
     private def _scala_xml__Text = _scala_xml(__Text)
 
-    #[protected]# open def mkXML(span: Span, isPattern: Boolean, pre: Tree, label: Tree, attrs: Tree, scope: Tree, empty: Boolean, children: collection.Seq[Tree]): Tree =
+    #[protected]# def mkXML(span: Span, isPattern: Boolean, pre: Tree, label: Tree, attrs: Tree, scope: Tree, empty: Boolean, children: collection.Seq[Tree]): Tree =
         " Wildly wrong documentation deleted in favor of \"self-documenting code.\""
         def starArgs =
             if (children.isEmpty): Nil else: List(Typed(makeXMLseq(span, children, toVector = True), wildStar))
@@ -112,20 +112,20 @@ open class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context
     def text(span: Span, txt: String): Tree =
         atSpan(span)(if (isPattern): makeTextPat(const(txt)) else: makeText1(const(txt)))
 
-    open def makeTextPat(txt: Tree): Apply = Apply(_scala_xml__Text, List(txt))
-    open def makeText1(txt: Tree): Tree = New(_scala_xml_Text, LL(txt))
-    open def comment(span: Span, text: String): Tree = atSpan(span)(Comment(const(text)))
-    open def charData(span: Span, txt: String): Tree = atSpan(span)(makeText1(const(txt)))
+    def makeTextPat(txt: Tree): Apply = Apply(_scala_xml__Text, List(txt))
+    def makeText1(txt: Tree): Tree = New(_scala_xml_Text, LL(txt))
+    def comment(span: Span, text: String): Tree = atSpan(span)(Comment(const(text)))
+    def charData(span: Span, txt: String): Tree = atSpan(span)(makeText1(const(txt)))
 
-    open def procInstr(span: Span, target: String, txt: String): Tree =
+    def procInstr(span: Span, target: String, txt: String): Tree =
         atSpan(span)(ProcInstr(const(target), const(txt)))
 
-    #[protected]# open def Comment(txt: Tree): Tree = New(_scala_xml_Comment, LL(txt))
+    #[protected]# def Comment(txt: Tree): Tree = New(_scala_xml_Comment, LL(txt))
 
-    #[protected]# open def ProcInstr(target: Tree, txt: Tree): Tree =
+    #[protected]# def ProcInstr(target: Tree, txt: Tree): Tree =
         New(_scala_xml_ProcInstr, LL(target, txt))
 
-    open def makeXMLpat(span: Span, n: String, args: collection.Seq[Tree]): Tree =
+    def makeXMLpat(span: Span, n: String, args: collection.Seq[Tree]): Tree =
         """ @todo: attributes"""
         val (prepat, labpat) =
             match splitPrefix(n):
@@ -133,47 +133,46 @@ open class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context
             case _: (wild, const(n))
         mkXML(span, True, prepat, labpat, _scala_xml_Null, _scala_xml_TopScope, False, args)
 
-    #[protected]# open def convertToTextPat(t: Tree): Tree =
+    #[protected]# def convertToTextPat(t: Tree): Tree =
         match t:
         case (_: Literal): makeTextPat(t)
         case _: t
 
-    #[protected]# open def convertToTextPat(buf: collection.Seq[Tree]): List[Tree] =
+    #[protected]# def convertToTextPat(buf: collection.Seq[Tree]): List[Tree] =
         (buf `map` convertToTextPat).toList
 
-    open def parseAttribute(span: Span, s: String): Tree =
+    def parseAttribute(span: Span, s: String): Tree =
         ts = Utility.parseAttributeValue(s, text(span, _), entityRef(span, _))
         match ts:
         case Nil: TypedSplice(tpd.ref(defn.NilModule).withSpan(span))
         case t :: Nil: t
         case _: makeXMLseq(span, ts, toVector = True)
 
-    open def isEmptyText(t: Tree): Boolean =
+    def isEmptyText(t: Tree): Boolean =
         match t:
         case Literal(Constant("")): True
         case _: False
 
-    open def makeXMLseq(span: Span, args: collection.Seq[Tree], toVector: Boolean): Block =
+    def makeXMLseq(span: Span, args: collection.Seq[Tree], toVector: Boolean): Block =
         """ could optimize if args.length == 0, args.length == 1 AND args(0) is <: Node."""
         buffer = ValDef(_buf, TypeTree(), New(_scala_xml_NodeBuffer, ListOfNil))
         applies = args `filterNot` isEmptyText `map` (t => Apply(Select(Ident(_buf), _plus), List(t)))
         res = if (toVector): Select(Ident(_buf), _toVector) else: Ident(_buf)
         atSpan(span)(new XMLBlock(buffer :: applies.toList, res))
 
-    open def splitPrefix(name: String): (Option[String], String) =
+    def splitPrefix(name: String): (Option[String], String) =
         """ Returns (Some(prefix) | None, rest) based on position of ':'"""
         match name.splitWhere(_ == c':', doDropIndex = True):
         case Some((pre, rest)): (Some(pre), rest)
         case _: (`None`, name)
 
-    open def group(span: Span, args: collection.Seq[Tree]): Tree =
+    def group(span: Span, args: collection.Seq[Tree]): Tree =
         """ Various node constructions."""
         atSpan(span)(New(_scala_xml_Group, LL(makeXMLseq(span, args, toVector = True))))
 
-    open def unparsed(span: Span, str: String): Tree =
-        atSpan(span)(New(_scala_xml_Unparsed, LL(const(str))))
+    def unparsed(span: Span, str: String): Tree = atSpan(span)(New(_scala_xml_Unparsed, LL(const(str))))
 
-    open def element(span: Span, qname: String, attrMap: mutable.Map[String, Tree], empty: Boolean, args: collection.Seq[Tree]): Tree =
+    def element(span: Span, qname: String, attrMap: mutable.Map[String, Tree], empty: Boolean, args: collection.Seq[Tree]): Tree =
         def handleNamespaceBinding(pre: Tree, z: String): Tree =
             def mkAssign(t: Tree): Tree =
                 Assign(Ident(_tmpscope), New(_scala_xml_NamespaceBinding, LL(pre, t, Ident(_tmpscope))))

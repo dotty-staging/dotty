@@ -12,16 +12,16 @@ from .dotty.tools.dotc.reporting.messages import BadFormatInterpolation
 from .dotty.tools.dotc.util.Spans import Span
 from .dotty.tools.dotc.util.chaining import *
 
-open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List[Tree])(using Context):
+class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List[Tree])(using Context):
     """ Formatter string checker."""
-    open val argTypes = args.map(_.tpe)
-    open val actuals = ListBuffer.empty[Tree]
+    val argTypes = args.map(_.tpe)
+    val actuals = ListBuffer.empty[Tree]
     # count of args, for checking indexes
-    open val argc = argTypes.length
+    val argc = argTypes.length
 
     # Pick the first runtime type which the i'th arg can satisfy.
     # If conversion is required, implementation must emit it.
-    open def argType(argi: Int, types: *Type): Type =
+    def argType(argi: Int, types: *Type): Type =
         require(argi < argc, s"{argi} out of range picking from {types}")
         tpe = argTypes(argi)
         types.find(t => t != defn.AnyType and argConformsTo(argi, tpe, t)).orElse(types.find(t => t != defn.AnyType and argConvertsTo(argi, tpe, t))).orElse(types.find(t => t == defn.AnyType and argConformsTo(argi, tpe, t))).getOrElse:
@@ -38,10 +38,10 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
 
     from .formattableTypes import *
 
-    open def argConformsTo(argi: Int, arg: Type, target: Type): Boolean =
+    def argConformsTo(argi: Int, arg: Type, target: Type): Boolean =
         (arg <:< target).tap(if _: actuals += args(argi))
 
-    open def argConvertsTo(argi: Int, arg: Type, target: Type): Boolean =
+    def argConvertsTo(argi: Int, arg: Type, target: Type): Boolean =
         from .typer.Implicits import SearchSuccess
         atPhase(typerPhase):
             match ctx.typer.inferView(args(argi), target):
@@ -51,7 +51,7 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
             case _: False
 
     # match a conversion specifier
-    open val formatPattern = "%(?:(\\d+)\\$)?([-#+ 0,(<]+)?(\\d+)?(\\.\\d+)?([tT]?[%a-zA-Z])?".r
+    val formatPattern = "%(?:(\\d+)\\$)?([-#+ 0,(<]+)?(\\d+)?(\\.\\d+)?([tT]?[%a-zA-Z])?".r
 
     # ordinal is the regex group index in the format pattern
     enum SpecGroup:
@@ -59,7 +59,7 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
 
     from .SpecGroup import *
 
-    open def checked: (List[String], List[Tree]) =
+    def checked: (List[String], List[Tree]) =
         """ For N part strings and N-1 args to interpolate, normalize parts and check arg types.
 
             Returns normalized part strings and args, where args correspond to conversions in tail of parts.
@@ -131,12 +131,12 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
     end checked
 
     extension (descriptor: Match):
-        open def at(g: SpecGroup): Int = descriptor.start(g.ordinal)
+        def at(g: SpecGroup): Int = descriptor.start(g.ordinal)
         open def end(g: SpecGroup): Int = descriptor.end(g.ordinal)
-        open def offset(g: SpecGroup, i: Int = 0): Int = at(g) + i
-        open def group(g: SpecGroup): Option[String] = Option(descriptor.group(g.ordinal))
-        open def stringOf(g: SpecGroup): String = group(g).getOrElse("")
-        open def intOf(g: SpecGroup): Option[Int] = group(g).map(_.toInt)
+        def offset(g: SpecGroup, i: Int = 0): Int = at(g) + i
+        def group(g: SpecGroup): Option[String] = Option(descriptor.group(g.ordinal))
+        def stringOf(g: SpecGroup): String = group(g).getOrElse("")
+        def intOf(g: SpecGroup): Option[Int] = group(g).map(_.toInt)
 
     extension (inline value: Boolean):
         inline #[infix]# def `or`(inline body: => Unit): Boolean =
@@ -349,12 +349,12 @@ open class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args:
         pos.withSpan(Span(start = bgn, end = fin, point = bgn))
 
     extension (r: {report}):
-        open def argError(message: String, index: Int): Unit =
+        def argError(message: String, index: Int): Unit =
             r.error(BadFormatInterpolation(message), args(index).srcPos).tap(_ => reported := True)
 
-        open def partError(message: String, index: Int, offset: Int, end: Int = -1): Unit =
+        def partError(message: String, index: Int, offset: Int, end: Int = -1): Unit =
             r.error(BadFormatInterpolation(message), partPosAt(index, offset, end)).tap(_ => reported := True)
 
-        open def partWarning(message: String, index: Int, offset: Int, end: Int): Unit =
+        def partWarning(message: String, index: Int, offset: Int, end: Int): Unit =
             r.warning(BadFormatInterpolation(message), partPosAt(index, offset, end))
 end TypedFormatChecker

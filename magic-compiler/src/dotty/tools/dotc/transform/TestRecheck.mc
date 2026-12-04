@@ -33,10 +33,10 @@ from scala.collection import mutable
 
 object TestRecheck:
     """ A class that can be used to test basic rechecking without any customaization"""
-    open class Pre extends PreRecheck, IdentityDenotTransformer:
+    class Pre extends PreRecheck, IdentityDenotTransformer:
         override open def isEnabled(using Context) = ctx.settings.YrecheckTest.value
 
-open class TestRecheck extends Recheck:
+class TestRecheck extends Recheck:
     open def phaseName: String = "recheck"
     override open def isEnabled(using Context) = ctx.settings.YrecheckTest.value
-    open def newRechecker()(using Context): Rechecker = Rechecker(ctx)
+    def newRechecker()(using Context): Rechecker = Rechecker(ctx)

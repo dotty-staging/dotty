@@ -9,7 +9,7 @@ from .Symbols import *
 from .Decorators import *
 from .Flags import *
 
-open class ExplicitSelf extends MiniPhase:
+class ExplicitSelf extends MiniPhase:
     """ Transform references of the form
 
            C.this.m

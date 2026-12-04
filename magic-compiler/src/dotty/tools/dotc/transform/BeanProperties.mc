@@ -12,8 +12,8 @@ from .Types import *
 from .util.Spans import *
 from .DenotTransformers import *
 
-open class BeanProperties(thisPhase: DenotTransformer):
-    open def addBeanMethods(impl: Template)(using Context): Template =
+class BeanProperties(thisPhase: DenotTransformer):
+    def addBeanMethods(impl: Template)(using Context): Template =
         origBody = impl.body
         cpy.Template(impl)(body =
             impl.body.flatMap:
@@ -22,7 +22,7 @@ open class BeanProperties(thisPhase: DenotTransformer):
             ::: origBody
         )
 
-    open def generateAccessors(valDef: ValDef)(using Context): List[Tree] =
+    def generateAccessors(valDef: ValDef)(using Context): List[Tree] =
         def generateGetter(valDef: ValDef, annot: Annotation)(using Context): Tree =
             prefix = if annot.matches(defn.BooleanBeanPropertyAnnot): "is" else: "get"
 

@@ -11,7 +11,7 @@ from .MegaPhase import MiniPhase
 from .inlines import Inlines
 from .ast import tpd
 
-open class InlineVals extends MiniPhase:
+class InlineVals extends MiniPhase:
     """ Check that `tree.rhs` can be right hand-side of an `inline` value definition."""
     from .ast.tpd import *
     override open def phaseName: String = InlineVals.name

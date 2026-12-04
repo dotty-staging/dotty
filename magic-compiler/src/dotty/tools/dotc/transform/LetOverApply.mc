@@ -7,7 +7,7 @@ from .Symbols import *
 from .Decorators import *
 from .MegaPhase import *
 
-open class LetOverApply extends MiniPhase:
+class LetOverApply extends MiniPhase:
     """ Rewrite `{ stats; expr}.f(args)` to `{ stats; expr.f(args) }` and
         `{ stats; expr }(args)` to `{ stats; expr(args) }` before proceeding,
         but leave closures alone. This is necessary to be able to

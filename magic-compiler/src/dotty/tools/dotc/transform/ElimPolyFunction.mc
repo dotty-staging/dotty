@@ -22,7 +22,7 @@ from .Denotations import *
 from .TypeErasure import ErasedValueType
 from .ValueClasses import *
 
-open class ElimPolyFunction extends MiniPhase, DenotTransformer:
+class ElimPolyFunction extends MiniPhase, DenotTransformer:
     """ This phase rewrite PolyFunction subclasses to FunctionN subclasses
 
             class Foo extends PolyFunction {
@@ -52,7 +52,7 @@ open class ElimPolyFunction extends MiniPhase, DenotTransformer:
             ref.copySymDenotation(info = cinfo.derivedClassInfo(declaredParents = newParents))
         case _: ref
 
-    open def functionTypeOfPoly(cinfo: ClassInfo)(using Context): Type =
+    def functionTypeOfPoly(cinfo: ClassInfo)(using Context): Type =
         applyMeth = cinfo.decls.lookup(nme.apply).info
         arity = applyMeth.paramNamess.head.length
         defn.FunctionType(arity)

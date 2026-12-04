@@ -28,7 +28,7 @@ from .dotty.tools.backend.jvm.analysis import AnalysisUtils
 from .dotty.tools.dotc import report
 from .OptimizerUtils import *
 
-open class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
+class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: OptimizerCallGraph, ts: OptimizerKnownBTypes, settings: OptimizerSettings):
     private val inlineSourceMatcher: InlineSourceMatcher =
         new InlineSourceMatcher(settings.optInlineFrom)
 
@@ -36,7 +36,7 @@ open class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Opt
         inlineSourceMatcher.allowFromSources and sourceFilePath.isDefined
         or inlineSourceMatcher.allow(calleeDeclarationClass)
 
-    open def selectCallsitesForInlining(issueSink: OptimizerIssue => Unit): Map[MethodNode, Set[InlineRequest]] =
+    def selectCallsitesForInlining(issueSink: OptimizerIssue => Unit): Map[MethodNode, Set[InlineRequest]] =
         """Select callsites from the call graph that should be inlined, grouped by the containing method.
            Cyclic inlining requests are allowed, the inliner will eliminate requests to break cycles.
         """
@@ -80,11 +80,11 @@ open class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Opt
             (methodNode, requests)
         .filterNot(_._2.isEmpty).toMap
 
-    open val maxSize = 3000
-    open val mediumSize = 2000
-    open val smallSize = 1000
+    val maxSize = 3000
+    val mediumSize = 2000
+    val smallSize = 1000
 
-    open def selectRequestsForMethodSize(method: MethodNode, requests: List[InlineRequest], methodSizes: mutable.Map[MethodNode, Int]): List[InlineRequest] =
+    def selectRequestsForMethodSize(method: MethodNode, requests: List[InlineRequest], methodSizes: mutable.Map[MethodNode, Int]): List[InlineRequest] =
         byReason = requests.groupBy(_.reason)
         var size := method.instructions.size
         res = mutable.ListBuffer.empty[InlineRequest]
@@ -146,7 +146,7 @@ open class InlinerHeuristics(byteCodeRepository: BCodeRepository, callGraph: Opt
                 )
         else: `None`
 
-    open def inlineRequest(callsite: KnownCallsite): Option[Either[OptimizerWarning, InlineRequest]] =
+    def inlineRequest(callsite: KnownCallsite): Option[Either[OptimizerWarning, InlineRequest]] =
         """Returns the inline request for a callsite if the callsite should be inlined according to the
            current heuristics (`-Yopt-inline-heuristics`).
 

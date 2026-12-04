@@ -35,7 +35,7 @@ object Mixin:
         getter.name.`is`(ExpandedName)
         or atPhase(mixinPhase)(cls.info.nonPrivateMember(getter.name).hasAltWith(_.symbol == getter))
 
-open class Mixin extends MiniPhase, SymTransformer:
+class Mixin extends MiniPhase, SymTransformer:
     """ This phase performs the following transformations:
 
          1. (done in `traitDefs` and `transformSym`) For every concrete trait getter
@@ -139,7 +139,7 @@ open class Mixin extends MiniPhase, SymTransformer:
     private val thisPhase: {self} = self
     from .ast.tpd import cpy as _, *
 
-    open val mixinGenericInfos = MutableSymbolMap[Type]()
+    val mixinGenericInfos = MutableSymbolMap[Type]()
     """ Infos before erasure of generated mixin trees.
 
         These will be used to generate Java generic signatures.

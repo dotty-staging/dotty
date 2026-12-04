@@ -174,16 +174,16 @@ object GadtConstraint:
         override def constr = gadtsConstr
 
     # Hide ConstraintHandling within GadtState
-    private[core] open class ProperGadtState(private var myGadt: GadtConstraint) extends ConstraintHandling, GadtState:
-        open def gadt: GadtConstraint = myGadt
-        open def gadt_=(gadt: GadtConstraint): Unit = myGadt := gadt
+    private[core] class ProperGadtState(private var myGadt: GadtConstraint) extends ConstraintHandling, GadtState:
+        def gadt: GadtConstraint = myGadt
+        def gadt_=(gadt: GadtConstraint): Unit = myGadt := gadt
 
-open class GadtConstraint #[private]# (private val myConstraint: Constraint, private val mapping: SimpleIdentityMap[Symbol, TypeVar], private val reverseMapping: SimpleIdentityMap[TypeParamRef, Symbol], private val wasConstrained: Boolean) extends Showable:
+class GadtConstraint #[private]# (private val myConstraint: Constraint, private val mapping: SimpleIdentityMap[Symbol, TypeVar], private val reverseMapping: SimpleIdentityMap[TypeParamRef, Symbol], private val wasConstrained: Boolean) extends Showable:
     """ Represents GADT constraints currently in scope"""
-    open def constraint: Constraint = myConstraint
-    open def symbols: List[Symbol] = mapping.keys
-    open def withConstraint(c: Constraint) = copy(myConstraint = c)
-    open def withWasConstrained = copy(wasConstrained = True)
+    def constraint: Constraint = myConstraint
+    def symbols: List[Symbol] = mapping.keys
+    def withConstraint(c: Constraint) = copy(myConstraint = c)
+    def withWasConstrained = copy(wasConstrained = True)
 
     open def add(sym: Symbol, tv: TypeVar): GadtConstraint =
         copy(mapping = mapping.updated(sym, tv), reverseMapping = reverseMapping.updated(tv.origin, sym))
@@ -197,11 +197,11 @@ open class GadtConstraint #[private]# (private val myConstraint: Constraint, pri
                 if entry1 `ne` entry0: constr := constr.updateEntry(paramRef, entry1)
         withConstraint(constr)
 
-    open def isLess(sym1: Symbol, sym2: Symbol)(using Context): Boolean =
+    def isLess(sym1: Symbol, sym2: Symbol)(using Context): Boolean =
         """ Is `sym1` ordered to be less than `sym2`?"""
         constraint.isLess(tvarOrError(sym1).origin, tvarOrError(sym2).origin)
 
-    open def fullBounds(sym: Symbol)(using Context): TypeBounds | Null =
+    def fullBounds(sym: Symbol)(using Context): TypeBounds | Null =
         """ Full bounds of `sym`, including TypeRefs to other lower/upper symbols.
 
            @note this performs subtype checks between ordered symbols.
@@ -211,7 +211,7 @@ open class GadtConstraint #[private]# (private val myConstraint: Constraint, pri
         case None: None
         case (tv: TypeVar): fullBounds(tv.origin)
 
-    open def bounds(sym: Symbol)(using Context): TypeBounds | Null =
+    def bounds(sym: Symbol)(using Context): TypeBounds | Null =
         """ Immediate bounds of `sym`. Does not contain lower/upper symbols (see [[fullBounds]])."""
         match mapping(sym):
         case None: None
@@ -225,23 +225,23 @@ open class GadtConstraint #[private]# (private val myConstraint: Constraint, pri
        @note this is true even if the symbol is constrained to be equal to another type, unlike [[Constraint.contains]].
     """
 
-    open def isNarrowing: Boolean = wasConstrained
+    def isNarrowing: Boolean = wasConstrained
     """ GADT constraint narrows bounds of at least one variable"""
 
-    open def fullBounds(param: TypeParamRef)(using Context): TypeBounds =
+    def fullBounds(param: TypeParamRef)(using Context): TypeBounds =
         nonParamBounds(param).derivedTypeBounds(fullLowerBound(param), fullUpperBound(param))
 
-    open def nonParamBounds(param: TypeParamRef)(using Context): TypeBounds =
+    def nonParamBounds(param: TypeParamRef)(using Context): TypeBounds =
         externalize(constraint.nonParamBounds(param)).bounds
 
-    open def fullLowerBound(param: TypeParamRef)(using Context): Type =
+    def fullLowerBound(param: TypeParamRef)(using Context): Type =
         _self_ = externalize(param)
         constraint.minLower(param).foldLeft(nonParamBounds(param).lo): (acc, loParam) =>
             match externalize(loParam):
             case (lo: TypeRef) if lo.symbol.isPatternBound and lo.info.hiBound.frozen_<:<(_self_): acc
             case lo: acc | lo
 
-    open def fullUpperBound(param: TypeParamRef)(using Context): Type =
+    def fullUpperBound(param: TypeParamRef)(using Context): Type =
         _self_ = externalize(param)
         constraint.minUpper(param).foldLeft(nonParamBounds(param).hi): (acc, hiParam) =>
             match externalize(hiParam):
@@ -249,7 +249,7 @@ open class GadtConstraint #[private]# (private val myConstraint: Constraint, pri
             case hi:
                 if acc.isAny: hi else: acc & hi
 
-    open def externalize(tp: Type, theMap: TypeMap | Null = None)(using Context): Type =
+    def externalize(tp: Type, theMap: TypeMap | Null = None)(using Context): Type =
         match tp:
         case (param: TypeParamRef):
             match reverseMapping(param):
@@ -261,7 +261,7 @@ open class GadtConstraint #[private]# (private val myConstraint: Constraint, pri
     private class ExternalizeMap(using Context) extends TypeMap:
         def apply(tp: Type): Type = externalize(tp, self)(using mapCtx)
 
-    open def tvarOrError(sym: Symbol)(using Context): TypeVar =
+    def tvarOrError(sym: Symbol)(using Context): TypeVar =
         match mapping(sym):
         case None: raise new AssertionError(i"not a constrainable symbol: {sym}")
         case m: m
@@ -273,7 +273,7 @@ open class GadtConstraint #[private]# (private val myConstraint: Constraint, pri
             if inst.exists: stripInternalTypeVar(inst) else: tv
         case _: tp
 
-    open def internalize(tp: Type)(using Context): Type =
+    def internalize(tp: Type)(using Context): Type =
         match tp:
         case (nt: NamedType):
             ntTvar = mapping(nt.symbol)
@@ -292,7 +292,7 @@ open class GadtConstraint #[private]# (private val myConstraint: Constraint, pri
 
     override open def toText(printer: Printer): Texts.Text = printer.toText(self)
 
-    open def debugBoundsDescription(using Context): String = i"{self}\n{constraint}"
+    def debugBoundsDescription(using Context): String = i"{self}\n{constraint}"
     """ Provides more information than toText, by showing the underlying Constraint details."""
 
     private def copy(myConstraint: Constraint = myConstraint, mapping: SimpleIdentityMap[Symbol, TypeVar] = mapping, reverseMapping: SimpleIdentityMap[TypeParamRef, Symbol] = reverseMapping, wasConstrained: Boolean = wasConstrained): GadtConstraint =

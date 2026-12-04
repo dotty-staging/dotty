@@ -40,7 +40,7 @@ object Scopes:
         no symbol should be synthesized for the given name.
     """
 
-    open class ScopeEntry #[private[Scopes]]# (open val name: Name, _sym: Symbol, open val owner: Scope):
+    class ScopeEntry #[private[Scopes]]# (open val name: Name, _sym: Symbol, open val owner: Scope):
         var sym: Symbol := _sym
 
         var tail: ScopeEntry | Null := None
@@ -83,13 +83,13 @@ object Scopes:
         open def foreach[U](f: Symbol => U)(using Context): Unit = toList.foreach(f)
         """ Applies a function f to all Symbols of this Scope."""
 
-        open def filter(p: Symbol => Boolean)(using Context): List[Symbol] = toList.filter(p)
+        def filter(p: Symbol => Boolean)(using Context): List[Symbol] = toList.filter(p)
         """ Selects all Symbols of this Scope which satisfy a predicate."""
 
         open def exists(p: Symbol => Boolean)(using Context): Boolean = toList.exists(p)
         """ Tests whether a predicate holds for at least one Symbol of this Scope."""
 
-        open def find(p: Symbol => Boolean)(using Context): Symbol = toList.find(p).getOrElse(NoSymbol)
+        def find(p: Symbol => Boolean)(using Context): Symbol = toList.find(p).getOrElse(NoSymbol)
         """ Finds the first Symbol of this Scope satisfying a predicate, if any."""
 
         def cloneScope(using Context): MutableScope
@@ -161,10 +161,10 @@ object Scopes:
             case None: self
             case r: r
 
-        open def implicitDecls(using Context): List[TermRef] = Nil
-        open def openForMutations: MutableScope = unsupported("openForMutations")
+        def implicitDecls(using Context): List[TermRef] = Nil
+        def openForMutations: MutableScope = unsupported("openForMutations")
         def toText(printer: Printer): Text = printer.toText(self)
-        open def checkConsistent()(using Context): Unit = ()
+        def checkConsistent()(using Context): Unit = ()
 
         #[protected]# open def ensureComplete()(using Context): Unit = ()
         """ Ensure that all elements of this scope have been entered.
@@ -172,7 +172,7 @@ object Scopes:
             makes sure that all names with `$`'s have been added.
         """
 
-    open class MutableScope #[protected[Scopes]]# (initElems: ScopeEntry | Null, initSize: Int, open val nestingLevel: Int) extends Scope:
+    open class MutableScope #[protected[Scopes]]# (initElems: ScopeEntry | Null, initSize: Int, val nestingLevel: Int) extends Scope:
         """ A subclass of Scope that defines methods for entering and
             unlinking entries.
             Note: constructor is protected to force everyone to use the factory methods instead.
@@ -193,12 +193,12 @@ object Scopes:
         private var synthesize: SymbolSynthesizer | Null := None
         """ The synthesizer to be used, or `null` if no synthesis is done on this scope"""
 
-        open def useSynthesizer(s: SymbolSynthesizer): Unit = synthesize := s
+        def useSynthesizer(s: SymbolSynthesizer): Unit = synthesize := s
         """ Use specified synthesize for this scope"""
 
         #[protected]# open def newScopeLikeThis(): MutableScope = newScope(nestingLevel)
 
-        open def cloneScope(using Context): MutableScope =
+        def cloneScope(using Context): MutableScope =
             """ Clone scope, taking care not to force the denotations of any symbols in the scope."""
             entries = new mutable.ArrayBuffer[ScopeEntry]
             var e := lastEntry
@@ -357,7 +357,7 @@ object Scopes:
                     e := e.prev
             elemsCache.nn
 
-        override open def implicitDecls(using Context): List[TermRef] =
+        override def implicitDecls(using Context): List[TermRef] =
             ensureComplete()
             irefs = new mutable.ListBuffer[TermRef]
             var e := lastEntry
@@ -371,9 +371,9 @@ object Scopes:
         def sorted(using Context): List[Symbol] = toList
         """ Vanilla scope - symbols are stored in declaration order."""
 
-        override open def openForMutations: MutableScope = self
+        override def openForMutations: MutableScope = self
 
-        override open def checkConsistent()(using Context): Unit =
+        override def checkConsistent()(using Context): Unit =
             """ Check that all symbols in this scope are in their correct hashtable buckets."""
             ensureComplete()
             var e := lastEntry

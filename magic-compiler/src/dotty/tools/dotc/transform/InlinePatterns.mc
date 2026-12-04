@@ -11,7 +11,7 @@ from .NameOps import *
 from .Names import *
 from scala.collection.mutable import ListBuffer
 
-open class InlinePatterns extends MiniPhase:
+class InlinePatterns extends MiniPhase:
     """ Rewrite an application
 
           ```

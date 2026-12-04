@@ -16,7 +16,7 @@ from .ast.tpd import *
 from scala.annotation import threadUnsafe
 from scala.collection import mutable
 
-open class CapturedVars extends MiniPhase, IdentityDenotTransformer:
+class CapturedVars extends MiniPhase, IdentityDenotTransformer:
     """ This phase translates variables that are captured in closures to
         heap-allocated refs.
     """
@@ -44,7 +44,7 @@ open class CapturedVars extends MiniPhase, IdentityDenotTransformer:
         atPhase(thisPhase)(CapturedVars.collect(captured)).traverse(tree)
         ctx
 
-    open def refClass(cls: Symbol, isVolatile: Boolean)(using Context): Symbol =
+    def refClass(cls: Symbol, isVolatile: Boolean)(using Context): Symbol =
         """ The {Volatile|}{Int|Double|...|Object}Ref class corresponding to the class `cls`,
             depending on whether the reference should be @volatile
         """

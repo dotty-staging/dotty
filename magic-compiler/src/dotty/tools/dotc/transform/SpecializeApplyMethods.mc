@@ -17,7 +17,7 @@ from .MegaPhase import MiniPhase
 from .config import Feature
 from scala.collection import mutable
 
-open class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
+class SpecializeApplyMethods extends MiniPhase, InfoTransformer:
     """ This phase synthesizes specialized methods for FunctionN, this is done
         since there are no scala signatures in the bytecode for the specialized
         methods.

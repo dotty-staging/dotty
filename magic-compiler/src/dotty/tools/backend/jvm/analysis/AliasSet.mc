@@ -9,7 +9,7 @@ from .org.objectweb.asm.tree import *
 from .org.objectweb.asm.tree.analysis import *
 from .dotty.tools.backend.jvm.BCodeUtils import peekStack, stackTop
 
-open class AliasSet(var set: Object | Null #[SmallBitSet | Array[Long]]#, var size: Int):
+class AliasSet(var set: Object | Null #[SmallBitSet | Array[Long]]#, var size: Int):
     """An efficient mutable bit set.
 
        @param set  Either a SmallBitSet or an Array[Long]

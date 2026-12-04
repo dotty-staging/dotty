@@ -580,8 +580,8 @@ object Inferencing:
 
     @sharable object ForceDegree:
         """ An enumeration controlling the degree of forcing in "is-fully-defined" checks."""
-        open class Value(open val ifBottom: IfBottom):
-            open def appliesTo(tv: TypeVar): Boolean = True
+        open class Value(val ifBottom: IfBottom):
+            def appliesTo(tv: TypeVar): Boolean = True
             """ Does `tv` need to be instantiated?"""
 
             open def canImprove(tv: TypeVar): Boolean = False
@@ -618,7 +618,7 @@ trait Inferencing:
     from .Inferencing import *
     from .tpd import *
 
-    open def interpolateTypeVars(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} =
+    def interpolateTypeVars(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} =
         """ Interpolate undetermined type variables in the widened type of this tree.
             @param tree    the tree whose type is interpolated
             @param pt      the expected result type
@@ -682,7 +682,7 @@ trait Inferencing:
         tree
     end interpolateTypeVars
 
-    open def instantiateTypeVars(tp: Type, pt: Type, qualifying: List[TypeVar], tree: Tree = EmptyTree)(using Context): Unit =
+    def instantiateTypeVars(tp: Type, pt: Type, qualifying: List[TypeVar], tree: Tree = EmptyTree)(using Context): Unit =
         trace(i"instantiateTypeVars({tp}, {pt}, {qualifying}, {tree})", typr):
             state = ctx.typerState
             def constraint = state.constraint

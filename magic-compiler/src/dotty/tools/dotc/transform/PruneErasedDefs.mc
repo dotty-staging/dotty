@@ -9,7 +9,7 @@ from .Symbols import *
 from .typer import RefChecks
 from .MegaPhase import MiniPhase
 
-open class PruneErasedDefs extends MiniPhase, SymTransformer:
+class PruneErasedDefs extends MiniPhase, SymTransformer:
     """ This phase makes all erased term members of classes private so that they cannot
         conflict with non-erased members. This is needed so that subsequent phases like
         ResolveSuper that inspect class members work correctly and so that we do not

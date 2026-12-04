@@ -15,7 +15,7 @@ from .dotty.tools.dotc.core.Denotations import SingleDenotation
 from .dotty.tools.dotc.ast.Trees import Ident
 from .dotty.tools.dotc.core.Names import SimpleName
 
-open class CheckShadowing extends MiniPhase:
+class CheckShadowing extends MiniPhase:
     from .CheckShadowing import *
     private val _key = Property.Key[ShadowingData]
 

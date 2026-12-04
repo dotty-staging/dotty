@@ -7,7 +7,7 @@ from .dotty.tools.dotc.ast import tpd
 from .MegaPhase import MiniPhase
 from .dotty.tools.dotc.core.Types import ThisType, TermRef
 
-open class ElimStaticThis extends MiniPhase:
+class ElimStaticThis extends MiniPhase:
     """ Replace This references to module classes in static methods by global identifiers to the
         corresponding modules.
     """
@@ -15,7 +15,7 @@ open class ElimStaticThis extends MiniPhase:
     override open def phaseName: String = ElimStaticThis.name
     override open def description: String = ElimStaticThis.description
 
-    override open def transformThis(tree: This)(using Context): Tree =
+    override def transformThis(tree: This)(using Context): Tree =
         if (not tree.symbol.`is`(Package) and ctx.owner.enclosingMethod.`is`(JavaStatic)):
             assert(tree.symbol.`is`(ModuleClass))
             ref(tree.symbol.sourceModule)

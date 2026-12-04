@@ -18,16 +18,16 @@ from java.nio.file import FileSystemException, Paths
 from java.util import Optional
 from scala.annotation import threadUnsafe
 
-open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFile, codec: Codec) extends interfaces.SourceFile:
+open class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, codec: Codec) extends interfaces.SourceFile:
     private var myContent: String | Null := None
     private var _maybeIncomplete: Boolean := False
-    open def maybeIncomplete: Boolean = _maybeIncomplete
+    def maybeIncomplete: Boolean = _maybeIncomplete
     private var cachedCharArrayContent: Array[Char] | Null := None
 
-    @deprecated("Use `textContent` to not require a copy of the data.") override open def content(): Array[Char] =
+    @deprecated("Use `textContent` to not require a copy of the data.") override def content(): Array[Char] =
         initialize(cachedCharArrayContent, cachedCharArrayContent := _, textContent().toCharArray)
 
-    override open def textContent(): String =
+    override def textContent(): String =
         """ The contents of the original source file. Note that this can be empty, for example when
            the source is read from Tasty.
         """
@@ -42,7 +42,7 @@ open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFi
     open val ext: FileExtension = if file `eq` None: FileExtension.Empty else: file.ext
     override open def path: String = if file `eq` None: "" else: file.path
 
-    @threadUnsafe open lazy val pathRelativeToSourceRoot: String =
+    @threadUnsafe lazy val pathRelativeToSourceRoot: String =
         if file `eq` None:
             # While this should not happen, it currently does due to known definitions being loaded without a source file
             ""
@@ -65,7 +65,7 @@ open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFi
                 refPath.relativize(sourcePath).toString.replace(java.io.File.separatorChar, c'/')
             else: file.path
 
-    override open def jfile: Optional[JFile] = if file `eq` None: Optional.empty() else: file.jfile
+    override def jfile: Optional[JFile] = if file `eq` None: Optional.empty() else: file.jfile
 
     override open def equals(that: Any): Boolean =
         (self `eq` that.asInstanceOf[AnyRef]) or:
@@ -112,9 +112,9 @@ open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFi
         if lineIndicesCache `eq` None: lineIndicesCache := calculateLineIndicesFromContents()
         lineIndicesCache
 
-    open def initialized: Boolean = lineIndicesCache != None
+    def initialized: Boolean = lineIndicesCache != None
 
-    open def setLineIndicesFromLineSizes(sizes: Array[Int]): Unit =
+    def setLineIndicesFromLineSizes(sizes: Array[Int]): Unit =
         lines = sizes.length
         indices = new Array[Int](lines + 1)
         var i := 0
@@ -125,17 +125,17 @@ open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFi
         indices(lines) := indices(penultimate) + sizes(penultimate)  # last line does not end with '\n'
         lineIndicesCache := indices
 
-    open def lineToOffset(index: Int): Int = lineIndices(index)
+    def lineToOffset(index: Int): Int = lineIndices(index)
     """ Map line to offset of first character in line"""
 
-    open def lineToOffsetOpt(index: Int): Option[Int] =
+    def lineToOffsetOpt(index: Int): Option[Int] =
         """ Like `lineToOffset`, but doesn't crash if the index is out of bounds."""
         if (index < 0 or index >= lineIndices.length): `None` else: Some(lineToOffset(index))
 
     private var lastLine := 0
     """ A cache to speed up offsetToLine searches to similar lines"""
 
-    open def offsetToLine(offset: Int): Int =
+    def offsetToLine(offset: Int): Int =
         """ Convert offset to line in this source file
             Lines are numbered from 0
         """
@@ -143,16 +143,16 @@ open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFi
         if (offset >= length): lastLine -= 1  # compensate for the sentinel
         lastLine
 
-    open def startOfLine(offset: Int): Int =
+    def startOfLine(offset: Int): Int =
         """ The index of the first character of the line containing position `offset`"""
         require(offset >= 0)
         lineToOffset(offsetToLine(offset))
 
-    open def nextLine(offset: Int): Int =
+    def nextLine(offset: Int): Int =
         """ The start index of the line following the one containing position `offset`"""
         lineToOffset(offsetToLine(offset) + 1 `min` lineIndices.length - 1)
 
-    open def lineContent(offset: Int): String =
+    def lineContent(offset: Int): String =
         """ The content of the line containing position `offset`"""
         if textContent.isEmpty: "" else: textContent.substring(startOfLine(offset), nextLine(offset))
 
@@ -161,7 +161,7 @@ open class SourceFile(open val file: AbstractFile | Null, sourceRoot: AbstractFi
         idx = startOfLine(offset)
         offset - idx
 
-    open def startColumnPadding(offset: Int): String =
+    def startColumnPadding(offset: Int): String =
         """ The padding of the column corresponding to `offset`, includes tabs"""
         var idx := startOfLine(offset)
         pad = new StringBuilder

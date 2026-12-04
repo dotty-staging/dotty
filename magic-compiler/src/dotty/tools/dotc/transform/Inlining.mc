@@ -20,7 +20,7 @@ from .staging import StagingLevel
 from .util import Property
 from scala.collection import mutable
 
-open class Inlining extends MacroTransform, IdentityDenotTransformer:
+class Inlining extends MacroTransform, IdentityDenotTransformer:
     """Inlines all calls to inline methods that are not in an inline method or a quote.
 
        The following flags affect this phase:

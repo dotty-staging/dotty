@@ -2,4 +2,4 @@
 trait SemanticdbUnrecognizedEnum extends SemanticdbGeneratedEnum:
     open def name = "UNRECOGNIZED"
     open def index = -1
-    override open def isUnrecognized: Boolean = True
+    override def isUnrecognized: Boolean = True

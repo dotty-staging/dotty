@@ -10,7 +10,7 @@ from .ast.tpd import *
 from .Flags import *
 from .MegaPhase import MiniPhase
 
-open class ElimPackagePrefixes extends MiniPhase:
+class ElimPackagePrefixes extends MiniPhase:
     """ Eliminates syntactic references to package terms as prefixes of classes, so that there's no chance
         they accidentally end up in the backend.
     """

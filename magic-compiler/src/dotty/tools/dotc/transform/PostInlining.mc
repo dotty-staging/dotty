@@ -6,7 +6,7 @@ from .DenotTransformers import IdentityDenotTransformer
 from .SyntheticMembers import *
 from .ast.tpd import *
 
-open class PostInlining extends MacroTransform, IdentityDenotTransformer:
+class PostInlining extends MacroTransform, IdentityDenotTransformer:
     """ A phase that adds mirror support for anonymous mirrors created at inlining."""
     private val thisPhase: {self} = self
     override open def phaseName: String = PostInlining.name
@@ -16,7 +16,7 @@ open class PostInlining extends MacroTransform, IdentityDenotTransformer:
     override #[protected]# open def run(using Context): Unit =
         if ctx.compilationUnit.needsMirrorSupport: super.run
 
-    open lazy val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
+    lazy val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
 
     open def newTransformer(using Context): Transformer =
         new Transformer:

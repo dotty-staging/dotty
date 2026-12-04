@@ -4,4 +4,4 @@
 from .org.objectweb.asm.tree.analysis import *
 from .org.objectweb.asm.tree import AbstractInsnNode, MethodNode
 from .dotty.tools.backend.jvm.BCodeUtils import frameAt
-open class BasicAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer[BasicValue](methodNode, classInternalName, new Analyzer(new BasicInterpreter))
+class BasicAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer[BasicValue](methodNode, classInternalName, new Analyzer(new BasicInterpreter))

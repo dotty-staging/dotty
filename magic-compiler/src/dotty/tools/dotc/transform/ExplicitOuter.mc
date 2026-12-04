@@ -18,7 +18,7 @@ from .inlines import Inlines
 from scala.annotation import tailrec
 from scala.collection import mutable
 
-open class ExplicitOuter extends MiniPhase, InfoTransformer:
+class ExplicitOuter extends MiniPhase, InfoTransformer:
     """ This phase adds outer accessors to classes and traits that need them.
         Compared to Scala 2.x, it tries to minimize the set of classes
         that take outer accessors by scanning class implementations for
@@ -354,7 +354,7 @@ object ExplicitOuter:
     extension (sym: Symbol) def isOuterParamAccessor(using Context): Boolean = sym.`is`(ParamAccessor) and sym.name == nme.OUTER
     def outer(using Context): OuterOps = new OuterOps(ctx)
 
-    open class OuterOps(open val ictx: Context) extends AnyVal:
+    class OuterOps(val ictx: Context) extends AnyVal:
         """ The operations in this class
              - add outer parameters
              - pass outer arguments to these parameters
@@ -375,14 +375,14 @@ object ExplicitOuter:
         witness def given_Context[Dummy]: Context = ictx
         """ The context of all operations of this class"""
 
-        open def addParam(cls: ClassSymbol, tp: Type): Type =
+        def addParam(cls: ClassSymbol, tp: Type): Type =
             """ If `cls` has an outer parameter add one to the method type `tp`."""
             if (needsOuterParam(cls)):
                 val MethodTpe(pnames, ptypes, restpe) as mt = (tp: @unchecked)
                 mt.derivedLambdaType(nme.OUTER :: pnames, outerClass(cls).typeRef :: ptypes, restpe)
             else: tp
 
-        open def args(fun: Tree): List[Tree] =
+        def args(fun: Tree): List[Tree] =
             """ If function in an apply node is a constructor that needs to be passed an
                 outer argument, the singleton list with the argument, otherwise Nil.
             """
@@ -401,7 +401,7 @@ object ExplicitOuter:
                 else: Nil
             else: Nil
 
-        open def argsForNew(cls: ClassSymbol, tpe: Type): List[Tree] =
+        def argsForNew(cls: ClassSymbol, tpe: Type): List[Tree] =
             """ If the constructors of the given `cls` need to be passed an outer
                 argument, the singleton list with the argument, otherwise Nil.
             """

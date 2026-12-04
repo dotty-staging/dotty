@@ -7,7 +7,7 @@ from .Symbols import *
 from .Scopes import *
 from .MegaPhase import MiniPhase
 
-open class RestoreScopes extends MiniPhase, IdentityDenotTransformer:
+class RestoreScopes extends MiniPhase, IdentityDenotTransformer:
     """ The preceding lambda lift and flatten phases move symbols to different scopes
         and rename them. This miniphase cleans up afterwards and makes sure that all
         class scopes contain the symbols defined in them.

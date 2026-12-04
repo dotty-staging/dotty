@@ -219,14 +219,14 @@ open class TailRec extends MiniPhase:
             else: noTailTransform(failureReported = transformer.failureReported)
         else: noTailTransform(failureReported = False)
 
-    open class TailRecElimination(method: Symbol, enclosingClass: ClassSymbol, paramSyms: List[Symbol], isMandatory: Boolean) extends TreeMap:
+    class TailRecElimination(method: Symbol, enclosingClass: ClassSymbol, paramSyms: List[Symbol], isMandatory: Boolean) extends TreeMap:
         var rewrote: Boolean := False
         var failureReported: Boolean := False
 
         private var myContinueLabel: Symbol | Null := None
         """ The `tailLabelN` label symbol, used to encode a `continue` from the infinite `while` loop."""
 
-        open def continueLabel(using Context): Symbol =
+        def continueLabel(using Context): Symbol =
             initialize(
                 myContinueLabel,
                 myContinueLabel := _,
@@ -276,10 +276,10 @@ open class TailRec extends MiniPhase:
                 try: transform(tree)
                 finally: inTailPosition := saved
 
-        open def yesTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = True)
-        open def noTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = False)
+        def yesTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = True)
+        def noTailTransform(tree: Tree)(using Context): Tree = transform(tree, tailPosition = False)
 
-        open def noTailTransforms[Tr <: Tree](trees: List[Tr])(using Context): List[Tr] =
+        def noTailTransforms[Tr <: Tree](trees: List[Tr])(using Context): List[Tr] =
             trees.mapConserve(noTailTransform).asInstanceOf[List[Tr]]
 
         override open def transform(tree: Tree)(using Context): Tree =
@@ -433,7 +433,7 @@ open class TailRec extends MiniPhase:
                 cpy.Return(tree)(transform(expr, inTailPosition), `from`)
             case _: super.transform(tree)
 
-    open class NestedTailRecAlerter(method: Symbol, inner: Symbol) extends TreeTraverser:
+    class NestedTailRecAlerter(method: Symbol, inner: Symbol) extends TreeTraverser:
         override open def traverse(tree: tpd.Tree)(using Context): Unit =
             match tree:
             case (a: Apply):

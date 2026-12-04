@@ -151,9 +151,9 @@ object Semantic:
         def hasField(f: Symbol) = fields.contains(f)
 
     object Promoted:
-        open class PromotionInfo(open val entryClass: ClassSymbol):
+        class PromotionInfo(val entryClass: ClassSymbol):
             var isCurrentObjectPromoted: Boolean := False
-            open val values = mutable.Set.empty[Value]
+            val values = mutable.Set.empty[Value]
             override open def toString(): String = values.toString()
 
         opaque type Promoted = PromotionInfo
@@ -239,7 +239,7 @@ object Semantic:
             in each iteration thus is harmless.
         """
 
-        open class Data extends Cache[Value, Value]:
+        class Data extends Cache[Value, Value]:
             private var stable: ExprValueCache[Value, Value] := Map.empty
             """ Global cached values for expressions
 
@@ -274,12 +274,12 @@ object Semantic:
             private var heapStable: Heap := Map.empty
             """ Used to revert heap to last stable heap."""
 
-            override open def get(value: Value, expr: Tree): Option[Value] =
+            override def get(value: Value, expr: Tree): Option[Value] =
                 match stable.get(value, expr):
                 case `None`: super.get(value, expr)
                 case res: res
 
-            open def backup(): Data =
+            def backup(): Data =
                 """ Backup the state of the cache
 
                     All the shared data structures must be immutable.
@@ -293,7 +293,7 @@ object Semantic:
                 cache.current := self.current
                 cache
 
-            open def restore(cache: Data) =
+            def restore(cache: Data) =
                 """ Restore state from a backup"""
                 self.changed := cache.changed
                 self.last := cache.last
@@ -309,7 +309,7 @@ object Semantic:
                         for #[ It's useless to cache value for ThisRef. ]# (wrapper, res) in m:
                             self.stable := stable.updatedNestedWrapper(v, wrapper.asInstanceOf[ImmutableTreeWrapper], res)
 
-            override open def prepareForNextIteration()(using Context) =
+            override def prepareForNextIteration()(using Context) =
                 """ Prepare cache for the next iteration
 
                     1. Reset changed flag.
@@ -321,7 +321,7 @@ object Semantic:
                 super.prepareForNextIteration()
                 self.heap := self.heapStable
 
-            open def prepareForNextClass()(using Context) =
+            def prepareForNextClass()(using Context) =
                 """ Prepare for checking next class
 
                     1. Reset changed flag.
@@ -339,12 +339,12 @@ object Semantic:
                 # reset changed and cache
                 super.prepareForNextIteration()
 
-            open def updateObject(ref: Ref, obj: Objekt) =
+            def updateObject(ref: Ref, obj: Objekt) =
                 assert(not self.heapStable.contains(ref))
                 self.heap := self.heap.updated(ref, obj)
 
-            open def containsObject(ref: Ref) = heap.contains(ref)
-            open def getObject(ref: Ref) = heap(ref)
+            def containsObject(ref: Ref) = heap.contains(ref)
+            def getObject(ref: Ref) = heap(ref)
         end Data
     end Cache
 
@@ -360,7 +360,7 @@ object Semantic:
     trait Reporter:
         """ Error reporting"""
         def report(err: Error): Unit
-        open def reportAll(errs: Seq[Error]): Unit = for err in errs: report(err)
+        def reportAll(errs: Seq[Error]): Unit = for err in errs: report(err)
 
     trait TryReporter extends Reporter:
         """ A TryReporter cannot be simply thrown away
@@ -377,17 +377,17 @@ object Semantic:
         def errors: List[Error]
 
     object Reporter:
-        open class BufferedReporter extends Reporter:
+        class BufferedReporter extends Reporter:
             private val buf = new mutable.ArrayBuffer[Error]
-            open def errors = buf.toList
+            def errors = buf.toList
             open def report(err: Error) = buf += err
 
-        open class TryBufferedReporter(backup: Cache.Data) extends BufferedReporter, TryReporter:
-            open def abort()(using Cache.Data): Unit = cache.restore(backup)
+        class TryBufferedReporter(backup: Cache.Data) extends BufferedReporter, TryReporter:
+            def abort()(using Cache.Data): Unit = cache.restore(backup)
 
-        open class ErrorFound(open val error: Error) extends Exception
+        class ErrorFound(val error: Error) extends Exception
 
-        open class StopEarlyReporter extends Reporter:
+        class StopEarlyReporter extends Reporter:
             open def report(err: Error) = raise new ErrorFound(err)
 
         def errorsIn(fn: Reporter ?=> Unit)(using Cache.Data): TryReporter =
@@ -419,11 +419,11 @@ object Semantic:
     # ----- Cache for Trees -----------------------------
 
     object TreeCache:
-        open class CacheData:
+        class CacheData:
             private val emptyTrees = mutable.Set[ValOrDefDef]()
             private val templatesToSkip = mutable.Set[Template]()
 
-            open def checkTemplateBodyValidity(tpl: Template, className: String)(using Context): Unit =
+            def checkTemplateBodyValidity(tpl: Template, className: String)(using Context): Unit =
                 if (templatesToSkip.contains(tpl)): raise new TastyTreeException(className)
                 errorCount = ctx.reporter.errorCount
                 tpl.forceFields()
@@ -432,7 +432,7 @@ object Semantic:
                     raise new TastyTreeException(className)
 
             extension (tree: ValOrDefDef):
-                open def getRhs(using Context): Tree =
+                def getRhs(using Context): Tree =
                     def getTree: Tree =
                         errorCount = ctx.reporter.errorCount
                         rhs = tree.rhs

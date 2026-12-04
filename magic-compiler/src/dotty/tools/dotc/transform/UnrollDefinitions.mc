@@ -17,7 +17,7 @@ from .dotty.tools.dotc.printing.Formatting import hl
 from .dotty.tools.dotc.core.StdNames import nme
 from .dotty.tools import unreachable
 
-open class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
+class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
     """Implementation of SIP-61.
        Runs when `@unroll` annotations are found in a compilation unit, installing new definitions
 

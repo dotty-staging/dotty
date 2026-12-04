@@ -53,44 +53,42 @@ from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 from .dotty.tools.dotc.core.Decorators import em
 
 #[ Represents an application traitSymbol[typeArguments] ]#
-open class Specialization(open val symbol: Symbol, open val args: List[Type], open val span: Span)(using Context):
+class Specialization(open val symbol: Symbol, val args: List[Type], open val span: Span)(using Context):
     private val paramToArgList = symbol.typeParams.map(_.typeRef).zip(args)
     # Type parameters marked with Specialized
-    open val specializedTypeParams: List[Type] = Specialization.classSpecializedTypeParams(symbol)
+    val specializedTypeParams: List[Type] = Specialization.classSpecializedTypeParams(symbol)
 
     # Type parameters not marked with Specialized
-    open val unspecializedTypeParams: List[Type] =
+    val unspecializedTypeParams: List[Type] =
         paramToArgList.filterNot((tParam, tArg) => specializedTypeParams.exists(_ =:= tParam)).map(_._1)
 
     # Type arguments provided to parameters that are marked with Specialized at their definition
-    open val specializedTypeArgs: List[Type] =
+    val specializedTypeArgs: List[Type] =
         paramToArgList.filter((tParam, tArg) => specializedTypeParams.exists(_ =:= tParam)).map(_._2)
 
     # Type arguments provided to parameters that are not marked with Specialized at their definition
-    open val unspecializedTypeArgs: List[Type] =
+    val unspecializedTypeArgs: List[Type] =
         paramToArgList.filterNot((tParam, tArg) => specializedTypeParams.exists(_ =:= tParam)).map(_._2)
 
-    open val specializedTypeParamsToTypeArgumentsMap: Map[Type, Type] =
+    val specializedTypeParamsToTypeArgumentsMap: Map[Type, Type] =
         paramToArgList.toMap.filter((k, v) => specializedTypeParams.exists(_ =:= k)).map:
             case (param, arg): (param, specializationOf(arg))
 
-    open val specialization: List[Type] =
+    val specialization: List[Type] =
         symbol.typeParams.map(_.typeRef).map: param =>
             specializedTypeParamsToTypeArgumentsMap.applyOrElse(param, _ => param)
 
-    open val hasSpecializedParams: Boolean = specializedTypeParams.nonEmpty
+    val hasSpecializedParams: Boolean = specializedTypeParams.nonEmpty
+    def constructorTypeParams: List[Type] = symbol.primaryConstructor.rawParamss.head.map(_.typeRef)
 
-    open def constructorTypeParams: List[Type] =
-        symbol.primaryConstructor.rawParamss.head.map(_.typeRef)
-
-    open def unspecializedConstructorParams: List[Symbol] =
+    def unspecializedConstructorParams: List[Symbol] =
         symbol.primaryConstructor.rawParamss.head.zip(symbol.typeParams).filterNot((constrParam, typeParam) => specializedTypeParams.exists(_ =:= typeParam.typeRef)).map: (constrParam, typeParam) =>
             constrParam
 
-    open def specializedConstructorParamToArgumentTypeMap: Map[Type, Type] =
+    def specializedConstructorParamToArgumentTypeMap: Map[Type, Type] =
         symbol.primaryConstructor.rawParamss.head.map(_.typeRef).zip(paramToArgList).filter((constrParam, paramArg) => specializedTypeParams.exists(_ =:= paramArg._1)).map((constrParam, paramArg) => (constrParam, specializationOf(paramArg._2))).toMap
 
-    open def mapTypeArguments(specialize: Type => Type, nonspecialized: List[Type]): List[Type] =
+    def mapTypeArguments(specialize: Type => Type, nonspecialized: List[Type]): List[Type] =
         val (result, _) =
             paramToArgList.foldLeft(Vector.empty[Type], nonspecialized):
                 case ((accumulator, defaults), (param, arg)):
@@ -103,15 +101,15 @@ open class Specialization(open val symbol: Symbol, open val args: List[Type], op
 
     #[ If inline trait Foo[T: Specialized] has a method taking another Foo[T] there's no point specializing the reference
        since the resulting sp$T$ would be the same as the starting trait. Also A[Object] specializes to A. ]#
-    open def isSpecialized: Boolean =
+    def isSpecialized: Boolean =
         hasSpecializedParams
         and specializedTypeArgs.forall(tpe => not isTopClassOrNothing(specializationOf(tpe).classSymbol))
 
     # Only works before erasure.
-    open def isFullySpecialized: Boolean =
+    def isFullySpecialized: Boolean =
         not specializedTypeArgs.exists(_.existsPart(part => (part.typeSymbol.isTypeParam)))
 
-    open def isFullySpecializedToTopClassesOrNothing: Boolean =
+    def isFullySpecializedToTopClassesOrNothing: Boolean =
         hasSpecializedParams and isFullySpecialized
         and specializedTypeArgs.forall(tpe => isTopClassOrNothing(specializationOf(tpe).classSymbol))
 
@@ -124,17 +122,17 @@ open class Specialization(open val symbol: Symbol, open val args: List[Type], op
     # That is probably worth doing from a compression standpoint.
     # Alternatively to avoid the conflict we can create our own  NameKind for scala 3 specialized names and
     # then use the presence of that to determine if a symbol comes from scala 3 specialization.
-    open def canonicalName(tp: Type)(using Context): String =
+    def canonicalName(tp: Type)(using Context): String =
         match tp.dealias:
         case AppliedType(tycon, args): canonicalName(tycon) + args.map(canonicalName).mkString("$_$")
         case other: other.typeSymbol.fullName.toString.replace(c'.', c'$')
 
-    open def getTypeMap(using Context) =
+    def getTypeMap(using Context) =
         new TypeMap:
             override def apply(tp: Type): Type =
                 specializedTypeParamsToTypeArgumentsMap.applyOrElse(tp, mapOver)
 
-    open def generateName(suffix: String)(using Context) =
+    def generateName(suffix: String)(using Context) =
         className = (symbol.name ++ suffix ++ "$").asTypeName
 
         args =
@@ -145,13 +143,12 @@ open class Specialization(open val symbol: Symbol, open val args: List[Type], op
         if symbol.owner.`is`(Flags.Package): name
         else: FlatName(symbol.owner.flatName.toTermName, name.toTermName).toSimpleName.toTypeName
 
-    open def newImplementationClassName(using Context): TypeName =
+    def newImplementationClassName(using Context): TypeName =
         if isFullySpecializedToTopClassesOrNothing:
             (symbol.name ++ str.SPECIALIZED_TRAIT_IMPL_SUFFIX).asTypeName
         else: generateName(str.SPECIALIZED_TRAIT_IMPL_SUFFIX)
 
-    open def newSpecializedTraitName(using Context): TypeName =
-        generateName(str.SPECIALIZED_TRAIT_SUFFIX)
+    def newSpecializedTraitName(using Context): TypeName = generateName(str.SPECIALIZED_TRAIT_SUFFIX)
 
     # We only care about the specialized arguments for equality;
     # a specialization of Vec[A: Specialized, B] with B = Int and one with B = String

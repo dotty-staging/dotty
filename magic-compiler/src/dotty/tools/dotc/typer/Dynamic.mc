@@ -63,7 +63,7 @@ trait Dynamic:
     from .Dynamic import *
     from .tpd import *
 
-    open def typedDynamicApply(tree: untpd.Apply, isInsertedApply: Boolean, pt: Type)(using Context): Tree =
+    def typedDynamicApply(tree: untpd.Apply, isInsertedApply: Boolean, pt: Type)(using Context): Tree =
         """ Translate selection that does not typecheck according to the normal rules into a applyDynamic/applyDynamicNamed.
               ```
               foo.bar(baz0, baz1, ...)                       ~~> foo.applyDynamic(bar)(baz0, baz1, ...)
@@ -105,7 +105,7 @@ trait Dynamic:
                 typedDynamicApply(qual, name, sel.span, targs)
             case _: errorTree(tree, em"Dynamic insertion not applicable")
 
-    open def typedDynamicSelect(tree: untpd.Select, targs: List[untpd.Tree], pt: Type)(using Context): Tree =
+    def typedDynamicSelect(tree: untpd.Select, targs: List[untpd.Tree], pt: Type)(using Context): Tree =
         """ Translate selection that does not typecheck according to the normal rules into a selectDynamic.
               ```
               foo.bar          ~~> foo.selectDynamic(bar)
@@ -117,7 +117,7 @@ trait Dynamic:
         """
         typedApply(coreDynamic(tree.qualifier, nme.selectDynamic, tree.name, tree.span, targs), pt)
 
-    open def typedDynamicAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
+    def typedDynamicAssign(tree: untpd.Assign, pt: Type)(using Context): Tree =
         """ Translate selection that does not typecheck according to the normal rules into a updateDynamic.
               foo.bar = baz ~~> foo.updateDynamic(bar)(baz)
         """
@@ -142,9 +142,9 @@ trait Dynamic:
         selectWithTypes = if (targs.isEmpty): select else: untpd.TypeApply(select, targs)
         untpd.Apply(selectWithTypes, Literal(Constant(name.toString)))
 
-    extension (tpe: Type) open def isReflectSelectableTypeRef(using Context): Boolean = tpe <:< defn.ReflectSelectableTypeRef
+    extension (tpe: Type) def isReflectSelectableTypeRef(using Context): Boolean = tpe <:< defn.ReflectSelectableTypeRef
 
-    open def handleStructural(tree: Tree)(using Context) =
+    def handleStructural(tree: Tree)(using Context) =
         """ Handle reflection-based dispatch for members of structural types.
 
             Given `x.a`, where `x` is of (widened) type `T` (a value type or a nullary method type),

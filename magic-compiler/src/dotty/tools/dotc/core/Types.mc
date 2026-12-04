@@ -65,7 +65,7 @@ object Types extends TypeUtils, TypeApplications:
         @sharable private var mightBeProvisional := True
         """ A cache indicating whether the type was still provisional, last time we checked"""
 
-        open def isProvisional(using Context): Boolean = mightBeProvisional and testProvisional
+        def isProvisional(using Context): Boolean = mightBeProvisional and testProvisional
         """ Is this type still provisional? This is the case if the type contains, or depends on,
             uninstantiated type variables or type symbols that have the Provisional flag set.
             This is an antimonotonic property - once a type is not provisional, it stays so forever.
@@ -144,7 +144,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: AppliedType): tp.cachedIsStable
             case _: False
 
-        open def isRef(sym: Symbol, skipRefined: Boolean = True)(using Context): Boolean =
+        def isRef(sym: Symbol, skipRefined: Boolean = True)(using Context): Boolean =
             """ Is this type a (possibly refined, applied, aliased or annotated) type reference
                 to the given type symbol?
                 @sym  The symbol to compare to. It must be a class symbol or abstract type.
@@ -167,28 +167,28 @@ object Types extends TypeUtils, TypeApplications:
             case (this1: AnnotatedType): this1.parent.isRef(sym, skipRefined)
             case _: False
 
-        open def isDirectRef(sym: Symbol)(using Context): Boolean =
+        def isDirectRef(sym: Symbol)(using Context): Boolean =
             """ Is this type a (neither aliased nor applied nor annotated) reference to class `sym`?"""
             match stripTypeVar:
             case (this1: TypeRef): this1.name == sym.name and #[ avoid forcing info if names differ ]# (this1.symbol `eq` sym)
             case _: False
 
-        open def isAny(using Context): Boolean = isRef(defn.AnyClass, skipRefined = False)
-        open def isAnyRef(using Context): Boolean = isRef(defn.ObjectClass, skipRefined = False)
-        open def isAnyKind(using Context): Boolean = isRef(defn.AnyKindClass, skipRefined = False)
+        def isAny(using Context): Boolean = isRef(defn.AnyClass, skipRefined = False)
+        def isAnyRef(using Context): Boolean = isRef(defn.ObjectClass, skipRefined = False)
+        def isAnyKind(using Context): Boolean = isRef(defn.AnyKindClass, skipRefined = False)
 
-        open def isTopType(using Context): Boolean =
+        def isTopType(using Context): Boolean =
             match dealias:
             case (tp: TypeRef): defn.topClasses.contains(tp.symbol)
             case _: False
 
-        open def isExactlyNull(using Context): Boolean =
+        def isExactlyNull(using Context): Boolean =
             """ Is this type exactly Null (no vars, aliases, refinements etc allowed)?"""
             match self:
             case (tp: TypeRef): tp.name == tpnme.Null and (tp.symbol `eq` defn.NullClass)
             case _: False
 
-        open def isExactlyNothing(using Context): Boolean =
+        def isExactlyNothing(using Context): Boolean =
             """ Is this type exactly Nothing (no vars, aliases, refinements etc allowed)?"""
             match self:
             case (tp: TypeRef): tp.name == tpnme.Nothing and (tp.symbol `eq` defn.NothingClass)
@@ -196,7 +196,7 @@ object Types extends TypeUtils, TypeApplications:
             case OrType(tp1, tp2): tp1.isExactlyNothing and tp2.isExactlyNothing
             case _: False
 
-        open def isExactlyAny(using Context): Boolean =
+        def isExactlyAny(using Context): Boolean =
             """ Is this type exactly Any (no vars, aliases, refinements etc allowed)?"""
             match self:
             case (tp: TypeRef): tp.name == tpnme.Any and (tp.symbol `eq` defn.AnyClass)
@@ -204,17 +204,17 @@ object Types extends TypeUtils, TypeApplications:
             case OrType(tp1, tp2): tp1.isExactlyAny or tp2.isExactlyAny
             case _: False
 
-        open def isTopOfSomeKind(using Context): Boolean =
+        def isTopOfSomeKind(using Context): Boolean =
             """ Is this type exactly `Any`, or a type lambda ending in `Any`?"""
             match dealias:
             case (tp: TypeLambda): tp.resType.isTopOfSomeKind
             case _: isExactlyAny
 
-        open def isBottomType(using Context): Boolean =
+        def isBottomType(using Context): Boolean =
             if ctx.mode.`is`(Mode.SafeNulls) and not ctx.phase.erasedTypes: hasClassSymbol(defn.NothingClass)
             else: isBottomTypeAfterErasure
 
-        open def isBottomTypeAfterErasure(using Context): Boolean =
+        def isBottomTypeAfterErasure(using Context): Boolean =
             d = defn
             hasClassSymbol(d.NothingClass) or hasClassSymbol(d.NullClass)
 
@@ -248,20 +248,20 @@ object Types extends TypeUtils, TypeApplications:
 
             loop(self)
 
-        open def isConversionInstance(using Context): Boolean =
+        def isConversionInstance(using Context): Boolean =
             derivesFrom(defn.ConversionClass) or derivesFrom(defn.ImplicitConversionClass)
 
-        open def isFromJavaObject(using Context): Boolean =
+        def isFromJavaObject(using Context): Boolean =
             isRef(defn.ObjectClass) and (typeSymbol `eq` defn.FromJavaObjectSymbol)
 
-        open def containsFromJavaObject(using Context): Boolean =
+        def containsFromJavaObject(using Context): Boolean =
             match self:
             case FlexibleType(hi): hi.containsFromJavaObject
             case (tp: OrType): tp.tp1.containsFromJavaObject or tp.tp2.containsFromJavaObject
             case (tp: AndType): tp.tp1.containsFromJavaObject and tp.tp2.containsFromJavaObject
             case _: isFromJavaObject
 
-        open def isArgPrefixOf(symd: SymDenotation)(using Context): Boolean =  # Early exit if possible because the next check would force SymbolLoaders
+        def isArgPrefixOf(symd: SymDenotation)(using Context): Boolean =  # Early exit if possible because the next check would force SymbolLoaders
             """ True iff `symd` is a denotation of a class type parameter and the reference
                 `<pre> . <symd>` is an actual argument reference, i.e. `pre` is not the
                 ThisType of `symd`'s owner, or a reference to `symd`'s owner.'
@@ -272,10 +272,10 @@ object Types extends TypeUtils, TypeApplications:
                 case (tp: TypeRef): tp.symbol `ne` symd.owner
                 case _: True
 
-        open def isSingleton(using Context): Boolean = dealias.isInstanceOf[SingletonType]
+        def isSingleton(using Context): Boolean = dealias.isInstanceOf[SingletonType]
         """ Is this type a (possibly aliased) singleton type?"""
 
-        open def isEffectivelySingleton(using Context): Boolean =
+        def isEffectivelySingleton(using Context): Boolean =
             """ Is this type a (possibly aliased) singleton type or a type proxy
                 or an AndType where one operand is effectively a singleton?
             """
@@ -285,7 +285,7 @@ object Types extends TypeUtils, TypeApplications:
             case AndType(tpL, tpR): tpL.isEffectivelySingleton or tpR.isEffectivelySingleton
             case _: False
 
-        open def isSingletonBounded(frozen: Boolean)(using Context): Boolean =
+        def isSingletonBounded(frozen: Boolean)(using Context): Boolean =
             """ Is this upper-bounded by a (possibly aliased) singleton type?
                 Overridden in TypeVar
             """
@@ -302,7 +302,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: AndType): tp.tp1.isSingletonBounded(frozen) or tp.tp2.isSingletonBounded(frozen)
             case _: False
 
-        open def hasAnyKind(using Context): Boolean =
+        def hasAnyKind(using Context): Boolean =
             """ Is this type of kind `AnyKind`?"""
             @tailrec def loop(tp: Type): Boolean =
                 match tp:
@@ -329,7 +329,7 @@ object Types extends TypeUtils, TypeApplications:
             case OrType(tp1, tp2): tp1.isNotNull and tp2.isNotNull
             case _: False
 
-        open def admitsNull(using Context): Boolean =
+        def admitsNull(using Context): Boolean =
             """ Is `null` a value of this type?"""
             isNullType or isAny or:
                 match self:
@@ -381,7 +381,7 @@ object Types extends TypeUtils, TypeApplications:
             case AnnotatedType(tp, annot): if annot.matches(cls): Some(annot) else: tp.getAnnotation(cls)
             case _: `None`
 
-        open def derivesAnnotWith(p: Annotation => Boolean)(using Context): Boolean =
+        def derivesAnnotWith(p: Annotation => Boolean)(using Context): Boolean =
             """ Does this type have a supertype with an annotation satisfying given predicate `p`?"""
             match self:
             case (tp: AnnotatedType): p(tp.annot) or tp.parent.derivesAnnotWith(p)
@@ -390,7 +390,7 @@ object Types extends TypeUtils, TypeApplications:
             case OrType(l, r): l.derivesAnnotWith(p) and r.derivesAnnotWith(p)
             case _: False
 
-        open def occursIn(that: Type)(using Context): Boolean =
+        def occursIn(that: Type)(using Context): Boolean =
             """ Does this type occur as a part of type `that`?"""
             that.existsPart(self == _)
 
@@ -398,13 +398,13 @@ object Types extends TypeUtils, TypeApplications:
             """ Does this type not refer to TypeParamRefs or uninstantiated TypeVars?"""
             (new isGroundAccumulator).apply(True, self)
 
-        open def isRepeatedParam(using Context): Boolean =
+        def isRepeatedParam(using Context): Boolean =
             """ Is this a type of a repeated parameter?"""
             match self:
             case FlexibleType(hi): hi.isRepeatedParam
             case _: typeSymbol `eq` defn.RepeatedParamClass
 
-        open def isInto(using Context): Boolean =
+        def isInto(using Context): Boolean =
             """ Is this type of the form `compiletime.into[T]`, which means it can be the
                 target of an implicit converson without requiring a language import?
             """
@@ -412,7 +412,7 @@ object Types extends TypeUtils, TypeApplications:
             case AppliedType(tycon: TypeRef, arg :: Nil): defn.isInto(tycon.symbol)
             case _: False
 
-        open def isContextBoundCompanion(using Context): Boolean =
+        def isContextBoundCompanion(using Context): Boolean =
             """ Is this type of the form `<context-bound-companion>[Ref1] & ... & <context-bound-companion>[RefN]`?
                 Where the intersection may be introduced by `NamerOps.addContextBoundCompanionFor`
                 or by inheriting multiple context bound companions for the same name.
@@ -421,7 +421,7 @@ object Types extends TypeUtils, TypeApplications:
             case AndType(tp1, tp2): tp1.isContextBoundCompanion.ensuring(_ == tp2.isContextBoundCompanion)
             case tp: tp.typeSymbol == defn.CBCompanion
 
-        open def isConversionTargetType(using Context): Boolean =
+        def isConversionTargetType(using Context): Boolean =
             """ Is this type a legal target type for an implicit conversion, so that
                 no `implicitConversions` language import is necessary?
             """
@@ -436,7 +436,7 @@ object Types extends TypeUtils, TypeApplications:
                 case (tp: RefinedType): tp.parent.isConversionTargetType
                 case _: False
 
-        open def isVarArgsMethod(using Context): Boolean =
+        def isVarArgsMethod(using Context): Boolean =
             """ Is this the type of a method that has a repeated parameter type as
                 last parameter type?
             """
@@ -444,13 +444,13 @@ object Types extends TypeUtils, TypeApplications:
             case (mt: MethodType): mt.paramInfos.nonEmpty and mt.paramInfos.last.isRepeatedParam
             case _: False
 
-        open def isMethodWithByNameArgs(using Context): Boolean =
+        def isMethodWithByNameArgs(using Context): Boolean =
             """ Is this the type of a method that has a by-name parameters?"""
             match stripPoly:
             case (mt: MethodType): mt.paramInfos.exists(_.isInstanceOf[ExprType])
             case _: False
 
-        open def isNullaryMethod(using Context): Boolean =
+        def isNullaryMethod(using Context): Boolean =
             """ Is this the type of a method with a leading empty parameter list?"""
             match stripPoly:
             case MethodType(Nil): True
@@ -459,26 +459,26 @@ object Types extends TypeUtils, TypeApplications:
         def isTypeAlias: Boolean = self.isInstanceOf[TypeAlias]
         """ Is this an alias TypeBounds?"""
 
-        open def isImplicitMethod: Boolean = False
+        def isImplicitMethod: Boolean = False
         """ Is this a Method or PolyType which has implicit or contextual parameters?"""
 
-        open def isContextualMethod: Boolean = False
+        def isContextualMethod: Boolean = False
         """ Is this a Method or PolyType which has contextual parameters as first value parameter list?"""
 
-        open def hasErasedParams(using Context): Boolean = False
+        def hasErasedParams(using Context): Boolean = False
         """ Is this a MethodType for which the parameters will not be used?"""
 
-        open def isMatch(using Context): Boolean =
+        def isMatch(using Context): Boolean =
             """ Is this a match type or a higher-kinded abstraction of one?"""
             match stripped:
             case (tp: MatchType): True
             case (tp: HKTypeLambda): tp.resType.isMatch
             case _: False
 
-        open def isMatchAlias(using Context): Boolean = underlyingNormalizable.isMatch
+        def isMatchAlias(using Context): Boolean = underlyingNormalizable.isMatch
         """ Does this application expand to a match type?"""
 
-        open def isDeclaredVarianceLambda: Boolean = False
+        def isDeclaredVarianceLambda: Boolean = False
         """ Is this a higher-kinded type lambda with given parameter variances?
             These lambdas are used as the RHS of higher-kinded abstract types or
             type aliases. The variance info is strictly needed only for abstract types.
@@ -520,7 +520,7 @@ object Types extends TypeUtils, TypeApplications:
             """ Performs operation on all parts of this type"""
             new ForeachAccumulator(p, stopAt).apply((), self)
 
-        open def namedPartsWith(p: NamedType => Boolean)(using Context): List[NamedType] =
+        def namedPartsWith(p: NamedType => Boolean)(using Context): List[NamedType] =
             """ The parts of this type which are type or term refs and which
                 satisfy predicate `p`.
 
@@ -528,7 +528,7 @@ object Types extends TypeUtils, TypeApplications:
             """
             new NamedPartsAccumulator(p).apply(Nil, self)
 
-        open def mapReduceAnd[T](f: Type => T)(g: (T, T) => T)(using Context): T =
+        def mapReduceAnd[T](f: Type => T)(g: (T, T) => T)(using Context): T =
             """ Map function `f` over elements of an AndType, rebuilding with function `g`"""
             match stripTypeVar:
             case AndType(tp1, tp2): g(tp1.mapReduceAnd(f)(g), tp2.mapReduceAnd(f)(g))
@@ -610,7 +610,7 @@ object Types extends TypeUtils, TypeApplications:
             case OrType(l, r): l.hasClassSymbol(cls) and r.hasClassSymbol(cls)
             case _: False
 
-        open def isMatchableBound(using Context): Boolean =
+        def isMatchableBound(using Context): Boolean =
             """ Same as hasClassSmbol(MatchableClass), except that we also follow the constraint
                 bounds of type variables in the constraint.
             """
@@ -634,7 +634,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: TypeProxy): tp.underlying.termSymbol
             case _: NoSymbol
 
-        open def baseClasses(using Context): List[ClassSymbol] =
+        def baseClasses(using Context): List[ClassSymbol] =
             """ The base classes of this type as determined by ClassDenotation
                 in linearization order, with the class itself as first element.
                 Inherited by all type proxies. Overridden for And and Or types.
@@ -704,7 +704,7 @@ object Types extends TypeUtils, TypeApplications:
 
             findMember(name, pre, required, excluded)
 
-        open def implicitMembersNamed(name: Name)(using Context): List[SingleDenotation] =
+        def implicitMembersNamed(name: Name)(using Context): List[SingleDenotation] =
             """ The implicit members with given name. If there are none and the denotation
                 contains private members, also look for shadowed non-private implicits.
             """
@@ -929,12 +929,12 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: OrType): tp.tp1.memberNames(keepOnly, pre) & tp.tp2.memberNames(keepOnly, pre)
             case _: Set.empty
 
-        open def memberDenots(keepOnly: NameFilter, f: (Name, mutable.Buffer[SingleDenotation]) => Unit)(using Context): Seq[SingleDenotation] =
+        def memberDenots(keepOnly: NameFilter, f: (Name, mutable.Buffer[SingleDenotation]) => Unit)(using Context): Seq[SingleDenotation] =
             buf = mutable.ListBuffer.empty[SingleDenotation]
             for name in memberNames(keepOnly): f(name, buf)
             buf.toList
 
-        open def sortedParents(using Context): mutable.LinkedHashSet[Type] =
+        def sortedParents(using Context): mutable.LinkedHashSet[Type] =
             """ For use in quotes reflect.
                 A bit slower than the usual approach due to the use of LinkedHashSet.
             """
@@ -1058,7 +1058,7 @@ object Types extends TypeUtils, TypeApplications:
 
         def frozen_=:=(that: Type)(using Context): Boolean = TypeComparer.isSameTypeWhenFrozen(self, that)
 
-        open def isValueSubType(that: Type)(using Context): Boolean =
+        def isValueSubType(that: Type)(using Context): Boolean =
             """ Is this type a primitive value type which can be widened to the primitive value type `that`?"""
             match widenDealias:
             case (_self_ : TypeRef) if _self_.symbol.isPrimitiveValueClass:
@@ -1068,8 +1068,7 @@ object Types extends TypeUtils, TypeApplications:
                 case _: False
             case _: False
 
-        open def relaxed_<:<(that: Type)(using Context): Boolean =
-            (self <:< that) or self.isValueSubType(that)
+        def relaxed_<:<(that: Type)(using Context): Boolean = (self <:< that) or self.isValueSubType(that)
 
         def overrides(that: Type, matchLoosely: => Boolean, checkClassInfo: Boolean = True)(using Context): Boolean =
             """ Is this type a legal type for member `sym1` that overrides another
@@ -1110,7 +1109,7 @@ object Types extends TypeUtils, TypeApplications:
             withoutMode(Mode.SafeNulls):
                 TypeComparer.matchesType(self, that, relaxed = not ctx.phase.erasedTypes)
 
-        open def matchesLoosely(that: Type)(using Context): Boolean =
+        def matchesLoosely(that: Type)(using Context): Boolean =
             """ This is the same as `matches` except that it also matches => T with T and
                 vice versa.
             """
@@ -1126,11 +1125,11 @@ object Types extends TypeUtils, TypeApplications:
             case (classd: ClassDenotation): classd.baseTypeOf(self)
             case _: NoType
 
-        open def &(that: Type)(using Context): Type =
+        def &(that: Type)(using Context): Type =
             record("&")
             TypeComparer.glb(self, that)
 
-        open def safe_&(that: Type)(using Context): Type =
+        def safe_&(that: Type)(using Context): Type =
             """ Safer version of `&`.
 
                 This version does not simplify the bounds of the intersection of
@@ -1151,46 +1150,46 @@ object Types extends TypeUtils, TypeApplications:
         # A test case where this happens is tests/pos/i536.scala.
         # The & causes a subtype check which calls baseTypeRef again with the same
         # superclass.
-        open def recoverable_&(that: Type)(using Context): Type =
+        def recoverable_&(that: Type)(using Context): Type =
             """ `this & that`, but handle CyclicReferences by falling back to `safe_&`."""
             try: ctx.handleRecursive("construction of & with", that)(self & that)
             except CyclicReference as ex: self `safe_&` that
 
-        open def |(that: Type)(using Context): Type =
+        def |(that: Type)(using Context): Type =
             record("|")
             TypeComparer.lub(self, that)
 
         # ----- Unwrapping types -----------------------------------------------
 
-        open def stripTypeVar(using Context): Type = self
+        def stripTypeVar(using Context): Type = self
         """ Map a TypeVar to either its instance if it is instantiated, or its origin,
             if not, until the result is no longer a TypeVar. Identity on all other types.
         """
 
-        open def stripAnnots(keep: Annotation => Context ?=> Boolean)(using Context): Type = self
+        def stripAnnots(keep: Annotation => Context ?=> Boolean)(using Context): Type = self
         """ Remove all AnnotatedTypes wrapping this type."""
 
         def stripAnnots(using Context): Type = stripAnnots(_ => False)
 
-        open def stripped(using Context): Type = self
+        def stripped(using Context): Type = self
         """ Strip TypeVars and Annotation and CapturingType wrappers"""
 
-        open def strippedDealias(using Context): Type =
+        def strippedDealias(using Context): Type =
             tp1 = stripped.dealias
             if tp1 `ne` self: tp1.strippedDealias else: self
 
-        open def rewrapAnnots(tp: Type)(using Context): Type =
+        def rewrapAnnots(tp: Type)(using Context): Type =
             match tp.stripTypeVar:
             case AnnotatedType(tp1, annot): AnnotatedType(rewrapAnnots(tp1), annot)
             case _: self
 
-        open def stripPoly(using Context): Type =
+        def stripPoly(using Context): Type =
             """ Strip PolyType prefixes"""
             match self:
             case (tp: PolyType): tp.resType.stripPoly
             case _: self
 
-        open def stripLazyRef(using Context): Type =
+        def stripLazyRef(using Context): Type =
             """ Strip LazyRef wrappers"""
             match self:
             case (lzy: LazyRef): lzy.ref.stripLazyRef
@@ -1263,7 +1262,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: SkolemType): tp.underlying
             case _: self
 
-        open def widenUnion(using Context): Type =
+        def widenUnion(using Context): Type =
             """ Widen this type and if the result contains embedded soft union types, replace
                 them by their joins.
                 "Embedded" means: inside type lambdas, intersections or recursive types,
@@ -1291,7 +1290,7 @@ object Types extends TypeUtils, TypeApplications:
                 else: tp.widenUnionWithoutNull
             case tp: tp.widenUnionWithoutNull
 
-        open def widenUnionWithoutNull(using Context): Type =
+        def widenUnionWithoutNull(using Context): Type =
             """ Overridden in OrType"""
             match widen:
             case (tp: AndType): tp.derivedAndType(tp.tp1.widenUnionWithoutNull, tp.tp2.widenUnionWithoutNull)
@@ -1301,7 +1300,7 @@ object Types extends TypeUtils, TypeApplications:
             case FlexibleType(hi) as tp: tp.derivedFlexibleType(hi.widenUnionWithoutNull)
             case tp: tp
 
-        open def widenSingletons(skipSoftUnions: Boolean = False)(using Context): Type =
+        def widenSingletons(skipSoftUnions: Boolean = False)(using Context): Type =
             """ Widen all top-level singletons reachable by dealiasing and going to the
                 operands of intersections and soft unions (only when `skipSoftUnions` is
                 `false`). Overridden and cached in [[OrType]].
@@ -1317,13 +1316,13 @@ object Types extends TypeUtils, TypeApplications:
                 if ((tp.tp1 `eq` tp1w) and (tp.tp2 `eq` tp2w)): self else: tp1w & tp2w
             case _: self
 
-        open def widenNullaryMethod(using Context): Type =
+        def widenNullaryMethod(using Context): Type =
             """ If this is a nullary method type, its result type"""
             match self:
             case MethodType(Nil) as tp: tp.resType
             case _: self
 
-        open def atoms(using Context): Atoms =
+        def atoms(using Context): Atoms =
             """ The singleton types that must or may be in this type. @see Atoms.
                 Overridden and cached in OrType.
             """
@@ -1363,7 +1362,7 @@ object Types extends TypeUtils, TypeApplications:
                 case Atoms.Unknown: Atoms.Unknown
             case _: Atoms.Unknown
 
-        open def dealias(keeps: Keeps)(using Context): Type =
+        def dealias(keeps: Keeps)(using Context): Type =
             match self:
             case (tp: TypeRef):
                 if tp.symbol.isClass: tp
@@ -1442,7 +1441,7 @@ object Types extends TypeUtils, TypeApplications:
         def normalized(using Context): Type = tryNormalize.orElse(self)
         """ The result of normalization, or the type itself if none apply."""
 
-        open def tryNormalize(using Context): Type =
+        def tryNormalize(using Context): Type =
             """ If this type has an underlying match type or applied compiletime.ops,
                 then the result after applying all toplevel normalizations, otherwise NoType.
             """
@@ -1451,7 +1450,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: AppliedType): tp.tryCompiletimeConstantFold
             case _: NoType
 
-        open def underlyingNormalizable(using Context): Type =
+        def underlyingNormalizable(using Context): Type =
             """ Perform successive strippings, and beta-reductions of applied types until
                 a match type or applied compiletime.ops is reached, if any, otherwise NoType.
             """
@@ -1493,7 +1492,7 @@ object Types extends TypeUtils, TypeApplications:
             case AppliedType(tycon, _): tycon
             case _: self
 
-        open def underlyingClassRef(refinementOK: Boolean)(using Context): Type =
+        def underlyingClassRef(refinementOK: Boolean)(using Context): Type =
             """ If this is a (possibly aliased, annotated, and/or parameterized) reference to
                 a class, the class type ref, otherwise NoType.
                 @param  refinementOK   If `true` we also skip refinements.
@@ -1511,7 +1510,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: RecType): tp.underlying.underlyingClassRef(refinementOK)
             case _: NoType
 
-        open def iterate(f: TypeProxy => Type): Iterator[Type] =
+        def iterate(f: TypeProxy => Type): Iterator[Type] =
             """ The iterator of underlying types staring with `this` and followed by
                 repeatedly applying `f` as long as type is a TypeProxy. Useful for diagnostics.
             """
@@ -1525,11 +1524,11 @@ object Types extends TypeUtils, TypeApplications:
                     if hasNext: current := f(current.asInstanceOf[TypeProxy])
                     res
 
-        open def narrow(using Context)(owner: Symbol = defn.RootClass): TermRef =
+        def narrow(using Context)(owner: Symbol = defn.RootClass): TermRef =
             """ A prefix-less TermRef to a new skolem symbol that has this type as info."""
             TermRef(NoPrefix, newSkolem(owner, self))
 
-        open def underlyingIfProxy(using Context): Type =
+        def underlyingIfProxy(using Context): Type =
             """ Useful for diagnostics: The underlying type if this type is a type proxy,
                 otherwise NoType
             """
@@ -1537,7 +1536,7 @@ object Types extends TypeUtils, TypeApplications:
             case (this1: TypeProxy): this1.underlying
             case _: NoType
 
-        open def repeatedToSingle(using Context): Type =
+        def repeatedToSingle(using Context): Type =
             """ If this is a repeated type, its element type, otherwise the type itself"""
             match self:
             case ExprType(tp1) as tp: tp.derivedExprType(tp1.repeatedToSingle)
@@ -1545,7 +1544,7 @@ object Types extends TypeUtils, TypeApplications:
 
         # ----- Normalizing typerefs over refined types ----------------------------
 
-        open def lookupRefined(name: Name)(using Context): Type =
+        def lookupRefined(name: Name)(using Context): Type =
             """ If this normalizes* to a refinement type that has a refinement for `name` (which might be followed
                 by other refinements), and the refined info is a type alias, return the alias,
                 otherwise return NoType. Used to reduce types of the form
@@ -1587,21 +1586,21 @@ object Types extends TypeUtils, TypeApplications:
             loop(self)
         end lookupRefined
 
-        open def select(name: Name)(using Context): Type =
+        def select(name: Name)(using Context): Type =
             """ The type <this . name> , reduced if possible"""
             NamedType(self, name, member(name)).reduceProjection
 
-        open def select(name: Name, denot: Denotation)(using Context): Type =
+        def select(name: Name, denot: Denotation)(using Context): Type =
             """ The type <this . name> with given denotation, reduced if possible."""
             NamedType(self, name, denot).reduceProjection
 
-        open def select(sym: Symbol)(using Context): Type =
+        def select(sym: Symbol)(using Context): Type =
             """ The type <this . sym>, reduced if possible"""
             NamedType(self, sym).reduceProjection
 
-        open def select(name: TermName)(using Context): TermRef = TermRef(self, name, member(name))
+        def select(name: TermName)(using Context): TermRef = TermRef(self, name, member(name))
 
-        open def select(name: TermName, sig: Signature, target: Name)(using Context): TermRef =
+        def select(name: TermName, sig: Signature, target: Name)(using Context): TermRef =
             TermRef(self, name, member(name).atSignature(sig, target, relaxed = not ctx.erasedTypes))
 
         # ----- Access to parts --------------------------------------------
@@ -1632,7 +1631,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: TypeProxy): tp.superType.parents
             case _: Nil
 
-        open def firstParent(using Context): Type =
+        def firstParent(using Context): Type =
             """ The first parent of this type, AnyRef if list of parents is empty"""
             match parents:
             case p :: _: p
@@ -1677,7 +1676,7 @@ object Types extends TypeUtils, TypeApplications:
         open def resultType(using Context): Type = self
         """ The resultType of a LambdaType, or ExprType, the type itself for others"""
 
-        open def finalResultType(using Context): Type =
+        def finalResultType(using Context): Type =
             """ The final result type of a PolyType, MethodType, or ExprType, after skipping
                 all parameter sections, the type itself for all others.
             """
@@ -1685,7 +1684,7 @@ object Types extends TypeUtils, TypeApplications:
             case (mt: MethodType): mt.resultType.finalResultType
             case _: resultType
 
-        open def findFunctionType(using Context): Type =
+        def findFunctionType(using Context): Type =
             """ Determine the expected function type from the prototype.
                 If no function type is found, NoType is returned. If multiple
                 function types are found in an intersection, their intersection
@@ -1718,19 +1717,19 @@ object Types extends TypeUtils, TypeApplications:
                 case NoType: TypeBounds.empty
             case _: TypeAlias(self)
 
-        open def loBound: Type =
+        def loBound: Type =
             """ The lower bound of a TypeBounds type, the type itself otherwise"""
             match self:
             case (tp: TypeBounds): tp.lo
             case _: self
 
-        open def hiBound: Type =
+        def hiBound: Type =
             """ The upper bound of a TypeBounds type, the type itself otherwise"""
             match self:
             case (tp: TypeBounds): tp.hi
             case _: self
 
-        open def typeParamNamed(name: TypeName)(using Context): Symbol =
+        def typeParamNamed(name: TypeName)(using Context): Symbol =
             """ The type parameter with given `name`. This tries first `decls`
                 in order not to provoke a cycle by forcing the info. If that yields
                 no symbol it tries `member` as an alternative.
@@ -1750,7 +1749,7 @@ object Types extends TypeUtils, TypeApplications:
         open def revealIgnored: Type = self
         """ If this is an ignored proto type, its underlying type, otherwise the type itself"""
 
-        open def dropIfProto: Type = self
+        def dropIfProto: Type = self
         """ If this is a proto type, WildcardType, otherwise the type itself"""
 
         open def ignoreSelectionProto(using Context): Type = self
@@ -1812,7 +1811,7 @@ object Types extends TypeUtils, TypeApplications:
 
         # ----- misc -----------------------------------------------------------
 
-        open def toFunctionType(isJava: Boolean = False, alwaysDependent: Boolean = False)(using Context): Type =
+        def toFunctionType(isJava: Boolean = False, alwaysDependent: Boolean = False)(using Context): Type =
             """ Turn type into a function type.
                 @pre this is a method type without parameter dependencies.
                 @param isJava          translate repeated params as as java `Array`s?
@@ -1849,7 +1848,7 @@ object Types extends TypeUtils, TypeApplications:
                 # no parameter dependencies restriction everywhere.
                 defn.PolyFunctionOf(poly)
 
-        open def signature(using Context): Signature = Signature.NotAMethod
+        def signature(using Context): Signature = Signature.NotAMethod
         """ The signature of this type. This is by default NotAMethod,
             but is overridden for PolyTypes, MethodTypes, and TermRef types.
             (the reason why we deviate from the "final-method-with-pattern-match-in-base-class"
@@ -1857,16 +1856,16 @@ object Types extends TypeUtils, TypeApplications:
              is improved using an OO scheme).
         """
 
-        open def dropAnnot(cls: Symbol)(using Context): Type =
+        def dropAnnot(cls: Symbol)(using Context): Type =
             """ Drop annotation of given `cls` from this type"""
             match stripTypeVar:
             case AnnotatedType(pre, annot) as _self_ :
                 if (annot.symbol `eq` cls): pre else: _self_.derivedAnnotatedType(pre.dropAnnot(cls), annot)
             case _: self
 
-        open def dropRepeatedAnnot(using Context): Type = dropAnnot(defn.RepeatedAnnot)
+        def dropRepeatedAnnot(using Context): Type = dropAnnot(defn.RepeatedAnnot)
 
-        open def annotatedToRepeated(using Context): Type =
+        def annotatedToRepeated(using Context): Type =
             """ A translation from types of original parameter ValDefs to the types
                 of parameters in MethodTypes.
                 Translates `Seq[T] @repeated` or `Array[T] @repeated` to `<repeated>[T]`.
@@ -1882,18 +1881,18 @@ object Types extends TypeUtils, TypeApplications:
                 tp.translateParameterized(typeSym, defn.RepeatedParamClass)
             case _: self
 
-        open def coveringSet(using Context): Set[Symbol] =
+        def coveringSet(using Context): Set[Symbol] =
             """ The set of distinct symbols referred to by this type, after all aliases are expanded"""
             (new CoveringSetAccumulator).apply(Set.empty[Symbol], self)
 
-        open def typeSize(using Context): Int =
+        def typeSize(using Context): Int =
             """ The number of applications and refinements in this type, after all aliases are expanded"""
             (new TypeSizeAccumulator).apply(0, self)
 
         open def toText(printer: Printer): Text = printer.toText(self)
         """ Convert to text"""
 
-        open def showWithUnderlying(n: Int = 1)(using Context): String =
+        def showWithUnderlying(n: Int = 1)(using Context): String =
             """ Utility method to show the underlying type of a TypeProxy chain together
                 with the proxy type itself.
             """
@@ -1901,7 +1900,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: TypeProxy) if n > 0: s"{show} with underlying {tp.underlying.showWithUnderlying(n - 1)}"
             case _: show
 
-        open def simplified(using Context): Type =
+        def simplified(using Context): Type =
             """ A simplified version of this type which is equivalent wrt =:= to this type.
                 This applies a typemap to the type which (as all typemaps) follows type
                 variable instances and reduces typerefs over refined types. It also
@@ -1944,7 +1943,7 @@ object Types extends TypeUtils, TypeApplications:
             """
             (self `eq` that.asInstanceOf[AnyRef]) or self.iso(that, bs)
 
-        #[protected]# open def iso(that: Any, bs: BinderPairs): Boolean = self.equals(that)
+        #[protected]# def iso(that: Any, bs: BinderPairs): Boolean = self.equals(that)
         """ Is `this` isomorphic to `that`, assuming pairs of matching binders `bs`?
             It is assumed that `this.ne(that)`.
         """
@@ -1958,7 +1957,7 @@ object Types extends TypeUtils, TypeApplications:
         def computeHash(bs: Binders): Int
         """ Compute hashcode relative to enclosing binders `bs`"""
 
-        open def hashIsStable: Boolean = True
+        def hashIsStable: Boolean = True
         """ Is the `hash` of this type the same for all possible sequences of enclosing binders?"""
 
     # end Type
@@ -1985,9 +1984,9 @@ object Types extends TypeUtils, TypeApplications:
             case TypeBounds(_, hi): hi
             case st: st
 
-        open def superTypeNormalized(using Context): Type = superType.normalized
+        def superTypeNormalized(using Context): Type = superType.normalized
 
-        open def translucentSuperType(using Context): Type = superType
+        def translucentSuperType(using Context): Type = superType
         """ Same as superType, except for two differences:
              - opaque types are treated as transparent aliases
              - applied type are matchtype-reduced if possible
@@ -2061,13 +2060,13 @@ object Types extends TypeUtils, TypeApplications:
         """ A marker trait for types that are guaranteed to contain only a
             single non-null value (they might contain null in addition).
         """
-        open def isOverloaded(using Context): Boolean = False
+        def isOverloaded(using Context): Boolean = False
 
     trait BindingType extends Type:
         """ A trait for types that bind other types that refer to them.
             Instances are: LambdaType, RecType.
         """
-        override open def identityHash(bs: Binders): Int =
+        override def identityHash(bs: Binders): Int =
             """ If this type is in `bs`, a hashcode based on its position in `bs`.
                 Otherise the standard identity hash.
             """
@@ -2078,7 +2077,7 @@ object Types extends TypeUtils, TypeApplications:
 
             avoidSpecialHashes(if (bs == None): System.identityHashCode(self) else: recur(1, bs.tp, bs.next))
 
-        open def equalBinder(that: BindingType, bs: BinderPairs): Boolean =
+        def equalBinder(that: BindingType, bs: BinderPairs): Boolean =
             (self `eq` that) or bs != None and bs.matches(self, that)
 
     trait ProtoType extends Type:
@@ -2092,13 +2091,13 @@ object Types extends TypeUtils, TypeApplications:
             captures the given context `ctx`.
         """
 
-        override open def dropIfProto = WildcardType
+        override def dropIfProto = WildcardType
 
     trait NarrowCached extends Type:
         """ Implementations of this trait cache the results of `narrow` if the owner is RootClass."""
         private var myNarrow: TermRef | Null := None
 
-        override open def narrow(using Context)(owner: Symbol): TermRef =
+        override def narrow(using Context)(owner: Symbol): TermRef =
             if owner == defn.RootClass:
                 if myNarrow == None: myNarrow := super.narrow(owner)
                 myNarrow.nn
@@ -2198,7 +2197,7 @@ object Types extends TypeUtils, TypeApplications:
             if checkedPeriod != Nowhere: checkedPeriod := ctx.period
             result
 
-        open def denotationIsCurrent(using Context): Boolean =
+        def denotationIsCurrent(using Context): Boolean =
             """ There is a denotation computed which is valid (somewhere in) the
                 current run.
             """
@@ -2432,7 +2431,7 @@ object Types extends TypeUtils, TypeApplications:
                 case _: False
         end infoDependsOnPrefix
 
-        open def isPrefixDependentMemberRef(using Context): Boolean =
+        def isPrefixDependentMemberRef(using Context): Boolean =
             """ Is this a reference to a class or object member with an info that might depend
                 on the prefix?
             """
@@ -2440,7 +2439,7 @@ object Types extends TypeUtils, TypeApplications:
             case (sym: Symbol): infoDependsOnPrefix(sym, prefix)
             case _: True
 
-        open def reduceProjection(using Context): Type =
+        def reduceProjection(using Context): Type =
             """ Reduce a type ref P # X, where X is a type alias and P is a refined type or
                 a class type. If P is a refined type `T { X = U; ... }`, reduce P to U,
                 provided U does not refer with a RecThis to the same refined type. If P is a
@@ -2479,7 +2478,7 @@ object Types extends TypeUtils, TypeApplications:
                     finally: ctx.pendingUnderlying -= self
             finally: ctx.base.underlyingRecursions -= 1
 
-        open def argForParam(pre: Type, widenAbstract: Boolean = False)(using Context): Type =
+        def argForParam(pre: Type, widenAbstract: Boolean = False)(using Context): Type =
             """ The argument corresponding to class type parameter `tparam` as seen from
                 prefix `pre`. Can produce a TypeBounds type if `widenAbstract` is true,
                 or prefix is an & or | type and parameter is non-variant.
@@ -2634,7 +2633,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override open def equals(that: Any): Boolean = equals(that, None)
 
-        override open def iso(that: Any, bs: BinderPairs): Boolean =
+        override def iso(that: Any, bs: BinderPairs): Boolean =
             match that:
             case (that: NamedType):
                 designator.equals(that.designator) and isTerm == that.isTerm and prefix.equals(that.prefix, bs)
@@ -2642,7 +2641,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override open def computeHash(bs: Binders): Int = doHash(bs, designator, prefix)
 
-        override open def hashIsStable: Boolean =
+        override def hashIsStable: Boolean =
             if (myStableHash == 0): myStableHash := if (prefix.hashIsStable): 1 else: -1
             myStableHash > 0
 
@@ -2787,7 +2786,7 @@ object Types extends TypeUtils, TypeApplications:
             """
             apply(prefix, designatorFor(prefix, name, denot)).withDenot(denot)
 
-    open class InvalidPrefix extends Exception
+    class InvalidPrefix extends Exception
 
     # --- Other SingletonTypes: ThisType/SuperType/ConstantType ---------------------------
 
@@ -2950,10 +2949,10 @@ object Types extends TypeUtils, TypeApplications:
                 and parent.equals(that.parent, bs)
             case _: False
 
-    open class CachedRefinedType(parent: Type, refinedName: Name, refinedInfo: Type) extends RefinedType(parent, refinedName, refinedInfo)
+    class CachedRefinedType(parent: Type, refinedName: Name, refinedInfo: Type) extends RefinedType(parent, refinedName, refinedInfo)
 
-    open class PreciseRefinedType(parent: Type, refinedName: Name, refinedInfo: Type) extends RefinedType(parent, refinedName, refinedInfo):
-        override open def isPrecise = True
+    class PreciseRefinedType(parent: Type, refinedName: Name, refinedInfo: Type) extends RefinedType(parent, refinedName, refinedInfo):
+        override def isPrecise = True
 
         override open def newLikeThis(parent: Type, refinedName: Name, refinedInfo: Type)(using Context): Type =
             PreciseRefinedType(parent, refinedName, refinedInfo)
@@ -2971,7 +2970,7 @@ object Types extends TypeUtils, TypeApplications:
             assert(not ctx.erasedTypes)
             unique(new PreciseRefinedType(parent, name, info)).checkInst
 
-    open class RecType(parentExp: RecType => Type) extends RefinedOrRecType, BindingType:
+    class RecType(parentExp: RecType => Type) extends RefinedOrRecType, BindingType:
         """ A recursive type. Instances should be constructed via the companion object.
 
             @param parentExp A function that, given a recursive type R, produces a type
@@ -2999,23 +2998,23 @@ object Types extends TypeUtils, TypeApplications:
         """
         # See discussion in findMember#goRec why this field is needed
         private[Types] var openedWithPrefix: Type := NoType
-        open val parent: Type = parentExp(self: @unchecked)
+        val parent: Type = parentExp(self: @unchecked)
         private var myRecThis: RecThis | Null := None
 
-        open def recThis: RecThis =
+        def recThis: RecThis =
             if (myRecThis == None): myRecThis := new RecThisImpl(self)
             myRecThis.nn
 
         override open def underlying(using Context): Type = parent
 
-        open def derivedRecType(parent: Type)(using Context): RecType =
+        def derivedRecType(parent: Type)(using Context): RecType =
             if (parent `eq` self.parent): self else: RecType(rt => parent.substRecThis(self, rt.recThis))
 
-        open def rebind(parent: Type)(using Context): Type =
+        def rebind(parent: Type)(using Context): Type =
             if (parent `eq` self.parent): self
             else: RecType.closeOver(rt => parent.substRecThis(self, rt.recThis))
 
-        open def isReferredToBy(tp: Type)(using Context): Boolean =
+        def isReferredToBy(tp: Type)(using Context): Boolean =
             refacc =
                 new TypeAccumulator[Boolean]:
                     override def apply(x: Boolean, tp: Type) =
@@ -3029,14 +3028,14 @@ object Types extends TypeUtils, TypeApplications:
             refacc.apply(False, tp)
 
         override open def computeHash(bs: Binders): Int = doHash(new SomeBinders(self, bs), parent)
-        override open def hashIsStable: Boolean = False
+        override def hashIsStable: Boolean = False
         # this is a conservative observation. By construction RecTypes contain at least
         # one RecThis occurrence. Since `stableHash` does not keep track of enclosing
         # bound types, it will return "unstable" for this occurrence and this would propagate.
 
         override open def equals(that: Any): Boolean = equals(that, None)
 
-        override open def iso(that: Any, bs: BinderPairs): Boolean =
+        override def iso(that: Any, bs: BinderPairs): Boolean =
             match that:
             case (that: RecType): parent.equals(that.parent, new SomeBinderPairs(self, that, bs))
             case _: False
@@ -3131,14 +3130,14 @@ object Types extends TypeUtils, TypeApplications:
         def tp1: Type
         def tp2: Type
 
-        open def derivedAndOrType(tp1: Type, tp2: Type)(using Context) =
+        def derivedAndOrType(tp1: Type, tp2: Type)(using Context) =
             if ((tp1 `eq` self.tp1) and (tp2 `eq` self.tp2)): self
             else:
                 match self:
                 case (tp: OrType): OrType.make(tp1, tp2, tp.isSoft)
                 case (tp: AndType): AndType.make(tp1, tp2, checkValid = True)
 
-        override open def hashIsStable: Boolean = tp1.hashIsStable and tp2.hashIsStable
+        override def hashIsStable: Boolean = tp1.hashIsStable and tp2.hashIsStable
 
     abstract case class AndType(tp1: Type, tp2: Type) extends AndOrType:
         def isAnd: Boolean = True
@@ -3452,7 +3451,7 @@ object Types extends TypeUtils, TypeApplications:
         def isHigherKinded: Boolean = isInstanceOf[TypeProxy]
         private var myParamRefs: List[ParamRefType] | Null := None
 
-        open def paramRefs: List[ParamRefType] =
+        def paramRefs: List[ParamRefType] =
             if myParamRefs == None:
                 def recur(paramNames: List[ThisName], i: Int): List[ParamRefType] =
                     match paramNames:
@@ -3472,7 +3471,7 @@ object Types extends TypeUtils, TypeApplications:
 
         def companion: LambdaTypeCompanion[ThisName, PInfo, This]
 
-        open def integrate(tparams: List[ParamInfo], tp: Type)(using Context): Type =
+        def integrate(tparams: List[ParamInfo], tp: Type)(using Context): Type =
             """ The type `[tparams := paramRefs] tp`, where `tparams` can be
                 either a list of type parameter symbols or a list of lambda parameters
 
@@ -3727,29 +3726,29 @@ object Types extends TypeUtils, TypeApplications:
                 if ((result & Provisional) == 0): myParamDependencyStatus := result
                 (result & StatusMask).toByte
 
-        open def isResultDependent(using Context): Boolean =
+        def isResultDependent(using Context): Boolean =
             """ Does result type contain references to parameters of this method type,
                 which cannot be eliminated by de-aliasing?
             """
             dependencyStatus == TrueDeps
 
-        open def isParamDependent(using Context): Boolean =
+        def isParamDependent(using Context): Boolean =
             """ Does one of the parameter types contain references to earlier parameters
                 of this method type which cannot be eliminated by de-aliasing?
             """
             paramDependencyStatus == TrueDeps
 
-        open def looksResultDependent(using Context): Boolean =
+        def looksResultDependent(using Context): Boolean =
             """ Like isResultDependent, but without attempt to eliminate dependencies with de-aliasing"""
             (dependencyStatus & StatusMask) != NoDeps
 
-        open def looksParamDependent(using Context): Boolean =
+        def looksParamDependent(using Context): Boolean =
             """ Like isParamDependent, but without attempt to eliminate dependencies with de-aliasing"""
             (paramDependencyStatus & StatusMask) != NoDeps
 
-        open def newParamRef(n: Int): TermParamRef = new TermParamRefImpl(self, n)
+        def newParamRef(n: Int): TermParamRef = new TermParamRefImpl(self, n)
 
-        open def nonDependentResultApprox(using Context): Type =
+        def nonDependentResultApprox(using Context): Type =
             """ The least supertype of `resultType` that does not contain parameter dependencies"""
             if isResultDependent:
                 object dropDependencies extends ApproximatingTypeMap:
@@ -3771,7 +3770,7 @@ object Types extends TypeUtils, TypeApplications:
                 dropDependencies(resultType)
             else: resultType
 
-        open def allParamNamesSynthetic =
+        def allParamNamesSynthetic =
             """ Are all parameter names synthetic?"""
             paramNames.zipWithIndex.forall((name, i) => name == nme.syntheticParamName(i))
 
@@ -3804,7 +3803,7 @@ object Types extends TypeUtils, TypeApplications:
         def syntheticParamName(n: Int): N
         @sharable private val memoizedNames = mutable.Map.empty[Int, List[N]]
 
-        open def syntheticParamNames(n: Int): List[N] =
+        def syntheticParamNames(n: Int): List[N] =
             synchronized(memoizedNames.getOrElseUpdate(n, (0 `until` n).map(syntheticParamName).toList))
 
         def apply(paramNames: List[N])(paramInfosExp: LT => List[PInfo], resultTypeExp: LT => Type)(using Context): LT
@@ -3820,7 +3819,7 @@ object Types extends TypeUtils, TypeApplications:
 
         #[protected]# def toPInfo(tp: Type)(using Context): PInfo
 
-        open def fromParams[PI <: ParamInfo.Of[N]](params: List[PI], resultType: Type)(using Context): Type =
+        def fromParams[PI <: ParamInfo.Of[N]](params: List[PI], resultType: Type)(using Context): Type =
             if (params.isEmpty): resultType
             else:
                 apply(params.map(_.paramName))(
@@ -3829,28 +3828,28 @@ object Types extends TypeUtils, TypeApplications:
                 )
 
     abstract class TermLambdaCompanion[LT <: TermLambda] extends LambdaTypeCompanion[TermName, Type, LT]:
-        open def toPInfo(tp: Type)(using Context): Type = tp
-        open def syntheticParamName(n: Int): TermName = nme.syntheticParamName(n)
+        def toPInfo(tp: Type)(using Context): Type = tp
+        def syntheticParamName(n: Int): TermName = nme.syntheticParamName(n)
 
     abstract class TypeLambdaCompanion[LT <: TypeLambda] extends LambdaTypeCompanion[TypeName, TypeBounds, LT]:
-        open def toPInfo(tp: Type)(using Context): TypeBounds =
+        def toPInfo(tp: Type)(using Context): TypeBounds =
             match (tp: @unchecked):
             case (tp: TypeBounds): tp
             case (tp: ErrorType): TypeAlias(tp)
 
-        open def syntheticParamName(n: Int): TypeName = tpnme.syntheticTypeParamName(n)
+        def syntheticParamName(n: Int): TypeName = tpnme.syntheticTypeParamName(n)
 
     abstract class MethodTypeCompanion(open val prefixString: String) extends TermLambdaCompanion[MethodType]:
         private val _self_ : {self} = self
 
-        open def fromSymbols(params: List[Symbol], resultType: Type)(using Context): MethodType =
+        def fromSymbols(params: List[Symbol], resultType: Type)(using Context): MethodType =
             " Produce method type from parameter symbols, with special mappings for repeated\n and inline parameters:\n  - replace `@repeated` annotations on Seq or Array types by <repeated> types\n  - map into annotations to \\$into annotations\n  - add `@inlineParam` to inline parameters\n  - add `@erasedParam` to erased parameters\n  - map `T @\\$into` types to `into[T]`"
             apply(params.map(_.name.asTermName))(
                 tl => params.map(p => tl.integrate(params, adaptParamInfo(p))),
                 tl => tl.integrate(params, resultType)
             )
 
-        open def adaptParamInfo(param: Symbol, pinfo: Type)(using Context): Type =
+        def adaptParamInfo(param: Symbol, pinfo: Type)(using Context): Type =
             """ Adapt info of parameter symbol to be integrated into corresponding MethodType
                 using the scheme described in `fromSymbols`.
             """
@@ -3867,12 +3866,12 @@ object Types extends TypeUtils, TypeApplications:
                 paramType := addAnnotation(paramType, defn.ConsumeAnnot, param)
             paramType
 
-        open def adaptParamInfo(param: Symbol)(using Context): Type = adaptParamInfo(param, param.info)
+        def adaptParamInfo(param: Symbol)(using Context): Type = adaptParamInfo(param, param.info)
 
         open def apply(paramNames: List[TermName])(paramInfosExp: MethodType => List[Type], resultTypeExp: MethodType => Type)(using Context): MethodType =
             checkValid(unique(new CachedMethodType(paramNames)(paramInfosExp, resultTypeExp, _self_)))
 
-        open def checkValid(mt: MethodType)(using Context): {mt} =
+        def checkValid(mt: MethodType)(using Context): {mt} =
             if (Config.checkMethodTypes):
                 for (paramInfo, idx) in mt.paramInfos.zipWithIndex:
                     paramInfo.foreachPart:
@@ -3880,7 +3879,7 @@ object Types extends TypeUtils, TypeApplications:
                         case _: ()
             mt
 
-        open def checkValid2(mt: MethodType)(using Context): {mt} =
+        def checkValid2(mt: MethodType)(using Context): {mt} =
             """ Not safe to use in general: Check that all references to an enclosing
                 TermParamRef name point to that TermParamRef
             """
@@ -3930,14 +3929,14 @@ object Types extends TypeUtils, TypeApplications:
         type PInfo = TypeBounds
         type This >: {self} <: TypeLambda
         type ParamRefType = TypeParamRef
-        open def isResultDependent(using Context): Boolean = True
-        open def isParamDependent(using Context): Boolean = True
-        open def newParamRef(n: Int): TypeParamRef = new TypeParamRefImpl(self, n)
+        def isResultDependent(using Context): Boolean = True
+        def isParamDependent(using Context): Boolean = True
+        def newParamRef(n: Int): TypeParamRef = new TypeParamRefImpl(self, n)
 
         @threadUnsafe open lazy val typeParams: List[LambdaParam] =
             paramNames.indices.toList.map(new LambdaParam(self, _))
 
-        open def derivedLambdaAbstraction(paramNames: List[TypeName], paramInfos: List[TypeBounds], resType: Type)(using Context): Type =
+        def derivedLambdaAbstraction(paramNames: List[TypeName], paramInfos: List[TypeBounds], resType: Type)(using Context): Type =
             match resType:
             case (resType: AliasingBounds):
                 resType.derivedAlias(newLikeThis(paramNames, paramInfos, resType.alias))
@@ -3948,7 +3947,7 @@ object Types extends TypeUtils, TypeApplications:
                 )
             case _: derivedLambdaType(paramNames, paramInfos, resType)
 
-    open class HKTypeLambda(open val paramNames: List[TypeName], @constructorOnly variances: List[Variance])(paramInfosExp: HKTypeLambda => List[TypeBounds], resultTypeExp: HKTypeLambda => Type) extends HKLambda, TypeLambda:
+    class HKTypeLambda(val paramNames: List[TypeName], @constructorOnly variances: List[Variance])(paramInfosExp: HKTypeLambda => List[TypeBounds], resultTypeExp: HKTypeLambda => Type) extends HKLambda, TypeLambda:
         """ A type lambda of the form `[X_0 B_0, ..., X_n B_n] => T`
 
             @param  paramNames      The names `X_0`, ..., `X_n`
@@ -3964,20 +3963,18 @@ object Types extends TypeUtils, TypeApplications:
             Variances are stored in the `typeParams` list of the lambda.
         """
         type This = HKTypeLambda
-        open def companion: {HKTypeLambda} = HKTypeLambda
-        open val paramInfos: List[TypeBounds] = paramInfosExp(self: @unchecked)
-        open val resType: Type = resultTypeExp(self: @unchecked)
+        def companion: {HKTypeLambda} = HKTypeLambda
+        val paramInfos: List[TypeBounds] = paramInfosExp(self: @unchecked)
+        val resType: Type = resultTypeExp(self: @unchecked)
 
         private def setVariances(tparams: List[LambdaParam], vs: List[Variance]): Unit =
             if tparams.nonEmpty:
                 tparams.head.declaredVariance := vs.head
                 setVariances(tparams.tail, vs.tail)
 
-        override open val isDeclaredVarianceLambda = variances.nonEmpty
+        override val isDeclaredVarianceLambda = variances.nonEmpty
         if isDeclaredVarianceLambda: setVariances(typeParams, variances)
-
-        open def declaredVariances =
-            if isDeclaredVarianceLambda: typeParams.map(_.declaredVariance) else: Nil
+        def declaredVariances = if isDeclaredVarianceLambda: typeParams.map(_.declaredVariance) else: Nil
 
         override open def computeHash(bs: Binders): Int =
             doHash(new SomeBinders(self, bs), declaredVariances ::: paramNames, resType, paramInfos)
@@ -4001,7 +3998,7 @@ object Types extends TypeUtils, TypeApplications:
                 x => resType.subst(self, x)
             )
 
-        open def withVariances(variances: List[Variance])(using Context): This =
+        def withVariances(variances: List[Variance])(using Context): This =
             newLikeThis(paramNames, variances, paramInfos, resType)
 
         #[protected]# open def prefixString: String = "HKTypeLambda"
@@ -4014,20 +4011,20 @@ object Types extends TypeUtils, TypeApplications:
         assert(resType.isInstanceOf[TermType], self)
         assert(paramNames.nonEmpty)
 
-    open class PolyType(open val paramNames: List[TypeName])(paramInfosExp: PolyType => List[TypeBounds], resultTypeExp: PolyType => Type) extends MethodOrPoly, TypeLambda:
+    class PolyType(val paramNames: List[TypeName])(paramInfosExp: PolyType => List[TypeBounds], resultTypeExp: PolyType => Type) extends MethodOrPoly, TypeLambda:
         """ The type of a polymorphic method. It has the same form as HKTypeLambda,
             except it applies to terms and parameters do not have variances.
         """
         type This = PolyType
-        open def companion: {PolyType} = PolyType
-        open val paramInfos: List[TypeBounds] = paramInfosExp(self: @unchecked)
-        open val resType: Type = resultTypeExp(self: @unchecked)
+        def companion: {PolyType} = PolyType
+        val paramInfos: List[TypeBounds] = paramInfosExp(self: @unchecked)
+        val resType: Type = resultTypeExp(self: @unchecked)
         assert(resType.isInstanceOf[TermType], self)
         assert(paramNames.nonEmpty)
-        override open def isContextualMethod = resType.isContextualMethod
-        override open def isImplicitMethod = resType.isImplicitMethod
+        override def isContextualMethod = resType.isContextualMethod
+        override def isImplicitMethod = resType.isImplicitMethod
 
-        open def flatten(using Context): PolyType =
+        def flatten(using Context): PolyType =
             """ Merge nested polytypes into one polytype. nested polytypes are normally not supported
                 but can arise as temporary data structures.
             """
@@ -4348,13 +4345,13 @@ object Types extends TypeUtils, TypeApplications:
         type BT <: Type
         val binder: BT
         def copyBoundType(bt: BT): Type
-        override open def hashIsStable: Boolean = False
+        override def hashIsStable: Boolean = False
 
     abstract class ParamRef extends BoundType, CoreCapability:
         type BT <: LambdaType
         def paramNum: Int
-        open def paramName: binder.ThisName = binder.paramNames(paramNum)
-        open def paramInfo: binder.PInfo = binder.paramInfos(paramNum)
+        def paramName: binder.ThisName = binder.paramNames(paramNum)
+        def paramInfo: binder.PInfo = binder.paramInfos(paramNum)
 
         override open def underlying(using Context): Type =
             # This can be called while we're initializing `binder.paramInfos`, at which point it's null
@@ -4364,7 +4361,7 @@ object Types extends TypeUtils, TypeApplications:
         override open def computeHash(bs: Binders): Int = doHash(paramNum, binder.identityHash(bs))
         override open def equals(that: Any): Boolean = equals(that, None)
 
-        override open def iso(that: Any, bs: BinderPairs): Boolean =
+        override def iso(that: Any, bs: BinderPairs): Boolean =
             match that:
             case (that: ParamRef): paramNum == that.paramNum and binder.equalBinder(that.binder, bs)
             case _: False
@@ -4468,7 +4465,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override def toString: String = s"SkolemType({hashCode})"
 
-    open class QualSkolemType(info: Type) extends SkolemType(info):
+    class QualSkolemType(info: Type) extends SkolemType(info):
         """ A skolem type used to wrap the type of the qualifier of a selection.
 
             When typing a selection `e.f`, if `e` is unstable then we unconditionally
@@ -4476,7 +4473,7 @@ object Types extends TypeUtils, TypeApplications:
             [[TypeOps#asSeenFrom]] may treat it specially for optimization purposes,
             see its implementation for more details.
         """
-        override open def derivedSkolemType(info: Type)(using Context): SkolemType =
+        override def derivedSkolemType(info: Type)(using Context): SkolemType =
             if (info `eq` self.info): self else: QualSkolemType(info)
 
     object QualSkolemType:
@@ -4784,7 +4781,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override def computeHash(bs: Binders): Int = doHash(bs, scrutinee, bound :: cases)
 
-    open class CachedMatchType(bound: Type, scrutinee: Type, cases: List[Type]) extends MatchType(bound, scrutinee, cases)
+    class CachedMatchType(bound: Type, scrutinee: Type, cases: List[Type]) extends MatchType(bound, scrutinee, cases)
 
     object MatchType:
         def apply(bound: Type, scrutinee: Type, cases: List[Type])(using Context): MatchType =
@@ -5082,7 +5079,7 @@ object Types extends TypeUtils, TypeApplications:
 
         override def toString: String = s"ClassInfo({prefix}, {cls}, {declaredParents})"
 
-    open class CachedClassInfo(prefix: Type, cls: ClassSymbol, declaredParents: List[Type], decls: Scope, selfInfo: TypeOrSymbol) extends ClassInfo(prefix, cls, declaredParents, decls, selfInfo)
+    class CachedClassInfo(prefix: Type, cls: ClassSymbol, declaredParents: List[Type], decls: Scope, selfInfo: TypeOrSymbol) extends ClassInfo(prefix, cls, declaredParents, decls, selfInfo)
 
     class TempClassInfo(prefix: Type, cls: ClassSymbol, decls: Scope, selfInfo: TypeOrSymbol) extends CachedClassInfo(prefix, cls, Nil, decls, selfInfo):
         """ A class for temporary class infos where `parents` are not yet known"""
@@ -5165,27 +5162,27 @@ object Types extends TypeUtils, TypeApplications:
             case (that: TypeBounds): lo.equals(that.lo, bs) and hi.equals(that.hi, bs)
             case _: False
 
-    open class RealTypeBounds(lo: Type, hi: Type) extends TypeBounds(lo, hi)
+    class RealTypeBounds(lo: Type, hi: Type) extends TypeBounds(lo, hi)
 
-    abstract class AliasingBounds(open val alias: Type) extends TypeBounds(alias, alias):
+    abstract class AliasingBounds(val alias: Type) extends TypeBounds(alias, alias):
         """ Common supertype of `TypeAlias` and `MatchAlias`"""
-        open def derivedAlias(alias: Type)(using Context): AliasingBounds =
+        def derivedAlias(alias: Type)(using Context): AliasingBounds =
             if alias `eq` self.alias: self else: AliasingBounds(alias)
 
         override open def computeHash(bs: Binders): Int = doHash(bs, alias)
-        override open def hashIsStable: Boolean = alias.hashIsStable
+        override def hashIsStable: Boolean = alias.hashIsStable
 
-        override open def iso(that: Any, bs: BinderPairs): Boolean =
+        override def iso(that: Any, bs: BinderPairs): Boolean =
             match that:
             case (that: AliasingBounds): self.isTypeAlias == that.isTypeAlias and alias.equals(that.alias, bs)
             case _: False
 
         override open def toString = s"{getClass.getSimpleName}({alias})"
 
-    open class TypeAlias(alias: Type) extends AliasingBounds(alias)
+    class TypeAlias(alias: Type) extends AliasingBounds(alias)
     """    = T"""
 
-    open class MatchAlias(alias: Type) extends AliasingBounds(alias):
+    class MatchAlias(alias: Type) extends AliasingBounds(alias):
         """    = T     where `T` is a `MatchType`
 
             Match aliases are treated differently from type aliases. Their sides are mutually
@@ -5193,7 +5190,7 @@ object Types extends TypeUtils, TypeApplications:
             If we assumed full substitutivity, we would have to reject all recursive match
             aliases (or else take the jump and allow full recursive types).
         """
-        override open def isMatchAlias(using Context): Boolean = True
+        override def isMatchAlias(using Context): Boolean = True
 
     object TypeBounds:
         def apply(lo: Type, hi: Type)(using Context): TypeBounds = unique(new RealTypeBounds(lo, hi))
@@ -5269,7 +5266,7 @@ object Types extends TypeUtils, TypeApplications:
             case (that: AnnotatedType): parent.equals(that.parent, bs) and annot.equals(that.annot)
             case _: False
 
-    open class CachedAnnotatedType(parent: Type, annot: Annotation) extends AnnotatedType(parent, annot)
+    class CachedAnnotatedType(parent: Type, annot: Annotation) extends AnnotatedType(parent, annot)
 
     object AnnotatedType:
         def make(underlying: Type, annots: List[Annotation])(using Context): Type =
@@ -5314,7 +5311,7 @@ object Types extends TypeUtils, TypeApplications:
         def msg(using Context): Message
         """ An explanation of the cause of the failure"""
 
-        open def explanation(using Context): String = msg.message
+        def explanation(using Context): String = msg.message
         """ An explanation of the cause of the failure as a string"""
 
     object ErrorType:
@@ -5327,7 +5324,7 @@ object Types extends TypeUtils, TypeApplications:
             et
     end ErrorType
 
-    open class PreviousErrorType extends ErrorType:
+    class PreviousErrorType extends ErrorType:
         open def msg(using Context): Message =
             match ctx.base.errorTypeMsg.get(self):
             case Some(m): m
@@ -5541,7 +5538,7 @@ object Types extends TypeUtils, TypeApplications:
             itself can be omitted? Overridden in TypeOps#avoid.
         """
 
-        #[protected]# open def stopBecauseStaticOrLocal(tp: NamedType)(using Context): Boolean =
+        #[protected]# def stopBecauseStaticOrLocal(tp: NamedType)(using Context): Boolean =
             (tp.prefix `eq` NoPrefix) or:
                 stop = stopAt
                 stop == StopAt.Static and tp.currentSymbol.isStatic and isStaticPrefix(tp.prefix)
@@ -5562,7 +5559,7 @@ object Types extends TypeUtils, TypeApplications:
         """
         private val thisMap: {self} = self
 
-        open def mapFutureElements: Boolean = True
+        def mapFutureElements: Boolean = True
         """ Hook to control behavior on capture set variables.
             If true, install the map on capture set variables so that future elements are also mapped.
             If false, just map the elements currently present in the capture set variable.
@@ -5602,55 +5599,51 @@ object Types extends TypeUtils, TypeApplications:
         def apply(tp: Type): Type
         #[protected]# open def derivedSelect(tp: NamedType, pre: Type): Type = tp.derivedSelect(pre)
 
-        #[protected]# open def derivedRefinedType(tp: RefinedType, parent: Type, info: Type): Type =
+        #[protected]# def derivedRefinedType(tp: RefinedType, parent: Type, info: Type): Type =
             tp.derivedRefinedType(parent, tp.refinedName, info)
 
-        #[protected]# open def derivedRecType(tp: RecType, parent: Type): Type = tp.rebind(parent)
-        #[protected]# open def derivedAlias(tp: AliasingBounds, alias: Type): Type = tp.derivedAlias(alias)
+        #[protected]# def derivedRecType(tp: RecType, parent: Type): Type = tp.rebind(parent)
+        #[protected]# def derivedAlias(tp: AliasingBounds, alias: Type): Type = tp.derivedAlias(alias)
 
         #[protected]# open def derivedTypeBounds(tp: TypeBounds, lo: Type, hi: Type): Type =
             tp.derivedTypeBounds(lo, hi)
 
-        #[protected]# open def derivedSuperType(tp: SuperType, thistp: Type, supertp: Type): Type =
+        #[protected]# def derivedSuperType(tp: SuperType, thistp: Type, supertp: Type): Type =
             tp.derivedSuperType(thistp, supertp)
 
-        #[protected]# open def derivedAppliedType(tp: AppliedType, tycon: Type, args: List[Type]): Type =
+        #[protected]# def derivedAppliedType(tp: AppliedType, tycon: Type, args: List[Type]): Type =
             tp.derivedAppliedType(tycon, args)
 
-        #[protected]# open def derivedAndType(tp: AndType, tp1: Type, tp2: Type): Type =
+        #[protected]# def derivedAndType(tp: AndType, tp1: Type, tp2: Type): Type =
             tp.derivedAndType(tp1, tp2)
 
-        #[protected]# open def derivedOrType(tp: OrType, tp1: Type, tp2: Type): Type =
-            tp.derivedOrType(tp1, tp2)
+        #[protected]# def derivedOrType(tp: OrType, tp1: Type, tp2: Type): Type = tp.derivedOrType(tp1, tp2)
 
-        #[protected]# open def derivedAndOrType(tp: AndOrType, tp1: Type, tp2: Type): Type =
+        #[protected]# def derivedAndOrType(tp: AndOrType, tp1: Type, tp2: Type): Type =
             tp.derivedAndOrType(tp1, tp2)
 
-        #[protected]# open def derivedMatchType(tp: MatchType, bound: Type, scrutinee: Type, cases: List[Type]): Type =
+        #[protected]# def derivedMatchType(tp: MatchType, bound: Type, scrutinee: Type, cases: List[Type]): Type =
             tp.derivedMatchType(bound, scrutinee, cases)
 
-        #[protected]# open def derivedAnnotatedType(tp: AnnotatedType, underlying: Type, annot: Annotation): Type =
+        #[protected]# def derivedAnnotatedType(tp: AnnotatedType, underlying: Type, annot: Annotation): Type =
             tp.derivedAnnotatedType(underlying, annot)
 
-        #[protected]# open def derivedCapturingType(tp: Type, parent: Type, refs: CaptureSet): Type =
+        #[protected]# def derivedCapturingType(tp: Type, parent: Type, refs: CaptureSet): Type =
             tp.derivedCapturingType(parent, refs)
 
-        #[protected]# open def derivedWildcardType(tp: WildcardType, bounds: Type): Type =
+        #[protected]# def derivedWildcardType(tp: WildcardType, bounds: Type): Type =
             tp.derivedWildcardType(bounds)
 
-        #[protected]# open def derivedSkolemType(tp: SkolemType, info: Type): Type =
-            tp.derivedSkolemType(info)
+        #[protected]# def derivedSkolemType(tp: SkolemType, info: Type): Type = tp.derivedSkolemType(info)
+        #[protected]# def derivedClassInfo(tp: ClassInfo, pre: Type): Type = tp.derivedClassInfo(pre)
 
-        #[protected]# open def derivedClassInfo(tp: ClassInfo, pre: Type): Type = tp.derivedClassInfo(pre)
-
-        #[protected]# open def derivedJavaArrayType(tp: JavaArrayType, elemtp: Type): Type =
+        #[protected]# def derivedJavaArrayType(tp: JavaArrayType, elemtp: Type): Type =
             tp.derivedJavaArrayType(elemtp)
 
-        #[protected]# open def derivedExprType(tp: ExprType, restpe: Type): Type =
-            tp.derivedExprType(restpe)
+        #[protected]# def derivedExprType(tp: ExprType, restpe: Type): Type = tp.derivedExprType(restpe)
 
         # note: currying needed  because Scala2 does not support param-dependencies
-        #[protected]# open def derivedLambdaType(tp: LambdaType)(formals: List[tp.PInfo], restpe: Type): Type =
+        #[protected]# def derivedLambdaType(tp: LambdaType)(formals: List[tp.PInfo], restpe: Type): Type =
             tp.derivedLambdaType(tp.paramNames, formals, restpe)
 
         #[protected]# open def mapArg(arg: Type, tparam: ParamInfo): Type =
@@ -5666,7 +5659,7 @@ object Types extends TypeUtils, TypeApplications:
                 if ((arg1 `eq` arg) and (otherArgs1 `eq` otherArgs)): args else: arg1 :: otherArgs1
             case nil: nil
 
-        #[protected]# open def mapOverLambda(tp: LambdaType) =
+        #[protected]# def mapOverLambda(tp: LambdaType) =
             restpe = tp.resultType
             saved = variance
             variance := if (defn.MatchCase.isInstance(restpe)): 0 else: -variance
@@ -5674,19 +5667,19 @@ object Types extends TypeUtils, TypeApplications:
             variance := saved
             derivedLambdaType(tp)(ptypes1, self(restpe))
 
-        #[protected]# open def mapOverTypeVar(tp: TypeVar) =
+        #[protected]# def mapOverTypeVar(tp: TypeVar) =
             inst = tp.instanceOpt
             if (inst.exists): apply(inst) else: tp
 
-        open def isRange(tp: Type): Boolean = tp.isInstanceOf[Range]
+        def isRange(tp: Type): Boolean = tp.isInstanceOf[Range]
 
-        #[protected]# open def mapCapturingType(tp: Type, parent: Type, refs: CaptureSet, v: Int): Type =
+        #[protected]# def mapCapturingType(tp: Type, parent: Type, refs: CaptureSet, v: Int): Type =
             saved = variance
             variance := v
             try: derivedCapturingType(tp, self(parent), refs.map(self))
             finally: variance := saved
 
-        open def toTrackableRef(tp: Type): Capability | Null =
+        def toTrackableRef(tp: Type): Capability | Null =
             match tp:
             case CapturingType(_): None
             case (tp: CoreCapability): if tp.isTrackableRef: tp else: toTrackableRef(tp.underlying)
@@ -5740,7 +5733,7 @@ object Types extends TypeUtils, TypeApplications:
                     cs = CaptureSet.ofType(tp1, followResult = False)
                     (cs, isLiteral)
 
-        #[protected]# open def mapConserveSuper(t: TypeProxy): Type =
+        #[protected]# def mapConserveSuper(t: TypeProxy): Type =
             """ Utility method. Maps the supertype of a type proxy. Returns the
                 type proxy itself if the mapping leaves the supertype unchanged.
                 This avoids needless changes in mapped types.
@@ -5823,11 +5816,11 @@ object Types extends TypeUtils, TypeApplications:
 
         open def mapOver(tree: Tree): Tree = treeTypeMap(tree)
 
-        #[protected]# open def mapClassInfo(tp: ClassInfo): Type =
+        #[protected]# def mapClassInfo(tp: ClassInfo): Type =
             """ Can be overridden. By default, only the prefix is mapped."""
             derivedClassInfo(tp, self(tp.prefix))
 
-        open def andThen(f: Type => Type): TypeMap =
+        def andThen(f: Type => Type): TypeMap =
             new TypeMap:
                 override def stopAt = thisMap.stopAt
                 def apply(tp: Type) = f(thisMap(tp))
@@ -5836,7 +5829,7 @@ object Types extends TypeUtils, TypeApplications:
 
     abstract class DeepTypeMap(using Context) extends TypeMap:
         """ A type map that maps also parents and self type of a ClassInfo"""
-        override open def mapClassInfo(tp: ClassInfo): ClassInfo =
+        override def mapClassInfo(tp: ClassInfo): ClassInfo =
             prefix1 = self(tp.prefix)
             inContext(ctx.withOwner(tp.cls)):
                 parents1 = tp.declaredParents.mapConserve(self)
@@ -5888,19 +5881,19 @@ object Types extends TypeUtils, TypeApplications:
             else if lo `eq` hi: lo
             else: Range(lower(lo), upper(hi))
 
-        #[protected]# open def emptyRange = range(defn.NothingType, defn.AnyType)
+        #[protected]# def emptyRange = range(defn.NothingType, defn.AnyType)
 
-        #[protected]# open def lower(tp: Type): Type =
+        #[protected]# def lower(tp: Type): Type =
             match tp:
             case (tp: Range): tp.lo
             case _: tp
 
-        #[protected]# open def upper(tp: Type): Type =
+        #[protected]# def upper(tp: Type): Type =
             match tp:
             case (tp: Range): tp.hi
             case _: tp
 
-        #[protected]# open def rangeToBounds(tp: Type): Type =
+        #[protected]# def rangeToBounds(tp: Type): Type =
             match tp:
             case Range(lo, hi): TypeBounds(lo, hi)
             case _: tp
@@ -5914,20 +5907,20 @@ object Types extends TypeUtils, TypeApplications:
             and use the symbol's type.
         """
 
-        open def isExpandingBounds: Boolean = expandingBounds
+        def isExpandingBounds: Boolean = expandingBounds
         """ Whether it is currently expanding bounds
 
             It is used to avoid following LazyRef in F-Bounds
         """
 
-        #[protected]# open def expandBounds(tp: TypeBounds): Type =
+        #[protected]# def expandBounds(tp: TypeBounds): Type =
             saved = expandingBounds
             expandingBounds := True
             res = range(atVariance(-variance)(reapply(tp.lo)), reapply(tp.hi))
             expandingBounds := saved
             res
 
-        open def tryWiden(tp: NamedType, pre: Type): Type =
+        def tryWiden(tp: NamedType, pre: Type): Type =
             """ Try to widen a named type to its info relative to given prefix `pre`, where possible.
                 The possible cases are listed inline in the code.
             """
@@ -5950,7 +5943,7 @@ object Types extends TypeUtils, TypeApplications:
                 case _: NoType
             case _: NoType
 
-        open def expandParam(tp: NamedType, pre: Type): Type =
+        def expandParam(tp: NamedType, pre: Type): Type =
             """ Expand parameter reference corresponding to prefix `pre`;
                 If the expansion is a wildcard parameter reference, convert its
                 underlying bounds to a range, otherwise return the expansion.
@@ -5980,7 +5973,7 @@ object Types extends TypeUtils, TypeApplications:
                         case TypeBounds(lo, hi): range(lo, hi)
                         case tp: tp
 
-        override #[protected]# open def derivedRefinedType(tp: RefinedType, parent: Type, info: Type): Type =
+        override #[protected]# def derivedRefinedType(tp: RefinedType, parent: Type, info: Type): Type =
             if ((parent `eq` tp.parent) and (info `eq` tp.refinedInfo)): tp
             else:
                 match parent:
@@ -6000,14 +5993,14 @@ object Types extends TypeUtils, TypeApplications:
                         case Range(infoLo, infoHi): propagate(infoLo, infoHi)
                         case _: tp.derivedRefinedType(parent, tp.refinedName, info)
 
-        override #[protected]# open def derivedRecType(tp: RecType, parent: Type): Type =
+        override #[protected]# def derivedRecType(tp: RecType, parent: Type): Type =
             if (parent `eq` tp.parent): tp
             else:
                 match parent:
                 case Range(lo, hi): range(tp.rebind(lo), tp.rebind(hi))
                 case _: tp.rebind(parent)
 
-        override #[protected]# open def derivedAlias(tp: AliasingBounds, alias: Type): Type =
+        override #[protected]# def derivedAlias(tp: AliasingBounds, alias: Type): Type =
             if (alias `eq` tp.alias): tp
             else:
                 match alias:
@@ -6022,10 +6015,10 @@ object Types extends TypeUtils, TypeApplications:
                 else: range(TypeBounds(upper(lo), lower(hi)), TypeBounds(lower(lo), upper(hi)))
             else: tp.derivedTypeBounds(lo, hi)
 
-        override #[protected]# open def derivedSuperType(tp: SuperType, thistp: Type, supertp: Type): Type =
+        override #[protected]# def derivedSuperType(tp: SuperType, thistp: Type, supertp: Type): Type =
             if (isRange(thistp) or isRange(supertp)): emptyRange else: tp.derivedSuperType(thistp, supertp)
 
-        override #[protected]# open def derivedAppliedType(tp: AppliedType, tycon: Type, args: List[Type]): Type =
+        override #[protected]# def derivedAppliedType(tp: AppliedType, tycon: Type, args: List[Type]): Type =
             match tycon:
             case tr if tr.isRef(defn.FlexibleTypeSymbol):
                 hi = args.head
@@ -6086,29 +6079,29 @@ object Types extends TypeUtils, TypeApplications:
             case Range(lo, hi): not lo.isInstanceOf[TermType] or not hi.isInstanceOf[TermType]
             case _: False
 
-        override #[protected]# open def derivedAndType(tp: AndType, tp1: Type, tp2: Type): Type =
+        override #[protected]# def derivedAndType(tp: AndType, tp1: Type, tp2: Type): Type =
             if (isRange(tp1) or isRange(tp2)): range(lower(tp1) & lower(tp2), upper(tp1) & upper(tp2))
             else: tp.derivedAndType(tp1, tp2)
 
-        override #[protected]# open def derivedOrType(tp: OrType, tp1: Type, tp2: Type): Type =
+        override #[protected]# def derivedOrType(tp: OrType, tp1: Type, tp2: Type): Type =
             if (isRange(tp1) or isRange(tp2)): range(lower(tp1) | lower(tp2), upper(tp1) | upper(tp2))
             else: tp.derivedOrType(tp1, tp2)
 
-        override #[protected]# open def derivedAnnotatedType(tp: AnnotatedType, underlying: Type, annot: Annotation): Type =
+        override #[protected]# def derivedAnnotatedType(tp: AnnotatedType, underlying: Type, annot: Annotation): Type =
             match underlying:
             case Range(lo, hi): range(tp.derivedAnnotatedType(lo, annot), tp.derivedAnnotatedType(hi, annot))
             case _:
                 if (underlying.isExactlyNothing): underlying else: tp.derivedAnnotatedType(underlying, annot)
 
-        override #[protected]# open def derivedCapturingType(tp: Type, parent: Type, refs: CaptureSet): Type =  # TODO ^^^ handle ranges in capture sets as well
+        override #[protected]# def derivedCapturingType(tp: Type, parent: Type, refs: CaptureSet): Type =  # TODO ^^^ handle ranges in capture sets as well
             match parent:
             case Range(lo, hi): range(derivedCapturingType(tp, lo, refs), derivedCapturingType(tp, hi, refs))
             case _: tp.derivedCapturingType(parent, refs)
 
-        override #[protected]# open def derivedWildcardType(tp: WildcardType, bounds: Type): WildcardType =
+        override #[protected]# def derivedWildcardType(tp: WildcardType, bounds: Type): WildcardType =
             tp.derivedWildcardType(rangeToBounds(bounds))
 
-        override #[protected]# open def derivedMatchType(tp: MatchType, bound: Type, scrutinee: Type, cases: List[Type]): Type =
+        override #[protected]# def derivedMatchType(tp: MatchType, bound: Type, scrutinee: Type, cases: List[Type]): Type =
             match bound:
             case Range(lo, hi):
                 range(derivedMatchType(tp, lo, scrutinee, cases), derivedMatchType(tp, hi, scrutinee, cases))
@@ -6127,16 +6120,16 @@ object Types extends TypeUtils, TypeApplications:
         # different skolem. So, regardless of `variance`, we cannot return a
         # fresh skolem when approximating an existing skolem, we can only return
         # a range.
-        override #[protected]# open def derivedSkolemType(tp: SkolemType, info: Type): Type =
+        override #[protected]# def derivedSkolemType(tp: SkolemType, info: Type): Type =
             if info `eq` tp.info: tp else: range(defn.NothingType, info)
 
-        override #[protected]# open def derivedClassInfo(tp: ClassInfo, pre: Type): Type =
+        override #[protected]# def derivedClassInfo(tp: ClassInfo, pre: Type): Type =
             assert(not isRange(pre))
             # we don't know what to do here; this case has to be handled in subclasses
             # (typically by handling ClassInfo's specially, in case they can be encountered).
             tp.derivedClassInfo(pre)
 
-        override #[protected]# open def derivedLambdaType(tp: LambdaType)(formals: List[tp.PInfo], restpe: Type): Type =
+        override #[protected]# def derivedLambdaType(tp: LambdaType)(formals: List[tp.PInfo], restpe: Type): Type =
             match restpe:
             case Range(lo, hi): range(derivedLambdaType(tp)(formals, lo), derivedLambdaType(tp)(formals, hi))
             case _:
@@ -6147,7 +6140,7 @@ object Types extends TypeUtils, TypeApplications:
                     )
                 else: tp.derivedLambdaType(tp.paramNames, formals, restpe)
 
-        override #[protected]# open def mapOverTypeVar(tp: TypeVar) =
+        override #[protected]# def mapOverTypeVar(tp: TypeVar) =
             inst = tp.instanceOpt
             if not inst.exists: tp
             else:
@@ -6181,7 +6174,7 @@ object Types extends TypeUtils, TypeApplications:
 
     abstract class TypeAccumulator[T]()(using #[protected]# val accCtx: Context) extends VariantTraversal, ((T, Type) => T):
         def apply(x: T, tp: Type): T
-        #[protected]# open def applyToAnnot(x: T, annot: Annotation): T = x  # don't go into annotations
+        #[protected]# def applyToAnnot(x: T, annot: Annotation): T = x  # don't go into annotations
 
         #[protected]# open def applyToPrefix(x: T, tp: NamedType): T =
             """ A prefix is never contravariant. Even if say `p.A` is used in a contravariant
@@ -6263,7 +6256,7 @@ object Types extends TypeUtils, TypeApplications:
     abstract class TypeTraverser(using Context) extends TypeAccumulator[Unit]:
         def traverse(tp: Type): Unit
         open def apply(x: Unit, tp: Type): Unit = traverse(tp)
-        #[protected]# open def traverseChildren(tp: Type): Unit = foldOver((), tp)
+        #[protected]# def traverseChildren(tp: Type): Unit = foldOver((), tp)
 
     open class ExistsAccumulator(p: Type => Boolean, override open val stopAt: StopAt, forceLazy: Boolean)(using Context) extends TypeAccumulator[Boolean]:
         open def apply(x: Boolean, tp: Type): Boolean =
@@ -6272,9 +6265,9 @@ object Types extends TypeUtils, TypeApplications:
     open class ForeachAccumulator(p: Type => Unit, override open val stopAt: StopAt)(using Context) extends TypeAccumulator[Unit]:
         open def apply(x: Unit, tp: Type): Unit = foldOver(p(tp), tp)
 
-    open class NamedPartsAccumulator(p: NamedType => Boolean)(using Context) extends TypeAccumulator[List[NamedType]]:
-        open def maybeAdd(xs: List[NamedType], tp: NamedType): List[NamedType] = if p(tp): tp :: xs else: xs
-        open val seen = mutable.Set.empty[Type]
+    class NamedPartsAccumulator(p: NamedType => Boolean)(using Context) extends TypeAccumulator[List[NamedType]]:
+        def maybeAdd(xs: List[NamedType], tp: NamedType): List[NamedType] = if p(tp): tp :: xs else: xs
+        val seen = mutable.Set.empty[Type]
 
         open def apply(xs: List[NamedType], tp: Type): List[NamedType] =
             if seen.contains(tp): xs
@@ -6292,7 +6285,7 @@ object Types extends TypeUtils, TypeApplications:
                 case _: foldOver(xs, tp)
     end NamedPartsAccumulator
 
-    open class isGroundAccumulator(using Context) extends TypeAccumulator[Boolean]:
+    class isGroundAccumulator(using Context) extends TypeAccumulator[Boolean]:
         open def apply(x: Boolean, tp: Type): Boolean =
             x and:
                 match tp:
@@ -6301,7 +6294,7 @@ object Types extends TypeUtils, TypeApplications:
                 case (tp: AppliedType): tp.isGround(self)
                 case _: foldOver(x, tp)
 
-    open class TypeSizeAccumulator(using Context) extends TypeAccumulator[Int]:
+    class TypeSizeAccumulator(using Context) extends TypeAccumulator[Int]:
         var seen := new mutable.HashSet[Type](initialCapacity = 8, mutable.HashSet.defaultLoadFactor)
 
         open def apply(n: Int, tp: Type): Int =
@@ -6327,7 +6320,7 @@ object Types extends TypeUtils, TypeApplications:
                     foldOver(n, tp)
             case _: foldOver(n, tp)
 
-    open class CoveringSetAccumulator(using Context) extends TypeAccumulator[Set[Symbol]]:
+    class CoveringSetAccumulator(using Context) extends TypeAccumulator[Set[Symbol]]:
         var seen := new mutable.HashSet[Type](initialCapacity = 8, mutable.HashSet.defaultLoadFactor)
 
         open def apply(cs: Set[Symbol], tp: Type): Set[Symbol] =

@@ -25,7 +25,7 @@ from scala.annotation import constructorOnly
 object Splicing:
     val name: String = "splicing"
 
-open class Splicing extends MacroTransform:
+class Splicing extends MacroTransform:
     """ Transforms level 1 splices into holes. To do so it transforms the contents of the splice into
         a lambda that receives all cross-quote references.
 
@@ -224,7 +224,7 @@ open class Splicing extends MacroTransform:
             val (tags, body1) = inContextWithQuoteTypeTags(transform(quote.body)(using quoteContext))
             cpy.Quote(quote)(body1, quote.tags ::: tags)
 
-        open class ArgsClause(open val args: List[Tree]):
+        class ArgsClause(val args: List[Tree]):
             open def isTerm: Boolean = args.isEmpty or args.head.isTerm
 
         private object CapturedApplication:

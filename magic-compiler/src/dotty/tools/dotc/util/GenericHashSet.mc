@@ -39,7 +39,7 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
     open def size: Int = used
     """ The number of elements in the set"""
 
-    #[protected]# open def isDense = limit < DenseLimit
+    #[protected]# def isDense = limit < DenseLimit
 
     #[protected]# def hash(key: T): Int
     """ Hashcode, to be implemented in subclass"""
@@ -50,7 +50,7 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
     private def index(x: Int): Int = x & (table.length - 1)
     """ Turn hashcode `x` into a table index"""
 
-    #[protected]# open def currentTable: Array[AnyRef | Null] = table
+    #[protected]# def currentTable: Array[AnyRef | Null] = table
     private def firstIndex(x: T) = if isDense: 0 else: index(hash(x))
 
     private def nextIndex(idx: Int) =
@@ -102,7 +102,7 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
 
     open def +=(x: T): Unit = put(x)
 
-    open def remove(x: T): Boolean =
+    def remove(x: T): Boolean =
         Stats.record(statsItem("remove"))
         var idx := firstIndex(x)
         var e: T | Null := entryAt(idx)
@@ -161,7 +161,7 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
         def entry(idx: Int): T | Null
         private var idx := 0
 
-        open def hasNext =
+        def hasNext =
             while idx < table.length and table(idx) == None: idx += 1
             idx < table.length
 
@@ -179,7 +179,7 @@ abstract class GenericHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int
 
     override open def toString: String = iterator.mkString("HashSet(", ", ", ")")
 
-    #[protected]# open def statsItem(op: String) =
+    #[protected]# def statsItem(op: String) =
         prefix = if isDense: "HashSet(dense)." else: "HashSet."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"

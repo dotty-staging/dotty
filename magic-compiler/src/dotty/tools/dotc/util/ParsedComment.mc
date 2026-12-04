@@ -7,7 +7,7 @@ from .dotty.tools.dotc.printing import SyntaxHighlighting
 from scala.Console import BOLD, RESET
 from scala.collection.immutable import ListMap
 
-open class ParsedComment(open val comment: Comment):
+class ParsedComment(val comment: Comment):
     """A parsed doc comment.
 
        @param comment The doc comment to parse
@@ -30,7 +30,7 @@ open class ParsedComment(open val comment: Comment):
        @see paramDoc
     """
 
-    open lazy val mainDoc: String =
+    lazy val mainDoc: String =
         """The "main" documentation for this comment. That is, the comment before any section starts."""
         doc =
             match tagIndex:
@@ -39,7 +39,7 @@ open class ParsedComment(open val comment: Comment):
 
         clean(doc.stripPrefix("/**"))
 
-    open def renderAsMarkdown(using Context): String =
+    def renderAsMarkdown(using Context): String =
         """Renders this comment as markdown.
 
            The different sections are formatted according to the mapping in `knownTags`.
@@ -65,7 +65,7 @@ open class ParsedComment(open val comment: Comment):
         buf.toString
     end renderAsMarkdown
 
-    open def paramDoc(name: TermName): Option[String] =
+    def paramDoc(name: TermName): Option[String] =
         """The `@param` section corresponding to `name`.
 
            @param name The parameter name whose documentation to extract.

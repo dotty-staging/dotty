@@ -21,7 +21,7 @@ object DropBreaks:
     val name: String = "dropBreaks"
     val description: String = "replace local Break throws by labeled returns"
 
-    open class LabelUsage(open val goto: TermSymbol, open val enclMeth: Symbol):
+    class LabelUsage(val goto: TermSymbol, val enclMeth: Symbol):
         """ Usage data and other info associated with a Label symbol.
             @param  goto     the return-label to use for a labeled return.
             @param  enclMeth the enclosing method
@@ -38,7 +38,7 @@ object DropBreaks:
     private val LabelUsages = new Property.Key[Map[Symbol, LabelUsage]]
     private val ShadowedLabels = new Property.Key[Set[Symbol]]
 
-open class DropBreaks extends MiniPhase:
+class DropBreaks extends MiniPhase:
     """ Rewrites local Break throws to labeled returns.
         Drops `try` statements on breaks if no other uses of its label remain.
         A Break throw with a `Label` created by some enclosing boundary is replaced
@@ -153,7 +153,7 @@ open class DropBreaks extends MiniPhase:
             ctx.fresh.setProperty(ShadowedLabels, setSoFar ++ usesMap.keysIterator)
         case _: ctx
 
-    override open def prepareForTry(tree: Try)(using Context): Context =
+    override def prepareForTry(tree: Try)(using Context): Context =
         """ Need to suppress labeled returns if there is an intervening try"""
         if enclosingBoundaries == 0: ctx
         else:

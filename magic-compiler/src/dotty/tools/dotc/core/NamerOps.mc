@@ -33,9 +33,9 @@ object NamerOps:
             action instead.
         """
         private var cleanupActions: List[() => Unit] := Nil
-        open def addCleanupAction(op: () => Unit): Unit = cleanupActions := op :: cleanupActions
+        def addCleanupAction(op: () => Unit): Unit = cleanupActions := op :: cleanupActions
 
-        open def cleanup(): Unit =
+        def cleanup(): Unit =
             if cleanupActions.nonEmpty:
                 cleanupActions.reverse.foreach(_())
                 cleanupActions := Nil
@@ -169,7 +169,7 @@ object NamerOps:
         sym.isClass and not sym.flagsUNSAFE.isOneOf(NoConstructorProxyNeededFlags) and not sym.isAnonymousClass
         or sym.isType and sym.`is`(Exported) and underlyingStableClassRef(sym.info.loBound).exists
 
-    open class ApplyProxyCompleter(constr: Symbol)(using Context) extends LazyType:
+    class ApplyProxyCompleter(constr: Symbol)(using Context) extends LazyType:
         """ The completer of a constructor proxy apply method"""
         open def complete(denot: SymDenotation)(using Context): Unit = denot.info := constr.info
 

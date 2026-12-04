@@ -7,10 +7,10 @@ from .util import Property
 from .Texts import Text
 
 abstract class MessageLimiter:
-    #[protected]# open def recurseLimit = 100
+    #[protected]# def recurseLimit = 100
     #[protected]# var recurseCount: Int := 0
-    open def register(str: String): Unit = ()
-    #[protected]# open def recursionLimitExceeded()(using Context): Unit = ()
+    def register(str: String): Unit = ()
+    #[protected]# def recursionLimitExceeded()(using Context): Unit = ()
 
     def controlled(op: => Text)(using Context): Text =
         if recurseCount < recurseLimit:
@@ -23,23 +23,23 @@ abstract class MessageLimiter:
             "..."
 
 object MessageLimiter extends Property.Key[MessageLimiter]:
-    open class Default extends MessageLimiter:
-        override open def recursionLimitExceeded()(using Context): Unit =
+    class Default extends MessageLimiter:
+        override def recursionLimitExceeded()(using Context): Unit =
             if ctx.debug:
                 report.warning("Exceeded recursion depth attempting to print.")
                 Thread.dumpStack()
 
-    open class Summarize(depth: Int) extends MessageLimiter:
-        override open val recurseLimit = recurseCount + depth
-        override open def recursionLimitExceeded()(using Context): Unit = ()
+    class Summarize(depth: Int) extends MessageLimiter:
+        override val recurseLimit = recurseCount + depth
+        override def recursionLimitExceeded()(using Context): Unit = ()
 
     open class Error extends MessageLimiter:
         private val initialRecurseLimit = 50
         private val sizeLimit = 10000
         private var textLength: Int := 0
-        override open def register(str: String): Unit = textLength += str.length
+        override def register(str: String): Unit = textLength += str.length
 
-        override open def recurseLimit =
+        override def recurseLimit =
             val freeFraction: Double = ((sizeLimit - textLength) `max` 0).toDouble / sizeLimit
             # 10'000 -     0 / 10'0000 = 100% free
             # 10'000 -   200 / 10'0000 =  98% free * 50 = 49

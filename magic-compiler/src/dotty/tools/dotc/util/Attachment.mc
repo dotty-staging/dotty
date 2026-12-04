@@ -95,7 +95,7 @@ object Attachment:
                 current := current.next
             self
 
-        open def withAttachment[V](key: Key[V], value: V): {self} =
+        def withAttachment[V](key: Key[V], value: V): {self} =
             putAttachment(key, value)
             self
 

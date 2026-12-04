@@ -6,4 +6,4 @@ trait SemanticdbGeneratedOneof extends Any, Product, Serializable:
     def isDefined: Boolean
     def isEmpty: Boolean
     def value: ValueType
-    open def valueOption: Option[ValueType] = if (isDefined): Some(value) else: `None`
+    def valueOption: Option[ValueType] = if (isDefined): Some(value) else: `None`

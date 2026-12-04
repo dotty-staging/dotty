@@ -11,7 +11,7 @@ from .Symbols import *
 from .MegaPhase import *
 from .Types import *
 
-open class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
+class FunctionXXLForwarders extends MiniPhase, IdentityDenotTransformer:
     """ This phase adds forwarder for XXL functions `apply` methods that are implemented with a method
         with explicit parameters (not in Array[Object]).
 

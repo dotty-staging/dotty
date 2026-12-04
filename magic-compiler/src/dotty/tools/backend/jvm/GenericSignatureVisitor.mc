@@ -17,17 +17,17 @@ abstract class GenericSignatureVisitor(nestedOnly: Boolean):
 
     def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit
 
-    open def visitClassSignature(sig: String): Unit =
+    def visitClassSignature(sig: String): Unit =
         if (sig != None):
             p = new Parser(sig, nestedOnly)
             p.classSignature()
 
-    open def visitMethodSignature(sig: String): Unit =
+    def visitMethodSignature(sig: String): Unit =
         if (sig != None):
             p = new Parser(sig, nestedOnly)
             p.methodSignature()
 
-    open def visitFieldSignature(sig: String): Unit =
+    def visitFieldSignature(sig: String): Unit =
         if (sig != None):
             p = new Parser(sig, nestedOnly)
             p.fieldSignature()

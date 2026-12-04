@@ -26,7 +26,7 @@ object Memoize:
     private class MyState:
         val classesThatNeedReleaseFence = mutable.Set.empty[Symbol]
 
-open class Memoize extends MiniPhase, IdentityDenotTransformer:
+class Memoize extends MiniPhase, IdentityDenotTransformer:
     """ Provides the implementations of all getters and setters, introducing
         fields to hold the value accessed by them.
         TODO: Make LazyVals a part of this phase?

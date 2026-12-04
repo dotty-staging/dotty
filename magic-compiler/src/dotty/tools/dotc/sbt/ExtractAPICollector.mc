@@ -26,7 +26,7 @@ from scala.collection import mutable
 from scala.util.hashing import MurmurHash3
 from .dotty.tools.dotc.util.chaining import *
 
-private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(using Context) extends ThunkHolder:
+private[sbt] class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(using Context) extends ThunkHolder:
     """ Extracts full (including private members) API representation out of Symbols and Types.
 
         The exact representation used for each type is not important: the only thing
@@ -131,7 +131,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
     private val matchMarker = marker("Match")
     private val superMarker = marker("Super")
 
-    open def apiSource(tree: Tree): Seq[api.ClassLike] =
+    def apiSource(tree: Tree): Seq[api.ClassLike] =
         """ Extract the API representation of a source file"""
         def apiClasses(tree: Tree): Unit =
             match tree:
@@ -143,10 +143,10 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
         forceThunks()
         allNonLocalClassesInSrc.toSeq
 
-    open def apiClass(sym: ClassSymbol): api.ClassLikeDef =
+    def apiClass(sym: ClassSymbol): api.ClassLikeDef =
         classLikeCache.getOrElseUpdate(sym, computeClass(sym))
 
-    open def mainClasses: Set[String] =
+    def mainClasses: Set[String] =
         forceThunks()
         _mainClasses.toSet
 
@@ -192,7 +192,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
         if ctx.platform.isMainClass(sym): _mainClasses += name
         api.ClassLikeDef.of(name, acc, modifiers, anns, tparams, defType)
 
-    open def apiClassStructure(csym: ClassSymbol): api.Structure =
+    def apiClassStructure(csym: ClassSymbol): api.Structure =
         cinfo = csym.classInfo
 
         bases =
@@ -236,7 +236,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
             apiInherited
         )
 
-    open def linearizedAncestorTypes(info: ClassInfo): List[Type] =
+    def linearizedAncestorTypes(info: ClassInfo): List[Type] =
         ref = info.appliedRef
         # Note that the ordering of classes in `baseClasses` is important.
         info.baseClasses.tail.map(ref.baseType)
@@ -260,10 +260,10 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
             else if (aIsClass): -1
             else: 1
 
-    open def apiDefinitions(defs: List[Symbol]): List[api.ClassDefinition] =
+    def apiDefinitions(defs: List[Symbol]): List[api.ClassDefinition] =
         defs.sorted(using classFirstSort).map(apiDefinition(_, inlineOrigin = NoSymbol))
 
-    open def apiDefinition(sym: Symbol, inlineOrigin: Symbol): api.ClassDefinition =
+    def apiDefinition(sym: Symbol, inlineOrigin: Symbol): api.ClassDefinition =
         """ `inlineOrigin` denotes an optional inline method that we are
             currently hashing the body of. If it exists, include extra information
             that is missing after erasure
@@ -288,7 +288,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
             )
         else: apiDef(sym.asTerm, inlineOrigin)
 
-    open def apiDef(sym: TermSymbol, inlineOrigin: Symbol): api.Def =
+    def apiDef(sym: TermSymbol, inlineOrigin: Symbol): api.Def =
         """ `inlineOrigin` denotes an optional inline method that we are
             currently hashing the body of. If it exists, include extra information
             that is missing after erasure
@@ -368,7 +368,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
             apiType(retTp)
         )
 
-    open def apiTypeMember(sym: TypeSymbol): api.TypeMember =
+    def apiTypeMember(sym: TypeSymbol): api.TypeMember =
         typeParams = Array[api.TypeParameter]()
         name = sym.name.toString
         access = apiAccess(sym)
@@ -390,14 +390,14 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
             )
 
     # Hack to represent dotty types which don't have an equivalent in xsbti
-    open def combineApiTypes(apiTps: *api.Type): api.Type =
+    def combineApiTypes(apiTps: *api.Type): api.Type =
         api.Structure.of(
             api.SafeLazy.strict(apiTps.toArray),
             api.SafeLazy.strict(Array()),
             api.SafeLazy.strict(Array())
         )
 
-    open def apiType(tp: Type): api.Type = typeCache.getOrElseUpdate(tp, computeType(tp))
+    def apiType(tp: Type): api.Type = typeCache.getOrElseUpdate(tp, computeType(tp))
 
     private def computeType(tp: Type): api.Type =
         # TODO: Never dealias. We currently have to dealias because
@@ -522,19 +522,19 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
             internalError(i"Unhandled type {tp} of class {tp.getClass}")
             Constants.emptyType
 
-    open def apiLazy(tp: => Type): api.Type =
+    def apiLazy(tp: => Type): api.Type =
         # TODO: The sbt api needs a convenient way to make a lazy type.
         # For now, we repurpose Structure for this.
         apiTp = lzy(Array(apiType(tp)))
         api.Structure.of(apiTp, api.SafeLazy.strict(Array()), api.SafeLazy.strict(Array()))
 
-    open def apiThis(sym: Symbol): api.Singleton =
+    def apiThis(sym: Symbol): api.Singleton =
         pathComponents =
             sym.ownersIterator.takeWhile(not _.isEffectiveRoot).map(s => api.Id.of(s.name.toString))
 
         api.Singleton.of(api.Path.of(pathComponents.toArray.reverse ++ Array(Constants.thisPath)))
 
-    open def apiTypeParameter(tparam: ParamInfo): api.TypeParameter =
+    def apiTypeParameter(tparam: ParamInfo): api.TypeParameter =
         apiTypeParameter(
             tparam.paramName.toString,
             tparam.paramVarianceSign,
@@ -542,16 +542,16 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
             tparam.paramInfo.bounds.hi
         )
 
-    open def apiTypeParameter(name: String, variance: Int, lo: Type, hi: Type): api.TypeParameter =
+    def apiTypeParameter(name: String, variance: Int, lo: Type, hi: Type): api.TypeParameter =
         api.TypeParameter.of(name, Array(), Array(), apiVariance(variance), apiType(lo), apiType(hi))
 
-    open def apiVariance(v: Int): api.Variance =
+    def apiVariance(v: Int): api.Variance =
         from .api.Variance import *
         if (v < 0): Contravariant
         else if (v > 0): Covariant
         else: Invariant
 
-    open def apiAccess(sym: Symbol): api.Access =
+    def apiAccess(sym: Symbol): api.Access =
         # Symbols which are private[foo] do not have the flag Private set,
         # but their `privateWithin` exists, see `Parsers#ParserCommon#normalize`.
         if (not sym.isOneOf(Protected | Private) and not sym.privateWithin.exists): Constants.public
@@ -564,7 +564,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
 
             if (sym.`is`(Protected)): api.Protected.of(qualifier) else: api.Private.of(qualifier)
 
-    open def apiModifiers(sym: Symbol): api.Modifiers =
+    def apiModifiers(sym: Symbol): api.Modifiers =
         absOver = sym.`is`(AbsOverride)
         # `Trait | Abstract | Deferred` would be a type-only flag set, missing deferred terms
         abs = absOver or sym.isOneOf(Trait | Abstract) or sym.`is`(Deferred)
@@ -580,7 +580,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
             sym.isSuperAccessor
         )
 
-    open def apiAnnotations(s: Symbol, inlineOrigin: Symbol): List[api.Annotation] =
+    def apiAnnotations(s: Symbol, inlineOrigin: Symbol): List[api.Annotation] =
         """ `inlineOrigin` denotes an optional inline method that we are
             currently hashing the body of.
         """
@@ -619,7 +619,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
                 annots += apiAnnotation(annot)
         annots.toList
 
-    open def treeHash(tree: Tree, inlineOrigin: Symbol): Int =
+    def treeHash(tree: Tree, inlineOrigin: Symbol): Int =
         """ Produce a hash for a tree that is as stable as possible:
             it should stay the same across compiler runs, compiler instances,
             JVMs, etc.
@@ -713,7 +713,7 @@ private[sbt] open class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Sy
         """
         MurmurHash3.mix(p.name.toString.hashCode, MurmurHash3.mix(h, InlineParamHash))
 
-    open def apiAnnotation(annot: Annotation): api.Annotation =
+    def apiAnnotation(annot: Annotation): api.Annotation =
         # Like with inline defs, the whole body of the annotation and not just its
         # type is part of its API so we need to store its hash, but Zinc wants us
         # to extract the annotation type and its arguments, so we use a dummy

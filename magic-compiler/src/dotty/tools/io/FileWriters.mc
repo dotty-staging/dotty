@@ -254,5 +254,5 @@ object FileWriters:
 
         override def close(): Unit = ()
 
-    open class FileConflictException(msg: String, cause: Throwable | Null = None) extends IOException(msg, cause)
+    class FileConflictException(msg: String, cause: Throwable | Null = None) extends IOException(msg, cause)
     """ Can't output a file due to the state of the file system."""

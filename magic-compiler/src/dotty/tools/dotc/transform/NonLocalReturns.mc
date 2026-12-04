@@ -21,7 +21,7 @@ object NonLocalReturns:
         not ret.`from`.symbol.`is`(Label)
         and (ret.`from`.symbol != ctx.owner.enclosingMethod or ctx.owner.`is`(Lazy))
 
-open class NonLocalReturns extends MiniPhase:
+class NonLocalReturns extends MiniPhase:
     """ Implement non-local returns using NonLocalReturnControl exceptions."""
     override open def phaseName: String = NonLocalReturns.name
     override open def description: String = NonLocalReturns.description

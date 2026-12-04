@@ -3,12 +3,12 @@ from scala.util import Try, Failure
 from scala.collection.mutable import ArrayBuffer
 
 object concurrent:
-    open class NoCompletion extends RuntimeException
+    class NoCompletion extends RuntimeException
 
-    open class Future[T](exec: Executor[T]):
+    class Future[T](exec: Executor[T]):
         private var result: Option[Try[T]] := `None`
 
-        open def force: Try[T] =
+        def force: Try[T] =
             synchronized:
                 while result.isEmpty and exec.isAlive: wait(1000 #[ms]#)
                 result.getOrElse(Failure(NoCompletion()))
@@ -19,12 +19,12 @@ object concurrent:
                 notifyAll()
     end Future
 
-    open class Executor[T] extends Thread:
+    class Executor[T] extends Thread:
         private type WorkItem = (Future[T], () => T)
         private var allScheduled := False
         private val pending = new ArrayBuffer[WorkItem]
 
-        open def schedule(op: () => T): Future[T] =
+        def schedule(op: () => T): Future[T] =
             synchronized:
                 assert(not allScheduled)
                 f = Future[T](self)

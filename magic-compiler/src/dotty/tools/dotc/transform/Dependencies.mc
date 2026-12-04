@@ -24,13 +24,13 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
     #[protected]# def enclosure(using Context): Symbol
     """ The closest enclosing symbol in the current context for which `isExpr` is true"""
 
-    open def freeVars(sym: Symbol): collection.Set[Symbol] = free.getOrElse(sym, Set.empty)
+    def freeVars(sym: Symbol): collection.Set[Symbol] = free.getOrElse(sym, Set.empty)
     """ The set of free variables of a function, including free variables of its callees"""
 
-    open def tracked: Iterable[Symbol] = free.keys
+    def tracked: Iterable[Symbol] = free.keys
     """ The set of functions that have free variables, i.e for which `freeVars` is non-empty"""
 
-    open def logicalOwner: collection.Map[Symbol, Symbol] = logicOwner
+    def logicalOwner: collection.Map[Symbol, Symbol] = logicOwner
     """ The outermost class that captures all free variables of a function
         that are captured by enclosing classes (this means that the function could
         be placed in that class without having to add more environment parameters)

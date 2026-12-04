@@ -14,7 +14,7 @@ open class TreeMapWithImplicits extends tpd.TreeMapWithPreciseStatContexts:
         This incudes implicits defined in scope as well as imported implicits.
     """
     from .tpd import cpy as _, *
-    open def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
+    def transformSelf(vd: ValDef)(using Context): ValDef = cpy.ValDef(vd)(tpt = transform(vd.tpt))
 
     private def nestedScopeCtx(defs: List[Tree])(using Context): Context =
         nestedCtx = ctx.fresh.setNewScope

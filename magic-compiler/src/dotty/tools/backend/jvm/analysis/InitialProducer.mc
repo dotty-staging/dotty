@@ -33,9 +33,9 @@ abstract class InitialProducer extends AbstractInsnNode(-1):
        producer instruction: the `ISTORE 1`. This makes it look as if there was a single producer for
        `a`, where in fact it might still hold the parameter's initial value.
     """
-    override open def getType: Int = raise new UnsupportedOperationException
+    override def getType: Int = raise new UnsupportedOperationException
 
     override open def clone(labels: util.Map[LabelNode, LabelNode]): AbstractInsnNode =
         raise new UnsupportedOperationException
 
-    override open def accept(cv: MethodVisitor): Unit = raise new UnsupportedOperationException
+    override def accept(cv: MethodVisitor): Unit = raise new UnsupportedOperationException

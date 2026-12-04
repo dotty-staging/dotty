@@ -26,23 +26,23 @@ abstract class TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Op
     override open def newParameterValue(isInstanceMethod: Boolean, local: Int, tpe: Type): BasicValue =
         new ParamValue(local, tpe)
 
-    override open def newValue(tp: Type | Null): BasicValue =
+    override def newValue(tp: Type | Null): BasicValue =
         if (tp == None): UninitializedValue
         else if (isRef(tp)): new SpecialAwareBasicValue(tp)
         else: super.newValue(tp)
 
-    open def isRef(tp: Type | Null): Boolean =
+    def isRef(tp: Type | Null): Boolean =
         tp != None and:
             match tp.getSort:
             case Type.OBJECT | Type.ARRAY: True
             case _: False
 
-    override open def binaryOperation(insn: AbstractInsnNode, value1: BasicValue, value2: BasicValue): BasicValue =
+    override def binaryOperation(insn: AbstractInsnNode, value1: BasicValue, value2: BasicValue): BasicValue =
         match insn.getOpcode:
         case Opcodes.AALOAD: new AaloadValue(insn.asInstanceOf[InsnNode])  # see [[AaloadValue]]
         case _: super.binaryOperation(insn, value1, value2)
 
-    override open def naryOperation(insn: AbstractInsnNode, values: java.util.List[? <: BasicValue]): BasicValue =
+    override def naryOperation(insn: AbstractInsnNode, values: java.util.List[? <: BasicValue]): BasicValue =
         v = super.naryOperation(insn, values)
         match insn.getOpcode:
         case Opcodes.INVOKEDYNAMIC:
@@ -66,7 +66,7 @@ object TypeFlowInterpreter:
     private val obj = Type.getObjectType(ClassBType.javaLangObjectInternalName)
 
     # A BasicValue with equality that knows about special versions
-    open class SpecialAwareBasicValue(tpe: Type | Null) extends BasicValue(tpe):
+    class SpecialAwareBasicValue(tpe: Type | Null) extends BasicValue(tpe):
         override open def equals(other: Any): Boolean =
             match self:
             case (tav: AaloadValue):
@@ -94,24 +94,24 @@ object TypeFlowInterpreter:
     # Note that the merge / refLub function discards AaloadValue instances (unless the merged values
     # denote the same AALOAD instruction), so if a value may have other producers than the AALOAD,
     # we just get Object.
-    open class AaloadValue(open val aaload: InsnNode) extends SpecialAwareBasicValue(obj), SpecialValue
+    class AaloadValue(val aaload: InsnNode) extends SpecialAwareBasicValue(obj), SpecialValue
     # Note: merging two LMFValue with the same underlying type gives a LMFValue, but if the
     # underlying types differ, the merge is just a BasicValue
-    open class LMFValue(tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
+    class LMFValue(tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
     # Note: merging two ParamValue with the same underlying type gives a ParamValue, but if the
     # underlying types differ, the merge is just a BasicValue
-    open class ParamValue(open val local: Int, tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
+    class ParamValue(val local: Int, tpe: Type) extends SpecialAwareBasicValue(tpe), SpecialValue
 
-open class NonLubbingTypeFlowInterpreter extends TypeFlowInterpreter:
+class NonLubbingTypeFlowInterpreter extends TypeFlowInterpreter:
     """A [[TypeFlowInterpreter]] which collapses LUBs of non-equal reference types to Object.
        This could be made more precise by looking up ClassBTypes for the two reference types and using
        the `jvmWiseLUB` method.
     """
-    open def refLub(a: BasicValue, b: BasicValue): BasicValue = TypeFlowInterpreter.ObjectValue
+    def refLub(a: BasicValue, b: BasicValue): BasicValue = TypeFlowInterpreter.ObjectValue
 
-open class NonLubbingTypeFlowAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new NonLubbingTypeFlowInterpreter)):
+class NonLubbingTypeFlowAnalyzer(methodNode: MethodNode, classInternalName: String) extends AsmAnalyzer(methodNode, classInternalName, new Analyzer(new NonLubbingTypeFlowInterpreter)):
     # see [[AaloadValue]]
-    open def preciseAaloadTypeDesc(value: BasicValue): String =
+    def preciseAaloadTypeDesc(value: BasicValue): String =
         match value:
         case (aaloadValue: TypeFlowInterpreter.AaloadValue):
             f = frameAt(aaloadValue.aaload)

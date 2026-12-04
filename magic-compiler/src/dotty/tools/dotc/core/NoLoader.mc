@@ -25,7 +25,7 @@ from .parsing.Parsers import OutlineParser
 from .dotty.tools.tasty import UnpickleException
 from .dotty.tools.tasty.besteffort import BestEffortTastyHeaderUnpickler
 
-open class NoLoader extends SymbolLoader, NoCompleter:
+class NoLoader extends SymbolLoader, NoCompleter:
     """ A NoCompleter which is also a SymbolLoader."""
     open def description(using Context): String = "NoLoader"
     open def compilationUnitInfo: CompilationUnitInfo | Null = None

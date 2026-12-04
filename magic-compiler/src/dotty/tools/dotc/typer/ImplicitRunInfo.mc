@@ -182,7 +182,7 @@ trait ImplicitRunInfo:
         recur(rootTp)
     end computeIScope
 
-    open def implicitScope(tp: Type)(using Context): OfTypeImplicits =
+    def implicitScope(tp: Type)(using Context): OfTypeImplicits =
         """ The implicit scope of a type `tp`, which is specified by the following definitions.
 
             A reference is an _anchor_ if it refers to an object, a class, a trait, an

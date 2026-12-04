@@ -65,12 +65,12 @@ object TastyPrinter:
                 System.exit(1)
         if printLastLine: println(line)
 
-open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val testPickler: Boolean):
-    open class TastyPrinterUnpickler extends TastyUnpickler(new TastyReader(bytes), isBestEffortTasty):
+open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val testPickler: Boolean):
+    class TastyPrinterUnpickler extends TastyUnpickler(new TastyReader(bytes), isBestEffortTasty):
         var namesStart: Addr := uninitialized
         var namesEnd: Addr := uninitialized
 
-        override open def readNames() =
+        override def readNames() =
             namesStart := reader.currentAddr
             super.readNames()
             namesEnd := reader.currentAddr
@@ -103,7 +103,7 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val
             index = nameStr("%6d".format(idx))
             sb.append(index).append(": ").append(refs.nameRefToString(NameRef(idx))).append("\n")
 
-    open def showContents(): String =
+    def showContents(): String =
         val sb: StringBuilder = new StringBuilder
 
         witness val given_NameRefs: NameRefs =
@@ -117,17 +117,17 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val
         unpickle0(new AttributesSectionUnpickler(sb))
         sb.result()
 
-    open def unpickle0[R](sec: PrinterSectionUnpickler[R])(using NameRefs): Option[R] =
+    def unpickle0[R](sec: PrinterSectionUnpickler[R])(using NameRefs): Option[R] =
         unpickle:
             new SectionUnpickler[R](sec.name):
                 def unpickle(reader: TastyReader, nameAtRef: NameTable): R =
                     sec.unpickle0(reader.subReader(reader.startAddr, reader.endAddr))
                 # fork so we can visit multiple times
 
-    open class TreeSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](ASTsSection):
+    class TreeSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](ASTsSection):
         from .dotty.tools.tasty.besteffort.BestEffortTastyFormat import *  # superset on TastyFormat
 
-        open def unpickle0(reader: TastyReader)(using refs: NameRefs): Unit =
+        def unpickle0(reader: TastyReader)(using refs: NameRefs): Unit =
             from .reader import *
             var indent := 0
 
@@ -200,8 +200,8 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val
                 newLine()
             sb.append("\n")
 
-    open class PositionSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](PositionsSection):
-        open def unpickle0(reader: TastyReader)(using tastyName: NameRefs): Unit =
+    class PositionSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](PositionsSection):
+        def unpickle0(reader: TastyReader)(using tastyName: NameRefs): Unit =
             from .reader import *
             posUnpickler = new PositionUnpickler(reader, tastyName)
             sb.append(sectionHeader("Positions", reader))
@@ -227,8 +227,8 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val
                 sb.append(nameStr(s"{nameRef.index} [{tastyName(nameRef.index)}]"))
                 sb.append("\n")
 
-    open class CommentSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](CommentsSection):
-        open def unpickle0(reader: TastyReader)(using NameRefs): Unit =
+    class CommentSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](CommentsSection):
+        def unpickle0(reader: TastyReader)(using NameRefs): Unit =
             from .reader import *
             comments = new CommentUnpickler(reader).comments
             if not comments.isEmpty:
@@ -238,10 +238,10 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val
                     sb.append(treeStr("%6d".format(addr.index)))
                     sb.append(s": {cmt.raw} (expanded = {cmt.isExpanded})\n")
 
-    open class AttributesSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](AttributesSection):
+    class AttributesSectionUnpickler(sb: StringBuilder) extends PrinterSectionUnpickler[Unit](AttributesSection):
         from .dotty.tools.tasty.TastyFormat import *
 
-        open def unpickle0(reader: TastyReader)(using nameAtRef: NameRefs): Unit =
+        def unpickle0(reader: TastyReader)(using nameAtRef: NameRefs): Unit =
             from .reader import *
             sb.append(sectionHeader("Attributes", reader))
             while not isAtEnd:
@@ -257,9 +257,9 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val
                 sb.append("\n")
             sb.result()
 
-    open class NameRefs(sourceFileRefs: Set[NameRef]) extends (Int => TermName):
+    class NameRefs(sourceFileRefs: Set[NameRef]) extends (Int => TermName):
         private val isSourceFile = sourceFileRefs.map(_.index).to(BitSet)
-        open def nameRefToString(ref: NameRef): String = self(ref.index).debugString
+        def nameRefToString(ref: NameRef): String = self(ref.index).debugString
 
         open def apply(ref: Int): TermName =
             if isSourceFile(ref): NameRefs.elidedSourceFile else: nameAtRef(ref)
@@ -269,8 +269,8 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, open val
         private val elidedSourceFile = termName("<elided source file name>")
         val empty = NameRefs(Set.empty)
 
-    open class SourceFileUnpickler extends PrinterSectionUnpickler[NameRefs](PositionsSection):
-        open def unpickle0(reader: TastyReader)(using nameAtRef: NameRefs): NameRefs =
+    class SourceFileUnpickler extends PrinterSectionUnpickler[NameRefs](PositionsSection):
+        def unpickle0(reader: TastyReader)(using nameAtRef: NameRefs): NameRefs =
             if not testPickler: return NameRefs.empty
             buf = Set.newBuilder[NameRef]
             posUnpickler = new PositionUnpickler(reader, nameAtRef)

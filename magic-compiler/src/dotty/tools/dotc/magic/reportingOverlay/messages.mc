@@ -19,7 +19,7 @@ object messages:
                 case (msg: reporting.messages.AmbiguousReference): new AmbiguousReference(msg)
             )
 
-    open class AmbiguousReference(original: reporting.messages.AmbiguousReference) extends ReferenceMsg(AmbiguousReferenceID)(using original.msgContext), NoDisambiguation:
+    class AmbiguousReference(original: reporting.messages.AmbiguousReference) extends ReferenceMsg(AmbiguousReferenceID)(using original.msgContext), NoDisambiguation:
         from .original import *
         open def msg(using Context) = original.msg
 
@@ -32,7 +32,7 @@ object messages:
 
             i"|The identifier {name} is ambiguous because {precedent}\n                |\n                |There three precedence levels. At the highest precedence are\n                | - Definitions in an enclosing scope\n                | - Names introduced by import of a specific name\n                |At the middle precedence are\n                | - Inherited definitions\n                |At the lowest predendece are all other kinds of bindings:\n                | - Names introduced by wildcard import\n                | - Definitions from packages in other files\nx                |Note:\n                | - When importing, you can avoid naming conflicts by renaming:\n                |   {hl("from")} ... import {name} as {name.show}Tick\n                |"
 
-    open class UnableToExtendNonOpenClass(pclazz: Symbol)(using Context) extends SyntaxMsg(UnableToExtendSealedClassID):
+    class UnableToExtendNonOpenClass(pclazz: Symbol)(using Context) extends SyntaxMsg(UnableToExtendSealedClassID):
         # We re-use an existingErrID for now. Should be changed when we start to have Magic-specific ErrIDs.
         open def msg(using Context) =
             i"{pclazz} cannot be extended in a separate file unless it is declared `open`."

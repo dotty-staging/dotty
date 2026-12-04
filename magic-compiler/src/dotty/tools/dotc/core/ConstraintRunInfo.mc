@@ -11,12 +11,12 @@ trait ConstraintRunInfo:
     private var maxSize := 0
     private var maxConstraint: Constraint | Null := None
 
-    open def recordConstraintSize(c: Constraint, size: Int): Unit =
+    def recordConstraintSize(c: Constraint, size: Int): Unit =
         if (size > maxSize):
             maxSize := size
             maxConstraint := c
 
-    open def printMaxConstraint()(using Context): Unit =
+    def printMaxConstraint()(using Context): Unit =
         if maxSize > 0:
             printer = if ctx.settings.YdetailedStats.value: default else: typr
             printer.println(s"max constraint size: {maxSize}")

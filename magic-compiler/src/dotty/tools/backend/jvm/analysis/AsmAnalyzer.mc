@@ -26,7 +26,7 @@ abstract class AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName
     #[protected]# open def analysisStarting(): Unit = ()
     """ Called once, before the analysis runs."""
 
-    open def frameAt(instruction: AbstractInsnNode): Frame[V] =
+    def frameAt(instruction: AbstractInsnNode): Frame[V] =
         if not loaded:
             analysisStarting()
             try: analyzer.analyze(classInternalName, methodNode)

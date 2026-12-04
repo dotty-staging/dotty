@@ -253,7 +253,7 @@ trait ImportSuggestions:
             (run.importSuggestionBudget - used) `max` (run.importSuggestionBudget / 2)
 
     extension (refs: List[(TermRef, String)]):
-        open def distinctRefs(using Context): List[TermRef] =
+        def distinctRefs(using Context): List[TermRef] =
             """ The `ref` parts of this list of pairs, discarding subsequent elements that
                 have the same String part. Elements are sorted by their String parts.
             """
@@ -266,7 +266,7 @@ trait ImportSuggestions:
             buf.toList
 
     extension (refs: List[TermRef]):
-        open def best(n: Int)(using Context): List[TermRef] =
+        def best(n: Int)(using Context): List[TermRef] =
             """ The best `n` references in `refs`, according to `compare`
                 `compare` is a partial order. If there's a tie, we take elements
                 in the order thy appear in the list.
@@ -293,7 +293,7 @@ trait ImportSuggestions:
 
     #end best  TODO: re-enable with new syntax
 
-    override open def importSuggestionAddendum(pt: Type)(using Context): String =
+    override def importSuggestionAddendum(pt: Type)(using Context): String =
         """ An addendum to an error message where the error might be fixed
             by some implicit value of type `pt` that is however not found.
             The addendum suggests given imports that might fix the problem.

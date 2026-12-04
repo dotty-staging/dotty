@@ -23,7 +23,7 @@ open class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V]
     override open def toString: String =
         super.toString + " - " + aliases.toList.filter(s => s != None and s.size > 1).map(_.toString).distinct.mkString(",")
 
-    open val aliases: Array[AliasSet | Null] = new Array[AliasSet | Null](nLocals + nStack)
+    val aliases: Array[AliasSet | Null] = new Array[AliasSet | Null](nLocals + nStack)
     """For every value the set of values that are aliases of it.
 
        Invariants:
@@ -34,7 +34,7 @@ open class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V]
           same (mutable) AliasSet.
     """
 
-    open def aliasesOf(entry: Int): AliasSet =
+    def aliasesOf(entry: Int): AliasSet =
         """The set of aliased values for a given entry in the `values` array."""
         match aliases(entry):
         case (set: AliasSet): set
@@ -193,7 +193,7 @@ open class AliasingFrame[V <: Value](nLocals: Int, nStack: Int) extends Frame[V]
             firstConsumed = stackTop - produced + 1  # firstConsumed = 3
             for i in 0 `until` consumed: removeAlias(firstConsumed + i)  # remove aliases for 3 and 4
 
-    override open def clearStack(): Unit =
+    override def clearStack(): Unit =
         """When entering an exception handler, all values are dropped from the stack (and the exception
            value is pushed). The ASM analyzer invokes `firstHandlerInstructionFrame.clearStack()`. To
            ensure consistent aliasing sets, we need to remove the dropped values from aliasing sets.

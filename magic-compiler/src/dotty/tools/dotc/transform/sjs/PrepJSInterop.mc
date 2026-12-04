@@ -21,7 +21,7 @@ from .JSSymUtils import *
 from .dotty.tools.sjs.ir.Trees import JSGlobalRef
 from .dotty.tools.backend.sjs.JSDefinitions import jsdefn
 
-open class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
+class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
     """ A macro transform that runs after typer and before pickler to perform
         additional Scala.js-specific checks and transformations necessary for
         interoperability with JavaScript.
@@ -57,7 +57,7 @@ open class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
     #[protected]# open def newTransformer(using Context): Transformer =
         new ScalaJSPrepJSInteropTransformer
 
-    open class ScalaJSPrepJSInteropTransformer extends Transformer, Checking:
+    class ScalaJSPrepJSInteropTransformer extends Transformer, Checking:
         from .PrepJSExports import *
 
         private var enclosingOwner: OwnerKind := OwnerKind.`None`

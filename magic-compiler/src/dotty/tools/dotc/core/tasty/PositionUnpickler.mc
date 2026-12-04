@@ -10,7 +10,7 @@ from .TastyBuffer import Addr, NameRef
 from .util.Spans import *
 from .Names import TermName
 
-open class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
+class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
     """ Unpickler for tree positions"""
     from .reader import *
     private var myLineSizes: Array[Int] := uninitialized
@@ -18,7 +18,7 @@ open class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
     private var mySourceNameRefs: mutable.Map[Addr, NameRef] := uninitialized
     private var isDefined := False
 
-    open def ensureDefined(): Unit =
+    def ensureDefined(): Unit =
         if (not isDefined):
             lines = readNat()
             myLineSizes := new Array[Int](lines)
@@ -50,20 +50,20 @@ open class PositionUnpickler(reader: TastyReader, nameAtRef: Int => TermName):
                         if (hasPoint): Span(curStart, curEnd, curStart + readInt()) else: Span(curStart, curEnd)
             isDefined := True
 
-    private[tasty] open def spans: mutable.Map[Addr, Span] =
+    private[tasty] def spans: mutable.Map[Addr, Span] =
         ensureDefined()
         mySpans
 
-    private[tasty] open def sourceNameRefs: mutable.Map[Addr, NameRef] =
+    private[tasty] def sourceNameRefs: mutable.Map[Addr, NameRef] =
         ensureDefined()
         mySourceNameRefs
 
     # Can include -1 entries for "unknown", as previous compiler versions had a bug
-    private[tasty] open def lineSizes: Array[Int] =
+    private[tasty] def lineSizes: Array[Int] =
         ensureDefined()
         myLineSizes
 
-    open def spanAt(addr: Addr): Span = spans.getOrElse(addr, NoSpan)
+    def spanAt(addr: Addr): Span = spans.getOrElse(addr, NoSpan)
 
-    open def sourcePathAt(addr: Addr): String =
+    def sourcePathAt(addr: Addr): String =
         sourceNameRefs.get(addr).fold("")(r => nameAtRef(r.index).toString)

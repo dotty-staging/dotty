@@ -22,8 +22,8 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
     #[
      * Functionality to lower `synchronized` and `try` expressions.
     ]#
-    open class SyncAndTryBuilder extends PlainBodyBuilder:
-        open def genSynchronized(tree: Tree, args: List[Tree], expectedType: BType)(using Context): BType =
+    class SyncAndTryBuilder extends PlainBodyBuilder:
+        def genSynchronized(tree: Tree, args: List[Tree], expectedType: BType)(using Context): BType =
             """ Precondition: the target of the 'synchronized' call must already be on the stack. (`tree` is only used for positions)"""
             monitor = locals.makeLocal(bTypes.ObjectRef, "monitor", defn.ObjectType, tree.span)
             monCleanup = new asm.Label
@@ -170,7 +170,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
          *    - "exception-handler-version-of-finally-block" respectively.
          *
         ]#
-        open def genLoadTry(tree: Try)(using Context): BType =
+        def genLoadTry(tree: Try)(using Context): BType =
             match tree:
             case Try(block, catches, finalizer):
                 kind = tpeTK(tree)

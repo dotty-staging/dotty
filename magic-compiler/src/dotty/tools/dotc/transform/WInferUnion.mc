@@ -9,7 +9,7 @@ from .dotty.tools.dotc.reporting import ErrorMessageID
 from .dotty.tools.dotc.reporting.messages import InferUnionWarning
 from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 
-open class WInferUnion extends MiniPhase:
+class WInferUnion extends MiniPhase:
     override open def phaseName: String = WInferUnion.name
     override open def description: String = WInferUnion.description
     override open def isEnabled(using Context): Boolean = ctx.settings.Whas.inferUnion

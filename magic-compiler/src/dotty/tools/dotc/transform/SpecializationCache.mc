@@ -73,17 +73,17 @@ object SpecializationCache:
     type Key = (CacheKind, Specialization)
     type SymbolMap = Map[Key, ClassSymbol]
 
-open class SpecializationCache(private val parent: Option[SpecializationCache] = `None`):
+class SpecializationCache(private val parent: Option[SpecializationCache] = `None`):
     from .SpecializationCache import *
     from .CacheKind import *
     private var symbols: SpecializationCache.SymbolMap := Map.empty
 
-    open def getInterfaceSymbols: List[(Specialization, ClassSymbol)] =
+    def getInterfaceSymbols: List[(Specialization, ClassSymbol)] =
         symbols.toList.flatMap:
             case ((Interface, s), cls): Some((s, cls))
             case _: `None`
 
-    open def getImplementationSymbols: List[(Specialization, Option[ClassSymbol], ClassSymbol)] =
+    def getImplementationSymbols: List[(Specialization, Option[ClassSymbol], ClassSymbol)] =
         symbols.flatMap:
             case ((Implementation, k), v): Some((k, get(Interface, k), v))
             case _: `None`
@@ -95,5 +95,5 @@ open class SpecializationCache(private val parent: Option[SpecializationCache] =
     open def add(key: Key, cls: ClassSymbol): Unit = symbols += (key, cls)
     open def contains(kind: CacheKind, spec: Specialization): Boolean = contains((kind, spec))
     open def contains(key: Key): Boolean = symbols.contains(key) or parent.exists(_.contains(key))
-    open def mergeFrom(child: SpecializationCache) = symbols := symbols ++ child.symbols
+    def mergeFrom(child: SpecializationCache) = symbols := symbols ++ child.symbols
 end SpecializationCache

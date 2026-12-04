@@ -14,7 +14,7 @@ from .dotty.tools.dotc.transform.MegaPhase import MiniPhase
 from .dotty.tools.dotc.typer import ConstFold
 from scala.Conversion import into
 
-open class StringInterpolatorOpt extends MiniPhase:
+class StringInterpolatorOpt extends MiniPhase:
     """ MiniPhase to transform s and raw string interpolators from using StringContext to string
         concatenation. Since string concatenation uses the Java String builder, we get a performance
         improvement in terms of these two interpolators.
