@@ -2387,22 +2387,17 @@ object MagicPrinter:
       case tree: WildcardFunction if isInfixMatch(tree.body) || isPair(tree.body) || isAscribedCall(tree.body) =>
         // In `_.f match { cases }`, the placeholder function is the whole match. In Magic,
         // a placeholder in the selector of `match _.f:` would bind only to the selector,
-        // so the match becomes `_.f.matchWith:`, which keeps the cases in the function.
-        // If the selector would need parentheses, as in `(_: T).matchWith:`, the
-        // placeholder would bind only to the selector as well, so the function becomes
-        // a lambda with named parameters instead. So does a pair `_.f -> y`, which
-        // becomes `(_.f, y)` in Magic, and an ascription `f(_): T`, where in Magic
-        // the placeholder would bind only to `f(_)`.
+        // so the function becomes a lambda with named parameters, `x => match x.f: cases`.
+        // It must stay a match, not become `_.f.matchWith: cases`: Where a partial function
+        // is expected, as in `xs.collect(_.f match { cases })`, a lambda whose body is a
+        // match is a partial function that is defined where one of the cases matches,
+        // but a lambda that calls `matchWith` is defined everywhere. A pair `_.f -> y`
+        // becomes a lambda with named parameters as well, since it becomes `(_.f, y)`
+        // in Magic, and so does an ascription `f(_): T`, where in Magic the placeholder
+        // would bind only to `f(_)`.
         given util.SourceFile = tree.source
         val params = tree.args.asInstanceOf[List[ValDef]]
-        tree.body match
-          case body @ Match(selector: (Ident | Select | Apply | TypeApply), cases) =>
-            val fn = Select(selector, nme.matchWith).withSpan(body.span.withEnd(body.span.point))
-            val casesFn = Match(EmptyTree, cases).withSpan(body.span)
-            val body1 = Apply(fn, casesFn :: Nil).withSpan(body.span)
-            transform(WildcardFunction(params, body1).withSpan(tree.span))
-          case body =>
-            transform(withNamedParams(params, body).withSpan(tree.span))
+        transform(withNamedParams(params, tree.body).withSpan(tree.span))
       case _ => super.transform(tree)
 
     /** Is `tree` a pair `a -> b`? */

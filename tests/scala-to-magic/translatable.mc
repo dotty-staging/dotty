@@ -182,6 +182,11 @@ object Main:
         xs.collect:
             case (x: List[_]): x
 
+    val chain6 =
+        xs.collect: x =>
+            match x.toString:
+            case "1": 1
+
     val (wild1: List[?], wild2: Option[?]) = ((List(1), Some(2)): @unchecked)
     for x in xs:
         val (wild3: List[?], wild4) = (List(x), x)
