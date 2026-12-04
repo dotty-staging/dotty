@@ -166,6 +166,8 @@ object Build {
     addCommandAlias("tomagic-compiler", toMagicCommand("compiler")),
     // Translate the compiler to Magic and compile the translation, see `magic-compiler`.
     addCommandAlias("gen-magic-compiler", "; tomagic-compiler ; magic-compiler/compile"),
+    // Compile the Magic compiler with itself, see `magic-compiler-bootstrapped`.
+    addCommandAlias("bootstrap-magic-compiler", "; gen-magic-compiler ; magic-compiler-bootstrapped/compile"),
   )
 
   private def toMagicCommand(sources: String) =
@@ -1594,46 +1596,105 @@ object Build {
     )
 
   /* Configuration of the org.scala-lang:scala3-compiler_3:*.**.**-bootstrapped project */
-  /** The compiler translated to Magic. Its sources are the translations of the Scala
-   *  sources of the compiler in `magic-compiler/src`, which `tomagic-compiler` writes,
-   *  together with the sources of the compiler that are not translated: its Java sources,
-   *  the sources in `compiler/src/scala`, and the sources of scalajs-ir. It is compiled
-   *  with the non-bootstrapped compiler, like the bootstrapped compiler.
+  /** The settings of the compiler translated to Magic, shared by `magic-compiler` and
+   *  `magic-compiler-bootstrapped`. The sources are the translations of the Scala sources
+   *  of the compiler in `magic-compiler/src`, which `tomagic-compiler` writes, together
+   *  with the sources of the compiler that are not translated: its Java sources, the
+   *  sources in `compiler/src/scala`, and the sources of scalajs-ir.
    */
+  lazy val magicCompilerSettings = commonDottySettings ++ Seq(
+    version       := dottyVersion,
+    scalaVersion  := dottyNonBootstrappedVersion,
+    bspEnabled    := false,
+    publish / skip := true,
+    Compile / unmanagedSourceDirectories := Seq(baseDirectory.value / "src"),
+    Compile / unmanagedSources / includeFilter := GlobFilter("*.mc") || GlobFilter("*.scala") || GlobFilter("*.java"),
+    Compile / unmanagedSources ++= {
+      val compilerSrc = (ThisBuild / baseDirectory).value / "compiler" / "src"
+      ((compilerSrc / "scala") ** "*.scala").get() ++ ((compilerSrc / "dotty") ** "*.java").get()
+    },
+    // The scalajs-ir sources that the non-bootstrapped compiler unpacks and shades
+    Compile / sourceGenerators += Def.task {
+      (`scala3-compiler-nonbootstrapped` / Compile / managedSources).value
+        .filter(_.getPath.contains("scalajs-ir-src"))
+    }.taskValue,
+    // Generate compiler.properties, used by sbt and by the compiler to get its version
+    Compile / resourceGenerators += generateCompilerProperties.taskValue,
+    libraryDependencies ++= Seq(
+      Dependencies.asmUtil,
+      Dependencies.asmCommons,
+      Dependencies.sbtCompilerInterface,
+    ),
+    // The translation still has warnings, such as for catching `Throwable`
+    scalacOptions -= "-Werror",
+    // Silence the warnings in the scalajs-ir sources, as in the compiler projects
+    Compile / compile / scalacOptions ++= Seq(
+      "-Wconf:src=scalajs-ir-src/.*&msg=Implicit parameters should be provided with a `using` clause:s",
+      "-Wconf:src=scalajs-ir-src/.*&msg=uninitialized` instead:s",
+      "-Wconf:src=scalajs-ir-src/.*&msg=object AnyRefMap in package scala\\.collection\\.mutable is deprecated:s",
+    ),
+  )
+
+  /** The compiler translated to Magic, compiled with the non-bootstrapped compiler */
   lazy val `magic-compiler` = project.in(file("magic-compiler"))
     .dependsOn(`scala3-interfaces`, `tasty-core-nonbootstrapped`, `scala3-library-nonbootstrapped`)
-    .settings(commonDottySettings)
+    .settings(magicCompilerSettings)
     .settings(
-      name          := "magic-compiler",
+      name := "magic-compiler",
+      target := target.value / "magic-compiler",
+      bootstrappedScalaInstanceSettings,
+    )
+
+  /** The sbt compiler bridge for the compiler that `magic-compiler` produces. The bridge
+   *  is compiled against that compiler, since the binary names of some of its classes
+   *  differ from those of the Scala compiler. For instance, Magic wraps the definitions of
+   *  `ScalaSettings.mc` in an object `ScalaSettings`, where Scala uses `ScalaSettings$package`.
+   */
+  lazy val `magic-sbt-bridge` = project.in(file("sbt-bridge"))
+    .dependsOn(`magic-compiler`)
+    .settings(
+      name          := "magic-sbt-bridge",
       version       := dottyVersion,
       scalaVersion  := dottyNonBootstrappedVersion,
+      crossPaths    := false,
+      autoScalaLibrary := false,
       bspEnabled    := false,
       publish / skip := true,
       Compile / unmanagedSourceDirectories := Seq(baseDirectory.value / "src"),
-      Compile / unmanagedSources / includeFilter := GlobFilter("*.mc") || GlobFilter("*.scala") || GlobFilter("*.java"),
-      Compile / unmanagedSources ++= {
-        val compilerSrc = (ThisBuild / baseDirectory).value / "compiler" / "src"
-        ((compilerSrc / "scala") ** "*.scala").get() ++ ((compilerSrc / "dotty") ** "*.java").get()
-      },
-      // The scalajs-ir sources that the non-bootstrapped compiler unpacks and shades
-      Compile / sourceGenerators += Def.task {
-        (`scala3-compiler-nonbootstrapped` / Compile / managedSources).value
-          .filter(_.getPath.contains("scalajs-ir-src"))
-      }.taskValue,
-      libraryDependencies ++= Seq(
-        Dependencies.asmUtil,
-        Dependencies.asmCommons,
-        Dependencies.sbtCompilerInterface,
-      ),
-      // The translation still has warnings, such as for catching `Throwable`
-      scalacOptions -= "-Werror",
-      // Silence the warnings in the scalajs-ir sources, as in the compiler projects
-      Compile / compile / scalacOptions ++= Seq(
-        "-Wconf:src=scalajs-ir-src/.*&msg=Implicit parameters should be provided with a `using` clause:s",
-        "-Wconf:src=scalajs-ir-src/.*&msg=uninitialized` instead:s",
-        "-Wconf:src=scalajs-ir-src/.*&msg=object AnyRefMap in package scala\\.collection\\.mutable is deprecated:s",
-      ),
+      Compile / resourceDirectory := baseDirectory.value / "resources",
+      target := target.value / "magic-sbt-bridge",
       bootstrappedScalaInstanceSettings,
+    )
+
+  /** The compiler translated to Magic, compiled with itself, that is with the compiler
+   *  that `magic-compiler` produces
+   */
+  lazy val `magic-compiler-bootstrapped` = project.in(file("magic-compiler"))
+    .dependsOn(`scala3-interfaces`, `tasty-core-nonbootstrapped`, `scala3-library-nonbootstrapped`)
+    .settings(magicCompilerSettings)
+    .settings(
+      name := "magic-compiler-bootstrapped",
+      target := target.value / "magic-compiler-bootstrapped",
+      managedScalaInstance := false,
+      scalaInstance := {
+        val externalCompilerDeps = (`magic-compiler` / Compile / externalDependencyClasspath).value.map(_.data).toSet
+        // Jars, not class directories, since sbt caches compiler instances by jar timestamps
+        val tastyCore = (`tasty-core-nonbootstrapped` / Compile / packageBin).value
+        val scalaLibrary = (`scala-library-nonbootstrapped` / Compile / packageBin).value
+        val scala3Interfaces = (`scala3-interfaces` / Compile / packageBin).value
+        val magicCompiler = (`magic-compiler` / Compile / packageBin).value
+        Defaults.makeScalaInstance(
+          dottyVersion,
+          libraryJars     = Array(scalaLibrary),
+          allCompilerJars = Seq(tastyCore, scala3Interfaces, magicCompiler) ++ externalCompilerDeps,
+          allDocJars      = Seq.empty,
+          state.value,
+          scalaInstanceTopLoader.value
+        )
+      },
+      scalaCompilerBridgeBinaryJar := {
+        Some((`magic-sbt-bridge` / Compile / packageBin).value)
+      },
     )
 
   lazy val `scala3-compiler-bootstrapped` = project.in(file("compiler"))
