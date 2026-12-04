@@ -44,6 +44,11 @@ extends MagicPrinterComments(sourceComments):
   /** Are we printing a pattern? */
   private var inPattern = false
 
+  /** Are we printing the pattern of a `val` or `var` definition? Unlike other
+   *  patterns, it may not use `_` as a wildcard type, only `?`.
+   */
+  private var inDefPattern = false
+
   /** Are we printing a type? */
   private var inType = false
 
@@ -976,7 +981,7 @@ extends MagicPrinterComments(sourceComments):
           case p =>
             patDef(PatDef(mods, p :: Nil, tpt, rhs)(using tree.source)))
       else
-        val head = Doc(modsStr(mods) + keyword) ~ pat(pats.head)
+        val head = Doc(modsStr(mods) + keyword) ~ defPat(pats.head)
         rhsDoc(head, if mods.is(Mutable) then ":=" else "=", rhs)
 
   private def extMethods(tree: ExtMethods): Doc =
@@ -1172,6 +1177,12 @@ extends MagicPrinterComments(sourceComments):
   private def pat(tree: Tree): Doc =
     val tree1 = if fromScala then bindKeywordVars(tree) else tree
     inMode(pattern = true, tpe = false)(noBreaks(expr(tree1)))
+
+  /** The pattern of a `val` or `var` definition */
+  private def defPat(tree: Tree): Doc =
+    val saved = inDefPattern
+    inDefPattern = true
+    try pat(tree) finally inDefPattern = saved
 
   /** Rewrites pattern variables whose names are keywords in Magic, such as `from`,
    *  to binds of `_`. A backquoted name in a pattern is a stable identifier, so
@@ -1427,7 +1438,7 @@ extends MagicPrinterComments(sourceComments):
       Doc("->{") ~ commaSep(refs.map(typ)) ~ "} " ~ typ(tpt)
     case ByNameTypeTree(tpt) => Doc(if scalaArrowsAreImpure then "=> " else "-> ") ~ typ(tpt)
     case TypeBoundsTree(_, _, _) =>
-      Doc(if inPattern then "_" else "?") ~ boundsDoc(tree)
+      Doc(if inPattern && !inDefPattern then "_" else "?") ~ boundsDoc(tree)
     case RefinedTypeTree(prefix, Nil) if fromScala => // Scala's `T {}` or `{}`
       if prefix.isEmpty then Doc("AnyRef") else typ(prefix)
     case RefinedTypeTree(prefix, decls) =>
@@ -2305,7 +2316,7 @@ extends MagicPrinterComments(sourceComments):
   private def forDoDoc(enums: List[Tree], body: Tree): Doc = enums match
     case Nil => blockDoc(body)
     case GenAlias(pattern, rhs) :: rest =>
-      (Doc("val ") ~ pat(pattern) ~ " = " ~ expr(rhs)).over(forDoDoc(rest, body))
+      (Doc("val ") ~ defPat(pattern) ~ " = " ~ expr(rhs)).over(forDoDoc(rest, body))
     case enumerator :: Nil =>
       suite(enumDoc(enumerator), body)
     case enumerator :: rest =>
