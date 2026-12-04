@@ -4,8 +4,7 @@ from .org.junit import AfterClass
 from .org.junit.Assert import *
 from .org.junit.Assume import *
 from .org.junit.experimental.categories import Category
-from .dotty import Properties
-from .dotty.TestCategories import BootstrappedOnlyTests
+from .dotty import BootstrappedOnlyTests, Properties
 from .dotty.tools.vulpix import *
 from .dotty.tools.vulpix.TestConfiguration import *
 from .dotty.tools.dotc.reporting import TestReporter

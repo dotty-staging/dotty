@@ -2,8 +2,8 @@
 # package dotc
 # package parsing
 from .ast.untpd import *
-from .core.Constants import Constant
 from .org.junit import Test
+from .core.Constants import Constant
 
 class StringInterpolationPositionTest extends ParserTest:
     val tq = "\"\"\""

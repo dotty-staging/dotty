@@ -1,6 +1,5 @@
 # package dotty
 # package tools.dotc
-from .TestCategories import BootstrappedOnlyTests
 from .org.junit import Test
 from .org.junit.Assert import *
 from .org.junit.experimental.categories import Category
