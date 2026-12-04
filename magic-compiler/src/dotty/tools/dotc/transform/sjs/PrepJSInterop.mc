@@ -848,8 +848,8 @@ open class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 One one `@JSName` annotation is allowed, but that is handled somewhere else.
             """
             argTree = annot.arguments.head
+            # We have a String. It must be a literal.
             if (argTree.tpe.derivesFrom(defn.StringClass)):
-                # We have a String. It must be a literal.
                 if (not annot.argumentConstantString(0).isDefined):
                     report.error("A String argument to JSName must be a literal string", argTree)
             else:

@@ -1131,8 +1131,8 @@ trait Applications extends Compatibility:
                     if typedArgs.exists(_.tpe.isError): defaultsAddendum(typedArgs)
                     app0.withType(UnspecifiedErrorType)
                 else:
+                    # #19951 Make sure all arguments are NamedArgs for Java annotations
                     if isJavaAnnotConstr(methRef.symbol):
-                        # #19951 Make sure all arguments are NamedArgs for Java annotations
                         if typedArgs.exists(not _.isInstanceOf[NamedArg]):
                             typedArgs :=
                                 typedArgs.lazyZip(methType.asInstanceOf[MethodType].paramNames).map:

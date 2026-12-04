@@ -1103,8 +1103,8 @@ open class CheckCaptures extends Recheck, SymTransformer:
                     case defn.PolyFunctionOf(poly: PolyType):
                         assert(params.hasSameLengthAs(poly.paramInfos))
                         resType = poly.instantiate(params.map(_.symbol.typeRef))
+                        # Polymorphic function without term parameters: `[T] => R`
                         if paramss1.isEmpty:
-                            # Polymorphic function without term parameters: `[T] => R`
                             if resType.isValueType and not hasCapsetVars(resType): updateResult(resType)
                         else: matchParamsAndResult(paramss1, resType)
                     case FunctionOrMethod(argTypes, resType):

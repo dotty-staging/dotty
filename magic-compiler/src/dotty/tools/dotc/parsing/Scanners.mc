@@ -583,7 +583,8 @@ object Scanners:
                 insert(if (pastBlankLine): NEWLINES else: NEWLINE, lineOffset)
             else if indentIsSignificant:
                 if nextWidth < lastWidth or nextWidth == lastWidth and (indentPrefix == MATCH or indentPrefix == CATCH) and token != CASE:
-                    if currentRegion.isOutermost: if nextWidth < lastWidth: currentRegion := topLevelRegion(nextWidth)
+                    if currentRegion.isOutermost:
+                        if nextWidth < lastWidth: currentRegion := topLevelRegion(nextWidth)
                     else if canDedent:
                         match currentRegion:
                         case (r: Indented):
@@ -597,7 +598,8 @@ object Scanners:
                                         em"The start of this line does not match any of the previous indentation widths.\n                          |Indentation width of current line : {nextWidth}\n                          |This falls between previous widths: {ir.width} and {lw}"
                             )
                         case r:
-                            if skipping: if r.enclosing.isClosedByUndentAt(nextWidth): insert(OUTDENT, offset)
+                            if skipping:
+                                if r.enclosing.isClosedByUndentAt(nextWidth): insert(OUTDENT, offset)
                             else if r.isInstanceOf[InBraces] and not closingRegionTokens.contains(token):
                                 report.warning(IndentationWarning(isLeft = True, missing = RBRACE), sourcePos())
                 else if lastWidth < nextWidth or lastWidth == nextWidth and (lastToken == MATCH or lastToken == CATCH) and token == CASE:

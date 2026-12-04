@@ -984,24 +984,27 @@ trait BCodeBodyBuilder(open val primitives: ScalaPrimitives) extends BCodeSkelBu
                 for (sym, start) in varsInScope.nn.reverse: emitLocalVarScope(sym, start, end)
         end emitLocalVarScopes
 
+        #[ After loading an expression of type `scala.runtime.Null$`, introduce POP; ACONST_NULL.
+         * This is required to pass the verifier: in Scala's type system, Null conforms to any
+         * reference type. In bytecode, the type Null is represented by scala.runtime.Null$, which
+         * is not a subtype of all reference types. Example:
+         *
+         *   def nl: Null = null // in bytecode, nl has return type scala.runtime.Null$
+         *   val a: String = nl  // OK for Scala but not for the JVM, scala.runtime.Null$ does not conform to String
+         *
+         * In order to fix the above problem, the value returned by nl is dropped and ACONST_NULL is
+         * inserted instead - after all, an expression of type scala.runtime.Null$ can only be null.
+        ]#
         open def adapt(`from`: BType | Null, to: BType)(using Context): Unit =
             if (`from` == None or `from`.isNull):
-                #[ After loading an expression of type `scala.runtime.Null$`, introduce POP; ACONST_NULL.
-                 * This is required to pass the verifier: in Scala's type system, Null conforms to any
-                 * reference type. In bytecode, the type Null is represented by scala.runtime.Null$, which
-                 * is not a subtype of all reference types. Example:
-                 *
-                 *   def nl: Null = null // in bytecode, nl has return type scala.runtime.Null$
-                 *   val a: String = nl  // OK for Scala but not for the JVM, scala.runtime.Null$ does not conform to String
-                 *
-                 * In order to fix the above problem, the value returned by nl is dropped and ACONST_NULL is
-                 * inserted instead - after all, an expression of type scala.runtime.Null$ can only be null.
-                ]#
                 if (lastInsn.getOpcode != asm.Opcodes.ACONST_NULL):
                     bc.drop(bTypes.ObjectRef)
                     if (to != UNIT): emit(asm.Opcodes.ACONST_NULL)
                 else if (to == UNIT): bc.drop(bTypes.ObjectRef)
             else if (`from`.isNothing):
+                if (lastInsn.getOpcode != asm.Opcodes.ATHROW): emit(asm.Opcodes.ATHROW)
+            else if (not `from`.conformsTo(to)):
+                match to:
                 #[ There are two possibilities for from being Nothing: emitting a "throw e" expressions and
                  * loading a (phantom) value of type Nothing.
                  *
@@ -1046,9 +1049,7 @@ trait BCodeBodyBuilder(open val primitives: ScalaPrimitives) extends BCodeSkelBu
                  * emitted instruction was an ATHROW. As explained above, it is OK to emit a second ATHROW,
                  * the verifiers will be happy.
                 ]#
-                if (lastInsn.getOpcode != asm.Opcodes.ATHROW): emit(asm.Opcodes.ATHROW)
-            else if (not `from`.conformsTo(to)):
-                match to:
+
                 case UNIT: bc.drop(`from`)
                 case _: bc.emitT2T(`from`, to)
 

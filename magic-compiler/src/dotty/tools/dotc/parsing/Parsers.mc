@@ -856,7 +856,8 @@ object Parsers:
             if `in`.token == THEN or `in`.token == DO:
                 var startOffset := `in`.offset
                 var endOffset := `in`.lastCharOffset
-                if (`in`.isAfterLineEnd): if (testChar(endOffset, c' ')): endOffset += 1
+                if (`in`.isAfterLineEnd):
+                    if (testChar(endOffset, c' ')): endOffset += 1
                 else if (testChar(startOffset - 1, c' ') and not overlapsPatch(source, Span(startOffset - 1, endOffset))):
                     startOffset -= 1
                 patch(source, widenIfWholeLine(Span(startOffset, endOffset)), "")
