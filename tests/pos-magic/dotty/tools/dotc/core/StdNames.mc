@@ -143,135 +143,135 @@ object StdNames:
         open val MISSING = "/* missing */".N
         # value types (and AnyRef) are all used as terms as well
         # as (at least) arguments to the @specialize annotation.
-        inline val Boolean = "Boolean".N
-        inline val Byte = "Byte".N
-        inline val Char = "Char".N
-        inline val Double = "Double".N
-        inline val Float = "Float".N
-        inline val Int = "Int".N
-        inline val Long = "Long".N
-        inline val Short = "Short".N
-        inline val Unit = "Unit".N
+        val Boolean = "Boolean".N
+        val Byte = "Byte".N
+        val Char = "Char".N
+        val Double = "Double".N
+        val Float = "Float".N
+        val Int = "Int".N
+        val Long = "Long".N
+        val Short = "Short".N
+        val Unit = "Unit".N
 
         val ScalaValueNames: _root_.scala.List[N] =
             _root_.scala.List(Byte, Char, Short, Int, Long, Float, Double, Boolean, Unit)
 
         # some types whose companions we utilize
-        inline val AnyRef = "AnyRef".N
-        inline val Array = "Array".N
-        inline val List = "List".N
-        inline val Seq = "Seq".N
-        inline val Symbol = "Symbol".N
-        inline val ClassTag = "ClassTag".N
-        inline val classTag = "classTag".N
-        inline val WeakTypeTag = "WeakTypeTag".N
-        inline val TypeTag = "TypeTag".N
-        inline val typeTag = "typeTag".N
-        inline val Expr = "Expr".N
-        inline val String = "String".N
-        inline val Option = "Option".N
-        inline val Annotation = "Annotation".N
+        val AnyRef = "AnyRef".N
+        val Array = "Array".N
+        val List = "List".N
+        val Seq = "Seq".N
+        val Symbol = "Symbol".N
+        val ClassTag = "ClassTag".N
+        val classTag = "classTag".N
+        val WeakTypeTag = "WeakTypeTag".N
+        val TypeTag = "TypeTag".N
+        val typeTag = "typeTag".N
+        val Expr = "Expr".N
+        val String = "String".N
+        val Option = "Option".N
+        val Annotation = "Annotation".N
         # fictions we use as both types and terms
-        inline val ERROR = "<error>".N
-        inline val NO_NAME = "<none>".N  # formerly NOSYMBOL
-        inline val WILDCARD = "_".N
+        val ERROR = "<error>".N
+        val NO_NAME = "<none>".N  # formerly NOSYMBOL
+        val WILDCARD = "_".N
         # ----- Type names -----------------------------------------
 
-        inline val BYNAME_PARAM_CLASS = "<byname>".N
-        inline val EQUALS_PATTERN = "<equals>".N
-        inline val LOCAL_CHILD = "<local child>".N
-        inline val REPEATED_PARAM_CLASS = "<repeated>".N
-        inline val WILDCARD_STAR = "_*".N
-        inline val REIFY_TREECREATOR_PREFIX = "$treecreator".N
-        inline val REIFY_TYPECREATOR_PREFIX = "$typecreator".N
-        inline val Any = "Any".N
-        inline val AnyKind = "AnyKind".N
-        inline val AnyVal = "AnyVal".N
-        inline val ExprApi = "ExprApi".N
-        inline val Mirror = "Mirror".N
-        inline val Nothing = "Nothing".N
-        inline val NotNull = "NotNull".N
-        inline val Null = "Null".N
-        inline val Object = "Object".N
-        inline val FlexibleType = "<FlexibleType>".N
-        inline val FromJavaObject = "<FromJavaObject>".N
-        inline val Record = "Record".N
-        inline val Product = "Product".N
-        inline val PartialFunction = "PartialFunction".N
-        inline val PrefixType = "PrefixType".N
-        inline val Serializable = "Serializable".N
-        inline val Singleton = "Singleton".N
-        inline val Throwable = "Throwable".N
-        inline val IOOBException = "IndexOutOfBoundsException".N
-        inline val FunctionXXL = "FunctionXXL".N
-        inline val Abs = "Abs".N
-        inline val And = "&&".N
-        inline val BitwiseAnd = "BitwiseAnd".N
-        inline val BitwiseOr = "BitwiseOr".N
-        inline val Div = "/".N
-        inline val Equals = "==".N
-        inline val Ge = ">=".N
-        inline val Gt = ">".N
-        inline val IsConst = "IsConst".N
-        inline val Le = "<=".N
-        inline val Length = "Length".N
-        inline val Lt = "<".N
-        inline val Matches = "Matches".N
-        inline val Max = "Max".N
-        inline val Min = "Min".N
-        inline val Minus = "-".N
-        inline val Mod = "%".N
-        inline val Negate = "Negate".N
-        inline val Not = "!".N
-        inline val NotEquals = "!=".N
-        inline val NumberOfLeadingZeros = "NumberOfLeadingZeros".N
-        inline val Or = "||".N
-        inline val Plus = "+".N
-        inline val S = "S".N
-        inline val Substring = "Substring".N
-        inline val CharAt = "CharAt".N
-        inline val Times = "*".N
-        inline val ToInt = "ToInt".N
-        inline val ToLong = "ToLong".N
-        inline val ToFloat = "ToFloat".N
-        inline val ToDouble = "ToDouble".N
-        inline val ToString = "ToString".N
-        inline val Xor = "^".N
-        inline val ClassManifest = "ClassManifest".N
-        inline val Enum = "Enum".N
-        inline val Group = "Group".N
-        inline val Tree = "Tree".N
-        inline val Type = "Type".N
-        inline val TypeTree = "TypeTree".N
-        inline val Underlying = "Underlying".N
+        val BYNAME_PARAM_CLASS = "<byname>".N
+        val EQUALS_PATTERN = "<equals>".N
+        val LOCAL_CHILD = "<local child>".N
+        val REPEATED_PARAM_CLASS = "<repeated>".N
+        val WILDCARD_STAR = "_*".N
+        val REIFY_TREECREATOR_PREFIX = "$treecreator".N
+        val REIFY_TYPECREATOR_PREFIX = "$typecreator".N
+        val Any = "Any".N
+        val AnyKind = "AnyKind".N
+        val AnyVal = "AnyVal".N
+        val ExprApi = "ExprApi".N
+        val Mirror = "Mirror".N
+        val Nothing = "Nothing".N
+        val NotNull = "NotNull".N
+        val Null = "Null".N
+        val Object = "Object".N
+        val FlexibleType = "<FlexibleType>".N
+        val FromJavaObject = "<FromJavaObject>".N
+        val Record = "Record".N
+        val Product = "Product".N
+        val PartialFunction = "PartialFunction".N
+        val PrefixType = "PrefixType".N
+        val Serializable = "Serializable".N
+        val Singleton = "Singleton".N
+        val Throwable = "Throwable".N
+        val IOOBException = "IndexOutOfBoundsException".N
+        val FunctionXXL = "FunctionXXL".N
+        val Abs = "Abs".N
+        val And = "&&".N
+        val BitwiseAnd = "BitwiseAnd".N
+        val BitwiseOr = "BitwiseOr".N
+        val Div = "/".N
+        val Equals = "==".N
+        val Ge = ">=".N
+        val Gt = ">".N
+        val IsConst = "IsConst".N
+        val Le = "<=".N
+        val Length = "Length".N
+        val Lt = "<".N
+        val Matches = "Matches".N
+        val Max = "Max".N
+        val Min = "Min".N
+        val Minus = "-".N
+        val Mod = "%".N
+        val Negate = "Negate".N
+        val Not = "!".N
+        val NotEquals = "!=".N
+        val NumberOfLeadingZeros = "NumberOfLeadingZeros".N
+        val Or = "||".N
+        val Plus = "+".N
+        val S = "S".N
+        val Substring = "Substring".N
+        val CharAt = "CharAt".N
+        val Times = "*".N
+        val ToInt = "ToInt".N
+        val ToLong = "ToLong".N
+        val ToFloat = "ToFloat".N
+        val ToDouble = "ToDouble".N
+        val ToString = "ToString".N
+        val Xor = "^".N
+        val ClassManifest = "ClassManifest".N
+        val Enum = "Enum".N
+        val Group = "Group".N
+        val Tree = "Tree".N
+        val Type = "Type".N
+        val TypeTree = "TypeTree".N
+        val Underlying = "Underlying".N
         # Annotation simple names, used in Namer
-        inline val BeanPropertyAnnot = "BeanProperty".N
-        inline val BooleanBeanPropertyAnnot = "BooleanBeanProperty".N
-        inline val bridgeAnnot = "bridge".N
+        val BeanPropertyAnnot = "BeanProperty".N
+        val BooleanBeanPropertyAnnot = "BooleanBeanProperty".N
+        val bridgeAnnot = "bridge".N
         # Classfile Attributes
-        inline val AnnotationDefaultATTR = "AnnotationDefault".N
-        inline val BridgeATTR = "Bridge".N
-        inline val CodeATTR = "Code".N
-        inline val ConstantValueATTR = "ConstantValue".N
-        inline val DeprecatedATTR = "Deprecated".N
-        inline val ExceptionsATTR = "Exceptions".N
-        inline val InnerClassesATTR = "InnerClasses".N
-        inline val MethodParametersATTR = "MethodParameters".N
-        inline val LineNumberTableATTR = "LineNumberTable".N
-        inline val LocalVariableTableATTR = "LocalVariableTable".N
-        inline val RecordATTR = "Record".N
-        inline val RuntimeVisibleAnnotationATTR = "RuntimeVisibleAnnotations".N  # RetentionPolicy.RUNTIME.N
-        inline val RuntimeInvisibleAnnotationATTR = "RuntimeInvisibleAnnotations".N  # RetentionPolicy.CLASS.N
-        inline val RuntimeParamAnnotationATTR = "RuntimeVisibleParameterAnnotations".N  # RetentionPolicy.RUNTIME (annotations on parameters).N
-        inline val RuntimeVisibleTypeAnnotationATTR = "RuntimeVisibleTypeAnnotations".N  # RetentionPolicy.RUNTIME (annotations on types).N
-        inline val RuntimeInvisibleTypeAnnotationATTR = "RuntimeInvisibleTypeAnnotations".N  # RetentionPolicy.CLASS (annotations on types).N
-        inline val ScalaATTR = "Scala".N
-        inline val ScalaSignatureATTR = "ScalaSig".N
-        inline val TASTYATTR = "TASTY".N
-        inline val SignatureATTR = "Signature".N
-        inline val SourceFileATTR = "SourceFile".N
-        inline val SyntheticATTR = "Synthetic".N
-        inline val PermittedSubclassesATTR = "PermittedSubclasses".N
+        val AnnotationDefaultATTR = "AnnotationDefault".N
+        val BridgeATTR = "Bridge".N
+        val CodeATTR = "Code".N
+        val ConstantValueATTR = "ConstantValue".N
+        val DeprecatedATTR = "Deprecated".N
+        val ExceptionsATTR = "Exceptions".N
+        val InnerClassesATTR = "InnerClasses".N
+        val MethodParametersATTR = "MethodParameters".N
+        val LineNumberTableATTR = "LineNumberTable".N
+        val LocalVariableTableATTR = "LocalVariableTable".N
+        val RecordATTR = "Record".N
+        val RuntimeVisibleAnnotationATTR = "RuntimeVisibleAnnotations".N  # RetentionPolicy.RUNTIME.N
+        val RuntimeInvisibleAnnotationATTR = "RuntimeInvisibleAnnotations".N  # RetentionPolicy.CLASS.N
+        val RuntimeParamAnnotationATTR = "RuntimeVisibleParameterAnnotations".N  # RetentionPolicy.RUNTIME (annotations on parameters).N
+        val RuntimeVisibleTypeAnnotationATTR = "RuntimeVisibleTypeAnnotations".N  # RetentionPolicy.RUNTIME (annotations on types).N
+        val RuntimeInvisibleTypeAnnotationATTR = "RuntimeInvisibleTypeAnnotations".N  # RetentionPolicy.CLASS (annotations on types).N
+        val ScalaATTR = "Scala".N
+        val ScalaSignatureATTR = "ScalaSig".N
+        val TASTYATTR = "TASTY".N
+        val SignatureATTR = "Signature".N
+        val SourceFileATTR = "SourceFile".N
+        val SyntheticATTR = "Synthetic".N
+        val PermittedSubclassesATTR = "PermittedSubclasses".N
         # ----- Term names -----------------------------------------
 
         # Compiler-internal
@@ -293,9 +293,9 @@ object StdNames:
         open val U2EVT = "u2evt$".N
         open val ALLARGS = "$allArgs".N
         open val UPARROW = "^".N
-        inline val Nil = "Nil".N
-        inline val Predef = "Predef".N
-        inline val BoxedUnit = "BoxedUnit".N
+        val Nil = "Nil".N
+        val Predef = "Predef".N
+        val BoxedUnit = "BoxedUnit".N
         open val x_0 = "x$0".N
         open val x_1 = "x$1".N
         open val x_2 = "x$2".N
@@ -696,40 +696,40 @@ object StdNames:
 
         # unencoded operators
         object raw:
-            inline val AMP = "&".N
-            inline val BANG = "!".N
-            inline val BAR = "|".N
-            inline val DOLLAR = "$".N
-            inline val GE = ">=".N
-            inline val LAMBDA = "λ".N
-            inline val LE = "<=".N
-            inline val MINUS = "-".N
-            inline val NE = "!=".N
-            inline val PLUS = "+".N
-            inline val SLASH = "/".N
-            inline val STAR = "*".N
-            inline val TILDE = "~".N
+            val AMP = "&".N
+            val BANG = "!".N
+            val BAR = "|".N
+            val DOLLAR = "$".N
+            val GE = ">=".N
+            val LAMBDA = "λ".N
+            val LE = "<=".N
+            val MINUS = "-".N
+            val NE = "!=".N
+            val PLUS = "+".N
+            val SLASH = "/".N
+            val STAR = "*".N
+            val TILDE = "~".N
             # kind-projector compat symbols
-            inline val MINUS_STAR = "-*".N
-            inline val PLUS_STAR = "+*".N
-            inline val MINUS_USCORE = "-_".N
-            inline val PLUS_USCORE = "+_".N
+            val MINUS_STAR = "-*".N
+            val PLUS_STAR = "+*".N
+            val MINUS_USCORE = "-_".N
+            val PLUS_USCORE = "+_".N
             val isUnary: Set[Name | Null] = Set(MINUS, PLUS, TILDE, BANG)
 
         object specializedTypeNames:
-            inline val Boolean = "Z".N
-            inline val Byte = "B".N
-            inline val Char = "C".N
-            inline val Short = "S".N
-            inline val Int = "I".N
-            inline val Long = "J".N
-            inline val Float = "F".N
-            inline val Double = "D".N
-            inline val Void = "V".N
-            inline val Object = "L".N
-            inline val prefix = "$m".N
-            inline val separator = "c".N
-            inline val suffix = "$sp".N
+            val Boolean = "Z".N
+            val Byte = "B".N
+            val Char = "C".N
+            val Short = "S".N
+            val Int = "I".N
+            val Long = "J".N
+            val Float = "F".N
+            val Double = "D".N
+            val Void = "V".N
+            val Object = "L".N
+            val prefix = "$m".N
+            val separator = "c".N
+            val suffix = "$sp".N
 
         # value-conversion methods
         open val toByte = "toByte".N
@@ -928,37 +928,37 @@ object StdNames:
         val VOIDkw = kw("void".N)
         val VOLATILEkw = kw("volatile".N)
         val WHILEkw = kw("while".N)
-        inline val RECORDid = "record".N
-        inline val VARid = "var".N
-        inline val YIELDid = "yield".N
-        inline val BoxedBoolean = "java.lang.Boolean".N
-        inline val BoxedByte = "java.lang.Byte".N
-        inline val BoxedCharacter = "java.lang.Character".N
-        inline val BoxedDouble = "java.lang.Double".N
-        inline val BoxedFloat = "java.lang.Float".N
-        inline val BoxedInteger = "java.lang.Integer".N
-        inline val BoxedLong = "java.lang.Long".N
-        inline val BoxedNumber = "java.lang.Number".N
-        inline val BoxedShort = "java.lang.Short".N
-        inline val Class = "java.lang.Class".N
-        inline val IOOBException = "java.lang.IndexOutOfBoundsException".N
-        inline val InvTargetException = "java.lang.reflect.InvocationTargetException".N
-        inline val MethodAsObject = "java.lang.reflect.Method".N
-        inline val NPException = "java.lang.NullPointerException".N
-        inline val Object = "java.lang.Object".N
-        inline val String = "java.lang.String".N
-        inline val Throwable = "java.lang.Throwable".N
-        inline val ForName = "forName".N
-        inline val GetCause = "getCause".N
-        inline val GetClass = "getClass".N
-        inline val GetClassLoader = "getClassLoader".N
-        inline val GetComponentType = "getComponentType".N
-        inline val GetMethod = "getMethod".N
-        inline val Invoke = "invoke".N
-        inline val JavaLang = "java.lang".N
-        inline val BeanProperty = "scala.beans.BeanProperty".N
-        inline val BooleanBeanProperty = "scala.beans.BooleanBeanProperty".N
-        inline val JavaSerializable = "java.io.Serializable".N
+        val RECORDid = "record".N
+        val VARid = "var".N
+        val YIELDid = "yield".N
+        val BoxedBoolean = "java.lang.Boolean".N
+        val BoxedByte = "java.lang.Byte".N
+        val BoxedCharacter = "java.lang.Character".N
+        val BoxedDouble = "java.lang.Double".N
+        val BoxedFloat = "java.lang.Float".N
+        val BoxedInteger = "java.lang.Integer".N
+        val BoxedLong = "java.lang.Long".N
+        val BoxedNumber = "java.lang.Number".N
+        val BoxedShort = "java.lang.Short".N
+        val Class = "java.lang.Class".N
+        val IOOBException = "java.lang.IndexOutOfBoundsException".N
+        val InvTargetException = "java.lang.reflect.InvocationTargetException".N
+        val MethodAsObject = "java.lang.reflect.Method".N
+        val NPException = "java.lang.NullPointerException".N
+        val Object = "java.lang.Object".N
+        val String = "java.lang.String".N
+        val Throwable = "java.lang.Throwable".N
+        val ForName = "forName".N
+        val GetCause = "getCause".N
+        val GetClass = "getClass".N
+        val GetClassLoader = "getClassLoader".N
+        val GetComponentType = "getComponentType".N
+        val GetMethod = "getMethod".N
+        val Invoke = "invoke".N
+        val JavaLang = "java.lang".N
+        val BeanProperty = "scala.beans.BeanProperty".N
+        val BooleanBeanProperty = "scala.beans.BooleanBeanProperty".N
+        val JavaSerializable = "java.io.Serializable".N
 
     open class JavaTermNames extends JavaNames[TermName]:
         extension (s: String) open def N: TermName = termName(s)

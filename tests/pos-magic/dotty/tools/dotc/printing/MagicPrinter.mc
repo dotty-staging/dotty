@@ -650,11 +650,14 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         case _: False
 
     private def isConstantLike(tree: Tree): Boolean =
-        """ Could `tree` be a constant expression? This is the case for literals, references,
-            and operations on them, but not for calls, which might have side effects. Float
-            literals and Long literals in the Int range are excluded, since they are printed
-            as ascriptions such as `(1: Long)`, which are not constant. Larger Long literals
-            are printed as plain numbers, which Magic types as Long constants.
+        """ Is `tree` a constant expression? This is the case for literals, possibly negated
+            or in parentheses. References and operations on them are not included, since
+            they need not be constant even if a `final val` refers to them, as in
+            `final val emitLines = debugLevel >= 2` or `final val Flags = A | B` for a
+            set of flags. Float literals and Long literals in the Int range are excluded,
+            since they are printed as ascriptions such as `(1: Long)`, which are not
+            constant. Larger Long literals are printed as plain numbers, which Magic types
+            as Long constants.
         """
         match tree:
         case Literal(const):
@@ -662,9 +665,7 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
             case LongTag: not const.longValue.isValidInt
             case FloatTag: False
             case _: True
-        case (_: Number) | (_: Ident): True
-        case Select(qual, _): isConstantLike(qual)
-        case InfixOp(l, _, r): isConstantLike(l) and isConstantLike(r)
+        case (_: Number): True
         case PrefixOp(_, od): isConstantLike(od)
         case Parens(t): isConstantLike(t)
         case _: False
@@ -850,9 +851,10 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
     private def isExtensibleElsewhere(mods: Modifiers): Boolean =
         """ Can the Scala class or trait with modifiers `mods` be extended in other compilation
             units? This is the case if it is visible there and is not final or sealed. Enums
-            cannot be extended, and case classes are sealed in Magic.
+            cannot be extended, and case classes are sealed in Magic unless they are `open`.
         """
-        fromScala and not mods.isOneOf(Enum | Case | Final | Sealed) and isVisibleElsewhere(mods)
+        fromScala and not mods.isOneOf(Enum | Final | Sealed) and (not mods.`is`(Case) or mods.`is`(Open))
+        and isVisibleElsewhere(mods)
 
     private def needsOpen(tree: TypeDef): Boolean =
         """ Should the Scala class `tree` be printed as `open`? A Scala class can be extended

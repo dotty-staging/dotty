@@ -113,6 +113,10 @@ open class TailRec extends MiniPhase:
     override open def description: String = TailRec.description
     override open def runsAfter: Set[String] = Set(Erasure.name)  # tailrec assumes erased types
 
+    #[protected]# open def isNotOverridden(method: Symbol)(using Context): Boolean =
+        """ Can `method` not be overridden, so that its recursive calls can be rewritten?"""
+        method.isEffectivelyFinal
+
     override open def transformDefDef(tree: DefDef)(using Context): Tree =
         method = tree.symbol
         mandatory = method.hasAnnotation(defn.TailrecAnnot)
@@ -126,7 +130,7 @@ open class TailRec extends MiniPhase:
             if (mandatory and not failureReported): report.error(TailrecNotApplicable(method), method.srcPos)
             tree
 
-        isCandidate = method.isEffectivelyFinal and not (method.`is`(Accessor) or tree.rhs.eq(EmptyTree))
+        isCandidate = isNotOverridden(method) and not (method.`is`(Accessor) or tree.rhs.eq(EmptyTree))
         if (isCandidate):
             enclosingClass = method.enclosingClass.asClass
 

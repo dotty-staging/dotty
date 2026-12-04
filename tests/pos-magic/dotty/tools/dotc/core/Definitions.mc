@@ -1722,7 +1722,7 @@ open class Definitions:
                     )
             else: NoSymbol
 
-    inline val JdkInternalValueBasedAnnotCtSymName = "jdk.internal.ValueBased+Annotation"
+    open val JdkInternalValueBasedAnnotCtSymName = "jdk.internal.ValueBased+Annotation"
     # Initialization annotations
     @tu open lazy val InitModule: Symbol = requiredModule("scala.annotation.init")
     @tu open lazy val InitWidenAnnot: ClassSymbol = InitModule.requiredClass("widen")

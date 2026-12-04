@@ -13,48 +13,48 @@ open case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosi
 
         `outer` must not be `NoSourcePosition`. It should be `null` instead (the default).
     """
-    def sourcePos(using Context) = WrappedSourceFile.sourcePos(source, span)
+    open def sourcePos(using Context) = WrappedSourceFile.sourcePos(source, span)
 
-    def contains(that: SourcePosition): Boolean =
+    open def contains(that: SourcePosition): Boolean =
         """ Is `that` a source position contained in this source position?
             `outer` is not taken into account.
         """
         self.source == that.source and self.span.contains(that.span)
 
-    def exists: Boolean = span.exists
-    def lineContent: String = source.lineContent(point)
-    def point: Int = span.point
-    def line: Int = source.offsetToLine(point)
+    open def exists: Boolean = span.exists
+    open def lineContent: String = source.lineContent(point)
+    open def point: Int = span.point
+    open def line: Int = source.offsetToLine(point)
 
-    def linesSlice: String =
+    open def linesSlice: String =
         """ Extracts the lines from the underlying source file as a `String`"""
         source.textContent.substring(source.startOfLine(start), source.nextLine(end))
 
-    def lines: Range =
+    open def lines: Range =
         """ The lines of the position"""
         startOffset = source.offsetToLine(start)
         endOffset = source.offsetToLine(end - 1)  # -1 to drop a line if no chars in it form part of the position
         if (startOffset >= endOffset): line `to` line else: startOffset `to` endOffset
 
-    def lineOffsets: List[Int] = lines.toList.map(source.lineToOffset(_))
-    def beforeAndAfterPoint: (List[Int], List[Int]) = lineOffsets.partition(_ <= point)
-    def column: Int = source.column(point)
-    def start: Int = span.start
-    def startLine: Int = source.offsetToLine(start)
-    def startColumn: Int = source.column(start)
-    def startColumnPadding: String = source.startColumnPadding(start)
-    def end: Int = span.end
-    def endLine: Int = source.offsetToLine(end)
-    def endColumn: Int = source.column(end)
-    def withOuter(outer: SourcePosition): SourcePosition = SourcePosition(source, span, outer)
-    def withSpan(range: Span) = SourcePosition(source, range, outer)
-    def startPos: SourcePosition = withSpan(span.startPos)
-    def endPos: SourcePosition = withSpan(span.endPos)
-    def focus: SourcePosition = withSpan(span.focus)
-    def toSynthetic: SourcePosition = withSpan(span.toSynthetic)
+    open def lineOffsets: List[Int] = lines.toList.map(source.lineToOffset(_))
+    open def beforeAndAfterPoint: (List[Int], List[Int]) = lineOffsets.partition(_ <= point)
+    open def column: Int = source.column(point)
+    open def start: Int = span.start
+    open def startLine: Int = source.offsetToLine(start)
+    open def startColumn: Int = source.column(start)
+    open def startColumnPadding: String = source.startColumnPadding(start)
+    open def end: Int = span.end
+    open def endLine: Int = source.offsetToLine(end)
+    open def endColumn: Int = source.column(end)
+    open def withOuter(outer: SourcePosition): SourcePosition = SourcePosition(source, span, outer)
+    open def withSpan(range: Span) = SourcePosition(source, range, outer)
+    open def startPos: SourcePosition = withSpan(span.startPos)
+    open def endPos: SourcePosition = withSpan(span.endPos)
+    open def focus: SourcePosition = withSpan(span.focus)
+    open def toSynthetic: SourcePosition = withSpan(span.toSynthetic)
     @tailrec def outermost: SourcePosition = if outer == None: self else: outer.outermost
 
-    def nonInlined: SourcePosition =
+    open def nonInlined: SourcePosition =
         """ Inner most position that is contained within the `outermost` position.
             Most precise position that comes from the call site.
         """
@@ -65,9 +65,9 @@ open case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosi
 
         rec(self)
 
-    override def toString: String = s"{if (source.exists): source.path else: "(no source)"}:{span}"
+    override open def toString: String = s"{if (source.exists): source.path else: "(no source)"}:{span}"
 
-    def showLineColumn: String =
+    open def showLineColumn: String =
         """ A textual representation of this position in the format `file:line:column`.
             Terminals in VS Code or  IntelliJ IDEA recognize this format and turn it
             into a clickable link that jumps to the referenced location.
@@ -75,7 +75,7 @@ open case class SourcePosition(source: SourceFile, span: Span, outer: SourcePosi
         """
         if exists: s"{source}:{line + 1}:{column + 1}" else: "<no position>"
 
-    def toText(printer: Printer): Text = printer.toText(self)
+    open def toText(printer: Printer): Text = printer.toText(self)
 
 object SourcePosition:
     extension (pos: SourcePosition):

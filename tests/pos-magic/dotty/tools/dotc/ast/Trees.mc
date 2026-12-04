@@ -411,8 +411,8 @@ object Trees:
     open case class Ident[+T <: Untyped] #[private[ast]]# (name: Name)(using @constructorOnly src: SourceFile) extends RefTree[T]:
         """ name"""
         type ThisTree[#[+]#T <: Untyped] = Ident[T]
-        def qualifier: Tree[T] = genericEmptyTree
-        def isBackquoted: Boolean = hasAttachment(Backquoted)
+        open def qualifier: Tree[T] = genericEmptyTree
+        open def isBackquoted: Boolean = hasAttachment(Backquoted)
 
     open class SearchFailureIdent[+T <: Untyped] #[private[ast]]# (name: Name, expl: => String)(using @constructorOnly src: SourceFile) extends Ident[T](name):
         open def explanation = expl
@@ -532,8 +532,8 @@ object Trees:
     open case class Block[+T <: Untyped] #[private[ast]]# (stats: List[Tree[T]], expr: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ { stats; expr }"""
         type ThisTree[#[+]#T <: Untyped] = Block[T]
-        override def isType: Boolean = expr.isType
-        override def isTerm: Boolean = not isType  # this will classify empty trees as terms, which is necessary
+        override open def isType: Boolean = expr.isType
+        override open def isTerm: Boolean = not isType  # this will classify empty trees as terms, which is necessary
 
     case class If[+T <: Untyped] #[private[ast]]# (cond: Tree[T], thenp: Tree[T], elsep: Tree[T])(using @constructorOnly src: SourceFile) extends TermTree[T]:
         """ if cond then thenp else elsep"""
@@ -708,9 +708,9 @@ object Trees:
     open case class TypeTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends DenotingTree[T], TypTree[T]:
         """ A type tree that represents an existing or inferred type"""
         type ThisTree[#[+]#T <: Untyped] <: TypeTree[T]
-        override def isEmpty: Boolean = not hasType
-        override def toString: String = s"TypeTree{if (hasType): s"[{typeOpt}]" else: ""}"
-        def isInferred = False
+        override open def isEmpty: Boolean = not hasType
+        override open def toString: String = s"TypeTree{if (hasType): s"[{typeOpt}]" else: ""}"
+        open def isInferred = False
 
     case class Hole[+T <: Untyped](override isTerm: Boolean, idx: Int, args: List[Tree[T]], content: Tree[T])(using @constructorOnly src: SourceFile) extends Tree[T]:
         """ Tree that replaces a level 1 splices in pickled (level 0) quotes.
@@ -878,24 +878,24 @@ object Trees:
         """
         type ThisTree[#[+]#T <: Untyped] = Template[T]
 
-        def forceFields()(using Context): Unit =
+        open def forceFields()(using Context): Unit =
             preParentsOrDerived := force(preParentsOrDerived)
             preBody := force(preBody)
 
-        def unforcedBody: LazyTreeList[T] = preBody
+        open def unforcedBody: LazyTreeList[T] = preBody
 
-        def body(using Context): List[Tree[T]] =
+        open def body(using Context): List[Tree[T]] =
             forceFields()
             preBody.asInstanceOf[List[Tree[T]]]
 
-        def parentsOrDerived(using Context): List[Tree[T]] =
+        open def parentsOrDerived(using Context): List[Tree[T]] =
             forceFields()
             preParentsOrDerived.asInstanceOf[List[Tree[T]]]
 
-        def parents(using Context): List[Tree[T]] = parentsOrDerived  # overridden by DerivingTemplate
-        def derived: List[untpd.Tree] = Nil  # overridden by DerivingTemplate
+        open def parents(using Context): List[Tree[T]] = parentsOrDerived  # overridden by DerivingTemplate
+        open def derived: List[untpd.Tree] = Nil  # overridden by DerivingTemplate
 
-        def selfDef: ValDef[T] = _self_
+        open def selfDef: ValDef[T] = _self_
         """ The same as `self`, under a name that is not a keyword in Magic"""
 
     abstract class ImportOrExport[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends DenotingTree[T]:
