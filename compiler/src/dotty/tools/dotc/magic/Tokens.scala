@@ -76,20 +76,21 @@ object Tokens:
   inline val OBJECT = 47;           enter(OBJECT, "object")
   inline val OR = 48;               enter(OR, "or")
   inline val PRIVATE = 49;          enter(PRIVATE, "private")
-  inline val RAISE = 50;            enter(RAISE, "raise")
-  inline val RETURN = 51;           enter(RETURN, "return")
-  inline val SELF = 52;             enter(SELF, "self")
-  inline val SUPER = 53;            enter(SUPER, "super")
-  inline val TRAIT = 54;            enter(TRAIT, "trait")
-  inline val TRUE = 55;             enter(TRUE, "True")
-  inline val TRY = 56;              enter(TRY, "try")
-  inline val TYPE = 57;             enter(TYPE, "type")
-  inline val USES = 58;             enter(USES, "uses")
-  inline val USING = 59;            enter(USING, "using")
-  inline val VAL = 60;              enter(VAL, "val")
-  inline val VAR = 61;              enter(VAR, "var")
-  inline val WHILE = 62;            enter(WHILE, "while")
-  inline val WITH = 63;             enter(WITH, "with")
+  inline val PROTECTED = 50;        enter(PROTECTED, "protected")
+  inline val RAISE = 51;            enter(RAISE, "raise")
+  inline val RETURN = 52;           enter(RETURN, "return")
+  inline val SELF = 53;             enter(SELF, "self")
+  inline val SUPER = 54;            enter(SUPER, "super")
+  inline val TRAIT = 55;            enter(TRAIT, "trait")
+  inline val TRUE = 56;             enter(TRUE, "True")
+  inline val TRY = 57;              enter(TRY, "try")
+  inline val TYPE = 58;             enter(TYPE, "type")
+  inline val USES = 59;             enter(USES, "uses")
+  inline val USING = 60;            enter(USING, "using")
+  inline val VAL = 61;              enter(VAL, "val")
+  inline val VAR = 62;              enter(VAR, "var")
+  inline val WHILE = 63;            enter(WHILE, "while")
+  inline val WITH = 64;             enter(WITH, "with")
   inline val lastAlphaKW = WITH
 
   /** symbolic keywords */
@@ -168,11 +169,12 @@ object Tokens:
 
   final val dclIntroTokens: TokenSet = BitSet(DEF, VAL, VAR, TYPE)
 
-  final val defIntroTokens: TokenSet = dclIntroTokens | BitSet(PRIVATE, AT, CLASS, TRAIT, OBJECT, ENUM)
+  final val defIntroTokens: TokenSet =
+    dclIntroTokens | BitSet(PRIVATE, PROTECTED, AT, CLASS, TRAIT, OBJECT, ENUM)
 
   final val arrowTokens: TokenSet = BitSet(ARROW, CTXARROW, THINARROW, THINCTXARROW)
 
-  final val modifierTokens: TokenSet = BitSet(PRIVATE)
+  final val modifierTokens: TokenSet = BitSet(PRIVATE, PROTECTED)
 
   final val modifierTokensOrCase: TokenSet = modifierTokens | BitSet(CASE)
 
