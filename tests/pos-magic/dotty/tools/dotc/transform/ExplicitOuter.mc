@@ -325,7 +325,7 @@ object ExplicitOuter:
         test(False, tree)
     end referencesOuter
 
-    private inline val HoistableFlags = Method | Lazy | Module
+    private val HoistableFlags = Method | Lazy | Module
 
     private def outerPrefix(tpe: Type)(using Context): Type =
         """ The outer prefix implied by type `tpe`"""

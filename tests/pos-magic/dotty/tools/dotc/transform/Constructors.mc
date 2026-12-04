@@ -120,7 +120,7 @@ open class Constructors extends MiniPhase, IdentityDenotTransformer:
         """
         sym.`is`(Private, butNot = MethodOrLazy) and not sym.isAllOf(MutableParamAccessor)
 
-    private inline val MutableParamAccessor = Mutable | ParamAccessor
+    private val MutableParamAccessor = Mutable | ParamAccessor
 
     override open def transformTemplate(tree: Template)(using Context): Tree =
         cls = ctx.owner.asClass

@@ -118,7 +118,7 @@ object Tokens extends TokensCommon:
     val accessModifierTokens: TokenSet = BitSet(PRIVATE, PROTECTED)
     val modifierTokens: TokenSet = localModifierTokens | accessModifierTokens | BitSet(OVERRIDE)
     val modifierTokensOrCase: TokenSet = modifierTokens | BitSet(CASE)
-    inline val modifierFollowers = modifierTokens | defIntroTokens
+    val modifierFollowers = modifierTokens | defIntroTokens
 
     val mustStartStatTokens: TokenSet =
         defIntroTokens | modifierTokens | BitSet(IMPORT, EXPORT, PACKAGE)

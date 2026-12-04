@@ -36,13 +36,13 @@ open case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(In
        (method names, method signatures) would exist in there anyway. So the
        ScalaInlineAttribute remains relatively compact.
     """
-    override def isUnknown: Boolean = False
+    override open def isUnknown: Boolean = False
     """Not sure what this method is good for, it is not invoked anywhere in the ASM framework. However,
        the example in the ASM manual also overrides it to `false` for custom attributes, so it might be
        a good idea.
     """
 
-    override def write(cw: ClassWriter, code: Array[Byte], len: Int, maxStack: Int, maxLocals: Int): ByteVector =
+    override open def write(cw: ClassWriter, code: Array[Byte], len: Int, maxStack: Int, maxLocals: Int): ByteVector =
         """Serialize the `inlineInfo` into a byte array. Strings are added to the constant pool and serialized
            as references.
         """
@@ -73,7 +73,7 @@ open case class InlineInfoAttribute(inlineInfo: InlineInfo) extends Attribute(In
                 result.putByte(inlineInfo)
         result
 
-    override def read(cr: ClassReader, off: Int, len: Int, buf: Array[Char], codeOff: Int, labels: Array[Label]): InlineInfoAttribute =
+    override open def read(cr: ClassReader, off: Int, len: Int, buf: Array[Char], codeOff: Int, labels: Array[Label]): InlineInfoAttribute =
         """Deserialize the attribute into an InlineInfo. The attribute starts at cr.b(off), but we don't
            need to access that array directly, we can use the `read` methods provided by the ClassReader.
 

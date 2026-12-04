@@ -377,8 +377,10 @@ object desugar:
         def defaultGetters(paramss: List[ParamClause], n: Int): List[DefDef] =
             match paramss:
             case ValDefs(vparam :: vparams) :: paramss1:
+                # In Magic, the default getters of `open` and abstract methods can be
+                # overridden as well
                 def defaultGetter: DefDef =
-                    DefDef(name = DefaultGetterName(meth.name, n), paramss = getterParamss(n), tpt = TypeTree(), rhs = vparam.rhs).withMods(Modifiers(meth.mods.flags & (AccessFlags | Synthetic) | (vparam.mods.flags & Inline), meth.mods.privateWithin)).withSpan:
+                    DefDef(name = DefaultGetterName(meth.name, n), paramss = getterParamss(n), tpt = TypeTree(), rhs = vparam.rhs).withMods(Modifiers(meth.mods.flags & (AccessFlags | Synthetic | Open) | (vparam.mods.flags & Inline) | (if meth.rhs.isEmpty: Open else: EmptyFlags), meth.mods.privateWithin)).withSpan:
                         vparam.rhs.span
 
                 rest = defaultGetters(vparams :: paramss1, n + 1)
