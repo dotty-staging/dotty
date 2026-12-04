@@ -164,6 +164,8 @@ object Build {
     // Add `-Ddotty.tomagic.verbose=true` to also report comments that may be lost.
     addCommandAlias("tomagic-tests", toMagicCommand("tests")),
     addCommandAlias("tomagic-compiler", toMagicCommand("compiler")),
+    // Translate the compiler to Magic and compile the translation, see `magic-compiler`.
+    addCommandAlias("gen-magic-compiler", "; tomagic-compiler ; magic-compiler/compile"),
   )
 
   private def toMagicCommand(sources: String) =
@@ -1592,6 +1594,48 @@ object Build {
     )
 
   /* Configuration of the org.scala-lang:scala3-compiler_3:*.**.**-bootstrapped project */
+  /** The compiler translated to Magic. Its sources are the translations of the Scala
+   *  sources of the compiler in `magic-compiler/src`, which `tomagic-compiler` writes,
+   *  together with the sources of the compiler that are not translated: its Java sources,
+   *  the sources in `compiler/src/scala`, and the sources of scalajs-ir. It is compiled
+   *  with the non-bootstrapped compiler, like the bootstrapped compiler.
+   */
+  lazy val `magic-compiler` = project.in(file("magic-compiler"))
+    .dependsOn(`scala3-interfaces`, `tasty-core-nonbootstrapped`, `scala3-library-nonbootstrapped`)
+    .settings(commonDottySettings)
+    .settings(
+      name          := "magic-compiler",
+      version       := dottyVersion,
+      scalaVersion  := dottyNonBootstrappedVersion,
+      bspEnabled    := false,
+      publish / skip := true,
+      Compile / unmanagedSourceDirectories := Seq(baseDirectory.value / "src"),
+      Compile / unmanagedSources / includeFilter := GlobFilter("*.mc") || GlobFilter("*.scala") || GlobFilter("*.java"),
+      Compile / unmanagedSources ++= {
+        val compilerSrc = (ThisBuild / baseDirectory).value / "compiler" / "src"
+        ((compilerSrc / "scala") ** "*.scala").get() ++ ((compilerSrc / "dotty") ** "*.java").get()
+      },
+      // The scalajs-ir sources that the non-bootstrapped compiler unpacks and shades
+      Compile / sourceGenerators += Def.task {
+        (`scala3-compiler-nonbootstrapped` / Compile / managedSources).value
+          .filter(_.getPath.contains("scalajs-ir-src"))
+      }.taskValue,
+      libraryDependencies ++= Seq(
+        Dependencies.asmUtil,
+        Dependencies.asmCommons,
+        Dependencies.sbtCompilerInterface,
+      ),
+      // The translation still has warnings, such as for catching `Throwable`
+      scalacOptions -= "-Werror",
+      // Silence the warnings in the scalajs-ir sources, as in the compiler projects
+      Compile / compile / scalacOptions ++= Seq(
+        "-Wconf:src=scalajs-ir-src/.*&msg=Implicit parameters should be provided with a `using` clause:s",
+        "-Wconf:src=scalajs-ir-src/.*&msg=uninitialized` instead:s",
+        "-Wconf:src=scalajs-ir-src/.*&msg=object AnyRefMap in package scala\\.collection\\.mutable is deprecated:s",
+      ),
+      bootstrappedScalaInstanceSettings,
+    )
+
   lazy val `scala3-compiler-bootstrapped` = project.in(file("compiler"))
     .dependsOn(`scala3-interfaces`, `tasty-core-bootstrapped`, `scala3-library-bootstrapped`, `scala3-directives-parser-bootstrapped` % Test)
     .settings(publishSettings)
