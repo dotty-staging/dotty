@@ -110,14 +110,14 @@ final class ProgressCallbackTest extends DottyTest:
 
   /** Assert that the computed `next` phase matches the real next phase  */
   def assertNextPhaseIsNext()(using Context): Unit =
-    val allPhases = ctx.base.allPhases
+    val allPhases = this.ctx.base.allPhases
     for case Array(p1, p2) <- allPhases.sliding(2) do
       val p1Next = Run.SubPhases(p1).next.get.phase // used to compute the next phase in `Run.doAdvancePhase`
       assertEquals(p1Next, p2)
 
   /** Assert that the recorded progression of phases are all in the real progression, and that order is preserved */
   def assertMonotonicProgression(progressCallback: TestProgressCallback)(using Context): Unit =
-    val allPhasePlan = ctx.base.allPhases.flatMap(asSubphases) ++ syntheticNextPhases
+    val allPhasePlan = this.ctx.base.allPhases.flatMap(asSubphases) ++ syntheticNextPhases
     for case List(
       PhaseTransition(curr1, next1),
       PhaseTransition(curr2, next2)
@@ -197,10 +197,10 @@ final class ProgressCallbackTest extends DottyTest:
     }
 
   private def testProgressCallback(using Context): TestProgressCallback =
-    ctx.progressCallback match
+    this.ctx.progressCallback match
       case cb: TestProgressCallback => cb
       case _ =>
-        fail(s"Expected TestProgressCallback but got ${ctx.progressCallback}")
+        fail(s"Expected TestProgressCallback but got ${this.ctx.progressCallback}")
         ???
 
   override protected def initializeCtx(fc: FreshContext): Unit =

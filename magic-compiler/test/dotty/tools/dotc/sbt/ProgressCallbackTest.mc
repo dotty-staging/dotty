@@ -81,14 +81,14 @@ class ProgressCallbackTest extends DottyTest:
 
     def assertNextPhaseIsNext()(using Context): Unit =
         """ Assert that the computed `next` phase matches the real next phase"""
-        allPhases = ctx.base.allPhases
+        allPhases = self.ctx.base.allPhases
         for case Array(p1, p2) in allPhases.sliding(2):
             p1Next = Run.SubPhases(p1).next.get.phase  # used to compute the next phase in `Run.doAdvancePhase`
             assertEquals(p1Next, p2)
 
     def assertMonotonicProgression(progressCallback: TestProgressCallback)(using Context): Unit =
         """ Assert that the recorded progression of phases are all in the real progression, and that order is preserved"""
-        allPhasePlan = ctx.base.allPhases.flatMap(asSubphases) ++ syntheticNextPhases
+        allPhasePlan = self.ctx.base.allPhases.flatMap(asSubphases) ++ syntheticNextPhases
         for case List(PhaseTransition(curr1, next1), PhaseTransition(curr2, next2)) in progressCallback.progressPhasesFinal.sliding(2):
             curr1Index = indexOrFail(allPhasePlan, curr1)
             curr2Index = indexOrFail(allPhasePlan, curr2)
@@ -173,10 +173,10 @@ class ProgressCallbackTest extends DottyTest:
             case (witness _: Context): op(testProgressCallback)
 
     private def testProgressCallback(using Context): TestProgressCallback =
-        match ctx.progressCallback:
+        match self.ctx.progressCallback:
         case (cb: TestProgressCallback): cb
         case _:
-            fail(s"Expected TestProgressCallback but got {ctx.progressCallback}")
+            fail(s"Expected TestProgressCallback but got {self.ctx.progressCallback}")
             ???
 
     override protected def initializeCtx(fc: FreshContext): Unit =

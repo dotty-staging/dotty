@@ -298,7 +298,7 @@ class ScalaToMagicConversion extends DottyTest:
     #  object in the translation of another source are redirected to that object.
 
     private val mentionsUntranslatableMarkers =
-        Set("MagicPrinter", "MagicPrinterTest", "ScalaToMagicConversion")
+        Set("MagicPrinter", "MagicPrinterTest", "ScalaToMagicConversion", "ParallelTesting")
     """ The names of sources whose translations contain the markers `{{<` and `>}}` of
         untranslatable parts in strings and comments, but have no untranslatable parts.
         The `UNTRANSLATABLE` line is not printed for them.
