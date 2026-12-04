@@ -455,7 +455,8 @@ object Scanners:
             if newlineIsSeparatingIn(currentRegion) and canEndStatTokens.contains(lastToken) and canStartStatTokens.contains(token) and not isLeadingInfixOperator(nextWidth) and not isContinuingParenthesis:
                 insert(NEWLINE, lineOffset)
             else if nextWidth < lastWidth:
-                if currentRegion.isOutermost: if nextWidth < lastWidth: currentRegion := topLevelRegion(nextWidth)
+                if currentRegion.isOutermost:
+                    if nextWidth < lastWidth: currentRegion := topLevelRegion(nextWidth)
                 else if canDedent:
                     match currentRegion:
                     case (r: Indented):
@@ -469,7 +470,8 @@ object Scanners:
                                     em"The start of this line does not match any of the previous indentation widths.\n                        |Indentation width of current line : {nextWidth}\n                        |This falls between previous widths: {ir.width} and {lw}"
                         )
                     case r:
-                        if skipping: if r.enclosing.isClosedByUndentAt(nextWidth): insert(DEDENT, offset)
+                        if skipping:
+                            if r.enclosing.isClosedByUndentAt(nextWidth): insert(DEDENT, offset)
                         else if r.isInstanceOf[InBraces] and not closingRegionTokens.contains(token):
                             report.warning(em"Line is indented too far to the left, or a `}}` is missing", sourcePos())
             else if lastWidth < nextWidth:

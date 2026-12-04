@@ -461,7 +461,8 @@ open class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extend
                         precedence := NamedImport
                         candidate := cur
                         importer := sel
-            else if isLocal: if cur.owner `eq` sym.owner: done := True
+            else if isLocal:
+                if cur.owner `eq` sym.owner: done := True
             else if checkMember(cur.owner):
                 if sym.`is`(Package) or sym.srcPos.sourcePos.source == ctx.source:
                     # local def or param
@@ -633,7 +634,8 @@ object CheckUnused:
             var w: Option[UnusedSymbol] := `None`
             if ctx.settings.WunusedHas.privates and not sym.isPrimaryConstructor and not sym.isOneOf(SelfName | Synthetic | CaseAccessor) and not sym.name.`is`(BodyRetainerName) and not sym.isSerializationSupport and not (sym.`is`(Mutable) and sym.isSetter and (sym.owner.`is`(Trait) or sym.owner.isAnonymousClass)) and not infos.nowarn(sym):  # tracks sym.underlyingSymbol sibling getter
                 if sym.`is`(Mutable):
-                    if isMutated(sym): if not infos.hasRef(sym): w := Some(UnusedSymbol.privateVars)
+                    if isMutated(sym):
+                        if not infos.hasRef(sym): w := Some(UnusedSymbol.privateVars)
                     else if not infos.hasRef(sym): w := Some(UnusedSymbol.privateMembers)
                     else: w := Some(UnusedSymbol.unsetPrivates)
                 else if not infos.hasRef(sym): w := Some(UnusedSymbol.privateMembers)
@@ -670,7 +672,8 @@ object CheckUnused:
                         if warnable:
                             target := aliasSym
                             if aliasSym.`is`(Mutable):
-                                if isMutated(aliasSym): if not infos.hasRef(aliasSym): return Some(UnusedSymbol.privateVars)
+                                if isMutated(aliasSym):
+                                    if not infos.hasRef(aliasSym): return Some(UnusedSymbol.privateVars)
                                 else if not infos.hasRef(aliasSym):
                                     if ctx.settings.WunusedHas.explicits: return Some(UnusedSymbol.explicitParams(aliasSym))
                                     else if ctx.settings.WunusedHas.privates: return Some(UnusedSymbol.privateMembers)
@@ -754,7 +757,8 @@ object CheckUnused:
             var w: Option[UnusedSymbol] := `None`
             if ctx.settings.WunusedHas.locals and not sym.isOneOf(InlineProxy | Synthetic):
                 if sym.`is`(Mutable):
-                    if infos.asss(sym): if not infos.hasRef(sym): w := Some(UnusedSymbol.localVars)
+                    if infos.asss(sym):
+                        if not infos.hasRef(sym): w := Some(UnusedSymbol.localVars)
                     else if not infos.hasRef(sym): w := Some(UnusedSymbol.localDefs)
                     else: w := Some(UnusedSymbol.unsetLocals)
                 else if not infos.hasRef(sym): w := Some(UnusedSymbol.localDefs)

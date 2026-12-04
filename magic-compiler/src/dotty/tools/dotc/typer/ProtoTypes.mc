@@ -435,7 +435,8 @@ object ProtoTypes:
                 case _:
                     targ := typerFn(arg)
                     # TODO: investigate why flow typing is not working on `targ`
-                    if ctx.reporter.hasUnreportedErrors: if hasInnerErrors(targ, argType): state.errorArgs += arg
+                    if ctx.reporter.hasUnreportedErrors:
+                        if hasInnerErrors(targ, argType): state.errorArgs += arg
                     else:
                         state.typedArg := state.typedArg.updated(arg, targ)
                         state.errorArgs -= arg

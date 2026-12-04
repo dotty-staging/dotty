@@ -717,7 +717,8 @@ open class TreePickler(pickler: TastyPickler, attributes: Attributes):
                     writeByte(TYPEBOUNDStpt)
                     withLength:
                         pickleTree(lo)
-                        if alias.isEmpty: if hi `ne` lo: pickleTree(hi)
+                        if alias.isEmpty:
+                            if hi `ne` lo: pickleTree(hi)
                         else:
                             pickleTree(hi)
                             pickleTree(alias)

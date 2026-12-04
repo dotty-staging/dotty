@@ -1847,9 +1847,23 @@ extends MagicPrinterComments(sourceComments):
     val first :: rest = sb.toString.split("\n", -1).toList: @unchecked
     rest.foldLeft(Doc(first))((doc, line) => doc.over(Doc.raw(line)))
 
+  /** `keyword cond: thenp`, followed by the else part of `tree` if it has one. If it
+   *  has one and `thenp` ends in an `if` without `else`, `thenp` is a block on its own
+   *  lines, since in `if a: if b: x` followed by `else: y` on the next line, the `else`
+   *  would belong to `if b`.
+   */
   private def ifDoc(tree: If, keyword: String): Doc =
     val If(cond, thenp, elsep) = tree
-    val head = suite(condDoc(keyword, cond), thenp)
+    def endsInIfWithoutElse(t: Tree): Boolean = t match
+      case If(_, _, EmptyTree) => true
+      case If(_, _, e) => endsInIfWithoutElse(e)
+      case Parens(t) => endsInIfWithoutElse(t)
+      case Block(Nil, e) => endsInIfWithoutElse(e)
+      case _ => false
+    val head =
+      if !elsep.isEmpty && endsInIfWithoutElse(thenp) then
+        colon(condDoc(keyword, cond)).block(blockDoc(thenp))
+      else suite(condDoc(keyword, cond), thenp)
     elsep match
       case EmptyTree => head
       case elsep: If if !elsep.isInline && !elsep.thenp.isEmpty =>

@@ -1953,8 +1953,26 @@ open class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False
         rest.foldLeft(Doc(first))((doc, line) => doc.over(Doc.raw(line)))
 
     private def ifDoc(tree: If, keyword: String): Doc =
+        """ `keyword cond: thenp`, followed by the else part of `tree` if it has one. If it
+            has one and `thenp` ends in an `if` without `else`, `thenp` is a block on its own
+            lines, since in `if a: if b: x` followed by `else: y` on the next line, the `else`
+            would belong to `if b`.
+        """
         val If(cond, thenp, elsep) = tree
-        head = suite(condDoc(keyword, cond), thenp)
+
+        def endsInIfWithoutElse(t: Tree): Boolean =
+            match t:
+            case If(_, _, EmptyTree): True
+            case If(_, _, e): endsInIfWithoutElse(e)
+            case Parens(t): endsInIfWithoutElse(t)
+            case Block(Nil, e): endsInIfWithoutElse(e)
+            case _: False
+
+        head =
+            if not elsep.isEmpty and endsInIfWithoutElse(thenp):
+                colon(condDoc(keyword, cond)).block(blockDoc(thenp))
+            else: suite(condDoc(keyword, cond), thenp)
+
         match elsep:
         case EmptyTree: head
         case (elsep: If) if not elsep.isInline and not elsep.thenp.isEmpty:
