@@ -28,7 +28,7 @@ object ChildJVMMain:
     end meth
     val (cls, m) =
       try meth
-      catch t =>
+      catch case t =>
         // Include the failure stack trace to the test output
         System.out.println(MessageStart)
         t.printStackTrace()
