@@ -26,7 +26,7 @@ open class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), Checking.
     private def assertTyped(tree: untpd.Tree)(using Context): Unit =
         assert(tree.hasType, i"{tree} {tree.getClass} {tree.uniqueId}")
 
-    #[protected]# open def promote(tree: untpd.Tree)(using Context): tree.ThisTree[Type] =
+    protected open def promote(tree: untpd.Tree)(using Context): tree.ThisTree[Type] =
         """ Checks that the given tree has been typed"""
         assertTyped(tree)
         tree.withType(tree.typeOpt)
@@ -160,16 +160,14 @@ open class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel), Checking.
     override def checkCanEqual(left: Tree, right: Tree, span: Span)(using Context): Unit = ()
     override def widenEnumCase(tree: Tree, pt: Type)(using Context): Tree = tree
 
-    override #[protected]# def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
+    override protected def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
         body
 
-    override #[protected]# open def checkEqualityEvidence(tree: tpd.Tree, pt: Type)(using Context): Tree =
+    override protected open def checkEqualityEvidence(tree: tpd.Tree, pt: Type)(using Context): Tree =
         tree
 
-    override #[protected]# def matchingApply(methType: MethodOrPoly, pt: FunProto)(using Context): Boolean =
+    override protected def matchingApply(methType: MethodOrPoly, pt: FunProto)(using Context): Boolean =
         True
 
-    override #[protected]# def typedScala2MacroBody(call: untpd.Tree)(using Context): Tree =
-        promote(call)
-
-    override #[protected]# def migrate[T](migration: => T, disabled: => T = ()): T = disabled
+    override protected def typedScala2MacroBody(call: untpd.Tree)(using Context): Tree = promote(call)
+    override protected def migrate[T](migration: => T, disabled: => T = ()): T = disabled

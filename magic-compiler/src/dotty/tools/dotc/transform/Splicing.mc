@@ -69,10 +69,10 @@ class Splicing extends MacroTransform:
     from .tpd import *
     override open def phaseName: String = Splicing.name
 
-    override #[protected]# open def run(using Context): Unit =
+    override protected open def run(using Context): Unit =
         if ctx.compilationUnit.needsStaging: super.run
 
-    #[protected]# open def newTransformer(using Context): Transformer = Level0QuoteTransformer
+    protected open def newTransformer(using Context): Transformer = Level0QuoteTransformer
 
     private object Level0QuoteTransformer extends Transformer:
         """ Transforms all quotes at level 0 using the `QuoteTransformer`"""

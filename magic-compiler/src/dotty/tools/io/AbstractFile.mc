@@ -188,9 +188,9 @@ abstract class AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
         assert(isDirectory, "Tried to find '%s' in '%s' but it is not a directory".format(name, path))
         fileOrSubdirectoryNamed(name, isDir = True)
 
-    #[protected]# def unsupported(): Nothing = unsupported(None)
+    protected def unsupported(): Nothing = unsupported(None)
 
-    #[protected]# def unsupported(msg: String | Null): Nothing =
+    protected def unsupported(msg: String | Null): Nothing =
         raise new UnsupportedOperationException(msg)
 
     override open def toString(): String = path

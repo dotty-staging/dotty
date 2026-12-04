@@ -86,12 +86,12 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
             # can happen for constructor proxies. Test case is pos-macros/i13532.
             True
 
-    #[protected]# def recordInlineCallArgs(tree: Tree)(using Context) =
+    protected def recordInlineCallArgs(tree: Tree)(using Context) =
         match tree:
         case TypeApply(fun, args) if fun.symbol.`is`(Inline): addMacroDependency(args)
         case _: ()
 
-    #[protected]# def recordTree(tree: Tree)(using Context): Unit =
+    protected def recordTree(tree: Tree)(using Context): Unit =
         match tree:
         case Match(selector, _): addPatMatDependency(selector.tpe)
         case Import(expr, selectors):
@@ -197,7 +197,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
             The tests in sbt `types-in-used-names-a`, `types-in-used-names-b`,
             `as-seen-from-a` and `as-seen-from-b` rely on this.
         """
-        #[protected]# def addDependency(symbol: Symbol): Unit
+        protected def addDependency(symbol: Symbol): Unit
         scratchSeen.clear(resetToInitial = False)
 
         def traverse(tp: Type): Unit =

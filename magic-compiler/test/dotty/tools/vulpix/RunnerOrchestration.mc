@@ -38,7 +38,7 @@ trait RunnerOrchestration:
         If this whole chain of events is not completed within `maxDuration`, the
         child process is destroyed and a new child is spawned.
     """
-    #[protected]# open val report: SummaryReporting = SummaryReport()  # so it's overrideable by the Vulpix self-tests
+    protected open val report: SummaryReporting = SummaryReport()  # so it's overrideable by the Vulpix self-tests
     witness val summaryReport: SummaryReporting = report
 
     open def debugMode: Boolean = False

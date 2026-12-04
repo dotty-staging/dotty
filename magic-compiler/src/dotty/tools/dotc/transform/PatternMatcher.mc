@@ -579,7 +579,7 @@ object PatternMatcher:
 
         class PlanTransform extends (Plan => Plan):
             """ A superclass for plan transforms"""
-            #[protected]# val treeMap: TreeMap =
+            protected val treeMap: TreeMap =
                 new TreeMap:
                     override def transform(tree: Tree)(using Context) = tree
 

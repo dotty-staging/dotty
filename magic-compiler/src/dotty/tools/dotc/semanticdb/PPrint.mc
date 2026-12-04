@@ -133,7 +133,7 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
             case ValueSignature(tpe): pprint(tpe)
             case _: "<?>"
 
-        #[protected]# def pprint(tpe: Type): String =
+        protected def pprint(tpe: Type): String =
             def prefix(tpe: Type): String =
                 match tpe:
                 case TypeRef(pre, sym, args):
@@ -194,7 +194,7 @@ private[semanticdb] class SymbolInformationPrinter(symtab: PrinterSymtab):
             case Type.Empty: s"@<?>"
             case tpe: s"@{pprint(tpe)}"
 
-        #[protected]# def pprint(const: Constant): String =
+        protected def pprint(const: Constant): String =
             match const:
             case Constant.Empty: "<?>"
             case UnitConstant(): "()"

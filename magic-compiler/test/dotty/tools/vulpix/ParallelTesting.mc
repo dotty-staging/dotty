@@ -35,7 +35,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
     """
     from .ParallelTesting import *
     from .Status import Failure, Success, Timeout
-    #[protected]# def testPlatform: TestPlatform = TestPlatform.JVM
+    protected def testPlatform: TestPlatform = TestPlatform.JVM
 
     sealed trait TestSource:
         """ A test source whose files or directory of files is to be compiled
@@ -179,7 +179,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         val HasCompilerVersion = "_c([\\d\\.]+)".r.unanchored
         val GroupOrdinal = "(\\d+)".r
 
-    #[protected]# def shouldSkipTestSource(testSource: TestSource): Boolean =
+    protected def shouldSkipTestSource(testSource: TestSource): Boolean =
         """ Skip if there are no sources, such as in a spurious directory,
             or when compiling with a legacy compiler which may not run under this jdk.
         """
@@ -188,14 +188,14 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             case (separate: SeparateCompilationSource): separate.compilationGroups.exists((group, _) => group.compiler.nonEmpty)
             case _: files.exists(f => SeparateCompilationSource.HasCompilerVersion.matches(f.getName))
 
-    #[protected]# def shouldReRun(testSource: TestSource): Boolean =
+    protected def shouldReRun(testSource: TestSource): Boolean =
         TestReporter.lastRunFailedTests.forall: rerun =>
             match testSource:
             case JointCompilationSource(_, files, _, _, _, _):
                 rerun.exists(filter => files.exists(file => file.getPath.contains(filter)))
             case SeparateCompilationSource(_, dir, _, _): rerun.exists(dir.getPath.contains)
 
-    #[protected]# trait CompilationLogic:
+    protected trait CompilationLogic:
         val self: Test
         def suppressErrors = False
 
@@ -317,14 +317,14 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             failTestSource(testSource)
     end CompilationLogic
 
-    #[protected]# open class Test(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using summaryReport: SummaryReporting) extends CompilationLogic:
+    protected open class Test(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using summaryReport: SummaryReporting) extends CompilationLogic:
         """ Each `Test` takes the `testSources` and performs the compilation and assertions
             according to the implementing class "neg", "run" or "pos".
         """
         private val test: {self} = self
         from .summaryReport import addFailedTest, addReproduceInstruction, addSkippedTest, reportFailed, reportPassed
-        #[protected]# val realStdout: PrintStream = System.out
-        #[protected]# val realStderr: PrintStream = System.err
+        protected val realStdout: PrintStream = System.out
+        protected val realStderr: PrintStream = System.err
 
         trait LoggedRunnable extends Runnable:
             """ A runnable that logs its contents in a buffer"""
@@ -363,7 +363,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         private var _testSourcesCompleted := 0
         private def testSourcesCompleted: Int = _testSourcesCompleted
 
-        #[protected]# def registerCompletion() =
+        protected def registerCompletion() =
             """ Complete the current compilation with the amount of errors encountered"""
             synchronized(_testSourcesCompleted += 1)
 
@@ -374,7 +374,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         private var _failures := Set.empty[Failure]
         private var _failureCount := 0
 
-        #[protected]# def fail(failure: Failure = Generic): Unit =
+        protected def fail(failure: Failure = Generic): Unit =
             """ Fail the current test"""
             synchronized:
                 _failures := _failures + failure
@@ -389,10 +389,10 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         """ Number of failed tests"""
 
         private var _skipCount := 0
-        #[protected]# def registerSkip(): Unit = synchronized(_skipCount += 1)
+        protected def registerSkip(): Unit = synchronized(_skipCount += 1)
         def skipCount: Int = _skipCount
 
-        #[protected]# def logBuildInstructions(testSource: TestSource, reporters: Seq[TestReporter]) =
+        protected def logBuildInstructions(testSource: TestSource, reporters: Seq[TestReporter]) =
             val (errCount, warnCount) = countErrorsAndWarnings(reporters)
             errorMsg = testSource.buildInstructions(errCount, warnCount)
             addFailureInstruction(errorMsg)
@@ -400,13 +400,13 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         private val reproduceInstructions = ArrayBuffer.empty[String]
         """ Instructions on how to reproduce failed test source compilations"""
 
-        #[protected]# def addFailureInstruction(ins: String): Unit =
+        protected def addFailureInstruction(ins: String): Unit =
             synchronized(reproduceInstructions.append(ins))
 
         private val failedTestSources = ArrayBuffer.empty[FailedTestInfo]
         """ The test sources that failed according to the implementing subclass"""
 
-        #[protected]# def failTestSource(testSource: TestSource, reason: Failure = Generic) =
+        protected def failTestSource(testSource: TestSource, reason: Failure = Generic) =
             synchronized:
                 extra =
                     match reason:
@@ -417,7 +417,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
                 failedTestSources.append(FailedTestInfo(testSource.title, s" failed" + extra))
                 fail(reason)
 
-        #[protected]# def echo(msg: String): Unit =
+        protected def echo(msg: String): Unit =
             """ Prints to `System.err` if we're not suppressing all output"""
             if (not suppressAllOutput):
                 # pad right so that output is at least as large as progress bar line
@@ -441,7 +441,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             next = " " * (40 - progress)
             s"[{past}{curr}{next}] completed ({tCompiled}/{sourceCount}, {failureCount} failed, {timestamp}s)"
 
-        #[protected]# def tryCompile(testSource: TestSource)(op: => Unit): Unit =
+        protected def tryCompile(testSource: TestSource)(op: => Unit): Unit =
             """ Wrapper function to make sure that the compiler itself did not crash -
                 if it did, the test should automatically fail.
             """
@@ -457,7 +457,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
                     raise e
                 case _: raise
 
-        #[protected]# open def compile(files0: Array[JFile], flags0: TestFlags, targetDir: JFile): TestReporter =
+        protected open def compile(files0: Array[JFile], flags0: TestFlags, targetDir: JFile): TestReporter =
             def flattenFiles(f: JFile): Array[JFile] =
                 if (f.isDirectory): f.listFiles.flatMap(flattenFiles) else: Array(f)
 
@@ -598,7 +598,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
 
             flags.copy(options = loop(flags.options.toList).toArray)
 
-        #[protected]# def compileWithOtherCompiler(compiler: String, files: Array[JFile], flags: TestFlags, targetDir: JFile): TestReporter =
+        protected def compileWithOtherCompiler(compiler: String, files: Array[JFile], flags: TestFlags, targetDir: JFile): TestReporter =
             def artifactClasspath(organizationName: String, moduleName: String) =
                 from .coursier import *
 
@@ -649,7 +649,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             reporter
         end compileWithOtherCompiler
 
-        #[protected]# def compileFromBestEffortTasty(flags0: TestFlags, targetDir: JFile): TestReporter =
+        protected def compileFromBestEffortTasty(flags0: TestFlags, targetDir: JFile): TestReporter =
             classes = flattenFiles(targetDir).filter(isBestEffortTastyFile).map(_.toString)
             flags = flags0 `and` "-from-tasty" `and` "-Ywith-best-effort-tasty"
             reporter = mkReporter
@@ -657,7 +657,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             driver.process(flags.all ++ classes, reporter = reporter)
             reporter
 
-        #[protected]# def compileWithBestEffortTasty(files0: Array[JFile], bestEffortDir: JFile, flags0: TestFlags, targetDir: JFile): TestReporter =
+        protected def compileWithBestEffortTasty(files0: Array[JFile], bestEffortDir: JFile, flags0: TestFlags, targetDir: JFile): TestReporter =
             flags = flags0.`and`("-Ywith-best-effort-tasty").`and`("-d", targetDir.getPath)
             reporter = mkReporter
             driver = new Driver
@@ -668,7 +668,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             driver.process(args ++ files0.map(_.toString), reporter = reporter)
             reporter
 
-        #[protected]# def compileFromTasty(flags0: TestFlags, targetDir: JFile): TestReporter =
+        protected def compileFromTasty(flags0: TestFlags, targetDir: JFile): TestReporter =
             tastyOutput = new JFile(targetDir.getPath + "_from-tasty")
             tastyOutput.mkdir()
             flags = flags0.`and`("-d", tastyOutput.getPath) `and` "-from-tasty"
@@ -681,7 +681,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         private def mkLogLevel = if suppressErrors or suppressAllOutput: ERROR + 1 else: ERROR
         private def mkReporter = TestReporter.reporter(realStdout, logLevel = mkLogLevel)
 
-        #[protected]# def diffCheckfile(testSource: TestSource, reporters: Seq[TestReporter], logger: LoggedRunnable) =
+        protected def diffCheckfile(testSource: TestSource, reporters: Seq[TestReporter], logger: LoggedRunnable) =
             testSource.checkFile.foreach:
                 diffTest(testSource, _, reporterOutputLines(reporters), reporters, logger)
 
@@ -760,7 +760,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
 
     private class PosTest(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput)
 
-    #[protected]# open class WarnTest(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput):
+    protected open class WarnTest(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput):
         override def suppressErrors = True
 
         override open def onSuccess(testSource: TestSource, reporters: Seq[TestReporter], logger: LoggedRunnable): Unit =
@@ -860,13 +860,13 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
 
     # Like a WarnTest but without // warning;
     # these tests were originally written outside of this infrastructure and lack such annotations.
-    #[protected]# open class PatmatTest(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput):
+    protected open class PatmatTest(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput):
         override def suppressErrors = True
 
         override open def onSuccess(testSource: TestSource, reporters: Seq[TestReporter], logger: LoggedRunnable): Unit =
             diffCheckfile(testSource, reporters, logger)
 
-    #[protected]# open class RewriteTest(testSources: List[TestSource], checkFiles: Map[JFile, JFile], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput):
+    protected open class RewriteTest(testSources: List[TestSource], checkFiles: Map[JFile, JFile], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput):
         private def verifyOutput(testSource: TestSource, reporters: Seq[TestReporter], logger: LoggedRunnable) =
             testSource.sourceFiles.foreach: file =>
                 if checkFiles.contains(file):
@@ -884,7 +884,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
         override open def onSuccess(testSource: TestSource, reporters: Seq[TestReporter], logger: LoggedRunnable) =
             verifyOutput(testSource, reporters, logger)
 
-    #[protected]# open class RunTest(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using summaryReport: SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput):
+    protected open class RunTest(testSources: List[TestSource], times: Int, threadLimit: Option[Int], suppressAllOutput: Boolean)(using summaryReport: SummaryReporting) extends Test(testSources, times, threadLimit, suppressAllOutput):
         private def verifyOutput(checkFile: Option[JFile], dir: JFile, testSource: TestSource, warnings: Int, reporters: Seq[TestReporter], logger: LoggedRunnable) =
             from .testSource import allToolArgs, runClassPath, title
             match runMain(runClassPath, allToolArgs):

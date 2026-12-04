@@ -14,8 +14,7 @@ class ExpressionCompilerBridge:
 
         driver =
             new Driver:
-                #[protected]# override def newCompiler(using Context): ExpressionCompiler =
-                    ExpressionCompiler(config)
+                protected override def newCompiler(using Context): ExpressionCompiler = ExpressionCompiler(config)
 
         reporter = ExpressionReporter(error => config.errorReporter.accept(error))
         try:

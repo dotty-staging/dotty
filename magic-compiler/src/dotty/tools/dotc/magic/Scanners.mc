@@ -118,12 +118,12 @@ object Scanners:
         def sourcePos(off: Offset = offset): SourcePosition = source.atSpan(Span(off))
         # Setting token data ----------------------------------------------------
 
-        #[protected]# open def initialCharBufferSize = 1024
+        protected open def initialCharBufferSize = 1024
 
-        #[protected]# val litBuf = java.lang.StringBuilder(initialCharBufferSize)
+        protected val litBuf = java.lang.StringBuilder(initialCharBufferSize)
         """ A character buffer for literals"""
 
-        #[protected]# def putChar(c: Char): Unit = litBuf.append(c)
+        protected def putChar(c: Char): Unit = litBuf.append(c)
         """ append Unicode character to "litBuf" buffer"""
 
         inline def finishNamed(): Unit = finishNamedToken(IDENTIFIER)
@@ -541,7 +541,7 @@ object Scanners:
         inline def recognizeInterpolationId() =
             if (ch == c'"' or ch == c"'") and token == IDENTIFIER: token := INTERPOLATIONID
 
-        #[protected]# def fetchToken(): Unit =
+        protected def fetchToken(): Unit =
             """ read next token, filling TokenData fields of Scanner."""
             offset := charOffset - 1
             rawString := False
@@ -680,7 +680,7 @@ object Scanners:
             next
 
         open class LookaheadScanner extends Scanner(source, offset):
-            override #[protected]# open def initialCharBufferSize = 8
+            override protected open def initialCharBufferSize = 8
             override open def languageImportContext = self[Scanner].languageImportContext
 
         def inModifierPosition(): Boolean =
@@ -888,7 +888,7 @@ object Scanners:
 
         # Literals -----------------------------------------------------------------
 
-        #[protected]# def getLitChar(): Unit =
+        protected def getLitChar(): Unit =
             """ Copy current character into cbuf, interpreting any escape sequences,
                 and advance to next character.
             """
@@ -948,7 +948,7 @@ object Scanners:
                 nextChar()
             checkNoTrailingSeparator()
 
-        #[protected]# def getFraction(): Unit =
+        protected def getFraction(): Unit =
             """ read fractional part and exponent of floating point number
                 if one is present.
             """
@@ -1059,7 +1059,7 @@ object Scanners:
             case (_: Indented): not isOutermost and width <= indentWidth and enclosing.coversIndent(width)
             case _: enclosing.isClosedByUndentAt(width)
 
-        #[protected]# open def coversIndent(w: IndentWidth): Boolean =
+        protected open def coversIndent(w: IndentWidth): Boolean =
             """ A region "covers" an indentation with `width` if it has `width` as known
                 indentation width (either as primary, or in case of an Indent region as
                 alternate width).

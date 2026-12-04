@@ -66,7 +66,7 @@ object TastyUnpickler:
 
 from .TastyUnpickler import *
 
-open class TastyUnpickler(#[protected]# val reader: TastyReader, isBestEffortTasty: Boolean):
+open class TastyUnpickler(protected val reader: TastyReader, isBestEffortTasty: Boolean):
     from .reader import *
     private val sectionReader = mutable.Map.empty[String, TastyReader]
     val nameAtRef: mutable.ArrayBuffer[TermName] = new mutable.ArrayBuffer[TermName]

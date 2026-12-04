@@ -151,7 +151,7 @@ abstract class Recheck extends Phase, SymTransformer:
 
         if updatedAfter(firstPrepPhase): atPhase(firstPrepPhase)(sym.denot.copySymDenotation()) else: symd
 
-    #[protected]# open def run(using Context): Unit =
+    protected open def run(using Context): Unit =
         ctx.base.recordRecheckPhase(self)
         rechecker = newRechecker()
         rechecker.checkUnit(ctx.compilationUnit)
@@ -217,7 +217,7 @@ abstract class Recheck extends Phase, SymTransformer:
             for (ref, mbr) in prevSelDenots.iterator: ref.withDenot(mbr)
             prevSelDenots.clear()
 
-        #[protected]# def constFold(tree: Tree, tp: Type)(using Context): Type =
+        protected def constFold(tree: Tree, tp: Type)(using Context): Type =
             """ Constant-folded rechecked type `tp` of tree `tree`"""
             tree1 = tree.withType(tp)
             tree2 = ConstFold(tree1)
@@ -322,18 +322,17 @@ abstract class Recheck extends Phase, SymTransformer:
 
             formals.mapConserve(tm)
 
-        #[protected]# open def instantiate(mt: MethodType, argTypes: List[Type], sym: Symbol)(using Context): Type =
+        protected open def instantiate(mt: MethodType, argTypes: List[Type], sym: Symbol)(using Context): Type =
             """ Hook for method type instantiation"""
             mt.instantiate(argTypes)
 
-        #[protected]# def prepareFunction(funtpe: MethodType, meth: Symbol)(using Context): MethodType =
-            funtpe
+        protected def prepareFunction(funtpe: MethodType, meth: Symbol)(using Context): MethodType = funtpe
         """ A hook to massage the type of an applied method"""
 
-        #[protected]# open def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
+        protected open def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
             recheck(arg, formal)
 
-        #[protected]# open def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
+        protected open def recheckApplication(tree: Apply, qualType: Type, funType: MethodType, argTypes: List[Type])(using Context): Type =
             """ A hook to check all the parts of an application:
                  @param  tree      the application `fn(args)`
                  @param  qualType  if the `fn` is a select `q.m`, the type of the qualifier `q`,
@@ -399,7 +398,7 @@ abstract class Recheck extends Phase, SymTransformer:
             recheck(tree.rhs, lhsType.widen)
             defn.UnitType
 
-        #[protected]# open def avoidLocals(tp: Type, symsToAvoid: => List[Symbol])(using Context): Type =
+        protected open def avoidLocals(tp: Type, symsToAvoid: => List[Symbol])(using Context): Type =
             TypeOps.avoid(tp, symsToAvoid)
 
         private def recheckBlock(stats: List[Tree], expr: Tree, pt: Type)(using Context): Type =
@@ -485,7 +484,7 @@ abstract class Recheck extends Phase, SymTransformer:
         open def recheckTry(tree: Try, pt: Type)(using Context): Type =
             recheckTryRest(recheck(tree.expr, pt), tree.cases, tree.finalizer, pt)
 
-        #[protected]# def recheckTryRest(bodyType: Type, cases: List[CaseDef], finalizer: Tree, pt: Type)(using Context): Type =
+        protected def recheckTryRest(bodyType: Type, cases: List[CaseDef], finalizer: Tree, pt: Type)(using Context): Type =
             casesTypes = cases.map(recheckCase(_, defn.ThrowableType, pt))
             finalizerType = recheck(finalizer, defn.UnitType)
             TypeComparer.lub(bodyType :: casesTypes)

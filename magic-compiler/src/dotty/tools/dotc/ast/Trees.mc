@@ -66,7 +66,7 @@ object Trees:
         type ThisTree[T <: Untyped] <: Tree[T]
         """ The type  constructor at the root of the tree"""
 
-        #[protected]# var myTpe: T @uncheckedVariance := uninitialized
+        protected var myTpe: T @uncheckedVariance := uninitialized
 
         private[dotc] def overwriteType(tpe: T @uncheckedVariance): Unit =
             """ Destructively set the type of the tree. This should be called only when it is known that
@@ -319,7 +319,7 @@ object Trees:
                 span.withStart(span.end - realName.length)
             else: NoSpan
 
-        #[protected]# def srcName(using Context): Name
+        protected def srcName(using Context): Name
         """ The name in source code that represents this construct,
             and is the name that the user must write to create a valid
             end marker.
@@ -348,7 +348,7 @@ object Trees:
     abstract class NamedDefTree[+T <: Untyped]()(using @constructorOnly src: SourceFile) extends NameTree[T], DefTree[T], WithEndMarker[T]:
         type ThisTree[#[+]#T <: Untyped] <: NamedDefTree[T]
 
-        #[protected]# def srcName(using Context): Name =
+        protected def srcName(using Context): Name =
             if name == nme.CONSTRUCTOR: nme.this_
             else:
                 sym = self.symbol
@@ -920,7 +920,7 @@ object Trees:
         """ package pid { stats }"""
         type ThisTree[#[+]#T <: Untyped] = PackageDef[T]
         def forwardTo: RefTree[T] = pid
-        #[protected]# def srcName(using Context): Name = pid.name
+        protected def srcName(using Context): Name = pid.name
 
     case class Annotated[+T <: Untyped] #[private[ast]]# (arg: Tree[T], annot: Tree[T])(using @constructorOnly src: SourceFile) extends ProxyTree[T]:
         """ arg @annot"""
@@ -1010,7 +1010,7 @@ object Trees:
         """ A tree that can have a lazy fields.
             Such fields are variables of type `T | Lazy[T]`, for some tyope `T`.
         """
-        #[protected]# def force[T <: AnyRef](x: T | Lazy[T])(using Context): T =
+        protected def force[T <: AnyRef](x: T | Lazy[T])(using Context): T =
             """ If `x` is lazy, computes the underlying value"""
             match x:
             case (x: Lazy[T] @unchecked): x.complete
@@ -1126,17 +1126,17 @@ object Trees:
                These are exactly those methods that are overridden in TypedTreeCopier
                so that they selectively retype themselves. Retyping needs a context.
             """
-            #[protected]# def postProcess(tree: Tree, copied: untpd.Tree): copied.ThisTree[T]
-            #[protected]# def postProcess(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[T]
+            protected def postProcess(tree: Tree, copied: untpd.Tree): copied.ThisTree[T]
+            protected def postProcess(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[T]
 
-            #[protected]# open def sourceFile(tree: Tree): SourceFile = tree.source
+            protected open def sourceFile(tree: Tree): SourceFile = tree.source
             """ Source of the copied tree"""
 
-            #[protected]# def finalize(tree: Tree, copied: untpd.Tree): copied.ThisTree[T] =
+            protected def finalize(tree: Tree, copied: untpd.Tree): copied.ThisTree[T] =
                 Stats.record(s"TreeCopier.finalize/{tree.getClass == copied.getClass}")
                 postProcess(tree, copied.withSpan(tree.span).withAttachmentsFrom(tree))
 
-            #[protected]# def finalize(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[T] =
+            protected def finalize(tree: Tree, copied: untpd.MemberDef): copied.ThisTree[T] =
                 Stats.record(s"TreeCopier.finalize/{tree.getClass == copied.getClass}")
                 postProcess(tree, copied.withSpan(tree.span).withAttachmentsFrom(tree))
 
@@ -1445,10 +1445,10 @@ object Trees:
             def Hole(tree: Hole)(isTerm: Boolean = tree.isTerm, idx: Int = tree.idx, args: List[Tree] = tree.args, content: Tree = tree.content)(using Context): Hole =
                 Hole(tree: Tree)(isTerm, idx, args, content)
 
-        #[protected]# open def skipTransform(tree: Tree)(using Context): Boolean = False
+        protected open def skipTransform(tree: Tree)(using Context): Boolean = False
         """ Hook to indicate that a transform of some subtree should be skipped"""
 
-        #[protected]# open def inlineContext(tree: Inlined)(using Context): Context = ctx
+        protected open def inlineContext(tree: Inlined)(using Context): Context = ctx
         """ For untyped trees, this is just the identity.
             For typed trees, a context derived form `ctx` that records `call` as the
             innermost enclosing call for which the inlined version is currently
@@ -1577,7 +1577,7 @@ object Trees:
             def transformParamss(paramss: List[ParamClause])(using Context): List[ParamClause] =
                 paramss.mapConserve(transformParams)
 
-            #[protected]# open def transformMoreCases(tree: Tree)(using Context): Tree =
+            protected open def transformMoreCases(tree: Tree)(using Context): Tree =
                 assert(ctx.reporter.errorsReported)
                 tree
 
@@ -1671,7 +1671,7 @@ object Trees:
             def traverse(tree: Tree)(using Context): Unit
             open def traverse(trees: List[Tree])(using Context) = apply((), trees)
             open def apply(x: Unit, tree: Tree)(using Context): Unit = traverse(tree)
-            #[protected]# def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)
+            protected def traverseChildren(tree: Tree)(using Context): Unit = foldOver((), tree)
 
         class DeepFolder[X](f: (X, Tree) => X) extends TreeAccumulator[X]:
             """ Fold `f` over all tree nodes, in depth-first, prefix order"""
@@ -1756,7 +1756,7 @@ object Trees:
             assert(isTermOnly(paramss))
             paramss.asInstanceOf[List[List[ValDef]]]
 
-        #[protected]# def funProto(args: List[Tree], resType: Type)(using Context): ProtoTypes.FunProto
+        protected def funProto(args: List[Tree], resType: Type)(using Context): ProtoTypes.FunProto
         """ Delegate to FunProto or FunProtoTyped depending on whether the prefix is `untpd` or `tpd`."""
 
         def applyOverloaded(receiver: tpd.Tree, method: TermName, args: List[Tree], targs: List[Type], expectedType: Type)(using parentCtx: Context): tpd.Tree =

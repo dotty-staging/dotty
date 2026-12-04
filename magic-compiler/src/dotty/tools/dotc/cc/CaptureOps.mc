@@ -949,8 +949,8 @@ object ContainsParam:
 abstract class DeepTypeAccumulator[T](using Context) extends TypeAccumulator[T]:
     """ A class encapsulating the accumulator logic needed for `CaptureSet.ofTypeDeeply`."""
     val seen = mutable.Set.empty[Symbol]
-    #[protected]# def capturingCase(acc: T, parent: Type, refs: CaptureSet, boxed: Boolean): T
-    #[protected]# def abstractTypeCase(acc: T, t: TypeRef, upperBound: Type): T
+    protected def capturingCase(acc: T, parent: Type, refs: CaptureSet, boxed: Boolean): T
+    protected def abstractTypeCase(acc: T, t: TypeRef, upperBound: Type): T
 
     open def apply(acc: T, t: Type) =
         if variance < 0: acc

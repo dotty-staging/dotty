@@ -292,6 +292,6 @@ open class TastyPrinter(bytes: Array[Byte], isBestEffortTasty: Boolean, val test
     abstract class PrinterSectionUnpickler[T](open val name: String):
         def unpickle0(reader: TastyReader)(using refs: NameRefs): T
 
-    #[protected]# open def nameStr(str: String): String = str
-    #[protected]# open def treeStr(str: String): String = str
-    #[protected]# open def lengthStr(str: String): String = str
+    protected open def nameStr(str: String): String = str
+    protected open def treeStr(str: String): String = str
+    protected open def lengthStr(str: String): String = str

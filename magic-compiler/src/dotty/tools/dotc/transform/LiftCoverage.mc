@@ -70,10 +70,10 @@ object LiftCoverage extends LiftImpure:
     def markSelectedReceiverApply(tree: tpd.Apply)(using Context): Unit =
         tree.putAttachment(SelectedReceiverApply, tree)
 
-    override #[protected]# def onLiftedDef(tree: tpd.Tree)(using Context): Unit =
+    override protected def onLiftedDef(tree: tpd.Tree)(using Context): Unit =
         tree.putAttachment(CoverageLiftedTemp, ())
 
-    override #[protected]# def liftedRef(lifted: TermSymbol, liftedType: Type, expr: tpd.Tree)(using Context): tpd.Tree =
+    override protected def liftedRef(lifted: TermSymbol, liftedType: Type, expr: tpd.Tree)(using Context): tpd.Tree =
         liftedRef = tpd.ref(lifted.termRef)
 
         hasCaptures =
@@ -87,7 +87,7 @@ object LiftCoverage extends LiftImpure:
     override def noLift(expr: tpd.Tree)(using Context) =
         if liftingArgs: noLiftArg(expr) else: isUnsafeAssumeSeparate(expr) or super.noLift(expr)
 
-    override #[protected]# def liftedExprType(expr: tpd.Tree)(using Context): Type =
+    override protected def liftedExprType(expr: tpd.Tree)(using Context): Type =
         """ Coverage runs post-typer, so skip deskolemization and preserve valid skolems."""
         tp = expr.tpe
         if tp.isStable: tp else: tp.widen

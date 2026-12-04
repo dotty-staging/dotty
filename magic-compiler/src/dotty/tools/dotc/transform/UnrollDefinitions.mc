@@ -37,7 +37,7 @@ class UnrollDefinitions extends MacroTransform, IdentityDenotTransformer:
     override open def description: String = UnrollDefinitions.description
     override open def changesMembers: Boolean = True
 
-    override #[protected]# open def run(using Context): Unit =
+    override protected open def run(using Context): Unit =
         if ctx.compilationUnit.hasUnrollDefs: super.run
     # create and run the transformer on the current compilation unit
 

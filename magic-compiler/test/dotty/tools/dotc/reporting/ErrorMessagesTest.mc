@@ -5,7 +5,7 @@ from .core.Contexts import Context
 from .org.junit.Assert import *
 
 trait ErrorMessagesTest extends DottyTest:
-    #[protected]# def newContext =
+    protected def newContext =
         rep =
             class _anonymous_ extends StoreReporter(None), UniqueMessagePositions, HideNonSensicalMessages
             _anonymous_()

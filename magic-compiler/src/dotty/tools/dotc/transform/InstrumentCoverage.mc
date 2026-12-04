@@ -113,7 +113,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
         coverageLocalExclusions.get(sourceFile).exists: excludedSpans =>
             excludedSpans.exists(_.contains(tree.span))
 
-    override #[protected]# open def newTransformer(using Context) =
+    override protected open def newTransformer(using Context) =
         CoverageTransformer(ctx.settings.coverageOutputDir.value)
 
     private class CoverageTransformer(outputPath: String) extends Transformer:

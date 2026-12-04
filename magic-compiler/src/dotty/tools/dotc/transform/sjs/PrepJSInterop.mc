@@ -53,9 +53,7 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
     override open def description: String = PrepJSInterop.description
     override open def isEnabled(using Context): Boolean = ctx.settings.scalajs.value
     override open def changesMembers: Boolean = True  # the phase adds export forwarders
-
-    #[protected]# open def newTransformer(using Context): Transformer =
-        new ScalaJSPrepJSInteropTransformer
+    protected open def newTransformer(using Context): Transformer = new ScalaJSPrepJSInteropTransformer
 
     class ScalaJSPrepJSInteropTransformer extends Transformer, Checking:
         from .PrepJSExports import *

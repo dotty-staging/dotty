@@ -128,7 +128,7 @@ object Contexts:
                 classes (which should be short-lived).
         """
         private val thiscontext: {self} = self
-        #[protected]# witness val given_Context: Context = self
+        protected witness val given_Context: Context = self
         def outer: Context
 
         def outersIterator: Iterator[Context] =
@@ -568,7 +568,7 @@ object Contexts:
         def uniques: util.WeakHashSet[Type] = base.uniques
         open def initialize()(using Context): Unit = base.initialize()
 
-        #[protected]# def resetCaches(): Unit =
+        protected def resetCaches(): Unit =
             implicitsCache := None
             related := None
 
@@ -920,7 +920,7 @@ object Contexts:
                 raise new IllegalStateException("initialize() must be called before accessing platform")
             p
 
-        #[protected]# open def newPlatform(using Context): Platform =
+        protected open def newPlatform(using Context): Platform =
             if (settings.scalajs.value): new SJSPlatform else: new JavaPlatform
 
         def rootLoader(root: TermSymbol)(using Context): SymbolLoader = platform.rootLoader(root)
@@ -952,7 +952,7 @@ object Contexts:
             allPhases.find(_.period.containsPhaseId(p.id)).getOrElse(NoPhase)
 
     class ContextPool:
-        #[protected]# def fresh()(using Context): FreshContext = FreshContext(ctx.base).init(ctx, ctx)
+        protected def fresh()(using Context): FreshContext = FreshContext(ctx.base).init(ctx, ctx)
         private var inUse: Int := 0
         private var pool := new mutable.ArrayBuffer[FreshContext]
 
@@ -980,11 +980,11 @@ object Contexts:
             nextCtx
 
     class FreshTSContextPool extends TSContextPool:
-        override #[protected]# def fresh()(using Context) =
+        override protected def fresh()(using Context) =
             super.fresh().setTyperState(ctx.typerState.fresh(committable = True))
 
     class ExploreContextPool extends TSContextPool:
-        override #[protected]# def fresh()(using Context) =
+        override protected def fresh()(using Context) =
             ts = TyperState().setReporter(ExploringReporter()).setCommittable(False)
             super.fresh().setTyperState(ts)
 
@@ -1103,7 +1103,7 @@ object Contexts:
 
         # Reporters state
         private[dotc] var indent: Int := 0
-        #[protected[dotc]]# val indentTab: String = "  "
+        protected[dotc] val indentTab: String = "  "
         val exploreContextPool = ExploreContextPool()
         val freshTSContextPool = FreshTSContextPool()
         val generalContextPool = ContextPool()

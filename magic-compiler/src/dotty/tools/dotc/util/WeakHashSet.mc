@@ -17,13 +17,13 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
     from .WeakHashSet import *
     type This = WeakHashSet[A]
 
-    #[protected]# val queue = new ReferenceQueue[A]
+    protected val queue = new ReferenceQueue[A]
     """queue of Entries that hold elements scheduled for GC
        the removeStaleEntries() method works through the queue to remove
        stale entries from the table
     """
 
-    #[protected]# var count := 0
+    protected var count := 0
     """the number of elements in this set"""
 
     private def computeCapacity =
@@ -36,17 +36,17 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
         while (candidate < initialCapacity): candidate *= 2
         candidate
 
-    #[protected]# var table := new Array[Entry[A] | Null](computeCapacity)
+    protected var table := new Array[Entry[A] | Null](computeCapacity)
     """the underlying table of entries which is an array of Entry linked lists"""
 
-    #[protected]# var threshold := computeThreshold
+    protected var threshold := computeThreshold
     """the limit at which we'll increase the size of the hash table"""
 
     private def computeThreshold: Int = (table.size * loadFactor).ceil.toInt
-    #[protected]# def hash(key: A): Int
-    #[protected]# open def isEqual(x: A, y: A): Boolean = x.equals(y)
+    protected def hash(key: A): Int
+    protected open def isEqual(x: A, y: A): Boolean = x.equals(y)
 
-    #[protected]# open def index(x: Int): Int = x & (table.length - 1)
+    protected open def index(x: Int): Int = x & (table.length - 1)
     """ Turn hashcode `x` into a table index"""
 
     private def remove(bucket: Int, prevEntry: Entry[A] | Null, entry: Entry[A]): Unit =
@@ -57,7 +57,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
         case _: prevEntry.tail := entry.tail
         count -= 1
 
-    #[protected]# def removeStaleEntries(): Unit =
+    protected def removeStaleEntries(): Unit =
         """remove entries associated with elements that have been gc'ed"""
         def poll(): Entry[A] | Null = queue.poll().asInstanceOf
 
@@ -75,7 +75,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
 
         queueLoop()
 
-    #[protected]# def resize(): Unit =
+    protected def resize(): Unit =
         """Double the size of the internal table"""
         Stats.record(statsItem("resize"))
         oldTable = table
@@ -116,7 +116,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
 
         linkedListLoop(table(bucket))
 
-    #[protected]# def addEntryAt(bucket: Int, elem: A, elemHash: Int, oldHead: Entry[A] | Null): A =
+    protected def addEntryAt(bucket: Int, elem: A, elemHash: Int, oldHead: Entry[A] | Null): A =
         Stats.record(statsItem("addEntryAt"))
         table(bucket) := new Entry(elem, elemHash, oldHead, queue)
         count += 1
@@ -206,7 +206,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
                     entry := entry.nn.tail
                     result
 
-    #[protected]# def statsItem(op: String): String =
+    protected def statsItem(op: String): String =
         prefix = "WeakHashSet."
         suffix = getClass.getSimpleName
         s"{prefix}{op} {suffix}"

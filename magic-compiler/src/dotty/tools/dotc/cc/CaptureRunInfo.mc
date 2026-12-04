@@ -19,7 +19,7 @@ trait CaptureRunInfo:
             println(s"max derived capture set path length: {maxSize}")
             println(s"max derived capture set path: {maxPath.map(_.summarize).reverse}")
 
-    #[protected]# open def reset(): Unit =
+    protected open def reset(): Unit =
         maxSize := 0
         maxPath := Nil
 end CaptureRunInfo

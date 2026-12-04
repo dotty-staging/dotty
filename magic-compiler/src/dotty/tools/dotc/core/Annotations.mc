@@ -188,13 +188,13 @@ object Annotations:
             case ConstantType(c): Some(c)
             case _: `None`
 
-        #[protected]# open def sanitize(tp: Type)(using Context): Type = tp
+        protected open def sanitize(tp: Type)(using Context): Type = tp
         """ A hook to transform the type argument of a mapped annotation. Overridden in
             RetainingAnnotation to avoid compilation time blowups for annotations that
             are not valid capture annotations.
         """
 
-        #[protected]# def mapWithCtd(tm: TypeMap)(using Context): Annotation =
+        protected def mapWithCtd(tm: TypeMap)(using Context): Annotation =
             match tm(tpe):
             case AppliedType(tycon, args) as tp1:
                 derivedAnnotation(tp1.derivedAppliedType(tycon, args.mapConserve(sanitize)))
@@ -233,7 +233,7 @@ object Annotations:
         tp.existsPart(isLambdaParam(_, tl), stopAt = StopAt.Static)
 
     abstract class LazyAnnotation extends Annotation:
-        #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null
+        protected var mySym: Symbol | (Context ?=> Symbol) | Null
 
         override open def symbol(using parentCtx: Context): Symbol =
             assert(mySym != None)
@@ -250,7 +250,7 @@ object Annotations:
             case _: ()
             mySym.asInstanceOf[Symbol]
 
-        #[protected]# var myTree: Tree | (Context ?=> Tree) | Null
+        protected var myTree: Tree | (Context ?=> Tree) | Null
 
         open def tree(using Context): Tree =
             assert(myTree != None)
@@ -265,8 +265,8 @@ object Annotations:
         override def isEvaluated: Boolean = myTree.isInstanceOf[Tree @unchecked]
 
     open class DeferredSymAndTree(symFn: Context ?=> Symbol, treeFn: Context ?=> Tree) extends LazyAnnotation:
-        #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null := ctx ?=> symFn(using ctx)
-        #[protected]# var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> treeFn(using ctx)
+        protected var mySym: Symbol | (Context ?=> Symbol) | Null := ctx ?=> symFn(using ctx)
+        protected var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> treeFn(using ctx)
 
     abstract class BodyAnnotation extends Annotation:
         """ An annotation indicating the body of a right-hand side,
@@ -287,7 +287,7 @@ object Annotations:
 
     abstract class LazyBodyAnnotation extends BodyAnnotation:
         # Copy-pasted from LazyAnnotation to avoid having to turn it into a trait
-        #[protected]# var myTree: Tree | (Context ?=> Tree) | Null
+        protected var myTree: Tree | (Context ?=> Tree) | Null
 
         open def tree(using Context): Tree =
             assert(myTree != None)
@@ -304,7 +304,7 @@ object Annotations:
     object LazyBodyAnnotation:
         def apply(bodyFn: Context ?=> Tree): LazyBodyAnnotation =
             new LazyBodyAnnotation:
-                #[protected]# var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> bodyFn(using ctx)
+                protected var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> bodyFn(using ctx)
 
     object Annotation:
         def apply(tree: Tree)(using Context): Annotation =
@@ -330,8 +330,8 @@ object Annotations:
         def deferred(sym: Symbol)(treeFn: Context ?=> Tree): Annotation =
             """ Create an annotation where the tree is computed lazily."""
             new LazyAnnotation:
-                #[protected]# var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> treeFn(using ctx)
-                #[protected]# var mySym: Symbol | (Context ?=> Symbol) | Null := sym
+                protected var myTree: Tree | (Context ?=> Tree) | Null := ctx ?=> treeFn(using ctx)
+                protected var mySym: Symbol | (Context ?=> Symbol) | Null := sym
 
         def deferredSymAndTree(symFn: Context ?=> Symbol)(treeFn: Context ?=> Tree): Annotation =
             """ Create an annotation where the symbol and the tree are computed lazily."""

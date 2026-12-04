@@ -23,4 +23,4 @@ trait ConstraintRunInfo:
             ctx.handleRecursive("printing max constraint of size", () => maxSize.toString):
                 printer.println(s"max constraint = {maxConstraint.nn.show}")
 
-    #[protected]# open def reset(): Unit = maxConstraint := None
+    protected open def reset(): Unit = maxConstraint := None

@@ -16,15 +16,15 @@ object trace extends TraceSyntax:
        Tracing can be forced by replacing [[trace]] with [[trace.force]] or [[trace.log]] (see below).
     """
     inline def isEnabled = Config.tracingEnabled
-    #[protected]# val isForced = False
+    protected val isForced = False
 
     object force extends TraceSyntax:
         inline def isEnabled: {True} = True
-        #[protected]# val isForced = True
+        protected val isForced = True
 
     object log extends TraceSyntax:
         inline def isEnabled: {True} = True
-        #[protected]# val isForced = False
+        protected val isForced = False
 
     def dumpStack(limit: Int = -1): Unit =
         out = Console.out

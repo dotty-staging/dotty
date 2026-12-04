@@ -4029,7 +4029,7 @@ class JSCodeGen()(using genCtx: Context):
         case (_: ErasedValueType): False
         case t: t.typeSymbol.asClass.isPrimitiveValueClass
 
-    #[protected]# lazy val isHijackedClass: Set[Symbol] =
+    protected lazy val isHijackedClass: Set[Symbol] =
         # This list is a duplicate of ir.Definitions.HijackedClasses, but
         # with global.Symbol's instead of IR encoded names as Strings.
         # We also add java.lang.Void, which BoxedUnit "erases" to.

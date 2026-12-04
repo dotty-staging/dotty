@@ -106,7 +106,7 @@ object Symbols extends SymUtils:
             checkedPeriod := now
             if lastd.validFor.contains(now): lastd else: recomputeDenot(lastd)
 
-        #[protected]# def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation =
+        protected def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation =
             """ Overridden in NoSymbol"""
             util.Stats.record("Symbol.recomputeDenot")
             newd = lastd.current.asInstanceOf[SymDenotation]
@@ -382,7 +382,7 @@ object Symbols extends SymUtils:
 
         # -------- Printing --------------------------------------------------------
 
-        #[protected]# def prefixString: String = "Symbol"
+        protected def prefixString: String = "Symbol"
         """ The prefix string to be used when displaying this symbol without denotation"""
 
         override open def toString: String = lastDenot.toString  # + "#" + id // !!! DEBUG
@@ -804,7 +804,7 @@ object Symbols extends SymUtils:
                 mySource
 
         def classDenot(using Context): ClassDenotation = denot.asInstanceOf[ClassDenotation]
-        override #[protected]# def prefixString: String = "ClassSymbol"
+        override protected def prefixString: String = "ClassSymbol"
 
     object ClassSymbol:
         """ Forwarders that make the operations of a class symbol's class denotation available

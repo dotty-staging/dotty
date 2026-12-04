@@ -172,7 +172,7 @@ object SymDenotations:
                         myFlags |= Touched
                         atPhase(validFor.firstPhaseId)(completer.complete(self))
 
-        #[protected[dotc]]# def info_=(tp: Type): Unit =
+        protected[dotc] def info_=(tp: Type): Unit =
             # // DEBUG
             #def illegal: String = s"illegal type for $this: $tp"
             #if (this is Module) // make sure module invariants that allow moduleClass and sourceModule to work are kept.
@@ -208,7 +208,7 @@ object SymDenotations:
                 # Otherwise, no completion is necessary, see the preconditions of `markAbsent()`.
                 myPrivateWithin
 
-        #[protected[dotc]]# def setPrivateWithin(pw: Symbol)(using Context): Unit =
+        protected[dotc] def setPrivateWithin(pw: Symbol)(using Context): Unit =
             """ Set privateWithin, prefer setting it at symbol-creation time instead if
                 possible.
                 @pre `isCompleting` is false, or this is a ModuleCompleter or SymbolLoader
@@ -955,6 +955,16 @@ object SymDenotations:
                 linked = boundary.linkedClass
                 (linked `ne` NoSymbol) and accessWithin(linked)
 
+            def isThisPrefix(pre: Type): Boolean =
+                """ Is `pre` a this-type, or a stable reference whose type is one? An example of
+                    the latter is a reference to `val outer: this.type = this`, which denotes the
+                    same object as the this-type.
+                """
+                match pre:
+                case (_: ThisType): True
+                case (pre: TermRef) if pre.isStable: isThisPrefix(pre.underlying)
+                case _: False
+
             def isProtectedAccessOK: Boolean =
                 """ Is protected access to target symbol permitted?"""
                 cls = protectedOwner.enclosingSubClass
@@ -974,7 +984,7 @@ object SymDenotations:
                     not self.`is`(Local) or isAccessPrivilegedThisType(pre) or canBeLocal(name, flags) and:
                         resetFlag(Local)
                         True
-                or self.`is`(Protected) and (superAccess or pre.isInstanceOf[ThisType] or ctx.phase.erasedTypes or isProtectedAccessOK)
+                or self.`is`(Protected) and (superAccess or isThisPrefix(pre) or ctx.phase.erasedTypes or isProtectedAccessOK)
 
         def membersNeedAsSeenFrom(pre: Type)(using Context): Boolean =
             """ Do members of this symbol need translation via asSeenFrom when
@@ -1622,7 +1632,7 @@ object SymDenotations:
 
         # ----- copies and transforms  ----------------------------------------
 
-        #[protected]# open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
+        protected open def newLikeThis(s: Symbol, i: Type, pre: Type, isRefinedMethod: Boolean)(using Context): SingleDenotation =
             if isRefinedMethod: new JointRefDenotation(s, i, currentStablePeriod, pre, isRefinedMethod)
             else: new UniqueRefDenotation(s, i, currentStablePeriod, pre)
 
@@ -1650,7 +1660,7 @@ object SymDenotations:
             they are valid at given `phase`.
         """
 
-        #[protected]# def changedClassParents(info1: Type | Null, info2: Type | Null, completersMatter: Boolean): Boolean =
+        protected def changedClassParents(info1: Type | Null, info2: Type | Null, completersMatter: Boolean): Boolean =
             """ Are `info1` and `info2` ClassInfo types with different parents?
                 @param completersMatter  if `true`, consider parents changed if `info1` or `info2 `is a type completer
             """
@@ -1868,7 +1878,7 @@ object SymDenotations:
                             case _: typeParamsFromDecls
             myTypeParams.nn
 
-        override #[protected[dotc]]# def info_=(tp: Type): Unit =
+        override protected[dotc] def info_=(tp: Type): Unit =
             if (changedClassParents(infoOrCompleter, tp, completersMatter = True)): invalidateBaseDataCache()
             invalidateMemberNamesCache()
             myTypeParams := None  # changing the info might change decls, and with it typeParams
@@ -2002,7 +2012,7 @@ object SymDenotations:
 
         override def typeParamCreationFlags: FlagSet = ClassTypeParamCreationFlags
 
-        #[protected]# def proceedWithEnter(sym: Symbol, mscope: MutableScope)(using Context): Boolean = True
+        protected def proceedWithEnter(sym: Symbol, mscope: MutableScope)(using Context): Boolean = True
         """ Hook to do a pre-enter test. Overridden in PackageDenotation"""
 
         override def isValueClass(using Context): Boolean =
@@ -2811,17 +2821,17 @@ object SymDenotations:
         def newCache()(using Context): BaseData = new BaseDataImpl(ctx.period)
 
     private abstract class InheritedCacheImpl(val createdAt: Period) extends InheritedCache:
-        #[protected]# def sameGroup(p1: Phase, p2: Phase): Boolean
+        protected def sameGroup(p1: Phase, p2: Phase): Boolean
         private var dependent: WeakHashMap[InheritedCache, Unit] | Null := None
         private var checkedPeriod: Period := Nowhere
 
-        #[protected]# def invalidateDependents() =
+        protected def invalidateDependents() =
             if (dependent != None):
                 it = dependent.nn.keySet.iterator()
                 while (it.hasNext()): it.next().invalidate()
             dependent := None
 
-        #[protected]# def addDependent(dep: InheritedCache): Unit =
+        protected def addDependent(dep: InheritedCache): Unit =
             if (dependent == None): dependent := new WeakHashMap
             dependent.nn.put(dep, ())
 

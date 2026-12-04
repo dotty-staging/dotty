@@ -8,12 +8,12 @@ abstract class StringReader:
     private val _self_ : {self} = self
     val buf: String
     val endIdx: Int  # up to where `buf` should be read
-    #[protected]# open def startFrom: Int = 0
+    protected open def startFrom: Int = 0
 
-    #[protected]# open def decodeUni: Boolean = False
+    protected open def decodeUni: Boolean = False
     """ Switch whether unicode should be decoded"""
 
-    #[protected]# def error(msg: String, offset: Int): Unit
+    protected def error(msg: String, offset: Int): Unit
     " An error routine to call on bad unicode escapes \\\\uxxxx."
 
     var ch: Char := uninitialized

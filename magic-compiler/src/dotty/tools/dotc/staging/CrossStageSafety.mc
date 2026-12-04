@@ -170,7 +170,7 @@ open class CrossStageSafety extends TreeMapWithStages:
         """ Heal types in the info of the given tree"""
         tree.symbol.info := healType(pos)(tree.symbol.info)
 
-    #[protected]# open def healType(pos: SrcPos)(tpe: Type)(using Context) =
+    protected open def healType(pos: SrcPos)(tpe: Type)(using Context) =
         """ If the type refers to a locally defined symbol (either directly, or in a pickled type),
             check that its staging level matches the current level.
             - Static types and term are allowed at any level.

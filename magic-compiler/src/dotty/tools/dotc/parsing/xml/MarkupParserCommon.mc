@@ -17,7 +17,7 @@ private[dotty] trait MarkupParserCommon:
         between the library level XML parser and the compiler's.
         All members should be accessed through those.
     """
-    #[protected]# def unreachable: Nothing = scala.sys.error("Cannot be reached.")
+    protected def unreachable: Nothing = scala.sys.error("Cannot be reached.")
     # type HandleType       // MarkupHandler, SymbolicXMLBuilder
     type InputType  # Source, CharArrayReader
     type PositionType  # Int, Position
@@ -27,7 +27,7 @@ private[dotty] trait MarkupParserCommon:
     def mkAttributes(name: String, pscope: NamespaceType): AttributesType
     def mkProcInstr(position: PositionType, name: String, text: String): ElementType
 
-    #[protected]# def xTag(pscope: NamespaceType): (String, AttributesType) =
+    protected def xTag(pscope: NamespaceType): (String, AttributesType) =
         """ parse a start or empty tag.
             [40] STag         ::= '<' Name { S Attribute } [S]
             [44] EmptyElemTag ::= '<' Name { S Attribute } [S]
@@ -154,7 +154,7 @@ private[dotty] trait MarkupParserCommon:
     """
 
     def nextch(): Unit
-    #[protected]# def ch_returning_nextch: Char
+    protected def ch_returning_nextch: Char
     def eof: Boolean
     # def handle: HandleType
     var tmppos: PositionType
@@ -164,7 +164,7 @@ private[dotty] trait MarkupParserCommon:
     def truncatedError(msg: String): Nothing
     def errorNoEnd(tag: String): Nothing
 
-    #[protected]# def errorAndResult[T](msg: String, x: T): T =
+    protected def errorAndResult[T](msg: String, x: T): T =
         reportSyntaxError(msg)
         x
 
@@ -200,7 +200,7 @@ private[dotty] trait MarkupParserCommon:
         try: body
         finally: setter(saved)
 
-    #[protected]# def xTakeUntil[T](handler: (PositionType, String) => T, positioner: () => PositionType, until: String): T =
+    protected def xTakeUntil[T](handler: (PositionType, String) => T, positioner: () => PositionType, until: String): T =
         """ Take characters from input stream until given String "until"
             is seen.  Once seen, the accumulated characters are passed
             along with the current Position to the supplied handler function.

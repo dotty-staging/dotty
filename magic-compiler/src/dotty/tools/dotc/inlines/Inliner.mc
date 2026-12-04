@@ -184,9 +184,9 @@ open class Inliner(val call: tpd.Tree)(using Context):
     from .tpd import *
     from .Inliner import *
     private val methPart = funPart(call)
-    #[protected]# val callTypeArgs = typeArgss(call).flatten
-    #[protected]# val callValueArgss = termArgss(call)
-    #[protected]# val inlinedMethod = methPart.symbol
+    protected val callTypeArgs = typeArgss(call).flatten
+    protected val callValueArgss = termArgss(call)
+    protected val inlinedMethod = methPart.symbol
 
     private val inlineCallPrefix =
         qualifier(methPart).orElse(This(inlinedMethod.enclosingClass.asClass))
@@ -377,7 +377,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
     """ The number of enclosing classes of this class, plus one"""
 
     # Compute val-definitions for all this-proxies and append them to `bindingsBuf`
-    #[protected]# open def computeThisBindings() =
+    protected open def computeThisBindings() =
         # All needed this-proxies, paired-with and sorted-by nesting depth of
         # the classes they represent (innermost first)
         sortedProxies =
@@ -431,7 +431,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
         are exposed.
     """
 
-    #[protected]# def hasOpaqueProxies = opaqueProxies.nonEmpty
+    protected def hasOpaqueProxies = opaqueProxies.nonEmpty
 
     private def mapRef(ref: TermRef): Option[TermRef] =
         """ Map first halves of opaqueProxies pairs to second halves, using =:= as equality"""
@@ -485,7 +485,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
                     case _: t
         )
 
-    #[protected]# val mapBackToOpaques =
+    protected val mapBackToOpaques =
         """ Map back all TermRefs that match the right element in `opaqueProxies` to the
             corresponding left element.
             E.g. for a previously created
@@ -544,7 +544,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
             if mappedType `ne` argType: arg.cast(AndType(arg.tpe, mappedType)) else: arg
         else: arg
 
-    #[protected]# open def canElideThis(tpe: ThisType): Boolean =
+    protected open def canElideThis(tpe: ThisType): Boolean =
         inlineCallPrefix.tpe == tpe and ctx.owner.isContainedIn(tpe.cls) or tpe.cls.isContainedIn(inlinedMethod) or tpe.cls.`is`(Package)
         or tpe.cls.isStaticOwner and not (tpe.cls.seesOpaques and inlinedMethod.isContainedIn(tpe.cls))
 
@@ -644,7 +644,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
         case (tree: Quote): registerTypes.traverse(tree.bodyType)
         case _: ()
 
-    #[protected]# def integrate(tree: Tree, originalOwner: Symbol)(using Context): Tree =
+    protected def integrate(tree: Tree, originalOwner: Symbol)(using Context): Tree =
         """ Make `tree` part of inlined expansion. This means its owner has to be changed
             from its `originalOwner`, and, if it comes from outside the inlined method
             itself, it has to be marked as an inlined argument.
@@ -659,7 +659,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
 
     val reducer = new InlineReducer(self)
 
-    #[protected]# open class InlinerTypeMap extends DeepTypeMap:
+    protected open class InlinerTypeMap extends DeepTypeMap:
         override open def stopAt = if opaqueProxies.isEmpty: StopAt.Static else: StopAt.Package
 
         open def apply(t: Type) =
@@ -671,7 +671,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
                 else: paramProxy.getOrElse(t, mapOver(t))
             case t: mapOver(t)
 
-    #[protected]# open class InlinerTreeMap extends (Tree => Tree):
+    protected open class InlinerTreeMap extends (Tree => Tree):
         open def apply(tree: Tree) =
             match tree:
             case (tree: This):
@@ -717,13 +717,13 @@ open class Inliner(val call: tpd.Tree)(using Context):
             Inlined(EmptyTree, Nil, tree)(using ctx.withSource(inlinedMethod.topLevelClass.source)).withSpan:
                 span
 
-    #[protected]# open val inlinerTypeMap: InlinerTypeMap = InlinerTypeMap()
-    #[protected]# open val inlinerTreeMap: InlinerTreeMap = InlinerTreeMap()
-    #[protected]# def substFrom: List[Symbol] = Nil
-    #[protected]# def substTo: List[Symbol] = Nil
-    #[protected]# def inlineCopier: TreeCopier = InlineCopier()
+    protected open val inlinerTypeMap: InlinerTypeMap = InlinerTypeMap()
+    protected open val inlinerTreeMap: InlinerTreeMap = InlinerTreeMap()
+    protected def substFrom: List[Symbol] = Nil
+    protected def substTo: List[Symbol] = Nil
+    protected def inlineCopier: TreeCopier = InlineCopier()
 
-    #[protected]# open def inlineCtx(inlineTyper: InlineTyper)(using Context): Context =
+    protected open def inlineCtx(inlineTyper: InlineTyper)(using Context): Context =
         inlineContext(Inlined(call, Nil, ref(defn.Predef_undefined))).fresh.setTyper(inlineTyper).setNewScope
 
     def inlined(rhsToInline: tpd.Tree)(using Context): (List[MemberDef], Tree) =

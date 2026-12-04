@@ -327,10 +327,9 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             mods.mods.flatMap:
                 case (_: Mod.Private):
                     if mods.privateWithin.isEmpty: Some("private") else: Some(s"private[{nameStr(mods.privateWithin)}]")
-                case (_: Mod.Protected) if fromScala:
-                    Some:
-                        commented:
-                            if mods.privateWithin.isEmpty: "protected" else: s"protected[{nameStr(mods.privateWithin)}]"
+                case (_: Mod.Protected):
+                    if mods.privateWithin.isEmpty: Some("protected")
+                    else: Some(s"protected[{nameStr(mods.privateWithin)}]")
                 case (_: Mod.Lazy): Some("lazy")
                 case (_: Mod.Opaque): Some("opaque")
                 case (_: Mod.Override): Some("override")
@@ -357,7 +356,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             else:
                 # `open` follows access modifiers, commented modifiers and `override`, and precedes `lazy` and the like
                 val (before, after) =
-                    keywords.span(kw => kw.startsWith("private") or kw.startsWith("#[") or kw == "override")
+                    keywords.span: kw =>
+                        kw.startsWith("private") or kw.startsWith("protected") or kw.startsWith("#[") or kw == "override"
                 before ++ ("open" :: after)
 
         (annots ++ keywords1).map(_ + " ").mkString

@@ -38,7 +38,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     # OK to cache because it won't change across Contexts
     private var cachedClassfileVersion: Int | Null := None
 
-    #[protected]# def classfileVersion(using Context): Int =
+    protected def classfileVersion(using Context): Int =
         if cachedClassfileVersion == None:
             releaseValue = Option(ctx.settings.javaOutputVersion.value).filter(_.nonEmpty)
             targetValue = Option(ctx.settings.XuncheckedJavaOutputVersion.value).filter(_.nonEmpty)

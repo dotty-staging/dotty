@@ -7,8 +7,8 @@ from scala.math import max as mx, witness *
 from scala.concurrent import *, witness *
 
 abstract class Abs(x: Int):
-    #[protected]# def f: Int
-    #[protected[bar]]# def g: Int
+    protected def f: Int
+    protected[bar] def g: Int
     inline val l: Long = 123
     open val fl = (1.5: Float)
 
@@ -252,7 +252,7 @@ object Main:
         val xs = (0 `to` 4 `by` 2).toList
 
     def implicitParams(x: Int)(using ord: Ordering[Int], s: String) = x
-    open class ImplicitClassParams(using val ord: Ordering[Int])
+    open class ImplicitClassParams()(using val ord: Ordering[Int])
 
     object FinalVals:
         inline val f1 = 1
@@ -506,9 +506,8 @@ object Main:
 
         if (x > 0): 1
         else if (x < 0):
-            #[ A comment before the
-             * expression of a branch
-            ]#
+            # A comment before the
+            # expression of a branch
             -1
         else: 0
 

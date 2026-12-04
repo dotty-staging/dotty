@@ -33,7 +33,7 @@ object OverridingPairs:
         """
         private val _self_ = base.thisType
 
-        #[protected]# open def exclude(sym: Symbol): Boolean =
+        protected open def exclude(sym: Symbol): Boolean =
             """ Symbols to exclude: Here these are constructors and private locals.
                 But it may be refined in subclasses.
             """
@@ -43,13 +43,13 @@ object OverridingPairs:
         # for capture checking we drop the private flag of certain parameter accessors
         # but these still need no overriding checks
 
-        #[protected]# open def parents: Array[Symbol] = base.info.parents.toArray.map(_.classSymbol)
+        protected open def parents: Array[Symbol] = base.info.parents.toArray.map(_.classSymbol)
         """ The parents of base that are checked when deciding whether an overriding
             pair has already been treated in a parent class.
             This may be refined in subclasses. @see Bridges for a use case.
         """
 
-        #[protected]# open def matches(sym1: Symbol, sym2: Symbol): Boolean =
+        protected open def matches(sym1: Symbol, sym2: Symbol): Boolean =
             """ Does `sym1` match `sym2` so that it qualifies as overriding when both symbols are
                 seen as members of `self`? Types always match. Term symbols match if their membertypes
                 relative to `self` do.
@@ -77,7 +77,7 @@ object OverridingPairs:
             fillDecls(base.info.baseClasses, deferred = False)
             decls
 
-        #[protected]# open def isSubParent(parent: Symbol, bc: Symbol)(using Context) =
+        protected open def isSubParent(parent: Symbol, bc: Symbol)(using Context) =
             """ Is `parent` a qualified sub-parent of `bc`?
                 @pre `parent` is a parent class of `base` and it derives from `bc`.
                 @return true if the `bc`-basetype of the parent's type is the same as
@@ -102,7 +102,7 @@ object OverridingPairs:
             commonParents = subParents(sym1.owner).intersect(subParents(sym2.owner))
             commonParents.nonEmpty and commonParents.exists(i => canBeHandledByParent(sym1, sym2, parents(i)))
 
-        #[protected]# open def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
+        protected open def canBeHandledByParent(sym1: Symbol, sym2: Symbol, parent: Symbol): Boolean =
             """ Can pair `sym1`/`sym2` be handled by parent `parentType` which is a common subtype
                 of both symbol's owners? Assumed to be true by default, but overridden in RefChecks.
             """

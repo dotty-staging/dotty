@@ -196,7 +196,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
     # Overridden in derived typers
     open def newLikeThis(nestingLevel: Int): Typer = new Typer(nestingLevel)
 
-    #[protected]# open def migrate[T](migration: => T, disabled: => T = ()): T = migration
+    protected open def migrate[T](migration: => T, disabled: => T = ()): T = migration
     """ Apply given migration. Overridden to use `disabled` instead in ReTypers."""
 
     def findRef(name: Name, pt: Type, required: FlagSet, excluded: FlagSet, pos: SrcPos, altImports: mutable.ListBuffer[TermRef] | Null = None)(using Context): Type =
@@ -749,7 +749,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
             case _: checkValue(tree)
         case _: tree
 
-    #[protected]# def checkLegalValue(tree: Tree, pt: Type)(using Context): Tree =
+    protected def checkLegalValue(tree: Tree, pt: Type)(using Context): Tree =
         """ (1) If this reference is neither applied nor selected, check that it does
                 not refer to a package or Java companion object.
             (2) Check that a stable identifier pattern is indeed stable (SLS 8.1.5)
@@ -1108,7 +1108,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         case (pt: SelectionProto) if pt.name.isTypeName: qual1  # don't do super references for types; they are meaningless anyway
         case _: assignType(cpy.Super(tree)(qual1, tree.mix), qual1)
 
-    #[protected]# open def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
+    protected open def defaultWholeNumber(digits: String, radix: Int)(using Context): Constant =
         """ The constant of a whole number literal whose expected type determines
             no other numeric type. May throw a `FromDigitsException`.
         """
@@ -1488,7 +1488,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         lazy val locals = localSyms.toSet
         block.tpe.namedPartsWith(tp => locals.contains(tp.symbol) and not tp.isErroneous)
 
-    #[protected]# open def ensureNoLocalRefs(tree: Tree, pt: Type, localSyms: => List[Symbol])(using Context): Tree =
+    protected open def ensureNoLocalRefs(tree: Tree, pt: Type, localSyms: => List[Symbol])(using Context): Tree =
         """ Ensure that an expression's type can be expressed without references to locally defined
             symbols. This is done by adding a type ascription of a widened type that does
             not refer to the locally defined symbols. The widened type is computed using
@@ -3064,7 +3064,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                 postProcessInfo(ddef2, sym)
                 #todo: make sure dependent method types do not depend on implicits or by-name params
 
-    #[protected]# open def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
+    protected open def postProcessInfo(mdef: MemberDef, sym: Symbol)(using Context): MemberDef =
         """ (1) Check that the signature of the class member does not return a repeated parameter type
             (2) Make sure the definition's symbol is `sym`.
             (3) Set the `defTree` of `sym` to be `mdef`.
@@ -3423,7 +3423,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
     # 3. Types do not override classes.
     # 4. Polymorphic type defs override nothing.
 
-    #[protected]# open def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
+    protected open def addAccessorDefs(cls: Symbol, body: List[Tree])(using Context): List[Tree] =
         PrepareInlineable.addAccessorDefs(cls, body)
 
     # Annotations are represented as traits with constructors, but should
@@ -3573,7 +3573,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
     override def typedAsFunction(tree: untpd.PostfixOp, pt: Type)(using Context): Tree =
         migrate(super.typedAsFunction(tree, pt))
 
-    #[protected]# open def infixOperandIsSingle(using Context): Boolean = False
+    protected open def infixOperandIsSingle(using Context): Boolean = False
     """ Is the operand of an infix operation always a single argument, even if it is a
         tuple `(a, b)`? In Scala it is not: `l op (a, b)` passes two arguments, unless all
         alternatives of `op` take one parameter. Overridden in MagicTyper.
@@ -3696,7 +3696,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                 patch(tree.source, Span(tree.span.start, tree.span.start + 1), "{")
                 patch(tree.source, Span(tree.span.end - 1, tree.span.end), "}")
 
-    #[protected]# open def retrieveSym(tree: untpd.Tree)(using Context): Symbol =
+    protected open def retrieveSym(tree: untpd.Tree)(using Context): Symbol =
         """ Retrieve symbol attached to given tree"""
         match tree.removeAttachment(SymOfTree):
         case Some(sym):
@@ -3704,7 +3704,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
             sym
         case none: NoSymbol
 
-    #[protected]# open def localTyper(sym: Symbol): Typer = nestedTyper.remove(sym).get
+    protected open def localTyper(sym: Symbol): Typer = nestedTyper.remove(sym).get
 
     inline def typedUnadapted(initTree: untpd.Tree, pt: Type = WildcardType)(using Context): Tree =
         typedUnadapted(initTree, pt, ctx.typerState.ownedVars)
@@ -3851,7 +3851,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
     open def typedDesugared(tree: untpd.Tree, pt: Type, locked: TypeVars)(using Context): Tree =
         typedUnadapted(desugar(tree, pt), pt, locked)
 
-    #[protected]# open def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} =
+    protected open def simplify(tree: Tree, pt: Type, locked: TypeVars)(using Context): {tree} =
         """ Interpolate and simplify the type of the given tree."""
         if not tree.denot.isOverloaded:  # wait with simplifying until method is fully applied  # ... unless tree is a definition
             #[ for overloaded trees: resolve overloading before simplifying ]# if not tree.tpe.widen.isInstanceOf[MethodOrPoly] or tree.isDef:
@@ -3860,7 +3860,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                 if not MatchType.thatReducesUsingGadt(tree.tpe): #[ needs a GADT cast. i15743 ]# tree.overwriteType(simplified)
         tree
 
-    #[protected]# def makeContextualFunction(tree: untpd.Tree, pt: Type)(using Context): Tree =
+    protected def makeContextualFunction(tree: untpd.Tree, pt: Type)(using Context): Tree =
         val defn.FunctionOf(formals, _, True) = (pt.dropFunctionRefinement: @unchecked)
 
         paramNamesOrNil =
@@ -4016,7 +4016,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                 False
         case _: False
 
-    #[protected]# open def inlineExpansion(mdef: DefDef)(using Context): List[Tree] =
+    protected open def inlineExpansion(mdef: DefDef)(using Context): List[Tree] =
         """ Given an inline method `mdef`, the method rewritten so that its body
             uses accessors to access non-public members. Also, if the inline method
             is retained, add a method to record the retained version of the body.
@@ -5039,7 +5039,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                     case (pt: PolyProto) if not wtp.isImplicitMethod: tryInsertApplyOrImplicit(tree, pt, locked)(tree)  # error will be reported in typedTypeApply
                     case _: if (ctx.mode `is` Mode.Type): adaptType(tree.tpe) else: adaptNoArgs(wtp)
 
-    #[protected]# open def healAdapt(tree: Tree, pt: Type)(using Context): Tree = tree
+    protected open def healAdapt(tree: Tree, pt: Type)(using Context): Tree = tree
     """ Hook for inheriting Typers to do a last-effort adaptation. If a different
         tree is returned, we will re-adapt that one, otherwise we issue a type error afterwards.
        ``
@@ -5048,7 +5048,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
     open def hasInliningErrors(using Context): Boolean = False
     """ True if this inline typer has already issued errors"""
 
-    #[protected]# open def matchingApply(methType: MethodOrPoly, pt: FunProto)(using Context): Boolean =
+    protected open def matchingApply(methType: MethodOrPoly, pt: FunProto)(using Context): Boolean =
         """ Does the "contextuality" of the method type `methType` match the one of the prototype `pt`?
             This is the case if
              - both are contextual, or
@@ -5061,7 +5061,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         isUsingApply = pt.applyKind == ApplyKind.Using
         methType.isContextualMethod == isUsingApply or methType.isImplicitMethod and isUsingApply  # for a transition allow `using` arguments for regular implicit parameters
 
-    #[protected]# open def checkEqualityEvidence(tree: tpd.Tree, pt: Type)(using Context): Tree =
+    protected open def checkEqualityEvidence(tree: tpd.Tree, pt: Type)(using Context): Tree =
         """ Check that `tree == x: pt` is typeable. Used when checking a pattern
             against a selector of type `pt`. This implementation accounts for
             user-defined definitions of `==`.
@@ -5120,7 +5120,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
 
         recur(tree)
 
-    #[protected]# open def typedScala2MacroBody(call: untpd.Tree)(using Context): Tree =
+    protected open def typedScala2MacroBody(call: untpd.Tree)(using Context): Tree =
         """ Types the body Scala 2 macro declaration `def f = macro <body>`"""
         # TODO check that call is to a method with valid signature
         def typedPrefix(tree: untpd.RefTree)(splice: Context ?=> Tree => Tree)(using Context): Tree =

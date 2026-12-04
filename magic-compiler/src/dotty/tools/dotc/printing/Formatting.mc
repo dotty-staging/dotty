@@ -170,7 +170,7 @@ object Formatting:
 
     from ShownDef export Show, Shown
 
-    class StringFormatter(#[protected]# val sc: StringContext):
+    class StringFormatter(protected val sc: StringContext):
         """ General purpose string formatter, with the following features:
 
             1. Invokes the `show` extension method on the interpolated arguments.
@@ -180,7 +180,7 @@ object Formatting:
                of the string context *before* inserting the arguments. That way, we guard
                against accidentally treating an interpolated value as a margin.
         """
-        #[protected]# def showArg(arg: Any)(using Context): String = arg.tryToShow
+        protected def showArg(arg: Any)(using Context): String = arg.tryToShow
 
         private def treatArg(arg: Shown, suffix: String)(using Context): (String, String) =
             match arg.runCtxShow:

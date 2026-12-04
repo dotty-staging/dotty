@@ -60,7 +60,7 @@ open class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
             )
             `None`
 
-    #[protected]# open def interpretTree(tree: Tree)(using Env): Object =
+    protected open def interpretTree(tree: Tree)(using Env): Object =
         """ Returns the result of interpreting the code in the tree.
             Throws a StopInterpretation if the tree could not be interpreted or a runtime exception occurred.
         """

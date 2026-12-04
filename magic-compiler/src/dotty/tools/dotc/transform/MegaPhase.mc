@@ -131,8 +131,8 @@ object MegaPhase:
             """ Transform single node using all transforms following the current one in this group"""
             superPhase.transformNode(tree, idxInGroup + 1)
 
-        #[protected]# def singletonGroup: MegaPhase = new MegaPhase(Array(self))
-        #[protected]# open def run(using Context): Unit = singletonGroup.run
+        protected def singletonGroup: MegaPhase = new MegaPhase(Array(self))
+        protected open def run(using Context): Unit = singletonGroup.run
 
         override open def isRunnable(using Context): Boolean =
             super.isRunnable and not ctx.usedBestEffortTasty
@@ -420,7 +420,7 @@ open class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
     def transformSpecificTrees[T <: Tree](trees: List[T], start: Int)(using Context): List[T] =
         transformTrees(trees, start).asInstanceOf[List[T]]
 
-    #[protected]# open def run(using Context): Unit =
+    protected open def run(using Context): Unit =
         ctx.compilationUnit.tpdTree :=
             atPhase(miniPhases.last.next)(transformUnit(ctx.compilationUnit.tpdTree))
 

@@ -91,7 +91,7 @@ open class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context
     private def _scala_xml__Elem = _scala_xml(__Elem)
     private def _scala_xml__Text = _scala_xml(__Text)
 
-    #[protected]# def mkXML(span: Span, isPattern: Boolean, pre: Tree, label: Tree, attrs: Tree, scope: Tree, empty: Boolean, children: collection.Seq[Tree]): Tree =
+    protected def mkXML(span: Span, isPattern: Boolean, pre: Tree, label: Tree, attrs: Tree, scope: Tree, empty: Boolean, children: collection.Seq[Tree]): Tree =
         " Wildly wrong documentation deleted in favor of \"self-documenting code.\""
         def starArgs =
             if (children.isEmpty): Nil else: List(Typed(makeXMLseq(span, children, toVector = True), wildStar))
@@ -120,10 +120,8 @@ open class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context
     def procInstr(span: Span, target: String, txt: String): Tree =
         atSpan(span)(ProcInstr(const(target), const(txt)))
 
-    #[protected]# def Comment(txt: Tree): Tree = New(_scala_xml_Comment, LL(txt))
-
-    #[protected]# def ProcInstr(target: Tree, txt: Tree): Tree =
-        New(_scala_xml_ProcInstr, LL(target, txt))
+    protected def Comment(txt: Tree): Tree = New(_scala_xml_Comment, LL(txt))
+    protected def ProcInstr(target: Tree, txt: Tree): Tree = New(_scala_xml_ProcInstr, LL(target, txt))
 
     def makeXMLpat(span: Span, n: String, args: collection.Seq[Tree]): Tree =
         """ @todo: attributes"""
@@ -133,12 +131,12 @@ open class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context
             case _: (wild, const(n))
         mkXML(span, True, prepat, labpat, _scala_xml_Null, _scala_xml_TopScope, False, args)
 
-    #[protected]# def convertToTextPat(t: Tree): Tree =
+    protected def convertToTextPat(t: Tree): Tree =
         match t:
         case (_: Literal): makeTextPat(t)
         case _: t
 
-    #[protected]# def convertToTextPat(buf: collection.Seq[Tree]): List[Tree] =
+    protected def convertToTextPat(buf: collection.Seq[Tree]): List[Tree] =
         (buf `map` convertToTextPat).toList
 
     def parseAttribute(span: Span, s: String): Tree =

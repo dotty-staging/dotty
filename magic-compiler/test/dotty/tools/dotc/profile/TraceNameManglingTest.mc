@@ -9,7 +9,7 @@ from java.nio.file import Files
 from java.util import Locale
 
 class TraceNameManglingTest extends DottyTest:
-    override #[protected]# open def initializeCtx(fc: FreshContext): Unit =
+    override protected open def initializeCtx(fc: FreshContext): Unit =
         super.initializeCtx(fc)
         tmpDir = Files.createTempDirectory("trace_name_mangling_test").nn
         fc.setSetting(fc.settings.YprofileEnabled, True)

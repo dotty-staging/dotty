@@ -328,8 +328,8 @@ object ClassfileConstants:
     from .Flags import *
 
     abstract class FlagTranslation:
-        #[protected]# def baseFlags(jflags: Int): FlagSet = EmptyFlags
-        #[protected]# open def isClass: Boolean = False
+        protected def baseFlags(jflags: Int): FlagSet = EmptyFlags
+        protected open def isClass: Boolean = False
 
         private def translateFlag(jflag: Int): FlagSet =
             match (jflag: @switch):

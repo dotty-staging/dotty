@@ -28,7 +28,7 @@ abstract class Lifter:
     def noLift(expr: Tree)(using Context): Boolean
     """ Test indicating `expr` does not need lifting"""
 
-    #[protected]# def exprLifter: Lifter = NoLift
+    protected def exprLifter: Lifter = NoLift
     """ The corresponding lifter for pass-by-name arguments"""
 
     private def lifterFor(paramType: Type): Lifter =
@@ -38,23 +38,23 @@ abstract class Lifter:
         """ Returns true if the argument would be lifted for the given parameter type."""
         not paramType.hasAnnotation(defn.InlineParamAnnot) and not lifterFor(paramType).noLift(arg)
 
-    #[protected]# def liftedFlags: FlagSet = EmptyFlags
+    protected def liftedFlags: FlagSet = EmptyFlags
     """ The flags of a lifted definition"""
 
-    #[protected]# def liftedDef(sym: TermSymbol, rhs: Tree)(using Context): MemberDef =
+    protected def liftedDef(sym: TermSymbol, rhs: Tree)(using Context): MemberDef =
         """ The tree of a lifted definition"""
         # Mark the type of lifted definitions as inferred
         ValDef(sym, rhs, inferred = True)
 
-    #[protected]# open def liftedExprType(expr: Tree)(using Context): Type =
+    protected open def liftedExprType(expr: Tree)(using Context): Type =
         """ Type assigned to a lifted temporary symbol."""
         tp = expr.tpe.deskolemized
         if tp.isStable: tp else: tp.widen
 
-    #[protected]# open def onLiftedDef(tree: Tree)(using Context): Unit = ()
+    protected open def onLiftedDef(tree: Tree)(using Context): Unit = ()
     """ Hook for lifters that need to record or mark freshly created lifted defs."""
 
-    #[protected]# open def liftedRef(lifted: TermSymbol, liftedType: Type, expr: Tree)(using Context): Tree =
+    protected open def liftedRef(lifted: TermSymbol, liftedType: Type, expr: Tree)(using Context): Tree =
         ref(lifted.termRef)
 
     private def lift(defs: mutable.ListBuffer[Tree], expr: Tree, prefix: TermName = EmptyTermName)(using Context): Tree =

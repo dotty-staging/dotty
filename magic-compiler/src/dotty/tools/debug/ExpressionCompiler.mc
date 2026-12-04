@@ -14,11 +14,11 @@ class ExpressionCompiler(config: ExpressionCompilerConfig) extends Compiler:
         - ExtractExpression: extract the typed expression and places it in the new expression class
         - ResolveReflectEval: resolves local variables or inaccessible members using reflection calls
     """
-    override #[protected]# open def frontendPhases: List[List[Phase]] =
+    override protected open def frontendPhases: List[List[Phase]] =
         val parser :: others = (super.frontendPhases: @unchecked)
         parser :: List(InsertExpression(config)) :: others
 
-    override #[protected]# open def transformPhases: List[List[Phase]] =
+    override protected open def transformPhases: List[List[Phase]] =
         store = ExpressionStore()
         # the ExtractExpression phase should be after ElimByName and ExtensionMethods, and before LambdaLift
         transformPhases = super.transformPhases

@@ -8,7 +8,7 @@ class TASTYDecompiler extends TASTYCompiler:
 
        @author Nicolas Stucki
     """
-    override #[protected]# open def frontendPhases: List[List[Phase]] = List(new ReadTasty) :: #[ Load trees from TASTY files ]# Nil
-    override #[protected]# def picklerPhases: List[List[Phase]] = Nil
-    override #[protected]# open def transformPhases: List[List[Phase]] = Nil
-    override #[protected]# def backendPhases: List[List[Phase]] = List(new DecompilationPrinter) :: #[ Print all loaded classes ]# Nil
+    override protected open def frontendPhases: List[List[Phase]] = List(new ReadTasty) :: #[ Load trees from TASTY files ]# Nil
+    override protected def picklerPhases: List[List[Phase]] = Nil
+    override protected open def transformPhases: List[List[Phase]] = Nil
+    override protected def backendPhases: List[List[Phase]] = List(new DecompilationPrinter) :: #[ Print all loaded classes ]# Nil

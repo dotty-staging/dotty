@@ -284,7 +284,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                TypeAccumulator#applyToPrefix). When determining instantiation directions in
                interpolations (which is what dependency variances are for), it can be ignored.
         """
-        #[protected]# def hasBounds(param: TypeParamRef): Boolean = entry(param).isInstanceOf[TypeBounds]
+        protected def hasBounds(param: TypeParamRef): Boolean = entry(param).isInstanceOf[TypeBounds]
         """ Does `param` have bounds in the current constraint?"""
 
         override def tyconTypeParams(tp: AppliedType)(using Context): List[ParamInfo] =
@@ -309,7 +309,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         var add: Boolean := compiletime.uninitialized
         val seen = mutable.Set.empty[LazyRef]
 
-        override #[protected]# def hasBounds(param: TypeParamRef) =
+        override protected def hasBounds(param: TypeParamRef) =
             (param `eq` ignoreBinding) or super.hasBounds(param)
 
         def update(deps: ReverseDeps, referenced: TypeParamRef): ReverseDeps =

@@ -70,7 +70,7 @@ object MarkupParsers:
         def nextch(): Unit = input.nextChar()
         """ this method assign the next character to ch and advances in input"""
 
-        #[protected]# def ch_returning_nextch: Char =
+        protected def ch_returning_nextch: Char =
             result = ch
             input.nextChar()
             result

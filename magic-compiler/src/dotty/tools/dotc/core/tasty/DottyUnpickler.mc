@@ -73,7 +73,7 @@ class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: 
         """
         treeUnpickler.enter(roots)
 
-    #[protected]# def treeSectionUnpickler(posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], withBestEffortTasty: Boolean): TreeSectionUnpickler =
+    protected def treeSectionUnpickler(posUnpicklerOpt: Option[PositionUnpickler], commentUnpicklerOpt: Option[CommentUnpickler], withBestEffortTasty: Boolean): TreeSectionUnpickler =
         new TreeSectionUnpickler(
             compilationUnitInfo,
             posUnpicklerOpt,
@@ -81,7 +81,7 @@ class DottyUnpickler(tastyFile: AbstractFile, isBestEffortTasty: Boolean, mode: 
             withBestEffortTasty
         )
 
-    #[protected]# def computeRootTrees(using Context): List[Tree] = treeUnpickler.unpickle(mode)
+    protected def computeRootTrees(using Context): List[Tree] = treeUnpickler.unpickle(mode)
     private var ids: Array[String] | Null := None
 
     override def mightContain(id: String)(using Context): Boolean =

@@ -13,11 +13,11 @@ abstract class TreeMapWithTrackedStats extends TreeMapWithImplicits:
     """
     from .TreeMapWithTrackedStats import *
 
-    #[protected]# def getTracked(sym: Symbol)(using Context): Option[MemberDef] =
+    protected def getTracked(sym: Symbol)(using Context): Option[MemberDef] =
         """ Fetch the corresponding tracked tree for a given symbol"""
         [tree for trees in ctx.property(TrackedTrees) for tree in trees.get(sym)]
 
-    #[protected]# def updateTracked(tree: Tree)(using Context): Tree =
+    protected def updateTracked(tree: Tree)(using Context): Tree =
         """ Update the tracked trees"""
         match tree:
         case (tree: MemberDef):

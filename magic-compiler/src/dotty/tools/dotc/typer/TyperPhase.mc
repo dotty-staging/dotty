@@ -50,7 +50,7 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
             unit = ctx.compilationUnit
             if unit.isJava: JavaChecks.check(unit.tpdTree)
 
-    #[protected]# def discardAfterTyper(unit: CompilationUnit)(using Context): Boolean =
+    protected def discardAfterTyper(unit: CompilationUnit)(using Context): Boolean =
         (unit.isJava and not ctx.settings.XjavaTasty.value) or unit.suspended
 
     override val subPhases: List[SubPhase] =
@@ -94,7 +94,7 @@ class TyperPhase(addRootImports: Boolean = True) extends Phase:
         ctx.run.nn.checkSuspendedUnits(newUnits)
         newUnits
 
-    #[protected]# open def run(using Context): Unit = unsupported("run")
+    protected open def run(using Context): Unit = unsupported("run")
 
 object TyperPhase:
     val name: String = "typer"

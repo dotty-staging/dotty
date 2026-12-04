@@ -18,10 +18,10 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
     """
     from .ast.tpd import *
 
-    #[protected]# def isExpr(sym: Symbol)(using Context): Boolean
+    protected def isExpr(sym: Symbol)(using Context): Boolean
     """ The symbol is a method or a lazy val that will be mapped to a method"""
 
-    #[protected]# def enclosure(using Context): Symbol
+    protected def enclosure(using Context): Symbol
     """ The closest enclosing symbol in the current context for which `isExpr` is true"""
 
     def freeVars(sym: Symbol): collection.Set[Symbol] = free.getOrElse(sym, Set.empty)
@@ -170,7 +170,7 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
         assert(isLocal(callee))
         symSet(called, caller) += callee
 
-    #[protected]# open def process(tree: Tree)(using Context) =
+    protected open def process(tree: Tree)(using Context) =
         sym = tree.symbol
 
         def narrowTo(thisClass: ClassSymbol) =

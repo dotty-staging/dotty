@@ -42,7 +42,7 @@ object DenotTransformers:
                     case (ref: SymDenotation): ref.copySymDenotation(info = info1).copyCaches(ref, ctx.phase.next)
                     case _: ref.derivedSingleDenotation(ref.symbol, info1)
 
-        #[protected]# open def infoMayChange(sym: Symbol)(using Context): Boolean = True
+        protected open def infoMayChange(sym: Symbol)(using Context): Boolean = True
         """ Denotations with a symbol where `infoMayChange` is false are guaranteed to be
             unaffected by this transform, so `transformInfo` need not be run. This
             can save time, and more importantly, can help avoid forcing symbol completers.

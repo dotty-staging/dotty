@@ -165,7 +165,7 @@ object NameKinds:
                 Some((underlying, info.num))
             case _: `None`
 
-        #[protected]# def skipSeparatorAndNum(name: SimpleName, separator: String): Int =
+        protected def skipSeparatorAndNum(name: SimpleName, separator: String): Int =
             var i := name.length
             while i > 0 and name(i - 1).isDigit: i -= 1
             if i >= separator.length and i < name.length and name.sliceToString(i - separator.length, i) == separator:

@@ -35,10 +35,10 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         Overridden in RefinedPrinter.
     """
 
-    #[protected]# witness def given_Context[DummyToEnforceDef]: Context = printerContext
-    #[protected]# def printDebug = ctx.settings.YprintDebug.value
+    protected witness def given_Context[DummyToEnforceDef]: Context = printerContext
+    protected def printDebug = ctx.settings.YprintDebug.value
 
-    #[protected]# def ccVerbose = ctx.settings.YccVerbose.value
+    protected def ccVerbose = ctx.settings.YccVerbose.value
     """ Print local roots as <any hiding ...>"""
 
     private var elideCapabilityCaps := False
@@ -47,11 +47,11 @@ open class PlainPrinter(_ctx: Context) extends Printer:
     """
 
     private var openRecs: List[RecType] := Nil
-    #[protected]# def maxToTextRecursions: Int = 100
-    #[protected]# def showUniqueIds = ctx.settings.uniqid.value or Printer.debugPrintUnique
-    #[protected]# def showNestingLevel = ctx.settings.YprintLevel.value
-    #[protected]# def limiter: MessageLimiter = ctx.property(MessageLimiter).get
-    #[protected]# def controlled(op: => Text): Text = limiter.controlled(op)
+    protected def maxToTextRecursions: Int = 100
+    protected def showUniqueIds = ctx.settings.uniqid.value or Printer.debugPrintUnique
+    protected def showNestingLevel = ctx.settings.YprintLevel.value
+    protected def limiter: MessageLimiter = ctx.property(MessageLimiter).get
+    protected def controlled(op: => Text): Text = limiter.controlled(op)
 
     def Str(str: String): Str =
         limiter.register(str)
@@ -59,10 +59,10 @@ open class PlainPrinter(_ctx: Context) extends Printer:
 
     witness val stringToText: Conversion[String, Text] = Str(_)
 
-    #[protected]# def homogenizedView: Boolean = ctx.settings.YtestPickler.value
+    protected def homogenizedView: Boolean = ctx.settings.YtestPickler.value
     """ If true, tweak output so it is the same before and after pickling"""
 
-    #[protected]# def debugPos: Boolean = ctx.settings.YdebugPos.value
+    protected def debugPos: Boolean = ctx.settings.YdebugPos.value
 
     def homogenize(tp: Type): Type =
         if (homogenizedView):
@@ -95,7 +95,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
 
     private def selfRecName(n: Int) = s"z{n}"
 
-    #[protected]# def hasMeaninglessName(sym: Symbol): Boolean =  # x$1  # this  # package
+    protected def hasMeaninglessName(sym: Symbol): Boolean =  # x$1  # this  # package
         """ If the name of the symbol's owner should be used when you care about
             seeing an interesting name: in such cases this symbol is e.g. a method
             parameter with a synthetic name, a constructor named "this", an object
@@ -109,7 +109,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
 
     open def toText(name: Name): Text = Str(nameString(name))
 
-    #[protected]# open def refinementNameString(tp: RefinedType): String = nameString(tp.refinedName)
+    protected open def refinementNameString(tp: RefinedType): String = nameString(tp.refinedName)
     """ String representation of a name used in a refinement
         In refined printing this undoes type parameter expansion
     """
@@ -125,12 +125,12 @@ open class PlainPrinter(_ctx: Context) extends Printer:
 
         (keyword ~ refinementNameString(rt) ~ toTextRHS(rt.refinedInfo)).close
 
-    #[protected]# def argText(arg: Type, isErased: Boolean = False): Text =
+    protected def argText(arg: Type, isErased: Boolean = False): Text =
         keywordText("erased ").provided(isErased) ~ specialAnnotText(defn.ConsumeAnnot, arg) ~ homogenizeArg(arg).matchWith:
             case (arg: TypeBounds): "?" ~ toText(arg)
             case arg: toText(arg)
 
-    #[protected]# def argsText(args: List[Type]): Text =
+    protected def argsText(args: List[Type]): Text =
         """ Pretty-print comma-separated type arguments for a constructor to be inserted among parentheses or brackets
            (hence with `GlobalPrec` precedence).
         """
@@ -176,7 +176,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
 
     type GeneralCaptureSet = CaptureSet | List[Type]
 
-    #[protected]# open def isElidableUniversal(refs: GeneralCaptureSet): Boolean =
+    protected open def isElidableUniversal(refs: GeneralCaptureSet): Boolean =
         match refs:
         case (refs: CaptureSet):
             not refs.elems.isEmpty and refs.elems.forall:
@@ -187,12 +187,12 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         case ref :: Nil: ref.isCapsAnyRef
         case _: False
 
-    #[protected]# def toTextGeneralCaptureSet(refs: GeneralCaptureSet): Text =
+    protected def toTextGeneralCaptureSet(refs: GeneralCaptureSet): Text =
         match refs:
         case (refs: CaptureSet): toTextCaptureSet(refs)
         case (refs: List[Type]): toTextRetainedElems(refs)
 
-    #[protected]# open def toTextCapturing(parent: Type, refs: GeneralCaptureSet, boxText: Text): Text =
+    protected open def toTextCapturing(parent: Type, refs: GeneralCaptureSet, boxText: Text): Text =
         """ Print capturing type, overridden in RefinedPrinter to account for
             capturing function types.
         """
@@ -314,7 +314,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         try: "(" ~ toTextRef(tp) ~ " : " ~ toTextGlobal(tp.underlying) ~ ")"
         finally: elideCapabilityCaps := saved
 
-    #[protected]# open def specialAnnotText(sym: ClassSymbol, tp: Type): Text =
+    protected open def specialAnnotText(sym: ClassSymbol, tp: Type): Text =
         """ Print the annotation that are meant to be on the parameter symbol but was moved
            to parameter types. Examples are `@use` and `@consume`.
         """
@@ -327,19 +327,19 @@ open class PlainPrinter(_ctx: Context) extends Printer:
 
         Text(lam.paramRefs.map(paramText), ", ")
 
-    #[protected]# open def ParamRefNameString(name: Name): String = nameString(name)
+    protected open def ParamRefNameString(name: Name): String = nameString(name)
 
-    #[protected]# open def ParamRefNameString(param: ParamRef): String =
+    protected open def ParamRefNameString(param: ParamRef): String =
         ParamRefNameString(param.binder.paramNames(param.paramNum))
 
-    #[protected]# open def simpleNameString(sym: Symbol): String = nameString(sym.name)
+    protected open def simpleNameString(sym: Symbol): String = nameString(sym.name)
     """ The name of the symbol without a unique id."""
 
-    #[protected]# def hashStr(tp: Type): String =
+    protected def hashStr(tp: Type): String =
         """ If -uniqid is set, the hashcode of the type, after a #"""
         if showUniqueIds: "#" + tp.hashCode else: ""
 
-    #[protected]# def idString(sym: Symbol): String =
+    protected def idString(sym: Symbol): String =
         """ A string to append to a symbol composed of:
             - if -uniqid is set, its unique id after a #.
             - if -Yprint-level, its nesting level after a %.
@@ -353,14 +353,14 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         else if sym.isRoot or sym == NoSymbol or sym.owner.isEffectiveRoot: nameString(sym)
         else: fullNameString(fullNameOwner(sym)) + "." + nameString(sym)
 
-    #[protected]# open def fullNameOwner(sym: Symbol): Symbol = sym.effectiveOwner.enclosingClass
-    #[protected]# def objectPrefix: String = "object "
-    #[protected]# def packagePrefix: String = "package "
+    protected open def fullNameOwner(sym: Symbol): Symbol = sym.effectiveOwner.enclosingClass
+    protected def objectPrefix: String = "object "
+    protected def packagePrefix: String = "package "
 
-    #[protected]# def trimPrefix(text: Text): Text =
+    protected def trimPrefix(text: Text): Text =
         text.stripPrefix(objectPrefix).stripPrefix(packagePrefix)
 
-    #[protected]# def selectionString(tp: NamedType): String =
+    protected def selectionString(tp: NamedType): String =
         sym = if (homogenizedView): tp.symbol else: tp.currentSymbol
         if (sym.exists): nameString(sym) else: nameString(tp.name)
 
@@ -435,7 +435,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
             case (tp: SingletonType): toTextRef(tp)
             case tp: toText(tp)
 
-    #[protected]# open def isOmittablePrefix(sym: Symbol): Boolean =
+    protected open def isOmittablePrefix(sym: Symbol): Boolean =
         defn.unqualifiedOwnerTypes.exists(_.symbol == sym) or isEmptyPrefix(sym)
 
     open def toTextPrefixOf(tp: NamedType): Text =
@@ -450,16 +450,16 @@ open class PlainPrinter(_ctx: Context) extends Printer:
                 separator = if (isJavaNestedClass(tp)): "." else: "#"
                 trimPrefix(toTextLocal(prefix)) ~ separator
 
-    #[protected]# def isEmptyPrefix(sym: Symbol): Boolean =
+    protected def isEmptyPrefix(sym: Symbol): Boolean =
         sym.isEffectiveRoot or sym.isAnonymousClass or sym.name.isReplWrapperName
 
-    #[protected]# def isJavaNestedClass(tp: NamedType)(using Context): Boolean =
+    protected def isJavaNestedClass(tp: NamedType)(using Context): Boolean =
         """ Check if tp represents a Java nested class that should use "." separator."""
         sym = tp.symbol
         sym.exists and sym.`is`(JavaDefined) and sym.isClass and sym.owner.exists and sym.owner.`is`(JavaDefined)
         and sym.owner.isClass
 
-    #[protected]# def toTextRHS(optType: Option[Type]): Text =
+    protected def toTextRHS(optType: Option[Type]): Text =
         """ String representation of a definition's type following its name,
             if symbol is completed, ": ?" otherwise.
         """
@@ -467,7 +467,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         case Some(tp): toTextRHS(tp)
         case `None`: ": ?"
 
-    #[protected]# def decomposeLambdas(bounds: TypeBounds): (Text, TypeBounds) =
+    protected def decomposeLambdas(bounds: TypeBounds): (Text, TypeBounds) =
         def decompose(tp: Type): (Text, Type) =
             match tp.stripTypeVar:
             case (lam: HKTypeLambda):
@@ -516,7 +516,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
 
         Str("^") ~ loText ~ hiText
 
-    #[protected]# def toTextRHS(tp: Type, isParameter: Boolean = False): Text =
+    protected def toTextRHS(tp: Type, isParameter: Boolean = False): Text =
         """ String representation of a definition's type following its name"""
         controlled:
             match homogenize(tp):
@@ -557,12 +557,12 @@ open class PlainPrinter(_ctx: Context) extends Printer:
                 "[" ~ paramsText(tp) ~ "]" ~ (Str(": ") `provided` (not tp.resultType.isInstanceOf[MethodOrPoly])) ~ toTextGlobal(tp.resultType)
             case tp: ": " ~ toTextGlobal(tp)
 
-    #[protected]# open def toTextParents(parents: List[Type]): Text =
+    protected open def toTextParents(parents: List[Type]): Text =
         Text(parents.map(toTextLocal), " with ")
 
-    #[protected]# open def treatAsTypeParam(sym: Symbol): Boolean = False
-    #[protected]# open def treatAsTypeArg(sym: Symbol): Boolean = False
-    #[protected]# def moduleStr(sym: Symbol): String = if sym.isMagic: "module" else: "object"
+    protected open def treatAsTypeParam(sym: Symbol): Boolean = False
+    protected open def treatAsTypeArg(sym: Symbol): Boolean = False
+    protected def moduleStr(sym: Symbol): String = if sym.isMagic: "module" else: "object"
 
     open def kindString(sym: Symbol): String =
         """ String representation of symbol's kind."""
@@ -590,7 +590,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         else if (sym.isTerm): "value"
         else: ""
 
-    #[protected]# open def keyString(sym: Symbol): String =
+    protected open def keyString(sym: Symbol): String =
         """ String representation of symbol's definition keyword"""
         flags = sym.flagsUNSAFE
         if (flags.isAllOf(JavaInterface)): "interface"
@@ -604,15 +604,15 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         else if (sym.isTerm and not flags.`is`(Param)): "val"
         else: ""
 
-    #[protected]# def privateWithinString(sym: Symbol): String =
+    protected def privateWithinString(sym: Symbol): String =
         if (sym.exists and sym.privateWithin.exists):
             nameString(sym.privateWithin.name.stripModuleClassSuffix)
         else: ""
 
-    #[protected]# open def toTextFlags(sym: Symbol): Text = toTextFlags(sym, sym.flagsUNSAFE)
+    protected open def toTextFlags(sym: Symbol): Text = toTextFlags(sym, sym.flagsUNSAFE)
     """ String representation of symbol's flags"""
 
-    #[protected]# open def toTextFlags(sym: Symbol, flags: FlagSet): Text =
+    protected open def toTextFlags(sym: Symbol, flags: FlagSet): Text =
         Text(flags.flagStrings(privateWithinString(sym)).map(flag => stringToText(keywordStr(flag))), " ")
 
     def annotsText(sym: Symbol): Text = Text(sym.annotations.map(toText))
@@ -680,13 +680,13 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         looks at trees.
     """
 
-    #[protected]# open def annotText(sym: Symbol): Text = s"@{sym.name}"
+    protected open def annotText(sym: Symbol): Text = s"@{sym.name}"
     open def toText(annot: Annotation): Text = annot.toText(self)
 
     open def toText(param: LambdaParam): Text =
         varianceSign(param.paramVariance) ~ toText(param.paramName) ~ (if param.isTypeParam: "" else: ": ") ~ toText(param.paramInfo)
 
-    #[protected]# def escapedString(str: String): String = Chars.escapedString(str, quoted = False)
+    protected def escapedString(str: String): String = Chars.escapedString(str, quoted = False)
     def dclsText(syms: List[Symbol], sep: String): Text = Text(syms `map` dclText, sep)
     open def toText(sc: Scope): Text = ("Scope{" ~ dclsText(sc.toList) ~ "}").close
 
@@ -780,21 +780,14 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         ("GadtConstraint(" ~ Text(deps, ", ") ~ ")").close
 
     open def plain: PlainPrinter = self
+    protected def keywordStr(text: String): String = coloredStr(text, SyntaxHighlighting.KeywordColor)
+    protected def keywordText(text: String): Text = coloredStr(text, SyntaxHighlighting.KeywordColor)
+    protected def valDefText(text: Text): Text = coloredText(text, SyntaxHighlighting.DefinitionColor)
+    protected def typeText(text: Text): Text = coloredText(text, SyntaxHighlighting.TypeColor)
+    protected def literalText(text: Text): Text = coloredText(text, SyntaxHighlighting.LiteralColor)
 
-    #[protected]# def keywordStr(text: String): String =
-        coloredStr(text, SyntaxHighlighting.KeywordColor)
-
-    #[protected]# def keywordText(text: String): Text =
-        coloredStr(text, SyntaxHighlighting.KeywordColor)
-
-    #[protected]# def valDefText(text: Text): Text =
-        coloredText(text, SyntaxHighlighting.DefinitionColor)
-
-    #[protected]# def typeText(text: Text): Text = coloredText(text, SyntaxHighlighting.TypeColor)
-    #[protected]# def literalText(text: Text): Text = coloredText(text, SyntaxHighlighting.LiteralColor)
-
-    #[protected]# open def coloredStr(text: String, color: String): String =
+    protected open def coloredStr(text: String, color: String): String =
         if (ctx.useColors): color + text + SyntaxHighlighting.NoColor else: text
 
-    #[protected]# open def coloredText(text: Text, color: String): Text =
+    protected open def coloredText(text: Text, color: String): Text =
         if (ctx.useColors): color ~ text ~ SyntaxHighlighting.NoColor else: text

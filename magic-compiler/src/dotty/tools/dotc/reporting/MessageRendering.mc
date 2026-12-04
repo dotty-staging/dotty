@@ -159,9 +159,9 @@ trait MessageRendering:
         if addLine: msgStr + s"{EOL}{offsetBox}" else: msgStr
 
     # path or munge it to normalize for testing
-    #[protected]# open def renderPath(path: String): String = path
+    protected open def renderPath(path: String): String = path
 
-    #[protected]# def posFileStr(pos: SourcePosition): String =
+    protected def posFileStr(pos: SourcePosition): String =
         """ The source file path, line and column numbers from the given SourcePosition"""
         path = renderPath(pos.source.path)
         if pos.exists: s"{path}:{pos.line + 1}:{pos.column}" else: path

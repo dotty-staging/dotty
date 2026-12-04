@@ -11,8 +11,8 @@ abstract class FreshNameCreator:
 
 object FreshNameCreator:
     class Default extends FreshNameCreator:
-        #[protected]# var counter: Int := 0
-        #[protected]# val counters: mutable.Map[String, Int] = mutable.Map.empty.withDefaultValue(0)
+        protected var counter: Int := 0
+        protected val counters: mutable.Map[String, Int] = mutable.Map.empty.withDefaultValue(0)
 
         def newName(prefix: TermName, unique: UniqueNameKind): TermName =
             """Create a fresh name with the given prefix. It is guaranteed

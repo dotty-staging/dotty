@@ -126,7 +126,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
                 case _: ref
             case _: ref
 
-    #[protected]# def rewiredTarget(target: Symbol, derived: Symbol)(using Context): Symbol =
+    protected def rewiredTarget(target: Symbol, derived: Symbol)(using Context): Symbol =
         if (isMethodWithExtension(target) and target.owner.linkedClass == derived.owner):
             extensionMethod(target)
         else: NoSymbol

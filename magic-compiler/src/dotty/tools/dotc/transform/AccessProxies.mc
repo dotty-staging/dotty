@@ -23,7 +23,7 @@ abstract class AccessProxies:
     private val accessedBy = MutableSymbolMap[Symbol]()
     """ accessor -> accessed"""
 
-    #[protected]# open def passReceiverAsArg(accessorName: Name)(using Context): Boolean = False
+    protected open def passReceiverAsArg(accessorName: Name)(using Context): Boolean = False
     """ Given the name of an accessor, is the receiver of the call to accessed obtained
         as a parameterer?
     """
@@ -32,7 +32,7 @@ abstract class AccessProxies:
         """ The accessor definitions that need to be added to class `cls`"""
         [accessorDef(accessor, accessed) for accessor in cls.info.decls.iterator for accessed in accessedBy.get(accessor)]
 
-    #[protected]# def accessorDef(accessor: Symbol, accessed: Symbol)(using Context): DefDef =
+    protected def accessorDef(accessor: Symbol, accessed: Symbol)(using Context): DefDef =
         DefDef(accessor.asTerm, prefss =>
             def numTypeParams =
                 match accessed.info:
@@ -84,7 +84,7 @@ abstract class AccessProxies:
             ExperimentalAnnotation.copy(accessed).foreach(sym.addAnnotation)
             sym
 
-        #[protected]# def accessorSymbol(owner: Symbol, accessorName: TermName, accessorInfo: Type, accessed: Symbol)(using Context): Symbol =
+        protected def accessorSymbol(owner: Symbol, accessorName: TermName, accessorInfo: Type, accessed: Symbol)(using Context): Symbol =
             """ An accessor symbol, create a fresh one unless one exists already"""
             def refersToAccessed(sym: Symbol) = accessedBy.get(sym).contains(accessed)
             owner.info.decl(accessorName).suchThat(refersToAccessed).symbol.orElse:

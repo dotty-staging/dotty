@@ -1131,7 +1131,7 @@ object Capabilities:
         """
         private val thisMap: {self} = self
 
-        #[protected]# def globalizes(c: LocalCap): Boolean = True
+        protected def globalizes(c: LocalCap): Boolean = True
         """ Should the inverse map `c` back to `caps.any`? Overridden in `localCapToGlobal`."""
 
         override open def apply(t: Type) =

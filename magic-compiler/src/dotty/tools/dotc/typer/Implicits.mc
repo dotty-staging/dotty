@@ -90,7 +90,7 @@ object Implicits:
             represents a set of references to implicit definitions.
         """
         val irefCtx = if (initctx `eq` NoContext): initctx else: initctx.retractMode(Mode.ImplicitsEnabled)
-        #[protected]# witness val given_Context: Context = irefCtx
+        protected witness val given_Context: Context = irefCtx
 
         def level: Int = 0
         """ The nesting level of this context. Non-zero only in ContextualImplicits"""
@@ -111,9 +111,9 @@ object Implicits:
             wtp = tp.widenSingleton
             if (wtp.derivesFrom(sc)): defn.AnyType else: wtp
 
-        #[protected]# def isAccessible(ref: TermRef)(using Context): Boolean
+        protected def isAccessible(ref: TermRef)(using Context): Boolean
 
-        #[protected]# def filterMatching(pt: Type)(using Context): List[Candidate] =
+        protected def filterMatching(pt: Type)(using Context): List[Candidate] =
             """ Return those references in `refs` that are compatible with type `pt`."""
             record("filterMatching")
 
@@ -421,7 +421,7 @@ object Implicits:
         def clarify(tp: Type)(using Context): Type = tp
         """ A "massaging" function for displayed types to give better info in error diagnostics"""
 
-        #[protected]# def qualify(using Context): String =
+        protected def qualify(using Context): String =
             match expectedType:
             case SelectionProto(name, mproto, _, _, _) if not argument.isEmpty:
                 i"provide an extension method `{name}` on {argument.tpe}"
@@ -930,7 +930,7 @@ trait Implicits:
                     res
                 else: SearchSuccess(adapted, ref, cand.level, isExtension)(ctx.typerState, ctx.gadt)
 
-    class ImplicitSearch(#[protected]# val pt: Type, #[protected]# val argument: Tree, span: Span, ignored: Set[Symbol])(using Context):
+    class ImplicitSearch(protected val pt: Type, protected val argument: Tree, span: Span, ignored: Set[Symbol])(using Context):
         """ An implicit search; parameters as in `inferImplicit`"""
         assert(
             argument.isEmpty or argument.tpe.isValueType or argument.tpe.isInstanceOf[ExprType],

@@ -394,8 +394,9 @@ object Flags:
         """ Flags representing modifiers that can appear in trees"""
         TypeSourceModifierFlags.toCommonFlags | TermSourceModifierFlags.toCommonFlags | commonFlags(Module, Param, Synthetic, Package, Local, Mutable, Trait)
 
-    val MagicClsParamModifierFlags: FlagSet = MagicDefParamModifierFlags | Private | Override | Open
-    """ Flag sets needed in the Magic parser"""
+    val MagicClsParamModifierFlags: FlagSet =
+        """ Flag sets needed in the Magic parser"""
+        MagicDefParamModifierFlags | Private | Protected | Override | Open
 
     val MagicDefParamModifierFlags: FlagSet = commonFlags(Inline, Erased, MagicConsume)
 
@@ -415,7 +416,8 @@ object Flags:
             MagicConsume
         )
 
-    val MagicModifierFlags: FlagSet = MagicLocalModifierFlags | commonFlags(Private, Opaque, Override)
+    val MagicModifierFlags: FlagSet =
+        MagicLocalModifierFlags | commonFlags(Private, Protected, Opaque, Override)
 
     val FromStartFlags: FlagSet =
         """ Flags that are not (re)set when completing the denotation

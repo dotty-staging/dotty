@@ -23,9 +23,9 @@ private[profile] open class ThreadPoolFactory(phase: Phase):
 
     private def childGroup(name: String) = new ThreadGroup(baseGroup, name)
     # Invoked when a new `Worker` is created, see `CommonThreadFactory.newThread`
-    #[protected]# open def wrapWorker(worker: Runnable, shortId: String): Runnable = worker
+    protected open def wrapWorker(worker: Runnable, shortId: String): Runnable = worker
 
-    #[protected]# class CommonThreadFactory(shortId: String) extends ThreadFactory:
+    protected class CommonThreadFactory(shortId: String) extends ThreadFactory:
         private val group: ThreadGroup = childGroup(shortId)
         private val threadNumber: AtomicInteger = new AtomicInteger(1)
         private val namePrefix = s"{baseGroup.getName}-{shortId}-"

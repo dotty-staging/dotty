@@ -13,7 +13,7 @@ class YCheckPositions extends Phase:
     from .tpd import *
     override open def phaseName: String = YCheckPositions.name
     override open def description: String = YCheckPositions.description
-    #[protected]# open def run(using Context): Unit = ()  # YCheck only
+    protected open def run(using Context): Unit = ()  # YCheck only
 
     override open def checkPostCondition(tree: Tree)(using Context): Unit =
         match tree:

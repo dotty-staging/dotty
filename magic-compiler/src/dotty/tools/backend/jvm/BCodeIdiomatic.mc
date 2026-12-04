@@ -27,7 +27,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
         )
 
     abstract class JCodeMethodN:
-        #[protected]# def jmethod: asm.tree.MethodNode
+        protected def jmethod: asm.tree.MethodNode
         from .asm import Opcodes
 
         # can-multi-thread

@@ -100,7 +100,7 @@ abstract class Reporter extends interfaces.ReporterResult:
             reportedLoadingFailures := fresh
             fresh
 
-    #[protected]# def clearReportedLoadingFailures(): Unit = reportedLoadingFailures := None
+    protected def clearReportedLoadingFailures(): Unit = reportedLoadingFailures := None
 
     def errorCount: Int = _errorCount
     """ The number of errors reported by this reporter (ignoring outer reporters)"""
@@ -248,7 +248,7 @@ abstract class Reporter extends interfaces.ReporterResult:
         s = summary
         if not s.isEmpty: doReport(Warning(s.toMessage, NoSourcePosition))
 
-    #[protected]# def countString(n: Int, elements: String): String =
+    protected def countString(n: Int, elements: String): String =
         """ Returns a string meaning "n elements"."""
         match n:
         case 0: s"no {elements}s"

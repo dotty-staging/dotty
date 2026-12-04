@@ -519,52 +519,52 @@ trait Applications extends Compatibility:
         def applyKind: ApplyKind
         """ The kind of application that gets typed"""
 
-        #[protected]# def typedArg(arg: Arg, formal: Type): TypedArg
+        protected def typedArg(arg: Arg, formal: Type): TypedArg
         """ Given an original argument and the type of the corresponding formal
             parameter, produce a typed argument.
         """
 
-        #[protected]# def treeToArg(arg: Tree): Arg
+        protected def treeToArg(arg: Tree): Arg
         """ Turn a typed tree into an argument"""
 
-        #[protected]# def addArg(arg: TypedArg, formal: Type): Unit
+        protected def addArg(arg: TypedArg, formal: Type): Unit
         """ Check that argument corresponds to type `formal` and
             possibly add it to the list of adapted arguments
         """
 
-        #[protected]# def isSpreadArg(arg: Arg): Boolean
+        protected def isSpreadArg(arg: Arg): Boolean
         """ Is this an argument of the form `expr*` or a RepeatedParamType
             derived from such an argument?
         """
 
-        #[protected]# def makeVarArg(n: Int, elemFormal: Type): Unit
+        protected def makeVarArg(n: Int, elemFormal: Type): Unit
         """ If constructing trees, turn last `n` processed arguments into a
             `SeqLiteral` tree with element type `elemFormal`.
         """
 
-        #[protected]# def harmonizeArgs(args: List[TypedArg]): List[TypedArg]
+        protected def harmonizeArgs(args: List[TypedArg]): List[TypedArg]
         """ If all `args` have primitive numeric types, make sure it's the same one"""
 
-        #[protected]# def fail(msg: => Message, arg: Arg): Unit
+        protected def fail(msg: => Message, arg: Arg): Unit
         """ Signal failure with given message at position of given argument"""
 
-        #[protected]# def fail(msg: => Message): Unit
+        protected def fail(msg: => Message): Unit
         """ Signal failure with given message at position of the application itself"""
 
-        #[protected]# def appPos: SrcPos
+        protected def appPos: SrcPos
 
-        #[protected]# def normalizedFun: Tree
+        protected def normalizedFun: Tree
         """ The current function part, which might be affected by lifting."""
 
-        #[protected]# def typeOfArg(arg: TypedArg): Type
+        protected def typeOfArg(arg: TypedArg): Type
         """ The type of the given typed argument."""
 
-        #[protected]# def liftFun(): Unit = ()
+        protected def liftFun(): Unit = ()
         """ If constructing trees, pull out all parts of the function
             which are not idempotent into separate prefix definitions
         """
 
-        #[protected]# def needLiftFun: Boolean =
+        protected def needLiftFun: Boolean =
             """ Whether `liftFun` is needed? It is the case if default arguments are used."""
             def requiredArgNum(tp: Type): Int =
                 match tp.widen:
@@ -611,7 +611,7 @@ trait Applications extends Compatibility:
             if (hasNamedArg(args)): reorder(args.asInstanceOf[List[untpd.Tree]]).asInstanceOf[List[Arg]]
             else: args
 
-        #[protected]# open def init(): Unit =
+        protected open def init(): Unit =
             match methType:
             case (methType: MethodType):
                 resultApprox = resultTypeApprox(methType)
@@ -633,7 +633,7 @@ trait Applications extends Compatibility:
         def success: Boolean = ok
         """ The application was successful"""
 
-        #[protected]# def methodType: MethodType = methType.asInstanceOf[MethodType]
+        protected def methodType: MethodType = methType.asInstanceOf[MethodType]
 
         private def methString: String =
             def infoStr = if methType.isErroneous: "" else: i": {methType}"
@@ -766,7 +766,7 @@ trait Applications extends Compatibility:
             """ Is `sym` a constructor of a Java-defined annotation?"""
             sym.`is`(JavaDefined) and sym.isConstructor and sym.owner.`is`(JavaAnnotation)
 
-        #[protected]# def isAnnotConstr(sym: Symbol): Boolean =
+        protected def isAnnotConstr(sym: Symbol): Boolean =
             """ Is `sym` a constructor of an annotation class, and are we in an
                 annotation? If so, we don't lift arguments. See `Mode.InAnnotation`.
             """
@@ -896,7 +896,7 @@ trait Applications extends Compatibility:
         type Result = Unit
         open def applyKind = ApplyKind.Regular
 
-        #[protected]# def argOK(arg: TypedArg, formal: Type): Boolean =
+        protected def argOK(arg: TypedArg, formal: Type): Boolean =
             match argType(arg, formal):
             case (ref: TermRef) if ref.denot.isOverloaded:
                 # in this case we could not resolve overloading because no alternative
@@ -990,7 +990,7 @@ trait Applications extends Compatibility:
                     captured = captureWildcardsCompat(argtpe1, formal.widenExpr)
                     captured `ne` argtpe1
 
-        #[protected]# def argType(arg: Arg, formal: Type): Type
+        protected def argType(arg: Arg, formal: Type): Type
         """ The type of the given argument"""
 
         open def typedArg(arg: Arg, formal: Type): Arg = arg
@@ -1464,7 +1464,7 @@ trait Applications extends Compatibility:
         else:
             typer.ApplyToUntyped(app, fun, methRef, proto, resultType)(using fun.nullableInArgContext(using argCtx(app))).result
 
-    #[protected]# open def handleUnexpectedFunType(tree: untpd.Apply, fun: Tree)(using Context): Tree =
+    protected open def handleUnexpectedFunType(tree: untpd.Apply, fun: Tree)(using Context): Tree =
         """ Overridden in ReTyper to handle primitive operations that can be generated after erasure"""
         if ctx.reporter.errorsReported: raise TypeError(em"unexpected function type: {methPart(fun).tpe}")
         else:

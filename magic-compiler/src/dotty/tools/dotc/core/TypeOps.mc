@@ -105,7 +105,7 @@ object TypeOps:
             # derived infos have already been subjected to asSeenFrom, hence to need to apply the map again.
             tp
 
-        override #[protected]# def useAlternate(tp: Type): Type =
+        override protected def useAlternate(tp: Type): Type =
             assert(approxCount > 0)
             approxCount -= 1
             tp

@@ -51,7 +51,7 @@ class ProdConsAnalyzer #[private[analysis]]# (methodNode: MethodNode, classInter
        function (merging producer sets) is more complex than merging simple basic values.
        See also the doc comment in the package object `analysis`.
     """
-    override #[protected]# def analysisStarting(): Unit =
+    override protected def analysisStarting(): Unit =
         budget.analysisStarting(methodNode, classInternalName)
 
     def producersForValueAt(insn: AbstractInsnNode, slot: Int): Set[AbstractInsnNode] =

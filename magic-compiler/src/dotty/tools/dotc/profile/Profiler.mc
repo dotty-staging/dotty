@@ -328,54 +328,50 @@ sealed trait Profiler:
         try: body
         finally: afterPhase(event, phase, snapshot)
 
-    #[protected]# val EmptyPhaseEvent = (TracedEventId.Empty, Profiler.emptySnap)
-    #[protected]# def beforePhase(phase: Phase): (TracedEventId, ProfileSnap) = EmptyPhaseEvent
-
-    #[protected]# def afterPhase(event: TracedEventId, phase: Phase, profileBefore: ProfileSnap): Unit =
-        ()
+    protected val EmptyPhaseEvent = (TracedEventId.Empty, Profiler.emptySnap)
+    protected def beforePhase(phase: Phase): (TracedEventId, ProfileSnap) = EmptyPhaseEvent
+    protected def afterPhase(event: TracedEventId, phase: Phase, profileBefore: ProfileSnap): Unit = ()
 
     inline def onUnit[T](phase: Phase, unit: CompilationUnit)(inline body: T): T =
         event = beforeUnit(phase, unit)
         try: body
         finally: afterUnit(event)
 
-    #[protected]# def beforeUnit(phase: Phase, unit: CompilationUnit): TracedEventId =
-        TracedEventId.Empty
-
-    #[protected]# def afterUnit(event: TracedEventId): Unit = ()
+    protected def beforeUnit(phase: Phase, unit: CompilationUnit): TracedEventId = TracedEventId.Empty
+    protected def afterUnit(event: TracedEventId): Unit = ()
 
     inline def onTypedDef[T](sym: Symbol)(inline body: T): T =
         event = beforeTypedDef(sym)
         try: body
         finally: afterTypedDef(event)
 
-    #[protected]# def beforeTypedDef(sym: Symbol): TracedEventId = TracedEventId.Empty
-    #[protected]# def afterTypedDef(token: TracedEventId): Unit = ()
+    protected def beforeTypedDef(sym: Symbol): TracedEventId = TracedEventId.Empty
+    protected def afterTypedDef(token: TracedEventId): Unit = ()
 
     inline def onImplicitSearch[T](pt: Type)(inline body: T): T =
         event = beforeImplicitSearch(pt)
         try: body
         finally: afterImplicitSearch(event)
 
-    #[protected]# def beforeImplicitSearch(pt: Type): TracedEventId = TracedEventId.Empty
-    #[protected]# def afterImplicitSearch(event: TracedEventId): Unit = ()
+    protected def beforeImplicitSearch(pt: Type): TracedEventId = TracedEventId.Empty
+    protected def afterImplicitSearch(event: TracedEventId): Unit = ()
 
     inline def onInlineCall[T](inlineSym: Symbol)(inline body: T): T =
         event = beforeInlineCall(inlineSym)
         try: body
         finally: afterInlineCall(event)
 
-    #[protected]# def beforeInlineCall(inlineSym: Symbol): TracedEventId = TracedEventId.Empty
-    #[protected]# def afterInlineCall(event: TracedEventId): Unit = ()
+    protected def beforeInlineCall(inlineSym: Symbol): TracedEventId = TracedEventId.Empty
+    protected def afterInlineCall(event: TracedEventId): Unit = ()
 
     inline def onCompletion[T](root: Symbol, associatedFileName: => Option[String])(inline body: T): T =
         val (event, completionName) = beforeCompletion(root, associatedFileName)
         try: body
         finally: afterCompletion(event, completionName)
 
-    #[protected]# val EmptyCompletionEvent = (TracedEventId.Empty, "")
+    protected val EmptyCompletionEvent = (TracedEventId.Empty, "")
 
-    #[protected]# def beforeCompletion(root: Symbol, associatedFileName: => Option[String]): (TracedEventId, String) =
+    protected def beforeCompletion(root: Symbol, associatedFileName: => Option[String]): (TracedEventId, String) =
         EmptyCompletionEvent
 
-    #[protected]# def afterCompletion(event: TracedEventId, completionName: String): Unit = ()
+    protected def afterCompletion(event: TracedEventId, completionName: String): Unit = ()

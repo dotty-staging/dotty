@@ -47,7 +47,7 @@ object GadtConstraint:
         def gadt: GadtConstraint
         def gadt_=(g: GadtConstraint): Unit
 
-        override #[protected]# def legalBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Type =
+        override protected def legalBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Type =
             # GADT constraints never involve wildcards and are not propagated outside
             # the case where they're valid, so no approximating is needed.
             rawBound
@@ -155,13 +155,13 @@ object GadtConstraint:
 
         # ---- Protected/internal -----------------------------------------------
 
-        override #[protected]# def constraint = gadt.constraint
-        override #[protected]# def constraint_=(c: Constraint) = gadt := gadt.withConstraint(c)
+        override protected def constraint = gadt.constraint
+        override protected def constraint_=(c: Constraint) = gadt := gadt.withConstraint(c)
 
-        override #[protected]# def isSub(tp1: Type, tp2: Type)(using Context): Boolean =
+        override protected def isSub(tp1: Type, tp2: Type)(using Context): Boolean =
             TypeComparer.isSubType(tp1, tp2)
 
-        override #[protected]# def isSame(tp1: Type, tp2: Type)(using Context): Boolean =
+        override protected def isSame(tp1: Type, tp2: Type)(using Context): Boolean =
             TypeComparer.isSameType(tp1, tp2)
 
         override def nonParamBounds(param: TypeParamRef)(using Context): TypeBounds =

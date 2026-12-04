@@ -6,7 +6,7 @@ from .Contexts import *
 from .Phases import Phase
 
 open class TASTYCompiler extends Compiler:
-    override #[protected]# open def frontendPhases: List[List[Phase]] = List(new ReadTasty) :: Nil
+    override protected open def frontendPhases: List[List[Phase]] = List(new ReadTasty) :: Nil
 
     override open def newRun(using Context): Run =
         reset()

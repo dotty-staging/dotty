@@ -7,13 +7,13 @@ from java.util.jar import Attributes
 from java.nio.charset import StandardCharsets
 
 trait PropertiesTrait:
-    #[protected]# def propCategory: String  # specializes the remainder of the values
-    #[protected]# def pickJarBasedOn: Class[?]  # props file comes from jar containing this
+    protected def propCategory: String  # specializes the remainder of the values
+    protected def pickJarBasedOn: Class[?]  # props file comes from jar containing this
 
-    #[protected]# val propFilename: String = "/" + propCategory + ".properties"
+    protected val propFilename: String = "/" + propCategory + ".properties"
     """ The name of the properties file"""
 
-    @sharable #[protected]# lazy val scalaProps: java.util.Properties =
+    @sharable protected lazy val scalaProps: java.util.Properties =
         """ The loaded properties"""
         props = new java.util.Properties
         stream = pickJarBasedOn.getResourceAsStream(propFilename)

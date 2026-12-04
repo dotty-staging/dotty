@@ -54,10 +54,10 @@ open class Cache[Config, Res]:
     """
     from .Cache import *
 
-    #[protected]# var last: ExprValueCache[Config, Res] := Map.empty
+    protected var last: ExprValueCache[Config, Res] := Map.empty
     """ The cache for expression values from last iteration"""
 
-    #[protected]# var current: ExprValueCache[Config, Res] := Map.empty
+    protected var current: ExprValueCache[Config, Res] := Map.empty
     """ The output cache for expression values
 
         The output cache is computed based on the cache values `last` from the
@@ -67,19 +67,19 @@ open class Cache[Config, Res]:
         expression is evaluated once in each iteration.
     """
 
-    #[protected]# var changed: Boolean := False
+    protected var changed: Boolean := False
     """ Whether the current heap is different from the last heap?
 
         `changed == false` implies that the fixed point has been reached.
     """
 
-    #[protected]# var cacheUsed: Boolean := False
+    protected var cacheUsed: Boolean := False
     """ Whether any value in the output cache (this.current) was accessed
         after being added. If no cached values are used after they are added
         for the first time then another iteration of analysis is not needed.
     """
 
-    #[protected]# witness val given_MutableTreeWrapper: MutableTreeWrapper = new MutableTreeWrapper
+    protected witness val given_MutableTreeWrapper: MutableTreeWrapper = new MutableTreeWrapper
     """ Used to avoid allocation, its state does not matter"""
 
     open def get(config: Config, expr: Tree): Option[Res] =

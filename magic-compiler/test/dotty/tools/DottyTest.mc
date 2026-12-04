@@ -15,7 +15,7 @@ trait DottyTest extends ContextEscapeDetection:
     dotc.parsing.Scanners  # initialize keywords
     witness var ctx: Context := initialCtx
 
-    #[protected]# def initialCtx: FreshContext =
+    protected def initialCtx: FreshContext =
         base =
             new ContextBase:
                 pass
@@ -30,15 +30,15 @@ trait DottyTest extends ContextEscapeDetection:
     override def getCtx: Context = ctx
     override def clearCtx() = ctx := NoContext
 
-    #[protected]# open def initializeCtx(fc: FreshContext): Unit =
+    protected open def initializeCtx(fc: FreshContext): Unit =
         fc.setSetting(fc.settings.encoding, "UTF8")
         fc.setSetting(fc.settings.classpath, TestConfiguration.basicClasspath)
         fc.setSetting(fc.settings.language, List("experimental.erasedDefinitions").asInstanceOf)
         fc.setProperty(ContextDoc, new ContextDocstrings)
 
-    #[protected]# def defaultCompiler: Compiler = new Compiler
+    protected def defaultCompiler: Compiler = new Compiler
 
-    #[protected]# def compilerWithChecker(phase: String)(assertion: (tpd.Tree, Context) => Unit) =
+    protected def compilerWithChecker(phase: String)(assertion: (tpd.Tree, Context) => Unit) =
         new Compiler:
             private val baseCompiler = defaultCompiler
 

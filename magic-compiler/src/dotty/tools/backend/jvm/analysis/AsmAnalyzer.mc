@@ -21,7 +21,7 @@ abstract class AsmAnalyzer[V <: Value](methodNode: MethodNode, classInternalName
     # (This is much easier to than remembering to always pass analyzers by name)
     private var loaded: Boolean := False
 
-    #[protected]# open def analysisStarting(): Unit = ()
+    protected open def analysisStarting(): Unit = ()
     """ Called once, before the analysis runs."""
 
     def frameAt(instruction: AbstractInsnNode): Frame[V] =

@@ -209,7 +209,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
     private trait SetupTypeMap extends FollowAliasesMap:
         private var isTopLevel := True
-        #[protected]# def innerApply(tp: Type): Type
+        protected def innerApply(tp: Type): Type
 
         def apply(tp: Type) =
             saved = isTopLevel
@@ -227,7 +227,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         override def mapArg(arg: Type, tparam: ParamInfo): Type =
             super.mapArg(Recheck.mapExprType(arg), tparam)
 
-        #[protected]# def normalizeFunctions(tp: Type, original: Type, expandAlways: Boolean = False)(using Context): Type =
+        protected def normalizeFunctions(tp: Type, original: Type, expandAlways: Boolean = False)(using Context): Type =
             """ Map parametric functions with results that have a capture set somewhere
                 to dependent functions.
             """

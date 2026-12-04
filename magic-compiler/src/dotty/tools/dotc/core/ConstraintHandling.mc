@@ -28,48 +28,48 @@ trait ConstraintHandling:
        Constraint handlers update the current constraint as a side effect.
     """
     open def constr: config.Printers.Printer = config.Printers.constr
-    #[protected]# def isSub(tp1: Type, tp2: Type)(using Context): Boolean
-    #[protected]# def isSame(tp1: Type, tp2: Type)(using Context): Boolean
-    #[protected]# def constraint: Constraint
-    #[protected]# def constraint_=(c: Constraint): Unit
+    protected def isSub(tp1: Type, tp2: Type)(using Context): Boolean
+    protected def isSame(tp1: Type, tp2: Type)(using Context): Boolean
+    protected def constraint: Constraint
+    protected def constraint_=(c: Constraint): Unit
     private var addConstraintInvocations := 0
 
-    #[protected]# var frozenConstraint: Boolean := False
+    protected var frozenConstraint: Boolean := False
     """ If the constraint is frozen we cannot add new bounds to the constraint."""
 
-    #[protected]# var caseLambda: Type := NoType
+    protected var caseLambda: Type := NoType
     """ Potentially a type lambda that is still instantiatable, even though the constraint
         is generally frozen.
     """
 
-    #[protected]# var homogenizeArgs: Boolean := False
+    protected var homogenizeArgs: Boolean := False
     """ If set, align arguments `S1`, `S2`when taking the glb
         `T1 { X = S1 } & T2 { X = S2 }` of a constraint upper bound for some type parameter.
         Aligning means computing `S1 =:= S2` which may change the current constraint.
         See note in TypeComparer#distributeAnd.
     """
 
-    #[protected]# var comparedTypeLambdas: Set[TypeLambda] := Set.empty
+    protected var comparedTypeLambdas: Set[TypeLambda] := Set.empty
     """ We are currently comparing type lambdas. Used as a flag for
         optimization: when `false`, no need to do an expensive `avoidLambdaParams`
     """
 
-    #[protected]# var canWidenAbstract: Boolean := True
+    protected var canWidenAbstract: Boolean := True
     """ Used for match type reduction: If false, we don't recognize an abstract type
         to be a subtype type of any of its base classes. This is in place only at the
         toplevel; it is turned on again when we add parts of the scrutinee to the constraint.
     """
 
-    #[protected]# var poisoned: Set[TypeParamRef] := Set.empty
+    protected var poisoned: Set[TypeParamRef] := Set.empty
     """Used for match type reduction.
        When an abstract type may not be widened, according to `widenAbstractOKFor`,
        we record it in this set, so that we can ultimately fail the reduction, but
        with all the information that comes out from continuing to widen the abstract type.
     """
 
-    #[protected]# var myNecessaryConstraintsOnly := False
+    protected var myNecessaryConstraintsOnly := False
 
-    #[protected]# def necessaryConstraintsOnly(using Context): Boolean =
+    protected def necessaryConstraintsOnly(using Context): Boolean =
         """ When collecting the constraints needed for a particular subtyping
             judgment to be true, we sometimes need to approximate the constraint
             set (see `TypeComparer#either` for example).
@@ -256,7 +256,7 @@ trait ConstraintHandling:
                 tvar
     end LevelAvoidMap
 
-    #[protected]# open def legalBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Type =
+    protected open def legalBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Type =
         """ Approximate `rawBound` if needed to make it a legal bound of `param` by
             avoiding cycles, wildcards and types with a level strictly greater than its
             `nestingLevel`.
@@ -288,7 +288,7 @@ trait ConstraintHandling:
         constraint.validBoundFor(param, approx(rawBound), isUpper)
     end legalBound
 
-    #[protected]# def addOneBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
+    protected def addOneBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
         # Replace top-level occurrences of `param` in `bound` by `Nothing`
         def sanitize(bound: Type): Type =
             if bound.stripped `eq` param: defn.NothingType
@@ -342,7 +342,7 @@ trait ConstraintHandling:
                     isSat
     end addOneBound
 
-    #[protected]# def addBoundTransitively(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
+    protected def addBoundTransitively(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
         def adjust(tp: Type): Type =
             """ Adjust the bound `tp` in the following ways:
 
@@ -384,7 +384,7 @@ trait ConstraintHandling:
         and others.forall(addOneBound(_, bound, isUpper)).showing(i"added {description} = {result}{location}", constr)
     end addBoundTransitively
 
-    #[protected]# def addLess(p1: TypeParamRef, p2: TypeParamRef)(using Context): Boolean =
+    protected def addLess(p1: TypeParamRef, p2: TypeParamRef)(using Context): Boolean =
         def description = i"ordering {p1} <: {p2} to\n{constraint}"
 
         res =
@@ -453,7 +453,7 @@ trait ConstraintHandling:
         isSub(lo, hi) and down.forall(addOneBound(_, hi, isUpper = True))
         and up.forall(addOneBound(_, lo, isUpper = False))
 
-    #[protected]# def isSubType(tp1: Type, tp2: Type, whenFrozen: Boolean)(using Context): Boolean =
+    protected def isSubType(tp1: Type, tp2: Type, whenFrozen: Boolean)(using Context): Boolean =
         if (whenFrozen): isSubTypeWhenFrozen(tp1, tp2) else: isSub(tp1, tp2)
 
     inline def inFrozenConstraint[T](op: => T): T =
@@ -474,7 +474,7 @@ trait ConstraintHandling:
         ctx.handleRecursive("are same type when frozen?", () => i"{tp1} =:= {tp2}"):
             inFrozenConstraint(isSame(tp1, tp2))
 
-    #[protected]# def isSatisfiable(using Context): Boolean =
+    protected def isSatisfiable(using Context): Boolean =
         """ Test whether the lower bounds of all parameters in this
             constraint are a solution to the constraint.
         """
@@ -712,7 +712,7 @@ trait ConstraintHandling:
             else: widened
         else: approx
 
-    #[protected]# def subsumes(c1: Constraint, c2: Constraint, pre: Constraint)(using Context): Boolean =
+    protected def subsumes(c1: Constraint, c2: Constraint, pre: Constraint)(using Context): Boolean =
         """ Constraint `c1` subsumes constraint `c2`, if under `c2` as constraint we have
             for all poly params `p` defined in `c2` as `p >: L2 <: U2`:
 
@@ -773,7 +773,7 @@ trait ConstraintHandling:
         """
         ctx.mode.`is`(Mode.TypevarsMissContext) and (caseLambda `ne` param.binder)
 
-    #[protected]# open def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
+    protected open def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
         """ Add constraint `param <: bound` if `fromBelow` is false, `param >: bound` otherwise.
             `bound` is assumed to be in normalized form, as specified in `firstTry` and
             `secondTry` of `TypeComparer`. In particular, it should not be an alias type,

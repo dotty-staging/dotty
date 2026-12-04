@@ -12,7 +12,7 @@ class GenSJSIR extends Phase:
     override open def isRunnable(using Context): Boolean =
         super.isRunnable and not ctx.usedBestEffortTasty
 
-    override #[protected]# open def run(using Context): Unit = (new JSCodeGen).run()
+    override protected open def run(using Context): Unit = (new JSCodeGen).run()
 
 object GenSJSIR:
     val name: String = "genSJSIR"

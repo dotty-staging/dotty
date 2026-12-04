@@ -26,7 +26,7 @@ open class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int =
     private var keys: Array[AnyRef] := uninitialized
     clear()
 
-    #[protected]# open def allocate(capacity: Int) =
+    protected open def allocate(capacity: Int) =
         keys := new Array[AnyRef](capacity)
         if not isDense: table := new Array[Int](capacity * roundToPower(capacityMultiple))
 
@@ -46,7 +46,7 @@ open class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int =
 
     private def isDense = capacity <= DenseLimit
 
-    #[protected]# open def hash(k: Key): Int =
+    protected open def hash(k: Key): Int =
         """ Hashcode, by default a post-processed versoon of `k.hashCode`,
             can be overridden
         """
@@ -56,7 +56,7 @@ open class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int =
         j = (i ^ (i >>> 13)) & 0x7FFFFFFF
         if (j == 0): 0x41081989 else: j
 
-    #[protected]# open def isEqual(x: Key, y: Key): Boolean = java.util.Objects.equals(x, y)
+    protected open def isEqual(x: Key, y: Key): Boolean = java.util.Objects.equals(x, y)
     """ Equality test, by default `equals`, can be overridden"""
 
     private def matches(entry: Int, k: Key) = isEqual(key(entry), k)
@@ -118,7 +118,7 @@ open class PerfectHashing[Key](initialCapacity: Int = 8, capacityMultiple: Int =
             setEntry(idx, e)
             e += 1
 
-    #[protected]# open def growTable(): Unit =
+    protected open def growTable(): Unit =
         """ Grow backing arrays"""
         oldKeys = keys
         allocate(capacity * 2)

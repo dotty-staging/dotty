@@ -179,7 +179,7 @@ class ProgressCallbackTest extends DottyTest:
             fail(s"Expected TestProgressCallback but got {ctx.progressCallback}")
             ???
 
-    override #[protected]# def initializeCtx(fc: FreshContext): Unit =
+    override protected def initializeCtx(fc: FreshContext): Unit =
         super.initializeCtx:
             fc.setProgressCallback(TestProgressCallback()).setSetting(
                 fc.settings.outputDir,
