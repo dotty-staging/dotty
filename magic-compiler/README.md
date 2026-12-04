@@ -1,9 +1,10 @@
 # The Magic compiler
 
-This directory holds the Scala 3 compiler translated to Magic. The sources in
-`src/` are generated: they are the Magic translations of the Scala sources in
-`compiler/src/dotty`, and every translation run deletes and rewrites them. Fix the
-translator or the Scala sources instead of editing them.
+This directory holds the Scala 3 compiler and its tests translated to Magic. The
+sources in `src/` and `test/` are generated: they are the Magic translations of the
+Scala sources in `compiler/src/dotty` and `compiler/test/dotty`, and every translation
+run deletes and rewrites them. Fix the translator or the Scala sources instead of
+editing them.
 
 All commands below are sbt commands. They work from any sbt project, since they name
 their projects explicitly. With `sbt --client`, run them as, for example,
@@ -12,7 +13,8 @@ their projects explicitly. With `sbt --client`, run them as, for example,
 ## Translating Scala to Magic
 
 `tomagic-compiler` translates the compiler sources in `compiler/src/dotty` to
-`magic-compiler/src/dotty`. The translation of a source goes to the directory of its
+`magic-compiler/src/dotty`, and the compiler tests in `compiler/test/dotty` to
+`magic-compiler/test/dotty`. The translation of a source goes to the directory of its
 package, since Magic derives the package of a source from its directory. A Scala
 source that defines a class or object and other top-level definitions may be split
 into several Magic sources. The translation knows about all sources, so it can
@@ -39,16 +41,19 @@ To translate a single file and see the result, run the compiler with
 
 ## Compiling the Magic compiler
 
-`gen-magic-compiler` runs `tomagic-compiler` and then compiles the translation from
+`gen-magic-compiler` translates the compiler and then compiles the translation from
 scratch, which is the project `magic-compiler`. Its sources are the Magic translations
 together with the parts of the compiler that are not translated: the Java sources, the
 sources in `compiler/src/scala`, and the scalajs-ir sources. They are compiled by the
 non-bootstrapped Scala compiler, the same one that compiles the bootstrapped Scala 3
 compiler. The output goes to `magic-compiler/target/magic-compiler`.
 
-`magic-compiler/compile` compiles the current translation without translating again.
-It compiles incrementally, so after a change to the Scala compiler that compiles it,
-run `magic-compiler/clean` first. `gen-magic-compiler` does this itself.
+`magic-compiler/compile`, and every command that needs the Magic compiler, keeps the
+translation up to date: If a Scala source in `compiler/src/dotty` or `compiler/test/dotty`
+changed since the last translation, it runs `tomagic-compiler` first. It compiles
+incrementally, except that it recompiles all sources when the Scala compiler that
+compiles them changed. `gen-magic-compiler` translates and compiles in any case, since
+it runs `magic-compiler/clean` first.
 
 The translation still produces some warnings, mostly where it catches `Throwable` to
 express a Scala catch case that Magic's `except` cannot. `-Werror` is therefore off for
@@ -79,6 +84,23 @@ before `bootstrap-magic-compiler`.
 tests the translator: each Scala source in `tests/scala-to-magic` must translate to the
 Magic source of the same name next to it. If a translation differs, it is written to a
 `.mc.out` file there for comparison.
+
+## Testing the Magic compiler
+
+`magic-compiler-bootstrapped/testCompilation` runs the compilation tests of the compiler,
+such as `tests/pos`, `tests/neg` and `tests/run`, with the bootstrapped Magic compiler
+instead of the Scala compiler. As with `testCompilation`, a filter selects the tests to
+run, as in `magic-compiler-bootstrapped/testCompilation i12682`.
+`magic-compiler-bootstrapped/test` runs all tests of the compiler, except the Vulpix
+meta-tests.
+
+The test code itself is the translation in `magic-compiler/test`, compiled by the Magic
+compiler, so running the tests also checks that the Magic compiler compiles them. The
+tests of category `BootstrappedOnlyTests` are left out. They are mostly about macros,
+which Magic does not support.
+
+These commands translate the compiler and its tests again if their Scala sources changed,
+and they compile both stages as needed, so no other command needs to run first.
 
 ## Where things are
 
