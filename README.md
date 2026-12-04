@@ -11,6 +11,11 @@ Building a Local Distribution
 1. `sbt dist/Universal/packageBin`
 2. Find the newly-built distributions in `dist/target/`
 
+Magic
+=====
+For translating the compiler to Magic, compiling the translation, and bootstrapping
+the Magic compiler, see [magic-compiler/README.md](magic-compiler/README.md).
+
 Code of Conduct
 ===============
 Scala 3 uses the [Scala Code of Conduct](https://www.scala-lang.org/conduct.html)
