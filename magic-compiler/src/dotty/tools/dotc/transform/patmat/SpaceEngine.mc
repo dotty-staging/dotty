@@ -112,8 +112,8 @@ object SpaceEngine:
     def computeIsSubspace(a: Space, b: Space)(using Context): Boolean =
         """ Is `a` a subspace of `b`? Equivalent to `simplify(simplify(a) - simplify(b)) == Empty`, but faster"""
         trace(i"isSubspace({a}, {b})"):
-            #[* Is decomposition allowed on the right-hand side of a pattern? ]#
-            #[* We only allow decomposition on the right-hand side of a pattern if the type is not a type parameter, a type parameter reference, or a deferred type reference ]#
+            # Is decomposition allowed on the right-hand side of a pattern?
+            # We only allow decomposition on the right-hand side of a pattern if the type is not a type parameter, a type parameter reference, or a deferred type reference
 
             inline def rhsDecompositionAllowed(tp: Type): Boolean =
                 """ This is because decomposition on the right-hand side of a pattern can lead to false positive warnings"""

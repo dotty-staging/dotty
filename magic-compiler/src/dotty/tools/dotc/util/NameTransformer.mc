@@ -37,7 +37,7 @@ object NameTransformer:
         c = (code.charAt(1) - c'a') * 26 + code.charAt(2) - c'a'
         code2op(c.toInt) := new OpCodes(op, code, code2op(c))
 
-    #[ Note: decoding assumes opcodes are only ever lowercase. ]#
+    # Note: decoding assumes opcodes are only ever lowercase.
     enterOp(c'~', "$tilde")
     enterOp(c'=', "$eq")
     enterOp(c'<', "$less")
@@ -69,7 +69,7 @@ object NameTransformer:
                     buf := new StringBuilder
                     buf.append(name.sliceToString(0, i))
                 buf.append(op2code(c.toInt))
-                #[ Handle glyphs that are not valid Java/JVM identifiers ]#
+                # Handle glyphs that are not valid Java/JVM identifiers
             else if (not Character.isJavaIdentifierPart(c)):
                 if (buf `eq` None):
                     buf := new StringBuilder
@@ -110,10 +110,10 @@ object NameTransformer:
                                 buf.append(name.sliceToString(0, i))
                             buf.append(ops.op)
                             i += ops.code.length()
-                        #[ Handle the decoding of Unicode glyphs that are
-                         * not valid Java/JVM identifiers ]#
+                        # Handle the decoding of Unicode glyphs that are
+                        # not valid Java/JVM identifiers
                     else if ((len - i) >= 6 and #[ Check that there are enough characters left ]# ch1 == c'u' and ((Character.isDigit(ch2)) or (c'A' <= ch2 and ch2 <= c'F'))):
-                        #[ Skip past "$u", next four should be hexadecimal ]#
+                        # Skip past "$u", next four should be hexadecimal
                         hex = name.sliceToString(i + 2, i + 6)
                         try:
                             str = Integer.parseInt(hex, 16).toChar
@@ -121,15 +121,15 @@ object NameTransformer:
                                 buf := new StringBuilder
                                 buf.append(name.sliceToString(0, i))
                             buf.append(str)
-                            #[ 2 for "$u", 4 for hexadecimal number ]#
+                            # 2 for "$u", 4 for hexadecimal number
                             i += 6
                             unicode := True
                         except NumberFormatException: ()
-                        #[ `hex` did not decode to a hexadecimal number, so
-                         * do nothing. ]#
-            #[ If we didn't see an opcode or encoded Unicode glyph, and the
-              buffer is non-empty, write the current character and advance
-               one ]#
+                        # `hex` did not decode to a hexadecimal number, so
+                        # do nothing.
+            # If we didn't see an opcode or encoded Unicode glyph, and the
+            #buffer is non-empty, write the current character and advance
+            # one
             if ((ops `eq` None) and not unicode):
                 if (buf `ne` None): buf.append(c)
                 i += 1

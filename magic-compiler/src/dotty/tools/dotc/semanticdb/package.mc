@@ -5,12 +5,10 @@ from .dotty.tools.dotc.core.Contexts import Context
 from .dotty.tools.dotc.core.Symbols import Symbol
 from .dotty.tools.dotc.semanticdb.internal import MD5
 from .dotty.tools.dotc.semanticdb.internal import SemanticdbOutputStream
-#[*
- * Public API of the SemanticDB package.
- *
- * The `generated` package is NOT a public API, and neither is the `internal` package.
- * (However, in practice `internal` is used by the presentation-compiler to avoid depending on a protobuf runtime... see `replaceProtobuf` in project/Build.scala)
-]#
+# Public API of the SemanticDB package.
+#
+# The `generated` package is NOT a public API, and neither is the `internal` package.
+# (However, in practice `internal` is used by the presentation-compiler to avoid depending on a protobuf runtime... see `replaceProtobuf` in project/Build.scala)
 # package semanticdb
 type ExtractSemanticInfo = ExtractSemanticDB.ExtractSemanticInfo
 """ Compiler pass to write SemanticDB information about code."""

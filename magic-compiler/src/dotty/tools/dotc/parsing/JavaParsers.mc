@@ -310,13 +310,11 @@ object JavaParsers:
                             typ()
                         else: EmptyTree
 
-                    #[
-                    TypeDef(
-                      Modifiers(Flags.JavaDefined | Flags.Deferred),
-                      typeName("_$" +(wildnum += 1)),
-                      List(),
-                      TypeBoundsTree(lo, hi))
-                    ]#
+                    #TypeDef(
+                    #Modifiers(Flags.JavaDefined | Flags.Deferred),
+                    #typeName("_$" +(wildnum += 1)),
+                    #List(),
+                    #TypeBoundsTree(lo, hi))
                     atSpan(offset)(TypeBoundsTree(lo, hi))
                 else: annots.foldLeft(typ())((tp, ann) => Annotated(tp, ann))
 
@@ -600,13 +598,11 @@ object JavaParsers:
                     atSpan(start):
                         DefDef(nme.CONSTRUCTOR, joinParams(tparams, List(vparams)), TypeTree(), methodBody()).withMods(mods)
             else if (`in`.token == LBRACE and rtptName != nme.EMPTY and parentToken == RECORD):
-                #[
-                record RecordName(T param1, ...) {
-                  RecordName { // <- here
-                    // methodBody
-                  }
-                }
-                ]#
+                #record RecordName(T param1, ...) {
+                #RecordName { // <- here
+                #  // methodBody
+                #}
+                #}
                 methodBody()
                 Nil
             else:
@@ -967,10 +963,8 @@ object JavaParsers:
 
             accept(RBRACE)
 
-            #[
-            val superclazz =
-              AppliedTypeTree(javaLangDot(tpnme.Enum), List(enumType))
-            ]#
+            #val superclazz =
+            #AppliedTypeTree(javaLangDot(tpnme.Enum), List(enumType))
             superclazz =
                 Apply(TypeApply(Select(New(javaLangDot(tpnme.Enum)), nme.CONSTRUCTOR), List(enumType)), Nil)
 

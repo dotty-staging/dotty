@@ -79,9 +79,7 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
                 inlineInfo = InlineInfo.empty
             )
 
-    #[
-     * must-single-thread
-    ]#
+    # must-single-thread
     def methodBTypeFromSymbol(msym: Symbol)(using Context): MethodBType =
         assert(msym.`is`(Method), s"not a method-symbol: {msym}")
 
@@ -139,10 +137,9 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
 
         flags = BCodeUtils.javaFlags(classSym)
 
-        #[ The InnerClass table of a class C must contain all nested classes of C, even if they are only
-         * declared but not otherwise referenced in C (from the bytecode or a method / field signature).
-         * We collect them here.
-        ]#
+        # The InnerClass table of a class C must contain all nested classes of C, even if they are only
+        # declared but not otherwise referenced in C (from the bytecode or a method / field signature).
+        # We collect them here.
         nestedClassSymbols =
             # The lambdalift phase lifts all nested classes to the enclosing class, so if we collect
             # member classes right after lambdalift, we obtain all nested classes, including local and
@@ -247,16 +244,14 @@ class BTypeLoader(primitives: ScalaPrimitives, val cache: ClassBType.Cache, inli
 
             Some(NestedInfo(enclosingClass, outerName, innerName, isStaticNestedClass))
 
-    #[
-     * Note that the InlineInfo is only built from the symbolic information for classes that are being
-     * compiled. For all other classes we delegate to inlineInfoFromClassfile. The reason is that
-     * mixed-in methods are only added to class symbols being compiled, but not to other classes
-     * extending traits. Creating the InlineInfo from the symbol would prevent these mixins from being
-     * inlined.
-     *
-     * So for classes being compiled, the InlineInfo is created here and stored in the inline info
-     * classfile attribute.
-    ]#
+    # Note that the InlineInfo is only built from the symbolic information for classes that are being
+    # compiled. For all other classes we delegate to inlineInfoFromClassfile. The reason is that
+    # mixed-in methods are only added to class symbols being compiled, but not to other classes
+    # extending traits. Creating the InlineInfo from the symbol would prevent these mixins from being
+    # inlined.
+    #
+    # So for classes being compiled, the InlineInfo is created here and stored in the inline info
+    # classfile attribute.
     private def buildInlineInfo(inlineInfoLoader: InlineInfoLoader, classSym: ClassSymbol, internalName: InternalName)(using Context): InlineInfo =
         # phase travel required (or at least it was in Scala 2). for nested classes, it checks if the
         # enclosingTopLevelClass is being compiled. after flatten, all classes are considered top-level,

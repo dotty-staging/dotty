@@ -368,11 +368,10 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                     module.info  # force it, as completer does not yet point to module class.
                     module.symbol.moduleClass
                 else: NoSymbol
-                #[ was:
-                  val moduleVar = owner.info.decl(name.toTermName.moduleVarName).symbol
-                  if (moduleVar.isLazyAccessor)
-                    return moduleVar.lazyAccessor.lazyAccessor
-                ]#
+                # was:
+                #val moduleVar = owner.info.decl(name.toTermName.moduleVarName).symbol
+                #if (moduleVar.isLazyAccessor)
+                #  return moduleVar.lazyAccessor.lazyAccessor
 
             # println(s"read ext symbol $name from ${owner.denot.debugString} in ${classRoot.debugString}")  // !!! DEBUG
 
@@ -432,10 +431,9 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             name := name.unmangle(ExpandedName)
             flags := flags &~ Scala2ExpandedName
         if (flags.`is`(Scala2SuperAccessor)):
-            #[ Scala 2 super accessors are pickled as private, but are compiled as public expanded.
-             * Dotty super accessors, however, are already pickled as public expanded.
-             * We bridge the gap right now.
-            ]#
+            # Scala 2 super accessors are pickled as private, but are compiled as public expanded.
+            # Dotty super accessors, however, are already pickled as public expanded.
+            # We bridge the gap right now.
             name := name.asTermName.unmangle(SuperAccessorName).expandedName(owner)
             flags := flags &~ (Scala2SuperAccessor | Private)
         name := name.mapLast(_.decode)
@@ -898,7 +896,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             readNat()  # skip reference for now
             target.addAnnotation(Annotation.Child.later(atReadPos(start, () => readSymbolRef()), NoSpan))
 
-    #[ Read a reference to a pickled item ]#
+    # Read a reference to a pickled item
     #[protected]# def readSymbolRef()(using Context): Symbol =  #OPT inlined from: at(readNat(), readSymbol) to save on closure creation
         i = readNat()
         var r := entries(i)
@@ -1016,7 +1014,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         Annotation.deferredSymAndTree(atReadPos(start, () => atPhase(phase)(readTypeRef().typeSymbol))):
             atReadPos(start, () => atPhase(phase)(readAnnotationContents(end)))
 
-    #[ Read an abstract syntax tree ]#
+    # Read an abstract syntax tree
     #[protected]# def readTree()(using Context): Tree =
         outerTag = readByte()
         if (outerTag != TREE): errorBadSignature("tree expected (" + outerTag + ")")
@@ -1170,12 +1168,10 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         case APPLYtree:
             fun = readTreeRef()
             args = until(end, () => readTreeRef())
-            #[
-              if (fun.symbol.isOverloaded) {
-                fun.setType(fun.symbol.info)
-                inferMethodAlternative(fun, args map (_.tpe), tpe)
-              }
-            ]#
+            #if (fun.symbol.isOverloaded) {
+            #  fun.setType(fun.symbol.info)
+            #  inferMethodAlternative(fun, args map (_.tpe), tpe)
+            #}
             Apply(fun, args)  # note: can't deal with overloaded syms yet
         case APPLYDYNAMICtree:
             setSym()

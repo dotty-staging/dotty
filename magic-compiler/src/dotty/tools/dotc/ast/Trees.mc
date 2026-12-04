@@ -84,16 +84,15 @@ object Trees:
             case None: raise UnAssignedTypeException(self)
             case t: t
 
-        #[* Copy `tpe` attribute from tree `from` into this tree, independently
-         *  whether it is null or not.
-        final def copyAttr[U <: Untyped](from: Tree[U]): ThisTree[T] = {
-          val t1 = this.withSpan(from.span)
-          val t2 =
-            if (from.myTpe != null) t1.withType(from.myTpe.asInstanceOf[Type])
-            else t1
-          t2.asInstanceOf[ThisTree[T]]
-        }
-        ]#
+        # Copy `tpe` attribute from tree `from` into this tree, independently
+        #  whether it is null or not.
+        #final def copyAttr[U <: Untyped](from: Tree[U]): ThisTree[T] = {
+        #val t1 = this.withSpan(from.span)
+        #val t2 =
+        #  if (from.myTpe != null) t1.withType(from.myTpe.asInstanceOf[Type])
+        #  else t1
+        #t2.asInstanceOf[ThisTree[T]]
+        #}
 
         open def withType(tpe: Type)(using Context): ThisTree[Type] =
             """ Return a typed tree that's isomorphic to this tree, but has given

@@ -52,19 +52,17 @@ from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNot
 from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 from .dotty.tools.dotc.core.Decorators import em
 
-#[
-  Stores the specializations we have found in the program and the symbols for the interface traits and implementation classes
-  that will replace them. We generate these symbols when we enter the specializations into the cache, via the functions
-  we store in genInterfaceSymbol and genImplementationSymbol.
-
-  Model: Contains two levels:
-           - interface/implementation symbols we have found since the last installNewInterface/ImplementationSymbols call
-            (i.e. typically on this iteration) ("new")
-           - Those we found prior to that call, that were thus installed by it or previously
-
-  Invariant: (newImplementationSymbols ∪ implementationSymbols) ⊆ (interfaceSymbols ∪ newInterfaceSymbols) except
-  for the "erased" implementationsclass Foo$impl which correspond to the ordinary erased interface Foo which is not stored.
-]#
+#Stores the specializations we have found in the program and the symbols for the interface traits and implementation classes
+#that will replace them. We generate these symbols when we enter the specializations into the cache, via the functions
+#we store in genInterfaceSymbol and genImplementationSymbol.
+#
+#Model: Contains two levels:
+#         - interface/implementation symbols we have found since the last installNewInterface/ImplementationSymbols call
+#          (i.e. typically on this iteration) ("new")
+#         - Those we found prior to that call, that were thus installed by it or previously
+#
+#Invariant: (newImplementationSymbols ∪ implementationSymbols) ⊆ (interfaceSymbols ∪ newInterfaceSymbols) except
+#for the "erased" implementationsclass Foo$impl which correspond to the ordinary erased interface Foo which is not stored.
 object SpecializationCache:
     enum CacheKind:
         case Interface

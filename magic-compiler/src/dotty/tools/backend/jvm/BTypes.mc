@@ -10,20 +10,16 @@ from .dotty.tools.dotc.core import Definitions
 from scala.collection import SortedMap
 from .org.objectweb.asm import Opcodes
 
-#[*
- * The BTypes component defines The BType class hierarchy. BTypes encapsulates all type information
- * that is required after building the ASM nodes. This includes optimizations, generation of
- * InnerClass attributes and generation of stack map frames.
- *
- * This representation is immutable and independent of the compiler data structures, hence it can
- * be queried by concurrent threads.
-]#
+# The BTypes component defines The BType class hierarchy. BTypes encapsulates all type information
+# that is required after building the ASM nodes. This includes optimizations, generation of
+# InnerClass attributes and generation of stack map frames.
+#
+# This representation is immutable and independent of the compiler data structures, hence it can
+# be queried by concurrent threads.
 
-#[
- * Subtype check `this <:< other` on BTypes that takes into account the JVM built-in numeric
- * promotions (e.g. BYTE to INT). Its operation can be visualized more easily in terms of the
- * Java bytecode type hierarchy.
-]#
+# Subtype check `this <:< other` on BTypes that takes into account the JVM built-in numeric
+# promotions (e.g. BYTE to INT). Its operation can be visualized more easily in terms of the
+# Java bytecode type hierarchy.
 
 # Array[Short]().isInstanceOf[Array[Int]] is false
 # but Array[String]().isInstanceOf[Array[Object]] is true

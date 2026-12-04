@@ -119,12 +119,11 @@ class InteractiveDriver(val settings: List[String], logicalRootPackage: CachedLo
             tree.foreachSubTree: t =>
                 if (t.symbol.exists and t.hasType):
                     if (not t.symbol.isCompleted): t.symbol.info := UnspecifiedErrorType
-                    #[ In some cases annotations are used on themself (possibly larger cycles).
-                    *  This is the case with the java.lang.annotation.Target annotation, would end
-                    *  in an infinite loop while cleaning. The `seen` is added to ensure that those
-                    *  trees are not cleand twice.
-                    *  TODO: Find a less expensive way to check for those cycles.
-                    ]#
+                    # In some cases annotations are used on themself (possibly larger cycles).
+                    #  This is the case with the java.lang.annotation.Target annotation, would end
+                    #  in an infinite loop while cleaning. The `seen` is added to ensure that those
+                    #  trees are not cleand twice.
+                    #  TODO: Find a less expensive way to check for those cycles.
                     t.symbol.annotations.foreach: annot =>
                         if (annot.isEvaluated and not seen(annot.tree)): cleanupTree(annot.tree)
                 t.removeAllAttachments()

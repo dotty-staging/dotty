@@ -2039,13 +2039,12 @@ class MissingImplicitArgument(arg: tpd.Tree, pt: Type, where: String, paramSymWi
             args = resolveTypes(targs)(using ctx.fresh.setTyperState(alt.tstate))
             userDefinedErrorString(raw, params, args)
 
-        #[* Extracting the message from a type, e.g. in
-         *
-         *  @annotation.implicitNotFound("Foo is missing")
-         *  trait Foo
-         *
-         *  def foo(implicit foo: Foo): Any = ???
-        ]#
+        # Extracting the message from a type, e.g. in
+        #
+        #  @annotation.implicitNotFound("Foo is missing")
+        #  trait Foo
+        #
+        #  def foo(implicit foo: Foo): Any = ???
         match arg.tpe:
         case (ambi: AmbiguousImplicits) if not ambi.nested:
             match (ambi.alt1, ambi.alt2):

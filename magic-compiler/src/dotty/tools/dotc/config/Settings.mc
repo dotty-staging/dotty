@@ -261,7 +261,7 @@ object Settings:
                 if not isJar and not path.isDirectory:
                     state.fail(s"'{arg}' does not exist or is not a " + helpArg, args)
                 else:
-                    #[ Side effect, do not change this method to evaluate eagerly ]#
+                    # Side effect, do not change this method to evaluate eagerly
                     def file = if (isJar): JarArchive.create(path) else: new PlainDirectory(path)
                     def fullFile = if optional: Some(file) else: file
                     dubious = changed and fullFile != valueIn(sstate)

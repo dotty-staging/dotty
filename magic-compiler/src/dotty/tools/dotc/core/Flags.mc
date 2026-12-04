@@ -186,186 +186,174 @@ object Flags:
 
     # ----------------- Available flags -----------------------------------------------------
 
-    #[* Labeled with `private` modifier ]#
+    # Labeled with `private` modifier
     val (_ as Private, _ as PrivateTerm, _ as PrivateType) = newFlags(2, "private")
-    #[* Labeled with `protected` modifier ]#
+    # Labeled with `protected` modifier
     val (_ as Protected, _, _) = newFlags(3, "protected")
-    #[* Labeled with `override` modifier ]#
+    # Labeled with `override` modifier
     val (_ as Override, _, _) = newFlags(4, "override")
-    #[* A declared, but not defined member ]#
+    # A declared, but not defined member
     val (_ as Deferred, _ as DeferredTerm, _ as DeferredType) = newFlags(5, "<deferred>")
-    #[* Labeled with `final` modifier ]#
+    # Labeled with `final` modifier
     val (_ as Final, _, _) = newFlags(6, "final")
-    #[* A method symbol ]#
+    # A method symbol
     val (_, _ as Method, _) = newFlags(7, "<method>")
-    #[* A (term or type) parameter to a class or method ]#
+    # A (term or type) parameter to a class or method
     val (_ as Param, _ as TermParam, _ as TypeParam) = newFlags(8, "<param>")
-    #[* Labeled with `implicit` modifier (implicit value) ]#
+    # Labeled with `implicit` modifier (implicit value)
     val (_ as Implicit, _ as ImplicitVal, _) = newFlags(9, "implicit")
     # In the Magic parser, we re-use the Implicit flag to indicate a consume modifier.
     # In the Scala parser, consume is represented as an annotation.
     val MagicConsume = Implicit
-    #[* Labeled with `lazy` (a lazy val) / a trait ]#
+    # Labeled with `lazy` (a lazy val) / a trait
     val (_ as LazyOrTrait, _ as Lazy, _ as Trait) = newFlags(10, "lazy", "<trait>")
-    #[* A value or variable accessor (getter or setter) ]#
+    # A value or variable accessor (getter or setter)
     val (_ as AccessorOrSealed, _ as Accessor, _ as Sealed) = newFlags(11, "<accessor>", "sealed")
-    #[* A mutable var ]#
+    # A mutable var
     val (_, _ as Mutable, _) = newFlags(12, "mutable")
-    #[* Symbol is local to current class (i.e. private[this] or protected[this]
-     *  pre: Private or Protected are also set
-    ]#
+    # Symbol is local to current class (i.e. private[this] or protected[this]
+    #  pre: Private or Protected are also set
     val (_ as Local, _, _) = newFlags(13, "<local>")
-    #[* A field generated for a primary constructor parameter (no matter if it's a 'val' or not),
-     *  or an accessor of such a field / An `into` modifier on a class
-    ]#
+    # A field generated for a primary constructor parameter (no matter if it's a 'val' or not),
+    #  or an accessor of such a field / An `into` modifier on a class
     val (_ as ParamAccessorOrInto, _ as ParamAccessor, _ as Into) =
         newFlags(14, "<paramaccessor>", "into")
-    #[* A value or class implementing a module ]#
+    # A value or class implementing a module
     val (_ as Module, _ as ModuleVal, _ as ModuleClass) = newFlags(15, "module")
-    #[* A value or class representing a package ]#
+    # A value or class representing a package
     val (_ as Package, _ as PackageVal, _ as PackageClass) = newFlags(16, "<package>")
-    #[* A case class or its companion object
-     *  Note: Case is also used to indicate that a symbol is bound by a pattern.
-    ]#
+    # A case class or its companion object
+    #  Note: Case is also used to indicate that a symbol is bound by a pattern.
     val (_ as Case, _ as CaseVal, _ as CaseClass) = newFlags(17, "case")
-    #[* A compiler-generated symbol, which is visible for type-checking
-     *  (compare with artifact)
-    ]#
+    # A compiler-generated symbol, which is visible for type-checking
+    #  (compare with artifact)
     val (_ as Synthetic, _, _) = newFlags(18, "<synthetic>")
-    #[* Labelled with `inline` modifier ]#
+    # Labelled with `inline` modifier
     val (_ as Inline, _, _) = newFlags(19, "inline")
-    #[* An outer accessor / a covariant type variable ]#
+    # An outer accessor / a covariant type variable
     val (_ as OuterOrCovariant, _ as OuterAccessor, _ as Covariant) =
         newFlags(20, "<outer accessor>", "<covariant>")
-    #[* The label of a labeled block / a contravariant type variable ]#
+    # The label of a labeled block / a contravariant type variable
     val (_ as LabelOrContravariant, _ as Label, _ as Contravariant) =
         newFlags(21, "<label>", "<contravariant>")
-    #[* Labeled with of abstract & override
-     *    /
-     *  A trait that has only abstract methods as members
-     *  and therefore can be represented by a Java interface.
-     *  Warning: PureInterface is set during regular typer pass, should be tested only after typer.
-    ]#
+    # Labeled with of abstract & override
+    #    /
+    #  A trait that has only abstract methods as members
+    #  and therefore can be represented by a Java interface.
+    #  Warning: PureInterface is set during regular typer pass, should be tested only after typer.
     val (_, _ as AbsOverride, _ as PureInterface) = newFlags(22, "abstract override", "interface")
-    #[* Labeled with `abstract` modifier (an abstract class)
-     *  Note: You should never see Abstract on any symbol except a class.
-     *  Note: the flag counts as common, because it can be combined with OVERRIDE in a term.
-    ]#
+    # Labeled with `abstract` modifier (an abstract class)
+    #  Note: You should never see Abstract on any symbol except a class.
+    #  Note: the flag counts as common, because it can be combined with OVERRIDE in a term.
     val (_ as Abstract, _, _) = newFlags(23, "abstract")
-    #[* Lazy val or method is known or assumed to be stable and realizable.
-     *
-     *  For a trait constructor, this is set if and only if owner.is(NoInits),
-     *  including for Java interfaces and for Scala 2 traits. It will be used by
-     *
-     *  - the purity analysis used by the inliner to decide whether it is safe to elide, and
-     *  - the TASTy reader of Scala 2.13, to determine whether there is a $init$ method.
-     *
-     *  StableRealizable is
-     *  - asserted for methods
-     *  - automatic in conjunction with Module or Enum vals
-     *  - cached for other vals
-    ]#
+    # Lazy val or method is known or assumed to be stable and realizable.
+    #
+    #  For a trait constructor, this is set if and only if owner.is(NoInits),
+    #  including for Java interfaces and for Scala 2 traits. It will be used by
+    #
+    #  - the purity analysis used by the inliner to decide whether it is safe to elide, and
+    #  - the TASTy reader of Scala 2.13, to determine whether there is a $init$ method.
+    #
+    #  StableRealizable is
+    #  - asserted for methods
+    #  - automatic in conjunction with Module or Enum vals
+    #  - cached for other vals
     val (_, _ as StableRealizable, _ as Magic) = newFlags(24, "<stable> / <magic>")
-    #[* A case parameter accessor / an unpickled Scala 2 TASTy (only for Scala 2 stdlib) ]#
+    # A case parameter accessor / an unpickled Scala 2 TASTy (only for Scala 2 stdlib)
     val (_, _ as CaseAccessor, _ as Scala2Tasty) = newFlags(25, "<caseaccessor>", "<scala-2-tasty>")
-    #[* A Scala 2x super accessor / an unpickled Scala 2.x class ]#
+    # A Scala 2x super accessor / an unpickled Scala 2.x class
     val (_ as SuperParamAliasOrScala2x, _ as SuperParamAlias, _ as Scala2x) =
         newFlags(26, "<super-param-alias>", "<scala-2.x>")
-    #[* A parameter with a default value / an impure untpd.FunctionWithMods type ]#
+    # A parameter with a default value / an impure untpd.FunctionWithMods type
     val (_, _ as HasDefault, _ as Impure) = newFlags(27, "<hasdefault>", "<impure>")
-    #[* An extension method, or a collective extension instance ]#
+    # An extension method, or a collective extension instance
     val (_ as Extension, _ as ExtensionMethod, _) = newFlags(28, "<extension>")
-    #[* An inferable (`given`) parameter ]#
+    # An inferable (`given`) parameter
     val (_ as Given, _ as GivenVal, _) = newFlags(29, "given")
-    #[* Symbol is defined by a Java class ]#
+    # Symbol is defined by a Java class
     val (_ as JavaDefined, _ as JavaDefinedVal, _) = newFlags(30, "<java>")
-    #[* Symbol is implemented as a Java static ]#
+    # Symbol is implemented as a Java static
     val (_ as JavaStatic, _ as JavaStaticTerm, _ as JavaStaticType) = newFlags(31, "<static>")
-    #[* Variable is accessed from nested function
-     *    /
-     *  Trait does not have own fields or initialization code or class does not
-     *  have own or inherited initialization code.
-     *
-     *  Warning: NoInits is set during regular typer pass, should be tested only after typer.
-    ]#
+    # Variable is accessed from nested function
+    #    /
+    #  Trait does not have own fields or initialization code or class does not
+    #  have own or inherited initialization code.
+    #
+    #  Warning: NoInits is set during regular typer pass, should be tested only after typer.
     val (_, _ as Captured, _ as NoInits) = newFlags(32, "<captured>", "<noinits>")
-    #[* Symbol should be ignored when typechecking; will be marked ACC_SYNTHETIC in bytecode ]#
+    # Symbol should be ignored when typechecking; will be marked ACC_SYNTHETIC in bytecode
     val (_ as Artifact, _, _) = newFlags(33, "<artifact>")
-    #[* A bridge method. Set by Erasure ]#
+    # A bridge method. Set by Erasure
     val (_, _ as Bridge, _) = newFlags(34, "<bridge>")
-    #[* A proxy for an argument to an inline method ]#
+    # A proxy for an argument to an inline method
     val (_, _ as InlineProxy, _) = newFlags(35, "<inline proxy>")
-    #[* Symbol is a method which should be marked ACC_SYNCHRONIZED ]#
+    # Symbol is a method which should be marked ACC_SYNCHRONIZED
     val (_, _ as Synchronized, _) = newFlags(36, "<synchronized>")
-    #[* Symbol is a Java-style varargs method / a Java annotation ]#
+    # Symbol is a Java-style varargs method / a Java annotation
     val (_, _ as JavaVarargs, _ as JavaAnnotation) = newFlags(37, "<varargs>", "<java-annotation>")
-    #[* Symbol is a Java default method ]#
+    # Symbol is a Java default method
     val (_, _ as DefaultMethod, _) = newFlags(38, "<defaultmethod>")
-    #[* Symbol is a transparent inline method or trait ]#
+    # Symbol is a transparent inline method or trait
     val (_ as Transparent, _, _ as TransparentType) = newFlags(39, "transparent")
-    #[* Symbol is an enum class or enum case (if used with case) ]#
+    # Symbol is an enum class or enum case (if used with case)
     val (_ as Enum, _ as EnumVal, _) = newFlags(40, "enum")
-    #[* An export forwarder ]#
+    # An export forwarder
     val (_ as Exported, _ as ExportedTerm, _ as ExportedType) = newFlags(41, "exported")
-    #[* Labeled with `erased` modifier (erased value or class)  ]#
+    # Labeled with `erased` modifier (erased value or class)
     val (_ as Erased, _, _) = newFlags(42, "erased")
-    #[* An opaque type alias or a class containing one ]#
+    # An opaque type alias or a class containing one
     val (_ as Opaque, _, _) = newFlags(43, "opaque")
-    #[* An infix method or type ]#
+    # An infix method or type
     val (_ as Infix, _, _) = newFlags(44, "infix")
-    #[* Symbol cannot be found as a member during typer ]#
+    # Symbol cannot be found as a member during typer
     val (_ as Invisible, _, _) = newFlags(45, "<invisible>")
-    #[* Tracked modifier for class parameter / a class with some tracked parameters ]#
+    # Tracked modifier for class parameter / a class with some tracked parameters
     val (_ as Tracked, _, _ as Dependent) = newFlags(46, "tracked")
-    #[* Open modifier ]#
+    # Open modifier
     val (_ as Open, _, _) = newFlags(47, "open")
     # ------------ Flags following this one are not pickled ----------------------------------
 
-    #[* Symbol is not a member of its owner ]#
+    # Symbol is not a member of its owner
     val (_ as NonMember, _, _) = newFlags(49, "<non-member>")
-    #[* Denotation is in train of being loaded and completed, used to catch cyclic dependencies ]#
+    # Denotation is in train of being loaded and completed, used to catch cyclic dependencies
     val (_ as Touched, _, _) = newFlags(50, "<touched>")
-    #[* Class has been lifted out to package level, local value has been lifted out to class level ]#
+    # Class has been lifted out to package level, local value has been lifted out to class level
     val (_ as Lifted, _, _) = newFlags(51, "<lifted>")  # only used from lambda-lift (could be merged with ConstructorProxy)
-    #[* Term member has been mixed in ]#
+    # Term member has been mixed in
     val (_ as MixedIn, _, _) = newFlags(52, "<mixedin>")
-    #[* Symbol is a generated specialized member ]#
+    # Symbol is a generated specialized member
     val (_ as Specialized, _, _) = newFlags(53, "<specialized>")
-    #[* Symbol is a self name ]#
+    # Symbol is a self name
     val (_, _ as SelfName, _) = newFlags(54, "<selfname>")
-    #[* A Scala 2 superaccessor (only needed during Scala2Unpickling) /
-     *  an existentially bound symbol (Scala 2.x only) ]#
+    # A Scala 2 superaccessor (only needed during Scala2Unpickling) /
+    #  an existentially bound symbol (Scala 2.x only)
     val (_ as Scala2SpecialFlags, _ as Scala2SuperAccessor, _ as Scala2Existential) =
         newFlags(55, "<existential>")
-    #[* Children were queried on this class ]#
+    # Children were queried on this class
     val (_, _, _ as ChildrenQueried) = newFlags(56, "<children-queried>")
-    #[* A module variable (Scala 2.x only) / a capture-checked class
-     *  (Scala2ModuleVar is re-used as a flag for private parameter accessors in Recheck)
-    ]#
+    # A module variable (Scala 2.x only) / a capture-checked class
+    #  (Scala2ModuleVar is re-used as a flag for private parameter accessors in Recheck)
     val (_, _ as Scala2ModuleVar, _ as CaptureChecked) = newFlags(57, "<modulevar>/<cc>")
-    #[* A macro ]#
+    # A macro
     val (_ as Macro, _, _) = newFlags(58, "<macro>")
-    #[* Translation of Scala2's EXPANDEDNAME flag. This flag is never stored in
-     *  symbols, is only used locally when reading the flags of a Scala2 symbol.
-     *  It's therefore safe to share the code with `HasDefaultParams` because
-     *  the latter is never present in Scala2 unpickle info.
-     *    /
-     *  A method that is known to have (defined or inherited) default parameters
-    ]#
+    # Translation of Scala2's EXPANDEDNAME flag. This flag is never stored in
+    #  symbols, is only used locally when reading the flags of a Scala2 symbol.
+    #  It's therefore safe to share the code with `HasDefaultParams` because
+    #  the latter is never present in Scala2 unpickle info.
+    #    /
+    #  A method that is known to have (defined or inherited) default parameters
     val (_ as Scala2ExpandedName, _ as HasDefaultParams, _) = newFlags(59, "<has-default-params>")
-    #[* A method that is known to have no default parameters
-     *    /
-     *  A type symbol with provisional empty bounds
-    ]#
+    # A method that is known to have no default parameters
+    #    /
+    #  A type symbol with provisional empty bounds
     val (_, _ as NoDefaultParams, _ as Provisional) =
         newFlags(60, "<no-default-params>", "<provisional>")
-    #[* A denotation that is valid in all run-ids ]#
+    # A denotation that is valid in all run-ids
     val (_ as Permanent, _, _) = newFlags(61, "<permanent>")
-    #[* A phantom symbol made up by the compiler to achieve special typing rules.
-     *  Phantom symbols cannot be used as regular values, and will be erased after erasure phase.
-     *  - For constructor proxies (companion or apply method).
-     *  - For dummy capture parameters in capture sets (variables or fields).
-    ]#
+    # A phantom symbol made up by the compiler to achieve special typing rules.
+    #  Phantom symbols cannot be used as regular values, and will be erased after erasure phase.
+    #  - For constructor proxies (companion or apply method).
+    #  - For dummy capture parameters in capture sets (variables or fields).
     val (_ as PhantomSymbol, _, _) = newFlags(62, "<phantom symbol>")  # (could be merged with Lifted)
 
     # --------- Combined Flag Sets and Conjunctions ----------------------

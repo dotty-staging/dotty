@@ -684,7 +684,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
                     case `None`: tree
                 case _: tree
             case (tree: Ident):
-                #[ Span of the argument. Used when the argument is inlined directly without a binding ]#
+                # Span of the argument. Used when the argument is inlined directly without a binding
                 def argSpan =  # From type match
                     if (tree.name == nme.WILDCARD): tree.span
                     else:
@@ -1172,14 +1172,12 @@ open class Inliner(val call: tpd.Tree)(using Context):
 
         override open def healAdapt(tree: Tree, pt: Type)(using Context): Tree =
             match (tree, pt):
-            #[ Given `(x: T)` with expected type `x.type`, replace the tree with `x`. ]#
+            # Given `(x: T)` with expected type `x.type`, replace the tree with `x`.
             case (Typed(tree1, _), pt: SingletonType) if tree1.tpe <:< pt: tree1
-            #[ Cast a skolem based proxy back into a skolem, but only if we need to.
-             * E.g. We need to keep the skolem in tests/pos/i26885.scala but expect it widened in tests/pos/i26031.scala.
-            ]#
+            # Cast a skolem based proxy back into a skolem, but only if we need to.
+            # E.g. We need to keep the skolem in tests/pos/i26885.scala but expect it widened in tests/pos/i26031.scala.
             case (_, sk: SkolemType) if externalParamProxySkolem.get(tree.symbol).contains(sk): tree.cast(sk)
-            #[ Same as above, but for nested types (see tests/pos/i26958.scala).
-            ]#
+            # Same as above, but for nested types (see tests/pos/i26958.scala).
             case _ if externalParamProxySkolem.nonEmpty:
                 wtp = tree.tpe.widen
 

@@ -9,10 +9,9 @@ from .Denotations import *
 from .Phases import *
 
 object DenotTransformers:
-    #[* A transformer group contains a sequence of transformers,
-     *  ordered by the phase where they apply. Transformers are added
-     *  to a group via `install`.
-    ]#
+    # A transformer group contains a sequence of transformers,
+    #  ordered by the phase where they apply. Transformers are added
+    #  to a group via `install`.
 
     trait DenotTransformer extends Phase:
         """ A transformer transforms denotations at a given phase"""

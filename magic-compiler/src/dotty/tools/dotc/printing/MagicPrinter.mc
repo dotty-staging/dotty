@@ -173,7 +173,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         lines = assignComments(tree1, doc).render
         if lines.length == 1: Str(lines.head) else: Text.lines(lines.map(Str(_)))
 
-    #[ ------------- Comments --------------------------------------------------- ]#
+    # ------------- Comments ---------------------------------------------------
 
     private def endOf(tree: Tree): Int = if tree.span.exists: tree.span.end else: NoEnd
     """ The end of `tree` in the source, or `NoEnd` if it has no span"""
@@ -182,7 +182,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         """ Case clauses on separate lines. `end` is the end of the enclosing tree, see `commentedAll`."""
         Doc.lines(commentedAll(cases, end)(caseDef))
 
-    #[ ------------- Names, literals, modifiers --------------------------------- ]#
+    # ------------- Names, literals, modifiers ---------------------------------
 
     private def nameStr(tree: NameTree): String =
         if tree.hasAttachment(Trees.Backquoted): s"`{tree.name}`"
@@ -312,9 +312,8 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
             restDocs = rest.map(line => if line.isBlank: Doc("") else: Doc("   " + line))
             restDocs.foldLeft(Doc("\"\"\"" + first))(_.over(_)).over(Doc("\"\"\""))
 
-    #[* The modifiers `mods`. Scala modifiers that Magic lacks are kept in comments if
-     *  `inComments` is true. It is false if the caller puts all modifiers in a comment.
-    ]#
+    # The modifiers `mods`. Scala modifiers that Magic lacks are kept in comments if
+    #  `inComments` is true. It is false if the caller puts all modifiers in a comment.
 
     private def modsStr(mods: Modifiers, isUsingParam: Boolean = False, inComments: Boolean = True, isWitness: Boolean = False, addOpen: Boolean = False): String =
         """ The modifiers `mods`, followed by a space if there are any. A Scala `implicit`
@@ -387,7 +386,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         match commaSep(args.map(elemExpr)).text:
         case str: (if `using`: "(using " else: "(") + str + ")"
 
-    #[ ------------- Statements and definitions -------------------------------- ]#
+    # ------------- Statements and definitions --------------------------------
 
     private def topLevel(tree: PackageDef): Doc =
         if fromScala: packageDoc(tree)
@@ -409,16 +408,14 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         body = statsDoc(tree.stats, endOf(tree))
         if tree.pid.name == nme.EMPTY_PACKAGE: body else: Doc(s"# package {qualStr(tree.pid)}").over(body)
 
-    #[* Statements on separate lines. Multi-line definitions are separated by blank lines.
-     *  `end` is the end of the enclosing tree, see `commentedAll`.
-    ]#
-    #[* The statements `stats` on separate lines. Statements that are on the same
-     *  line in the source are printed on the same line, separated by `;`, if possible.
-     *  Consecutive imports or exports are always on separate lines. Several statements are never printed on a single line, since a sequence of
-     *  statements in an expression must be laid out like a block. Each reference of a
-     *  `uses` clause is a statement of its own. Consecutive references are printed as
-     *  one `uses` clause if they fit on a line.
-    ]#
+    # Statements on separate lines. Multi-line definitions are separated by blank lines.
+    #  `end` is the end of the enclosing tree, see `commentedAll`.
+    # The statements `stats` on separate lines. Statements that are on the same
+    #  line in the source are printed on the same line, separated by `;`, if possible.
+    #  Consecutive imports or exports are always on separate lines. Several statements are never printed on a single line, since a sequence of
+    #  statements in an expression must be laid out like a block. Each reference of a
+    #  `uses` clause is a statement of its own. Consecutive references are printed as
+    #  one `uses` clause if they fit on a line.
 
     private def isCaptureCheckingSelector(imp: Import, sel: ImportSelector): Boolean =
         """ Is `sel` the selector `captureChecking` or `separationChecking` of a Scala import
@@ -951,14 +948,13 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
         moduleDoc(head ~ parents, impl, owner, end)
 
-    #[* `head`, followed by `:` and the module body of `impl` if it is not empty. If
-     *  `owner` is given, its docstring is printed at the start of the body if the body
-     *  spans several lines. In a translation from Scala, the parts of the template
-     *  that are statements in Magic become statements at the start of the body: a
-     *  `derives` clause becomes a `derive` statement, a `uses` clause a `uses` statement,
-     *  and a self alias `x: T =>` becomes `val self: T` followed by
-     *  `private val x: {self} = self`.
-    ]#
+    # `head`, followed by `:` and the module body of `impl` if it is not empty. If
+    #  `owner` is given, its docstring is printed at the start of the body if the body
+    #  spans several lines. In a translation from Scala, the parts of the template
+    #  that are statements in Magic become statements at the start of the body: a
+    #  `derives` clause becomes a `derive` statement, a `uses` clause a `uses` statement,
+    #  and a self alias `x: T =>` becomes `val self: T` followed by
+    #  `private val x: {self} = self`.
 
     private def moduleDoc(head: Doc, impl: Template, owner: MemberDef | Null, end: Int, isNew: Boolean = False): Doc =
         """ The template `impl` with the given `head`. If `isNew`, it is the template of
@@ -1122,7 +1118,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case Select(qual, name) as t: (if qual.isEmpty: "" else: qualStr(qual)) + "." + nameStr(t)
         case _: expr2str(t)
 
-    #[ ------------- Suites and blocks ------------------------------------------ ]#
+    # ------------- Suites and blocks ------------------------------------------
 
     private def blockDoc(tree: Tree, leading: List[Doc] = Nil): Doc =
         """ The statements of a block, or the expression itself if `tree` is not a block"""
@@ -1172,7 +1168,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         """
         not breaksAllowed or doc.lastWidth <= MaxLineWidth
 
-    #[ ------------- Expressions, patterns, and types --------------------------- ]#
+    # ------------- Expressions, patterns, and types ---------------------------
 
     private def commaSep(docs: List[Doc], sep: String = ", "): Doc =
         if docs.isEmpty: Doc("") else: docs.reduceLeft((a, b) => a ~ sep ~ b)
@@ -2040,7 +2036,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         val CaseDef(pat, _, body) = tree
         Doc("case ") ~ ascribed(inMode(pattern = True, tpe = True)(expr(pat))) ~ typ(body)
 
-    #[ ------------- Translation from Scala ------------------------------------- ]#
+    # ------------- Translation from Scala -------------------------------------
 
     private def inBraces(str: String): String = s"{{{{<{str}>}}}}"
     private def inComment(str: String): String = s"#[{str}]#"

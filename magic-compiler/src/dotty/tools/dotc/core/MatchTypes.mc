@@ -8,18 +8,17 @@ from .Flags import *
 from .Decorators import *
 
 object MatchTypes:
-    #[ Concreteness checking
-     *
-     * When following a baseType and reaching a non-wildcard, in-variant-pos type capture,
-     * we have to make sure that the scrutinee is concrete enough to uniquely determine
-     * the values of the captures. This comes down to checking that we do not follow any
-     * upper bound of an abstract type.
-     *
-     * See notably neg/wildcard-match.scala for examples of this.
-     *
-     * See neg/i13780.scala, neg/i13780-1.scala and neg/i19746.scala for
-     * ClassCastException reproducers if we disable this check.
-    ]#
+    # Concreteness checking
+    #
+    # When following a baseType and reaching a non-wildcard, in-variant-pos type capture,
+    # we have to make sure that the scrutinee is concrete enough to uniquely determine
+    # the values of the captures. This comes down to checking that we do not follow any
+    # upper bound of an abstract type.
+    #
+    # See notably neg/wildcard-match.scala for examples of this.
+    #
+    # See neg/i13780.scala, neg/i13780-1.scala and neg/i19746.scala for
+    # ClassCastException reproducers if we disable this check.
     def isConcrete(tp: Type)(using Context): Boolean =
         tp1 = tp.normalized
         match tp1:

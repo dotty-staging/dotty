@@ -105,9 +105,7 @@ object NavigateAST:
             not b.exists
             or a.exists and ((a.start < b.start and a.end >= b.end) or (a.start <= b.start and a.end > b.end))
 
-        #[
-         * Annotations trees are located in the Type
-        ]#
+        # Annotations trees are located in the Type
         def unpackAnnotations(t: Type, path: List[Positioned]): List[Positioned] =
             match t:
             case (ann: AnnotatedType):

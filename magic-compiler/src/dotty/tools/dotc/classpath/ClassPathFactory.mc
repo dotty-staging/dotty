@@ -1,6 +1,4 @@
-#[
- * Copyright (c) 2014 Contributor. All rights reserved.
-]#
+# Copyright (c) 2014 Contributor. All rights reserved.
 # package dotty.tools.dotc.classpath
 from .ZipAndJarFileLookupFactory import ZipAndJarClassPathFactory, ZipAndJarSourcePathFactory
 from .dotty.tools.io import AbstractFile, Directory, File, Path, PlainFile, VirtualDirectory

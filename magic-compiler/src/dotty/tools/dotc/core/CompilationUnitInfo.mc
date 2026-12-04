@@ -2,8 +2,8 @@
 from .dotty.tools import initialize
 from .dotty.tools.io import AbstractFile
 
-#[* The source or class file from which this class or the class containing
- *  this symbol was generated. ]#
+# The source or class file from which this class or the class containing
+#  this symbol was generated.
 
 # Lazy because such information requires reading files, but is not needed from many compilation units.
 class CompilationUnitInfo(val associatedFile: AbstractFile | Null, tastyInfoLoader: () => Option[TastyInfo] = () => `None`):

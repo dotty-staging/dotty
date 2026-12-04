@@ -2107,9 +2107,9 @@ object desugar:
                         pat =
                             gen.pat.matchWith:
                                 case Tuple(pats) if pats.length > Definitions.MaxImplementedFunctionArity:
-                                    #[ The pattern case is a tupleXXL, because we have bound > 21 variables in the comprehension.
-                                     * In this case, we need to mark all the typed patterns as @unchecked, or get loads of warnings.
-                                     * Cf. warn test i23164.scala ]#
+                                    # The pattern case is a tupleXXL, because we have bound > 21 variables in the comprehension.
+                                    # In this case, we need to mark all the typed patterns as @unchecked, or get loads of warnings.
+                                    # Cf. warn test i23164.scala
                                     Tuple:
                                         pats.map:
                                             case Bind(name, Typed(id, tpt) as tp) as t:

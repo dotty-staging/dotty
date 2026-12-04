@@ -706,11 +706,10 @@ object CaptureSet:
             GlobalAny.readOnly
         else: GlobalAny
 
-    #[ The same as {caps.any} but generated implicitly for references of Capability subtypes.
-     *  @param parent   the type to which the capture set will be attached
-     *  @param sym      the symbol carrying that type
-     *  @param variance the variance in which `parent` appears in the type of `sym`
-    ]#
+    # The same as {caps.any} but generated implicitly for references of Capability subtypes.
+    #  @param parent   the type to which the capture set will be attached
+    #  @param sym      the symbol carrying that type
+    #  @param variance the variance in which `parent` appears in the type of `sym`
     class CSImpliedByCapability(parent: Type, sym: Symbol, variance: Int)(using @constructorOnly ctx: Context) extends Const(SimpleIdentitySet(capImpliedByCapability(parent, sym, variance)))
 
     @sharable object Fluid extends Const(emptyRefs):
@@ -1659,27 +1658,26 @@ object CaptureSet:
             case (other: ExceptMap): cls == other.cls
             case _: False
 
-    #[ Not needed:
-    def ofClass(cinfo: ClassInfo, argTypes: List[Type])(using Context): CaptureSet =
-      CaptureSet.empty
-        def captureSetOf(tp: Type): CaptureSet = tp match
-          case tp: TypeRef if tp.symbol.is(ParamAccessor) =>
-            def mapArg(accs: List[Symbol], tps: List[Type]): CaptureSet = accs match
-              case acc :: accs1 if tps.nonEmpty =>
-                if acc == tp.symbol then tps.head.captureSet
-                else mapArg(accs1, tps.tail)
-              case _ =>
-                empty
-            mapArg(cinfo.cls.paramAccessors, argTypes)
-          case _ =>
-            tp.captureSet
-        val css =
-          for
-            parent <- cinfo.parents if parent.classSymbol == defn.RetainingClass
-            arg <- parent.argInfos
-          yield captureSetOf(arg)
-        css.foldLeft(empty)(_ ++ _)
-    ]#
+    # Not needed:
+    #def ofClass(cinfo: ClassInfo, argTypes: List[Type])(using Context): CaptureSet =
+    #CaptureSet.empty
+    #  def captureSetOf(tp: Type): CaptureSet = tp match
+    #    case tp: TypeRef if tp.symbol.is(ParamAccessor) =>
+    #      def mapArg(accs: List[Symbol], tps: List[Type]): CaptureSet = accs match
+    #        case acc :: accs1 if tps.nonEmpty =>
+    #          if acc == tp.symbol then tps.head.captureSet
+    #          else mapArg(accs1, tps.tail)
+    #        case _ =>
+    #          empty
+    #      mapArg(cinfo.cls.paramAccessors, argTypes)
+    #    case _ =>
+    #      tp.captureSet
+    #  val css =
+    #    for
+    #      parent <- cinfo.parents if parent.classSymbol == defn.RetainingClass
+    #      arg <- parent.argInfos
+    #    yield captureSetOf(arg)
+    #  css.foldLeft(empty)(_ ++ _)
 
     def ofInfo(c: Capability)(using Context): CaptureSet =
         """ The capture set of the type underlying the capability `c`"""

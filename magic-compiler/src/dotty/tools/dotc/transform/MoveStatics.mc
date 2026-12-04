@@ -41,7 +41,7 @@ class MoveStatics extends MiniPhase, SymTransformer:
 
                 newBodyWithStaticConstr =
                     if (staticFields.nonEmpty):
-                        #[ do NOT put Flags.JavaStatic here. It breaks .enclosingClass ]#
+                        # do NOT put Flags.JavaStatic here. It breaks .enclosingClass
                         staticCostructor =
                             newSymbol(
                                 orig.symbol,

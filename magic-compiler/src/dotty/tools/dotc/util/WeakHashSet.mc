@@ -1,5 +1,4 @@
-#[* Adapted from the original implementation of WeakHashSet in scala-reflect
-]#
+# Adapted from the original implementation of WeakHashSet in scala-reflect
 # package dotty.tools.dotc.util
 from java.lang.ref import ReferenceQueue, WeakReference
 from scala.annotation import constructorOnly, tailrec

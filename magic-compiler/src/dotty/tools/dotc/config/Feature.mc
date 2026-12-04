@@ -231,7 +231,7 @@ object Feature:
         case Some(v): v
         case none: sourceVersionSetting
 
-    #[ Should we behave as scala 2? ]#
+    # Should we behave as scala 2?
     def shouldBehaveAsScala2(using Context): Boolean = sourceVersion.isScala2
     def migrateTo3(using Context): Boolean = sourceVersion == `3.0-migration`
 

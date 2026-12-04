@@ -410,9 +410,8 @@ object RefChecks:
         def isMarkedOverride(sym: Symbol) =
             sym.isAnyOverride or sym.hasAnnotation(defn.UncheckedOverrideAnnot)
 
-        #[ Check that all conditions for overriding `other` by `member`
-         * of class `clazz` are met.
-        ]#
+        # Check that all conditions for overriding `other` by `member`
+        # of class `clazz` are met.
         def checkOverride(member: Symbol, other: Symbol): Unit =
             def isInlinedFromInlineTrait = other.owner.isAllOf(InlineTrait) and member.`is`(Synthetic)
 
@@ -511,7 +510,7 @@ object RefChecks:
 
             #Console.println(infoString(member) + " overrides " + infoString(other) + " in " + clazz);//DEBUG
 
-            #[ Is the intersection between given two lists of overridden symbols empty? ]#
+            # Is the intersection between given two lists of overridden symbols empty?
             def intersectionIsEmpty(syms1: Iterator[Symbol], syms2: Iterator[Symbol]) =
                 not syms1.exists(syms2.toSet.contains)
 
@@ -914,10 +913,9 @@ object RefChecks:
                 Some:
                     em"illegal inheritance: {clazz} inherits conflicting instances of {baseStr}.\n              |\n              |  Direct basetype: {thisBT}\n              |  Basetype via {middleStr}{middle}: {combinedBT}"
 
-        #[ Returns whether there is a symbol declared in class `inclazz`
-           * (which must be different from `clazz`) whose name and type
-           * seen as a member of `class.thisType` matches `member`'s.
-        ]#
+        # Returns whether there is a symbol declared in class `inclazz`
+        # (which must be different from `clazz`) whose name and type
+        # seen as a member of `class.thisType` matches `member`'s.
         def hasMatchingSym(inclazz: Symbol, member: Symbol): Boolean =
             def isSignatureMatch(sym: Symbol) =
                 sym.isType or:
@@ -925,23 +923,22 @@ object RefChecks:
                     sym.asSeenFrom(_self_).matches(member.asSeenFrom(_self_))
                     and not incompatibleRepeatedParam(sym, member)
 
-            #[ The rules for accessing members which have an access boundary are more
-               * restrictive in java than scala.  Since java has no concept of package nesting,
-               * a member with "default" (package-level) access can only be accessed by members
-               * in the exact same package.  Example:
-               *
-               *   package a.b;
-               *   public class JavaClass { void foo() { } }
-               *
-               * The member foo() can be accessed only from members of package a.b, and not
-               * nested packages like a.b.c.  In the analogous scala class:
-               *
-               *   package a.b
-               *   class ScalaClass { private[b] def foo() = () }
-               *
-               * The member IS accessible to classes in package a.b.c.  The javaAccessCheck logic
-               * is restricting the set of matching signatures according to the above semantics.
-            ]#
+            # The rules for accessing members which have an access boundary are more
+            # restrictive in java than scala.  Since java has no concept of package nesting,
+            # a member with "default" (package-level) access can only be accessed by members
+            # in the exact same package.  Example:
+            #
+            #   package a.b;
+            #   public class JavaClass { void foo() { } }
+            #
+            # The member foo() can be accessed only from members of package a.b, and not
+            # nested packages like a.b.c.  In the analogous scala class:
+            #
+            #   package a.b
+            #   class ScalaClass { private[b] def foo() = () }
+            #
+            # The member IS accessible to classes in package a.b.c.  The javaAccessCheck logic
+            # is restricting the set of matching signatures according to the above semantics.
             def javaAccessCheck(sym: Symbol) =  # not a java defined member  # no access boundary  # marked protected in java, thus accessible to subclasses  # exact package match
                 not inclazz.`is`(JavaDefined) or not sym.privateWithin.exists or sym.`is`(Protected)
                 or sym.privateWithin == member.enclosingPackageClass

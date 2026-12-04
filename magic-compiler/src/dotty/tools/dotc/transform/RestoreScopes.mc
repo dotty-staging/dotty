@@ -18,11 +18,10 @@ class RestoreScopes extends MiniPhase, IdentityDenotTransformer:
     override open def description: String = RestoreScopes.description
     override open def changesMembers: Boolean = True  # the phase affects scopes, applying tree transformations of previous phases
 
-    #[ Note: We need to wait until we see a package definition because
-     * DropEmptyConstructors changes template members when analyzing the
-     * enclosing package definitions. So by the time RestoreScopes gets to
-     * see a typedef or template, it still might be changed by DropEmptyConstructors.
-    ]#
+    # Note: We need to wait until we see a package definition because
+    # DropEmptyConstructors changes template members when analyzing the
+    # enclosing package definitions. So by the time RestoreScopes gets to
+    # see a typedef or template, it still might be changed by DropEmptyConstructors.
     override open def transformPackageDef(pdef: PackageDef)(using Context): PackageDef =
         pdef.stats.foreach(restoreScope)
         pdef

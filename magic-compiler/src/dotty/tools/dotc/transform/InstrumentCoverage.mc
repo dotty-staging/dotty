@@ -559,16 +559,15 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
                But in some cases (e.g. closures), this would be invalid (see the comment below),
                and the call is inserted at another place.
             """
-            #[ recurse on closures, so that we insert the call at the leaf:
-
-               def g: (a: Ta) ?=> (b: Tb) = {
-                 // nothing here             <-- not here!
-                 def $anonfun(using a: Ta) =
-                   Invoked.invoked(id, DIR)  <-- here
-                   <userCode>
-                 closure($anonfun)
-               }
-            ]#
+            # recurse on closures, so that we insert the call at the leaf:
+            #
+            # def g: (a: Ta) ?=> (b: Tb) = {
+            #   // nothing here             <-- not here!
+            #   def $anonfun(using a: Ta) =
+            #     Invoked.invoked(id, DIR)  <-- here
+            #     <userCode>
+            #   closure($anonfun)
+            # }
             match body:
             case Block((meth: DefDef) :: Nil, closure: Closure) as b if meth.symbol == closure.meth.symbol and defn.isContextFunctionType(body.tpe):
                 instr = cpy.DefDef(meth)(rhs = instrumentBody(parent, meth.rhs))
@@ -638,14 +637,12 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             def isShortCircuitedOp(sym: Symbol) = sym == defn.Boolean_&& or sym == defn.Boolean_||
 
             def isUnliftableFun(fun: Tree) =
-                #[
-                 * We don't want to lift a || getB(), to avoid calling getB if a is true.
-                 * Same idea with a && getB(): if a is false, getB shouldn't be called.
-                 *
-                 * On top of that, the `s`, `f` and `raw` string interpolators are special-cased
-                 * by the compiler and will disappear in phase StringInterpolatorOpt, therefore
-                 * they shouldn't be lifted.
-                ]#
+                # We don't want to lift a || getB(), to avoid calling getB if a is true.
+                # Same idea with a && getB(): if a is false, getB shouldn't be called.
+                #
+                # On top of that, the `s`, `f` and `raw` string interpolators are special-cased
+                # by the compiler and will disappear in phase StringInterpolatorOpt, therefore
+                # they shouldn't be lifted.
                 sym = fun.symbol
                 sym.exists
                 and (isShortCircuitedOp(sym) or StringInterpolatorOpt.isCompilerIntrinsic(sym) or sym == defn.Object_synchronized or isContextFunctionApply(fun))
@@ -680,25 +677,23 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
             not sym.isOneOf(ExcludeMethodFlags) and not isCompilerIntrinsicMethod(sym) and sym != defn.Caps_unsafeDiscardUses and not (sym.isClassConstructor and isSecondaryCtorDelegateCall(tree.fun)) and not sym.name.`is`(DefaultGetterName) and:  # https://github.com/scala/scala3/issues/20255
                 match tree.typeOpt:
                 case AppliedType(tycon: NamedType, _):
-                    #[ If the last expression in a block is a context function, we'll try to
-                       summon its arguments at the current point, even if the expected type
-                       is a function application. Therefore, this is not valid:
-                      ```
-                      def f = (t: Exception) ?=> (c: String) ?=> result
-
-                      ({
-                        invoked()
-                        f(using e)
-                      })(using s)
-                      ```
-                    ]#
+                    # If the last expression in a block is a context function, we'll try to
+                    # summon its arguments at the current point, even if the expected type
+                    # is a function application. Therefore, this is not valid:
+                    #```
+                    #def f = (t: Exception) ?=> (c: String) ?=> result
+                    #
+                    #({
+                    #  invoked()
+                    #  f(using e)
+                    #})(using s)
+                    #```
                     not tycon.name.isContextFunction
                 case (m: MethodType):
-                    #[ def f(a: Ta)(b: Tb)
-                       f(a)(b)
-
-                       Here, f(a)(b) cannot be rewritten to {invoked();f(a)}(b)
-                    ]#
+                    # def f(a: Ta)(b: Tb)
+                    # f(a)(b)
+                    #
+                    # Here, f(a)(b) cannot be rewritten to {invoked();f(a)}(b)
                     False
                 case _: True
 

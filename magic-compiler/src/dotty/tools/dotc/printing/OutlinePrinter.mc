@@ -31,7 +31,7 @@ class OutlinePrinter #[private]# (_ctx: Context) extends RefinedPrinter(_ctx):
             "[" ~ toText(tparams.map(_.symbol.info), ", ") ~ "]"
         case _: super.paramsText(params)
 
-    #[ Typical patterns seen in output of typer for Java code, plus the output of unpickling an ELIDED tree ]#
+    # Typical patterns seen in output of typer for Java code, plus the output of unpickling an ELIDED tree
     def isElidableExpr[T <: Untyped](tree: Tree[T]): Boolean =
         match tree:
         case tree if tree.isEmpty: False

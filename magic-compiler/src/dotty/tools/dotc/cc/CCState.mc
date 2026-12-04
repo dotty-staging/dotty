@@ -108,7 +108,7 @@ class CCState:
 
     # ------- Caches for symbols --------------------------------------------------
 
-    #[ A cache for CaptureOps.useSet ]#
+    # A cache for CaptureOps.useSet
     private[cc] val useSetCache: EqHashMap[Symbol, CaptureSet] = EqHashMap()
 
     val localCapClassifiersAndFieldsCache: EqHashMap[Symbol, (List[ClassSymbol], List[Symbol])] =

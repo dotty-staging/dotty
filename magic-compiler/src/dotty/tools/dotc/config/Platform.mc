@@ -28,7 +28,7 @@ abstract class Platform:
     def addToClassPath(cPath: ClassPath)(using Context): Unit
     """ Add new entry to classpath"""
 
-    #[* Any platform-specific phases. ]#
+    # Any platform-specific phases.
     #def platformPhases: List[SubComponent]
 
     def isSam(cls: ClassSymbol)(using Context): Boolean

@@ -101,11 +101,10 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
         override open def transform(tree: Tree)(using Context): Tree =
             match tree:
             case (tree: ValDef) if tree.symbol.`is`(Module):
-                #[ Never apply this transformation on the term definition of modules.
-                 * Instead, all relevant checks are performed on the module class definition.
-                 * We still need to mark exposed if required, since that needs to be done
-                 * on the module symbol, not its module class.
-                ]#
+                # Never apply this transformation on the term definition of modules.
+                # Instead, all relevant checks are performed on the module class definition.
+                # We still need to mark exposed if required, since that needs to be done
+                # on the module symbol, not its module class.
                 markExposedIfRequired(tree.symbol)
                 super.transform(tree)
             case (tree: MemberDef): transformMemberDef(tree)
@@ -117,12 +116,11 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             checkInternalAnnotations(sym)
             stripJSAnnotsOnExported(sym)
 
-            #[ Checks related to @js.native:
-             * - if @js.native, verify that it is allowed in this context, and if
-             *   yes, compute and store the JS native load spec
-             * - if not @js.native, verify that we do not use any other annotation
-             *   reserved for @js.native members (namely, JS native load spec annots)
-            ]#
+            # Checks related to @js.native:
+            # - if @js.native, verify that it is allowed in this context, and if
+            #   yes, compute and store the JS native load spec
+            # - if not @js.native, verify that we do not use any other annotation
+            #   reserved for @js.native members (namely, JS native load spec annots)
             isJSNative =
                 match sym.getAnnotation(jsdefn.JSNativeAnnot):
                 case Some(annot):
@@ -156,10 +154,9 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             sym = tree.symbol
             # In native JS things, only js.Any stuff is allowed
             if (enclosingOwner `is` OwnerKind.JSNative):
-                #[ We have to allow synthetic companion objects here, as they get
-                 * generated when a nested native JS class has default arguments in
-                 * its constructor (see #1891).
-                ]#
+                # We have to allow synthetic companion objects here, as they get
+                # generated when a nested native JS class has default arguments in
+                # its constructor (see #1891).
                 if (not sym.`is`(Synthetic)):
                     report.error(
                         "Native JS traits, classes and objects cannot contain inner Scala traits, classes or objects (i.e., not extending js.Any)",
@@ -229,19 +226,17 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             case TypeApply(ctorOfTree, List(tpeArg)) if ctorOfTree.symbol == jsdefn.JSPackage_constructorOf:
                 validateJSConstructorOf(tree, tpeArg)
                 super.transform(tree)
-            #[ Rewrite js.ConstructorTag.materialize[T] into
-             * runtime.newConstructorTag[T](js.constructorOf[T])
-            ]#
+            # Rewrite js.ConstructorTag.materialize[T] into
+            # runtime.newConstructorTag[T](js.constructorOf[T])
             case TypeApply(ctorOfTree, List(tpeArg)) if ctorOfTree.symbol == jsdefn.JSConstructorTag_materialize:
                 validateJSConstructorOf(tree, tpeArg)
                 ctorOf = ref(jsdefn.JSPackage_constructorOf).appliedToTypeTree(tpeArg)
                 ref(jsdefn.Runtime_newConstructorTag).appliedToType(tpeArg.tpe).appliedTo(ctorOf)
-            #[ Rewrite js.dynamicImport[T](body) into
-             *
-             * runtime.dynamicImport[T](
-             *   new DynamicImportThunk { def apply(): Any = body }
-             * )
-            ]#
+            # Rewrite js.dynamicImport[T](body) into
+            #
+            # runtime.dynamicImport[T](
+            #   new DynamicImportThunk { def apply(): Any = body }
+            # )
             case Apply(TypeApply(fun, List(tpeArg)), List(body)) if fun.symbol == jsdefn.JSPackage_dynamicImport:
                 span = tree.span
                 currentOwner = ctx.owner
@@ -357,14 +352,12 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                     if (not isJSNative and parentSym.`is`(Trait) and parentSym.hasAnnotation(jsdefn.JSNativeAnnot)):
                         report.error("Non-native JS types cannot directly extend native JS traits.", classDef)
                 case parentSym if parentSym == defn.DynamicClass: ()
-                #[ We have to allow scala.Dynamic to be able to define js.Dynamic
-                 * and similar constructs.
-                 * This causes the unsoundness filed as scala-js/scala-js#1385.
-                ]#
+                # We have to allow scala.Dynamic to be able to define js.Dynamic
+                # and similar constructs.
+                # This causes the unsoundness filed as scala-js/scala-js#1385.
                 case parentSym:
-                    #[ This is a Scala class or trait other than AnyRef and Dynamic,
-                     * which is never valid.
-                    ]#
+                    # This is a Scala class or trait other than AnyRef and Dynamic,
+                    # which is never valid.
                     report.error(em"{sym.name} extends {parentSym.fullName} which does not extend js.Any.", classDef)
             # Checks for non-native JS stuff
             if (not isJSNative):
@@ -414,10 +407,9 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                     # Check for overrides with different JS names - issue scala-js/scala-js#1983
                     if (overriding.jsCallingConvention != overridden.jsCallingConvention):
                         emitOverrideError("has a different JS calling convention")
-                    #[ Cannot override a non-@JSOptional with an @JSOptional. Unfortunately
-                     * at this point the symbols do not have @JSOptional yet, so we need
-                     * to detect whether it would be applied.
-                    ]#
+                    # Cannot override a non-@JSOptional with an @JSOptional. Unfortunately
+                    # at this point the symbols do not have @JSOptional yet, so we need
+                    # to detect whether it would be applied.
                     if (not isJSNative):
                         def isJSOptional(sym: Symbol): Boolean =
                             sym.owner.`is`(Trait) and not sym.`is`(Deferred) and not sym.isConstructor
@@ -467,10 +459,9 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                     )
 
             if (enclosingOwner `is` OwnerKind.JSNative):
-                #[ We cannot get here for @js.native vals and defs. That would mean we
-                 * have an @js.native val/def inside a JavaScript type, which is not
-                 * allowed and already caught in checkJSNativeDefinition().
-                ]#
+                # We cannot get here for @js.native vals and defs. That would mean we
+                # have an @js.native val/def inside a JavaScript type, which is not
+                # allowed and already caught in checkJSNativeDefinition().
                 assert(sym.isClass, s"undetected @js.native val or def {sym.fullName} inside JS type at {pos}")
                 for annot in sym.annotations:
                     annotSym = annot.symbol
@@ -553,13 +544,12 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                     case Apply(_, intArg :: Nil): Some(intArg)
 
                 defaultName = vd.name.getterName.encode.toString
-                #[ Construct the following tree
-                 *
-                 *   if (nextName != null && nextName.hasNext)
-                 *     nextName.next()
-                 *   else
-                 *     <defaultName>
-                ]#
+                # Construct the following tree
+                #
+                #   if (nextName != null && nextName.hasNext)
+                #     nextName.next()
+                #   else
+                #     <defaultName>
                 thisClass = vd.symbol.owner.asClass
                 nextNameTree = This(thisClass).select(enumDefn.Enumeration_nextName)
                 nullCompTree = nextNameTree.select(nme.NE).appliedTo(Literal(Constant(None)))
@@ -641,9 +631,8 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                         tree
                     )
                 case JSCallingConvention.Call:  # if sym.isDeferred
-                    #[ Allow an abstract `def apply` only if the owner is a plausible
-                     * JS function SAM trait.
-                    ]#
+                    # Allow an abstract `def apply` only if the owner is a plausible
+                    # JS function SAM trait.
                     owner = sym.owner
 
                     isPlausibleJSFunctionType =
@@ -698,9 +687,8 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             if (sym.hasAnnotation(defn.NativeAnnot)):
                 # Native methods are not allowed
                 report.error("Methods in a js.Any may not be @native", tree)
-            #[ In native JS types, there should not be any private member, except
-             * private[this] constructors.
-            ]#
+            # In native JS types, there should not be any private member, except
+            # private[this] constructors.
             if ((enclosingOwner `is` OwnerKind.JSNative) and isPrivateMaybeWithin(sym)):
                 if (sym.isClassConstructor):
                     if (not sym.isAllOf(PrivateLocal)):
@@ -734,9 +722,8 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                         # #12621
                         report.error("A non-native JS trait cannot have constructor parameters", tree)
                     else if (not sym.`is`(Deferred)):
-                        #[ Tell the back-end not to emit this thing. In fact, this only
-                         * matters for mixed-in members created from this member.
-                        ]#
+                        # Tell the back-end not to emit this thing. In fact, this only
+                        # matters for mixed-in members created from this member.
                         sym.addAnnotation(jsdefn.JSOptionalAnnot)
                         if (not sym.isSetter):
                             # Check that methods do not have parens
@@ -760,14 +747,13 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                 # enclosingOwner isnt OwnerKind.JSNonNative
                 # Check that the rhs is valid
 
-                #[ Ignore, i.e., allow:
-                 * - primary constructor
-                 * - all kinds of parameters
-                 * - setters
-                 * - default parameter getters (i.e., the default value of parameters)
-                 * - abstract members
-                 * - synthetic members (to avoid double errors with case classes, e.g. generated copy method)
-                ]#
+                # Ignore, i.e., allow:
+                # - primary constructor
+                # - all kinds of parameters
+                # - setters
+                # - default parameter getters (i.e., the default value of parameters)
+                # - abstract members
+                # - synthetic members (to avoid double errors with case classes, e.g. generated copy method)
 
                 # Force secondary ctor to have only a call to the primary ctor inside
                 match tree.rhs:
@@ -1091,10 +1077,9 @@ object PrepJSInterop:
             for annot in duplicates: report.error(badAnnotCountMsg, annot.tree)
             Some(result)
 
-    #[ Note that we consider @JSGlobalScope as a JS native loading spec because
-     * it's convenient for the purposes of PrepJSInterop. Actually @JSGlobalScope
-     * objects do not receive a JS loading spec in their IR.
-    ]#
+    # Note that we consider @JSGlobalScope as a JS native loading spec because
+    # it's convenient for the purposes of PrepJSInterop. Actually @JSGlobalScope
+    # objects do not receive a JS loading spec in their IR.
     private def isJSNativeLoadingSpecAnnot(sym: Symbol)(using Context): Boolean =
         sym == jsdefn.JSGlobalAnnot or sym == jsdefn.JSImportAnnot or sym == jsdefn.JSGlobalScopeAnnot
 

@@ -94,11 +94,10 @@ class CyclicReference(open val denot: SymDenotation, val optTrace: Array[CyclicR
         isMethod = unsafeFlags.`is`(Method)
         isVal = not isMethod and cycleSym.isTerm
 
-        #[ This CyclicReference might have arisen from asking for `m`'s type while trying to infer it.
-         * To try to diagnose this, walk the context chain searching for context in
-         * Mode.InferringReturnType for the innermost member without type
-         * annotations (!tree.tpt.typeOpt.exists).
-        ]#
+        # This CyclicReference might have arisen from asking for `m`'s type while trying to infer it.
+        # To try to diagnose this, walk the context chain searching for context in
+        # Mode.InferringReturnType for the innermost member without type
+        # annotations (!tree.tpt.typeOpt.exists).
         def errorMsg(cx: Context): Message =
             if (cx.mode `is` Mode.InferringReturnType):
                 match cx.tree:

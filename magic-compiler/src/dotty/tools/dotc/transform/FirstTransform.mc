@@ -82,10 +82,9 @@ class FirstTransform extends MiniPhase, SymTransformer:
         moduleClassDefs = mutable.Map.empty[Name, Tree]
         singleClassDefs = mutable.Map.empty[Name, Tree]
 
-        #[ Returns the result of reordering stats and prepending revPrefix in reverse order to it.
-         * The result of reorder is equivalent to reorder(stats, revPrefix) = revPrefix.reverse ::: reorder(stats, Nil).
-         * This implementation is tail recursive as long as the element is not a module TypeDef.
-        ]#
+        # Returns the result of reordering stats and prepending revPrefix in reverse order to it.
+        # The result of reorder is equivalent to reorder(stats, revPrefix) = revPrefix.reverse ::: reorder(stats, Nil).
+        # This implementation is tail recursive as long as the element is not a module TypeDef.
         def reorder(stats: List[Tree], revPrefix: List[Tree]): List[Tree] =
             match stats:
             case (stat: TypeDef) :: stats1 if stat.symbol.isClass:

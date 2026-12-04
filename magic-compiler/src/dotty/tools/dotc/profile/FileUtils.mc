@@ -1,16 +1,14 @@
 # Scala 2 compiler backport of https://github.com/scala/scala/pull/7364
 
-#[
-* Scala (https://www.scala-lang.org)
-*
-* Copyright EPFL and Lightbend, Inc.
-*
-* Licensed under Apache License 2.0
-* (http://www.apache.org/licenses/LICENSE-2.0).
-*
-* See the NOTICE file distributed with this work for
-  * additional information regarding copyright ownership.
-]#
+# Scala (https://www.scala-lang.org)
+#
+# Copyright EPFL and Lightbend, Inc.
+#
+# Licensed under Apache License 2.0
+# (http://www.apache.org/licenses/LICENSE-2.0).
+#
+# See the NOTICE file distributed with this work for
+# additional information regarding copyright ownership.
 
 # package dotty.tools.dotc.profile
 from java.io import BufferedWriter, IOException, OutputStreamWriter, Writer

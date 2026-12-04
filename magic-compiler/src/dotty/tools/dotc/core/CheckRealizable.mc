@@ -61,15 +61,13 @@ class CheckRealizable(using Context):
     def realizability(tp: Type): Realizability =
         """ The realizability status of given type `tp`"""
         match tp.dealias:
-        #[
-         * A `TermRef` for a path `p` is realizable if
-         * - `p`'s type is stable and realizable, or
-         * - its underlying path is idempotent (that is, *stable*), total, and not null.
-         * We don't check yet the "not null" clause: that will require null-safety checking.
-         *
-         * We assume that stability of tp.prefix is checked elsewhere, since that's necessary for the path to be legal in
-         * the first place.
-        ]#
+        # A `TermRef` for a path `p` is realizable if
+        # - `p`'s type is stable and realizable, or
+        # - its underlying path is idempotent (that is, *stable*), total, and not null.
+        # We don't check yet the "not null" clause: that will require null-safety checking.
+        #
+        # We assume that stability of tp.prefix is checked elsewhere, since that's necessary for the path to be legal in
+        # the first place.
         case (tp: TermRef):
             sym = tp.symbol
             lazy val tpInfoRealizable = realizability(tp.info)

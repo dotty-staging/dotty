@@ -52,7 +52,7 @@ from .dotty.tools.dotc.transform.DesugarSpecializedTraits import isTopClassOrNot
 from .dotty.tools.dotc.inlines.Inlines import InlineTraitState
 from .dotty.tools.dotc.core.Decorators import em
 
-#[ Represents an application methodSymbol[typeArguments](termArgs1)(termArgs2) etc ]#
+# Represents an application methodSymbol[typeArguments](termArgs1)(termArgs2) etc
 class MethodSpecialization(val methodSymbol: Symbol, val typeArgss: List[List[Tree]])(using Context):
     # Type parameters marked with Specialized
     val specializedTypeParams: List[Type] =

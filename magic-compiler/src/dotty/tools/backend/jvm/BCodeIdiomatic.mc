@@ -10,13 +10,10 @@ from .dotty.tools.dotc.ast import Positioned
 from .dotty.tools.dotc.core.Contexts import Context
 from .dotty.tools.dotc.util import NoSourcePosition
 
-#[
- *  A high-level facade to the ASM API for bytecode generation.
- *
- *  @author  Miguel Garcia, http://lamp.epfl.ch/~magarcia/ScalaCompilerCornerReloaded
- *  @version 1.0
- *
-]#
+#  A high-level facade to the ASM API for bytecode generation.
+#
+#  @author  Miguel Garcia, http://lamp.epfl.ch/~magarcia/ScalaCompilerCornerReloaded
+#  @version 1.0
 trait BCodeIdiomatic(callGraph: CallGraph):
     private val debugLevel = 3  # 0 -> no debug info; 1-> filename; 2-> lines; 3-> varnames
     val emitSource = debugLevel >= 1
@@ -33,9 +30,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
         #[protected]# def jmethod: asm.tree.MethodNode
         from .asm import Opcodes
 
-        #[
-         * can-multi-thread
-        ]#
+        # can-multi-thread
         def genPrimitiveNot(kind: BType): Unit =
             if (kind.isIntSizedType):
                 jmethod.visitInsn(Opcodes.ICONST_M1)
@@ -46,9 +41,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             else: raise new AssertionError(s"Impossible to negate an {kind}")
         end genPrimitiveNot
 
-        #[
-         * can-multi-thread
-        ]#
+        # can-multi-thread
         def genPrimitiveLogical(op: #[ LogicalOp ]# Int, kind: BType): Unit =
             from .ScalaPrimitivesOps import AND, OR, XOR
             match ((op, kind): @unchecked):
@@ -69,9 +62,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
                 if (kind != BOOL): emitT2T(INT, kind)
         # end of method genPrimitiveLogical()
 
-        #[
-         * can-multi-thread
-        ]#
+        # can-multi-thread
         def genPrimitiveShift(op: #[ ShiftOp ]# Int, kind: BType): Unit =
             from .ScalaPrimitivesOps import LSL, ASR, LSR
             match ((op, kind): @unchecked):
@@ -92,11 +83,10 @@ trait BCodeIdiomatic(callGraph: CallGraph):
                 emitT2T(INT, kind)
         # end of method genPrimitiveShift()
 
-        #[ Concatenate top N arguments on the stack with `StringConcatFactory#makeConcatWithConstants`
-         * (only works for JDK 9+)
-         *
-         * can-multi-thread
-        ]#
+        # Concatenate top N arguments on the stack with `StringConcatFactory#makeConcatWithConstants`
+        # (only works for JDK 9+)
+        #
+        # can-multi-thread
         def genIndyStringConcat(recipe: String, argTypes: Seq[asm.Type], constants: Seq[String], bTypes: KnownBTypes)(using Context): Unit =
             jmethod.visitInvokeDynamicInsn(
                 "makeConcatWithConstants",
@@ -105,14 +95,12 @@ trait BCodeIdiomatic(callGraph: CallGraph):
                 *(recipe +: constants)
             )
 
-        #[
-         * Emits one or more conversion instructions based on the types given as arguments.
-         *
-         * @param from The type of the value to be converted into another type.
-         * @param to   The type the value will be converted into.
-         *
-         * can-multi-thread
-        ]#
+        # Emits one or more conversion instructions based on the types given as arguments.
+        #
+        # @param from The type of the value to be converted into another type.
+        # @param to   The type the value will be converted into.
+        #
+        # can-multi-thread
         def emitT2T(`from`: BType, to: BType): Unit =
             assert(
                 `from`.isNonVoidPrimitiveType and to.isNonVoidPrimitiveType,
@@ -209,7 +197,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
         def newarray(elem: BType): Unit =
             match elem:
             case (c: RefBType):
-                #[ phantom type at play in `Array(null)`, SI-1513. On the other hand, Array(()) has element type `scala.runtime.BoxedUnit` which isObject. ]#
+                # phantom type at play in `Array(null)`, SI-1513. On the other hand, Array(()) has element type `scala.runtime.BoxedUnit` which isObject.
                 jmethod.visitTypeInsn(Opcodes.ANEWARRAY, c.classOrArrayType)
             case _:
                 assert(elem.isNonVoidPrimitiveType)
@@ -291,10 +279,9 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             if (tk == UNIT): jmethod.visitInsn(Opcodes.RETURN)
             else: emitTypeBased(JCodeMethodN.returnOpcodes, tk)
 
-        #[ Emits one of tableswitch or lookupswitch.
-         *
-         * can-multi-thread
-        ]#
+        # Emits one of tableswitch or lookupswitch.
+        #
+        # can-multi-thread
         def emitSWITCH(unsortedKeysAndBranches: List[(Int, asm.Label)], defaultBranch: asm.Label, minDensity: Double): Unit =
             keysAndBranches = unsortedKeysAndBranches.sortBy(_._1)
 
@@ -318,7 +305,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             keyMax = keysAndBranches.last._1
 
             val isDenseEnough: Boolean =
-                #[ Calculate in long to guard against overflow. TODO what overflow? ]#
+                # Calculate in long to guard against overflow. TODO what overflow?
                 val keyRangeD: Double = (keyMax.asInstanceOf[Long] - keyMin + 1).asInstanceOf[Double]
                 val klenD: Double = keysAndBranches.length
                 val kdensity: Double = klenD / keyRangeD
@@ -420,7 +407,7 @@ trait BCodeIdiomatic(callGraph: CallGraph):
             jmethod.visitTypeInsn(Opcodes.CHECKCAST, tk.classOrArrayType)
     # end of class JCodeMethodN
 
-    #[ Constant-valued val-members of JCodeMethodN at the companion object, so as to avoid re-initializing them multiple times. ]#
+    # Constant-valued val-members of JCodeMethodN at the companion object, so as to avoid re-initializing them multiple times.
     object JCodeMethodN:
         from .asm.Opcodes import *
         # ---------------- conversions ----------------

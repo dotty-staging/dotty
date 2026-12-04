@@ -113,10 +113,10 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         fixConstructor(init, interfaceSymbol)
         ClassDef(interfaceSymbol, DefDef(init.entered), Nil).withSpan(specialization.span)
 
-    #[ Fix constructor so that it:
-        1) Has correct generic type parameters
-        2) Returns the correct type corresponding to those type parameters applied
-        3) Has correct parameter names corresponding to targetParamNames ]#
+    # Fix constructor so that it:
+    #  1) Has correct generic type parameters
+    #  2) Returns the correct type corresponding to those type parameters applied
+    #  3) Has correct parameter names corresponding to targetParamNames
     private def fixConstructor(init: Symbol, cls: ClassSymbol, params: List[List[TermName]] = Nil)(using Context) =
         rt = cls.typeRef.appliedTo(cls.typeParams.map(_.typeRef))
 
@@ -211,7 +211,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
         val (objectParent, traitSpParent_, originalTraitSpecializedParent_) =
             getImplementationClassParents(specialization, interface)
 
-        #[ Apply Type Param Fix ]#
+        # Apply Type Param Fix
         val tpMap: Map[Type, Type] =
             specialization.unspecializedTypeParams.zip(cls.typeParams.map(_.typeRef)).toMap
 
@@ -228,7 +228,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                 override def apply(t: Type) =
                     specialization.specializedConstructorParamToArgumentTypeMap.applyOrElse(t, mapOver)
 
-        #[ Create constructor and setup constructor type ]#
+        # Create constructor and setup constructor type
         nonTypeParams = specialization.symbol.primaryConstructor.rawParamss.tail
         oldTypeParams = specialization.unspecializedConstructorParams
 
@@ -259,7 +259,7 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                     )
         fixConstructor(init, cls, valueParams.map(_.map(_.name.asTermName)))
 
-        #[ Build param accessors ]#
+        # Build param accessors
         paramAccessorss =
             valueParams.map: params =>
                 params.map: sym =>
@@ -270,11 +270,11 @@ class DesugarSpecializedTraits extends MiniPhase, IdentityDenotTransformer:
                     )
 
         paramAccessorss.foreach(_.foreach(cls.enter(_)))
-        #[ Build class def tree ]#
+        # Build class def tree
         newParamss = paramAccessorss.nestedMap(ref(_))
         newParams1 = if (newParamss.length == 1): newParamss ++ List(List()) else: newParamss
 
-        #[ Re-expand varargs parameters from Seq[T] to *T for passing into parent constructor ]#
+        # Re-expand varargs parameters from Seq[T] to *T for passing into parent constructor
         newParams2 =
             newParams1.nestedMap: param =>
                 if param.symbol.info.hasAnnotation(defn.RepeatedAnnot): ctx.typer.seqToRepeated(param) else: param

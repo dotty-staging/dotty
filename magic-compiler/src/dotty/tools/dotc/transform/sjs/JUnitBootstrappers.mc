@@ -128,11 +128,10 @@ class JUnitBootstrappers extends MiniPhase:
 
     private def genBootstrapper(testClass: ClassSymbol)(using Context): TypeDef =
         junitdefn = jsdefn.junit
-        #[ The name of the bootstrapper module. It is derived from the test class name by
-         * appending a specific suffix string mandated "by spec". It will indeed also be
-         * computed as such at run-time by the Scala.js JUnit Runtime support. Therefore,
-         * it must *not* be a dotc semantic name.
-        ]#
+        # The name of the bootstrapper module. It is derived from the test class name by
+        # appending a specific suffix string mandated "by spec". It will indeed also be
+        # computed as such at run-time by the Scala.js JUnit Runtime support. Therefore,
+        # it must *not* be a dotc semantic name.
         bootstrapperName = (testClass.name ++ "$scalajs$junit$bootstrapper").toTermName
         owner = testClass.owner
 

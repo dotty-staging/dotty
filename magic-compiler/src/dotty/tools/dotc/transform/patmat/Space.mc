@@ -31,34 +31,32 @@ from scala.collection import mutable
 from .SpaceEngine import *
 from .Space import Empty, IsSubspaceCacheKey, Or, Prod, Typ
 
-#[ Space logic for checking exhaustivity and unreachability of pattern matching
- *
- *  Space can be thought of as a set of possible values. A type or a pattern
- *  both refer to spaces. The space of a type is the values that inhabit the
- *  type. The space of a pattern is the values that can be covered by the
- *  pattern.
- *
- *  Space is recursively defined as follows:
- *
- *      1. `Empty` is a space
- *      2. For a type T, `Typ(T)` is a space
- *      3. A union of spaces `S1 | S2 | ...` is a space
- *      4. `Prod(S1, S2, ..., Sn)` is a product space.
- *
- *  For the problem of exhaustivity check, its formulation in terms of space is as follows:
- *
- *      Is the space Typ(T) a subspace of the union of space covered by all the patterns?
- *
- *  The problem of unreachable patterns can be formulated as follows:
- *
- *      Is the space covered by a pattern a subspace of the space covered by previous patterns?
- *
- *  Assumption:
- *    (1) One case class cannot be inherited directly or indirectly by another
- *        case class.
- *    (2) Inheritance of a case class cannot be well handled by the algorithm.
- *
-]#
+# Space logic for checking exhaustivity and unreachability of pattern matching
+#
+#  Space can be thought of as a set of possible values. A type or a pattern
+#  both refer to spaces. The space of a type is the values that inhabit the
+#  type. The space of a pattern is the values that can be covered by the
+#  pattern.
+#
+#  Space is recursively defined as follows:
+#
+#      1. `Empty` is a space
+#      2. For a type T, `Typ(T)` is a space
+#      3. A union of spaces `S1 | S2 | ...` is a space
+#      4. `Prod(S1, S2, ..., Sn)` is a product space.
+#
+#  For the problem of exhaustivity check, its formulation in terms of space is as follows:
+#
+#      Is the space Typ(T) a subspace of the union of space covered by all the patterns?
+#
+#  The problem of unreachable patterns can be formulated as follows:
+#
+#      Is the space covered by a pattern a subspace of the space covered by previous patterns?
+#
+#  Assumption:
+#    (1) One case class cannot be inherited directly or indirectly by another
+#        case class.
+#    (2) Inheritance of a case class cannot be well handled by the algorithm.
 
 sealed trait Space extends Showable:
     """ space definition"""

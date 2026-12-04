@@ -1,14 +1,12 @@
-#[
- * Scala (https://www.scala-lang.org)
- *
- * Copyright EPFL and Lightbend, Inc. dba Akka
- *
- * Licensed under Apache License 2.0
- * (http://www.apache.org/licenses/LICENSE-2.0).
- *
- * See the NOTICE file distributed with this work for
- * additional information regarding copyright ownership.
-]#
+# Scala (https://www.scala-lang.org)
+#
+# Copyright EPFL and Lightbend, Inc. dba Akka
+#
+# Licensed under Apache License 2.0
+# (http://www.apache.org/licenses/LICENSE-2.0).
+#
+# See the NOTICE file distributed with this work for
+# additional information regarding copyright ownership.
 
 # package dotty.tools
 # package backend.jvm
@@ -221,12 +219,10 @@ class LocalOptimizer(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownB
         budget = AnalysisBudget(settings.optAnalysisBudget)
         def withinBudget[T](noChange: T)(optimization: => T): T = budget.run(method, noChange)(optimization)
 
-        #[
-         * Runs the optimizations that depend on each other in a loop until reaching a fixpoint. See
-         * comment in class [[LocalOpt]].
-         *
-         * Returns a pair of booleans (codeChanged, requireEliminateUnusedLocals).
-        ]#
+        # Runs the optimizations that depend on each other in a loop until reaching a fixpoint. See
+        # comment in class [[LocalOpt]].
+        #
+        # Returns a pair of booleans (codeChanged, requireEliminateUnusedLocals).
         def removalRound(requestNullness: Boolean, requestDCE: Boolean, requestBoxUnbox: Boolean, requestCopyProp: Boolean, requestStaleStores: Boolean, requestRedundantCasts: Boolean, requestPushPop: Boolean, requestStoreLoad: Boolean, maxRecursion: Int = 10): (Boolean, Boolean) =
             if (maxRecursion == 0): return (False, False)
             traceIfChanged("beforeMethodOpt")

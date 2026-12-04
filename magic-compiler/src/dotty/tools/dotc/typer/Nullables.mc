@@ -322,12 +322,12 @@ object Nullables:
             refSym.isMutableVarOrAccessor and refOwner.isTerm and recur(ctx.owner)  # if it is immutable, we don't need to check the rest conditions
 
     extension (tree: Tree):
-        #[ The `tree` with added nullability attachment ]#
+        # The `tree` with added nullability attachment
         def withNotNullInfo(info: NotNullInfo)(using Context): {tree} =
             if ctx.explicitNulls and not info.isEmpty: tree.putAttachment(NNInfo, info)
             tree
 
-        #[ Collect the nullability info from parts of `tree` ]#
+        # Collect the nullability info from parts of `tree`
         def collectNotNullInfo(using Context): NotNullInfo =
             match tree:
             case Typed(expr, _): expr.notNullInfo
@@ -340,7 +340,7 @@ object Nullables:
                 # Other cases are handled specially in typer.
                 NotNullInfo.empty
 
-        #[ The nullability info of `tree` ]#
+        # The nullability info of `tree`
         def notNullInfo(using Context): NotNullInfo =
             if not ctx.explicitNulls: NotNullInfo.empty
             else:
@@ -352,7 +352,7 @@ object Nullables:
                     tree1.withNotNullInfo(nnInfo)
                     nnInfo
 
-        #[ The nullability info of `tree`, assuming it is a condition that evaluates to `c` ]#
+        # The nullability info of `tree`, assuming it is a condition that evaluates to `c`
         def notNullInfoIf(c: Boolean)(using Context): NotNullInfo =
             cond = tree.notNullConditional
             if cond.isEmpty: tree.notNullInfo

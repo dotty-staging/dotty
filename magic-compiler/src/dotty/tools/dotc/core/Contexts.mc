@@ -326,25 +326,23 @@ object Contexts:
 
         # `creationTrace`-related code. To enable, uncomment the code below and the
         # call to `setCreationTrace()` in this file.
-        #[
-        /** If -Ydebug is on, the top of the stack trace where this context
-         *  was created, otherwise `null`.
-         */
-        private var creationTrace: Array[StackTraceElement] = uninitialized
-
-        private def setCreationTrace() =
-          creationTrace = (new Throwable).getStackTrace().take(20)
-
-        /** Print all enclosing context's creation stacktraces */
-        def printCreationTraces() = {
-          println("=== context creation trace =======")
-          for (ctx <- outersIterator) {
-            println(s">>>>>>>>> $ctx")
-            if (ctx.creationTrace != null) println(ctx.creationTrace.mkString("\n"))
-          }
-          println("=== end context creation trace ===")
-        }
-        ]#
+        #/** If -Ydebug is on, the top of the stack trace where this context
+        #  was created, otherwise `null`.
+        #/
+        #private var creationTrace: Array[StackTraceElement] = uninitialized
+        #
+        #private def setCreationTrace() =
+        #creationTrace = (new Throwable).getStackTrace().take(20)
+        #
+        #/** Print all enclosing context's creation stacktraces */
+        #def printCreationTraces() = {
+        #println("=== context creation trace =======")
+        #for (ctx <- outersIterator) {
+        #  println(s">>>>>>>>> $ctx")
+        #  if (ctx.creationTrace != null) println(ctx.creationTrace.mkString("\n"))
+        #}
+        #println("=== end context creation trace ===")
+        #}
 
         def reporter: Reporter = typerState.reporter
         """ The current reporter"""
@@ -388,14 +386,14 @@ object Contexts:
             """ Is this a context for typechecking an inlined body?"""
             typer.isInstanceOf[(_: Inliner).InlineTyper]
 
-        #[* The next outer context whose tree is a template or package definition
-         *  Note: Currently unused
-        def enclTemplate: Context = {
-          var c = this
-          while (c != NoContext && !c.tree.isInstanceOf[Template[?]] && !c.tree.isInstanceOf[PackageDef[?]])
-            c = c.outer
-          c
-        }]#
+        # The next outer context whose tree is a template or package definition
+        #  Note: Currently unused
+        #def enclTemplate: Context = {
+        #var c = this
+        #while (c != NoContext && !c.tree.isInstanceOf[Template[?]] && !c.tree.isInstanceOf[PackageDef[?]])
+        #  c = c.outer
+        #c
+        #}
 
         def superCallContext: Context =
             """ The context for a supercall. This context is used for elaborating
@@ -579,13 +577,12 @@ object Contexts:
             But keep the typerstate, this one has to be set explicitly if needed.
         """
 
-    #[* A condensed context provides only a small memory footprint over
-     *  a Context base, and therefore can be stored without problems in
-     *  long-lived objects.
-    abstract class CondensedContext extends Context {
-      override def condensed = this
-    }
-    ]#
+    # A condensed context provides only a small memory footprint over
+    #  a Context base, and therefore can be stored without problems in
+    #  long-lived objects.
+    #abstract class CondensedContext extends Context {
+    #override def condensed = this
+    #}
 
     class FreshContext(base: ContextBase) extends Context(base):
         """ A fresh context allows selective modification

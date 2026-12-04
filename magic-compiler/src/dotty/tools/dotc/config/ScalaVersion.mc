@@ -1,5 +1,4 @@
-#[ @author  James Iry
-]#
+# @author  James Iry
 # package dotty.tools
 # package dotc.config
 from scala.annotation.internal import sharable

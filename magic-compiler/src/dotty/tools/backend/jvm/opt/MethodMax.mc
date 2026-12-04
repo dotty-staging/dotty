@@ -68,18 +68,17 @@ object MethodMax:
                 tcb = tcbIt.next()
                 enqInsn(tcb.handler, 1)
                 if (maxStack == 0): maxStack := 1
-            #[ Subroutines are jumps, historically used for `finally` (https://www.artima.com/underthehood/finally.html)
-             *   - JSR pushes the return address (next instruction) on the stack and jumps to a label
-             *   - The subroutine typically saves the address to a local variable (ASTORE x)
-             *   - The subroutine typically jumps back to the return address using `RET x`, where `x` is the local variable
-             *
-             * However, the JVM spec does not require subroutines to `RET x` to their caller, they could return back to an
-             * outer subroutine caller (nested subroutines), or `RETURN`, or use a static jump. Static analysis of subroutines
-             * is therefore complex (https://www21.in.tum.de/~kleing/papers/KleinW-TPHOLS03.pdf).
-             *
-             * The asm.Analyzer however makes the assumption that subroutines only occur in the shape emitted by early
-             * javac, i.e., `RET` always returns to the next enclosing caller. So we do that as well.
-            ]#
+            # Subroutines are jumps, historically used for `finally` (https://www.artima.com/underthehood/finally.html)
+            #   - JSR pushes the return address (next instruction) on the stack and jumps to a label
+            #   - The subroutine typically saves the address to a local variable (ASTORE x)
+            #   - The subroutine typically jumps back to the return address using `RET x`, where `x` is the local variable
+            #
+            # However, the JVM spec does not require subroutines to `RET x` to their caller, they could return back to an
+            # outer subroutine caller (nested subroutines), or `RETURN`, or use a static jump. Static analysis of subroutines
+            # is therefore complex (https://www21.in.tum.de/~kleing/papers/KleinW-TPHOLS03.pdf).
+            #
+            # The asm.Analyzer however makes the assumption that subroutines only occur in the shape emitted by early
+            # javac, i.e., `RET` always returns to the next enclosing caller. So we do that as well.
 
             enq(0)
             while (top != -1):

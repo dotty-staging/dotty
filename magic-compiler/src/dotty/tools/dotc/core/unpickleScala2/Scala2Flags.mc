@@ -1,7 +1,6 @@
-#[ NSC -- new Scala compiler
- * Copyright 2005-2013 LAMP/EPFL
- * @author  Martin Odersky
-]#
+# NSC -- new Scala compiler
+# Copyright 2005-2013 LAMP/EPFL
+# @author  Martin Odersky
 
 # package dotty.tools
 # package dotc

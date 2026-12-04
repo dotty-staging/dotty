@@ -715,7 +715,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
         (formal, span) =>
             from .ManifestKind import *
 
-            #[ Creates a tree that calls the factory method called constructor in object scala.reflect.Manifest ]#
+            # Creates a tree that calls the factory method called constructor in object scala.reflect.Manifest
             def factoryManifest(constructor: TermName, tparg: Type, args: *Tree): Tree =
                 if args.contains(EmptyTree): EmptyTree
                 else:
@@ -723,7 +723,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                     applyOverloaded(ref(factory), constructor, args.toList, tparg :: Nil, Types.WildcardType).withSpan:
                         span
 
-            #[ Creates a tree representing one of the singleton manifests.]#
+            # Creates a tree representing one of the singleton manifests.
             def singletonManifest(name: TermName) =
                 ref(defn.ManifestFactoryModule).select(name).ensureApplied.withSpan(span)
 

@@ -3,9 +3,8 @@
 # It is convenient to be able to pretty-print the API from Dotty itself to test
 # the sbt phase without having to run sbt.
 
-#[ sbt -- Simple Build Tool
- * Copyright 2010 Mark Harrah
-]#
+# sbt -- Simple Build Tool
+# Copyright 2010 Mark Harrah
 # package dotty.tools.dotc
 # package sbt
 from .xsbti.api import *

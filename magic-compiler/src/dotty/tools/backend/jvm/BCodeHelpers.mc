@@ -30,13 +30,10 @@ from .tpd import *
 from .dotty.tools.dotc.config import ScalaSettingsProperties
 from .dotty.tools.dotc.util import NoSourcePosition
 
-#[
- *  Encapsulates functionality to convert Scala AST Trees into ASM ClassNodes.
- *
- *  @author  Miguel Garcia, http://lamp.epfl.ch/~magarcia/ScalaCompilerCornerReloaded
- *  @version 1.0
- *
-]#
+#  Encapsulates functionality to convert Scala AST Trees into ASM ClassNodes.
+#
+#  @author  Miguel Garcia, http://lamp.epfl.ch/~magarcia/ScalaCompilerCornerReloaded
+#  @version 1.0
 trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     # OK to cache because it won't change across Contexts
     private var cachedClassfileVersion: Int | Null := None
@@ -93,9 +90,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     requiredClass("java.lang.annotation.RetentionPolicy").linkedClass.requiredValue("RUNTIME")
             cachedAnnotationRetentionRuntime.nn
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         def emitAnnotations(cw: asm.ClassVisitor, annotations: List[Annotation])(using Context): Unit =
             for annot in annotations:
                 if shouldEmitAnnotation(annot):
@@ -104,9 +99,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     av = cw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
                     emitAssocs(av, assocs)
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         def emitAnnotations(mw: asm.MethodVisitor, annotations: List[Annotation])(using Context): Unit =
             for annot in annotations:
                 if shouldEmitAnnotation(annot):
@@ -115,9 +108,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     av = mw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
                     emitAssocs(av, assocs)
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         def emitAnnotations(fw: asm.FieldVisitor, annotations: List[Annotation])(using Context): Unit =
             for annot in annotations:
                 if shouldEmitAnnotation(annot):
@@ -126,18 +117,14 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                     av = fw.visitAnnotation(bTypeLoader.bTypeFromType(typ).descriptor, isRuntimeVisible(annot))
                     emitAssocs(av, assocs)
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         def emitParamNames(jmethod: asm.MethodVisitor, params: List[Symbol])(using Context): Unit =
             for param in params:
                 var access := asm.Opcodes.ACC_FINAL
                 if param.`is`(Artifact): access |= asm.Opcodes.ACC_SYNTHETIC
                 jmethod.visitParameter(param.name.mangledString, access)
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         def emitParamAnnotations(jmethod: asm.MethodVisitor, pannotss: List[List[Annotation]])(using Context): Unit =
             annotationss = pannotss.map(_.filter(shouldEmitAnnotation))
             if (annotationss.forall(_.isEmpty)): return
@@ -214,18 +201,16 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
 
                 for arg in flatArgs: emitArgument(arrAnnotV, None, arg)
                 arrAnnotV.visitEnd()
-            #[
-                  case sb @ ScalaSigBytes(bytes) =>
-                    // see http://www.scala-lang.org/sid/10 (Storage of pickled Scala signatures in class files)
-                    // also JVMS Sec. 4.7.16.1 The element_value structure and JVMS Sec. 4.4.7 The CONSTANT_Utf8_info Structure.
-                    if (sb.fitsInOneString) {
-                      av.visit(name, BCodeUtils.strEncode(sb))
-                    } else {
-                      val arrAnnotV: asm.AnnotationVisitor = av.visitArray(name)
-                      for(arg <- BCodeUtils.arrEncode(sb)) { arrAnnotV.visit(name, arg) }
-                      arrAnnotV.visitEnd()
-                    }          // for the lazy val in ScalaSigBytes to be GC'ed, the invoker of emitAnnotations() should hold the ScalaSigBytes in a method-local var that doesn't escape.
-            ]#
+            #    case sb @ ScalaSigBytes(bytes) =>
+            #      // see http://www.scala-lang.org/sid/10 (Storage of pickled Scala signatures in class files)
+            #      // also JVMS Sec. 4.7.16.1 The element_value structure and JVMS Sec. 4.4.7 The CONSTANT_Utf8_info Structure.
+            #      if (sb.fitsInOneString) {
+            #        av.visit(name, BCodeUtils.strEncode(sb))
+            #      } else {
+            #        val arrAnnotV: asm.AnnotationVisitor = av.visitArray(name)
+            #        for(arg <- BCodeUtils.arrEncode(sb)) { arrAnnotV.visit(name, arg) }
+            #        arrAnnotV.visitEnd()
+            #      }          // for the lazy val in ScalaSigBytes to be GC'ed, the invoker of emitAnnotations() should hold the ScalaSigBytes in a method-local var that doesn't escape.
             case Apply(constr, args) as t if t.tpe.classSymbol.`is`(JavaAnnotation):
                 typ = t.tpe.classSymbol.denot.info
                 assocs = assocsFromApply(t)
@@ -269,10 +254,9 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
     end BCAnnotGen
 
     object BCForwardersGen:
-        #[ Add a forwarder for method m. Used only from addForwarders().
-         *
-         * must-single-thread
-        ]#
+        # Add a forwarder for method m. Used only from addForwarders().
+        #
+        # must-single-thread
         private def addForwarder(jclass: asm.ClassVisitor, module: Symbol, m: Symbol, isSynthetic: Boolean)(using Context): Unit =
             moduleName = bTypeLoader.classBTypeFromSymbol(module).internalName
             methodInfo = module.thisType.memberInfo(m)
@@ -280,10 +264,9 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
 
             # val paramNames     = 0 until paramJavaTypes.length.map("x_" + _)
 
-            #[ Forwarders must not be marked final,
-             *  as the JVM will not allow redefinition of a final static method,
-             *  and we don't know what classes might be subclassing the companion class.  See SI-4827.
-            ]#
+            # Forwarders must not be marked final,
+            #  as the JVM will not allow redefinition of a final static method,
+            #  and we don't know what classes might be subclassing the companion class.  See SI-4827.
             # TODO: evaluate the other flags we might be dropping on the floor here.
             flags =
                 asm.Opcodes.ACC_PUBLIC | asm.Opcodes.ACC_STATIC | (if (m.`is`(JavaVarargs)): asm.Opcodes.ACC_VARARGS else: 0) | (if (isSynthetic): asm.Opcodes.ACC_SYNTHETIC else: 0)
@@ -343,13 +326,12 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             mirrorMethod.visitMaxs(0, 0)  # just to follow protocol, dummy arguments
             mirrorMethod.visitEnd()
 
-        #[ Add forwarders for all methods defined in `module` that don't conflict
-         *  with methods in the companion class of `module`. A conflict arises when
-         *  a method with the same name is defined both in a class and its companion object:
-         *  method signature is not taken into account.
-         *
-         * must-single-thread
-        ]#
+        # Add forwarders for all methods defined in `module` that don't conflict
+        #  with methods in the companion class of `module`. A conflict arises when
+        #  a method with the same name is defined both in a class and its companion object:
+        #  method signature is not taken into account.
+        #
+        # must-single-thread
         def addForwarders(jclass: asm.ClassVisitor, jclassName: String, moduleClass: Symbol)(using Context): Unit =
             assert(moduleClass.`is`(ModuleClass), moduleClass)
             report.debuglog(s"Dumping mirror class for object: {moduleClass}")
@@ -390,21 +372,19 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 tp.memberBasedOnFlags(name, required, excluded).alternatives.sortBy(_.signature)(using Signature.lexicographicOrdering).map:
                     _.symbol
 
-        #[
-         * Quoting from JVMS 4.7.5 The Exceptions Attribute
-         *   "The Exceptions attribute indicates which checked exceptions a method may throw.
-         *    There may be at most one Exceptions attribute in each method_info structure."
-         *
-         * The contents of that attribute are determined by the `String[] exceptions` argument to ASM's ClassVisitor.visitMethod()
-         * This method returns such list of internal names.
-         *
-         * must-single-thread
-        ]#
+        # Quoting from JVMS 4.7.5 The Exceptions Attribute
+        #   "The Exceptions attribute indicates which checked exceptions a method may throw.
+        #    There may be at most one Exceptions attribute in each method_info structure."
+        #
+        # The contents of that attribute are determined by the `String[] exceptions` argument to ASM's ClassVisitor.visitMethod()
+        # This method returns such list of internal names.
+        #
+        # must-single-thread
         def getExceptions(excs: List[Annotation])(using Context): List[String] =
             [bTypeLoader.classBTypeFromSymbol(TypeErasure.erasure(exc).classSymbol).internalName for case ThrownException(exc) in excs.distinct]
     end BCForwardersGen
 
-    #[ builder of mirror classes ]#
+    # builder of mirror classes
     class JMirrorBuilder:
         private val EMPTY_STRING_ARRAY = Array.empty[String]
 
@@ -418,14 +398,13 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 )
                 None
 
-        #[ Generate a mirror class for a top-level module. A mirror class is a class
-         *  containing only static methods that forward to the corresponding method
-         *  on the MODULE instance of the given Scala object.  It will only be
-         *  generated if there is no companion class: if there is, an attempt will
-         *  instead be made to add the forwarder methods to the companion class.
-         *
-         *  must-single-thread
-        ]#
+        # Generate a mirror class for a top-level module. A mirror class is a class
+        #  containing only static methods that forward to the corresponding method
+        #  on the MODULE instance of the given Scala object.  It will only be
+        #  generated if there is no companion class: if there is, an attempt will
+        #  instead be made to add the forwarder methods to the companion class.
+        #
+        #  must-single-thread
         private def genMirrorClass(moduleClass: Symbol)(using Context): asm.tree.ClassNode =
             assert(moduleClass.`is`(ModuleClass))
             assert(moduleClass.companionClass == NoSymbol, moduleClass)

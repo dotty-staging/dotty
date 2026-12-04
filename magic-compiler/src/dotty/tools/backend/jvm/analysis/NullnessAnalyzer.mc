@@ -1,14 +1,12 @@
-#[
- * Scala (https://www.scala-lang.org)
- *
- * Copyright EPFL and Lightbend, Inc. dba Akka
- *
- * Licensed under Apache License 2.0
- * (http://www.apache.org/licenses/LICENSE-2.0).
- *
- * See the NOTICE file distributed with this work for
- * additional information regarding copyright ownership.
-]#
+# Scala (https://www.scala-lang.org)
+#
+# Copyright EPFL and Lightbend, Inc. dba Akka
+#
+# Licensed under Apache License 2.0
+# (http://www.apache.org/licenses/LICENSE-2.0).
+#
+# See the NOTICE file distributed with this work for
+# additional information regarding copyright ownership.
 
 # package dotty.tools
 # package backend.jvm
@@ -20,21 +18,19 @@ from .org.objectweb.asm.tree import *
 from .org.objectweb.asm import Opcodes, Type
 from .dotty.tools.backend.jvm.BCodeUtils import setValue, stackTop
 from .NullnessAnalyzer import NullnessAnalyzerImpl
-#[*
- * See the package object `analysis` for details on the ASM analysis framework.
- *
- * Some notes on nullness analysis.
- *
- * For an instance method, `this` is non-null at entry. So we have to return a NotNull value when
- * the analyzer is initializing the first frame of a method (see above). This required a change of
- * the analyzer: before it would simply call `interpreter.newValue`, where we don't have the
- * required context. See https://github.com/scala/scala-asm/commit/8133d75032.
- *
- * After some operations we know that a certain value is not null (e.g. the receiver of an instance
- * call). However, the receiver is a value on the stack and consumed while interpreting the
- * instruction - so we can only gain some knowledge if we know that the receiver was an alias of
- * some other local variable or stack slot. Therefore, we use the AliasingFrame class.
-]#
+# See the package object `analysis` for details on the ASM analysis framework.
+#
+# Some notes on nullness analysis.
+#
+# For an instance method, `this` is non-null at entry. So we have to return a NotNull value when
+# the analyzer is initializing the first frame of a method (see above). This required a change of
+# the analyzer: before it would simply call `interpreter.newValue`, where we don't have the
+# required context. See https://github.com/scala/scala-asm/commit/8133d75032.
+#
+# After some operations we know that a certain value is not null (e.g. the receiver of an instance
+# call). However, the receiver is a value on the stack and consumed while interpreting the
+# instruction - so we can only gain some knowledge if we know that the receiver was an alias of
+# some other local variable or stack slot. Therefore, we use the AliasingFrame class.
 
 # the only possible value of size two
 

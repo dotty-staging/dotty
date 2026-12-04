@@ -199,34 +199,33 @@ object Semantic:
             be avoided as a template may have the same location as its single
             statement body. Macros may also create incorrect locations.
         """
-        #[* Cache for expressions
-         *
-         *  Value -> Tree -> Value
-         *
-         *  The first key is the value of `this` for the expression.
-         *
-         *  We do not need the heap in the key, because the value of an expression
-         *  is only determined by the value of `this`. The heap is immutable: the
-         *  abstract values for object fields never change within one iteration.
-         *  The initial abstraction of a field is always a safe over-approximation
-         *  thanks to monotonicity of initialization states.
-         *
-         *  If the heap is unstable in an iteration, the cache should also be
-         *  unstable. This is because all values stored in the heap are also present
-         *  in the cache. Therefore, we only need to track whether the cache is
-         *  stable between two iterations.
-         *
-         *  The heap is not part of the fixed point computation -- we throw the
-         *  unstable heap from last iteration away. In contrast, we use the unstable
-         *  output cache from the last iteration as input for the next iteration.
-         *  This is safe because the heap is determined by the cache -- it is a
-         *  "local" data to the computing function, conceptually. Local data is
-         *  always safe be discarded.
-         *
-         *  Now, if a fixed point is reached, the local data contains stable data
-         *  that could be reused to check other classes. We employ this trick to
-         *  improve performance of the analysis.
-        ]#
+        # Cache for expressions
+        #
+        #  Value -> Tree -> Value
+        #
+        #  The first key is the value of `this` for the expression.
+        #
+        #  We do not need the heap in the key, because the value of an expression
+        #  is only determined by the value of `this`. The heap is immutable: the
+        #  abstract values for object fields never change within one iteration.
+        #  The initial abstraction of a field is always a safe over-approximation
+        #  thanks to monotonicity of initialization states.
+        #
+        #  If the heap is unstable in an iteration, the cache should also be
+        #  unstable. This is because all values stored in the heap are also present
+        #  in the cache. Therefore, we only need to track whether the cache is
+        #  stable between two iterations.
+        #
+        #  The heap is not part of the fixed point computation -- we throw the
+        #  unstable heap from last iteration away. In contrast, we use the unstable
+        #  output cache from the last iteration as input for the next iteration.
+        #  This is safe because the heap is determined by the cache -- it is a
+        #  "local" data to the computing function, conceptually. Local data is
+        #  always safe be discarded.
+        #
+        #  Now, if a fixed point is reached, the local data contains stable data
+        #  that could be reused to check other classes. We employ this trick to
+        #  improve performance of the analysis.
 
         private type Heap = Map[Ref, Objekt]
         """ The heap for abstract objects

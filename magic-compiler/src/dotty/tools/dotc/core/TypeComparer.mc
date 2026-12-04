@@ -686,19 +686,18 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     def compareTypeLambda: Boolean =
                         match tp1.stripTypeVar:
                         case (tp1: HKTypeLambda):
-                            #[ Don't compare bounds of lambdas under language:Scala2, or t2994 will fail.
-                             * The issue is that, logically, bounds should compare contravariantly,
-                             * but that would invalidate a pattern exploited in t2994:
-                             *
-                             *    [X0 <: Number] -> Number   <:<    [X0] -> Any
-                             *
-                             * Under the new scheme, `[X0] -> Any` is NOT a kind that subsumes
-                             * all other bounds. You'd have to write `[X0 >: Any <: Nothing] -> Any` instead.
-                             * This might look weird, but is the only logically correct way to do it.
-                             *
-                             * Note: it would be nice if this could trigger a migration warning, but I
-                             * am not sure how, since the code is buried so deep in subtyping logic.
-                            ]#
+                            # Don't compare bounds of lambdas under language:Scala2, or t2994 will fail.
+                            # The issue is that, logically, bounds should compare contravariantly,
+                            # but that would invalidate a pattern exploited in t2994:
+                            #
+                            #    [X0 <: Number] -> Number   <:<    [X0] -> Any
+                            #
+                            # Under the new scheme, `[X0] -> Any` is NOT a kind that subsumes
+                            # all other bounds. You'd have to write `[X0 >: Any <: Nothing] -> Any` instead.
+                            # This might look weird, but is the only logically correct way to do it.
+                            #
+                            # Note: it would be nice if this could trigger a migration warning, but I
+                            # am not sure how, since the code is buried so deep in subtyping logic.
                             def boundsOK =
                                 migrateTo3
                                 or tp1.typeParams.corresponds(tp2.typeParams)((tparam1, tparam2) => isSubType(tparam2.paramInfo.subst(tp2, tp1), tparam1.paramInfo))
@@ -1162,7 +1161,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                                 )
                             else: otherTycon
 
-                        #[* Break the i24537 cycle when neither the comparison nor its constraint changes. ]#
+                        # Break the i24537 cycle when neither the comparison nor its constraint changes.
                         guardAppliedTypeParamRef(tycon, args, other, fromBelow):
                             rollbackConstraintsUnless:
                                 (assumedTrue(tycon) or directionalIsSubType(tycon, adaptedTycon))
@@ -2805,17 +2804,16 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                             if optGadtBounds != None: disjointnessBoundary(optGadtBounds.hi)
                             else: disjointnessBoundary(tp.superTypeNormalized)
                 case AppliedType(tycon: TypeRef, targs) as tp if tycon.symbol.isClass:
-                    #[ The theory says we should just return `tp` here. However, due to how
-                     * baseType works (called from `isBaseTypeWithDisjointArguments`),
-                     * it can create infinitely growing towers of `AnnotatedType`s. This
-                     * defeats the infinite recursion detection with the `pending` set.
-                     * Therefore, we eagerly remove all non-refining annotations. We are
-                     * allowed to do that because they don't affect subtyping (so cannot
-                     * create an ill-kinded `AppliedType`) and would anyway be stripped
-                     * later on by the recursive calls to `provablyDisjoint`, though
-                     * `disjointnessBoundary`).
-                     * See tests/pos/provably-disjoint-infinite-recursion-1.scala for an example.
-                    ]#
+                    # The theory says we should just return `tp` here. However, due to how
+                    # baseType works (called from `isBaseTypeWithDisjointArguments`),
+                    # it can create infinitely growing towers of `AnnotatedType`s. This
+                    # defeats the infinite recursion detection with the `pending` set.
+                    # Therefore, we eagerly remove all non-refining annotations. We are
+                    # allowed to do that because they don't affect subtyping (so cannot
+                    # create an ill-kinded `AppliedType`) and would anyway be stripped
+                    # later on by the recursive calls to `provablyDisjoint`, though
+                    # `disjointnessBoundary`).
+                    # See tests/pos/provably-disjoint-infinite-recursion-1.scala for an example.
                     tp.derivedAppliedType(
                         tycon,
                         targs.mapConserve(_.stripAnnots(keep = _.symbol.derivesFrom(defn.RefiningAnnotationClass)))
@@ -2846,10 +2844,9 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
             match (disjointnessBoundary(tp1), disjointnessBoundary(tp2)):
             # Infinite recursion detection
             case pair if pending != None and pending.contains(pair): False
-            #[ Nothing is not a class type in the spec but dotc represents it as if it were one.
-             * Get it out of the way early to avoid mistakes (see for example #20897).
-             * Nothing ⋔ T and T ⋔ Nothing for all T.
-            ]#
+            # Nothing is not a class type in the spec but dotc represents it as if it were one.
+            # Get it out of the way early to avoid mistakes (see for example #20897).
+            # Nothing ⋔ T and T ⋔ Nothing for all T.
             case (tp1, tp2) if tp1.isExactlyNothing or tp2.isExactlyNothing: True
             # Cases where there is an intersection or union on the right
             case (tp1, tp2: OrType):
@@ -2861,10 +2858,9 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                 provablyDisjoint(tp1.tp1, tp2, pending) and provablyDisjoint(tp1.tp2, tp2, pending)
             case (tp1: AndType, tp2):
                 provablyDisjoint(tp1.tp1, tp2, pending) or provablyDisjoint(tp1.tp2, tp2, pending)
-            #[ Handle AnyKind now for the same reason as Nothing above: it is not a real class type.
-             * Other than the rules with Nothing, unions and intersections, there is structurally
-             * no rule such that AnyKind ⋔ T or T ⋔ AnyKind for any T.
-            ]#
+            # Handle AnyKind now for the same reason as Nothing above: it is not a real class type.
+            # Other than the rules with Nothing, unions and intersections, there is structurally
+            # no rule such that AnyKind ⋔ T or T ⋔ AnyKind for any T.
             case (tp1, tp2) if tp1.isDirectRef(AnyKindClass) or tp2.isDirectRef(AnyKindClass): False
             # Cases involving type lambdas
             case (tp1: HKTypeLambda, tp2: HKTypeLambda):
@@ -2872,34 +2868,31 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                 or provablyDisjoint(tp1.resultType, tp2.resultType, pending)
             case (tp1: HKTypeLambda, tp2): True
             case (tp1, tp2: HKTypeLambda): True
-            #[ Cases where both are unique values (enum cases or constant types)
-             *
-             * When both are TermRef's, we look at the symbols. We do not try to
-             * prove disjointness based on the prefixes.
-             *
-             * Otherwise, we know everything there is to know about them our two types.
-             * Therefore, a direct subtype test is enough to decide disjointness.
-            ]#
+            # Cases where both are unique values (enum cases or constant types)
+            #
+            # When both are TermRef's, we look at the symbols. We do not try to
+            # prove disjointness based on the prefixes.
+            #
+            # Otherwise, we know everything there is to know about them our two types.
+            # Therefore, a direct subtype test is enough to decide disjointness.
             case (tp1: TermRef, tp2: TermRef): tp1.symbol != tp2.symbol
             case (tp1: ConstantType, tp2: ConstantType): tp1.value != tp2.value
             case (tp1: SingletonType, tp2: SingletonType): True  # a TermRef and a ConstantType, in either direction
-            #[ Cases where one is a unique value and the other a possibly-parameterized
-             * class type. Again, we do not look at prefixes, so we test whether the
-             * unique value derives from the class.
-            ]#
+            # Cases where one is a unique value and the other a possibly-parameterized
+            # class type. Again, we do not look at prefixes, so we test whether the
+            # unique value derives from the class.
             case (tp1: SingletonType, tp2): not tp1.derivesFrom(tp2.classSymbol, defaultIfUnknown = True)
             case (tp1, tp2: SingletonType): not tp2.derivesFrom(tp1.classSymbol, defaultIfUnknown = True)
-            #[ Now both sides are possibly-parameterized class types `p.C[Ts]` and `q.D[Us]`.
-             *
-             * First, we try to show that C and D are entirely disjoint, independently
-             * of the type arguments, based on their `final` status and `class` status.
-             *
-             * Otherwise, we look at all the common baseClasses of tp1 and tp2, and
-             * try to find one common base class `E` such that `baseType(tp1, E)` and
-             * `baseType(tp2, E)` can be proven disjoint based on the type arguments.
-             *
-             * Regardless, we do not look at prefixes.
-            ]#
+            # Now both sides are possibly-parameterized class types `p.C[Ts]` and `q.D[Us]`.
+            #
+            # First, we try to show that C and D are entirely disjoint, independently
+            # of the type arguments, based on their `final` status and `class` status.
+            #
+            # Otherwise, we look at all the common baseClasses of tp1 and tp2, and
+            # try to find one common base class `E` such that `baseType(tp1, E)` and
+            # `baseType(tp2, E)` can be proven disjoint based on the type arguments.
+            #
+            # Regardless, we do not look at prefixes.
             case (tp1, tp2) as tpPair:
                 cls1 = tp1.classSymbol.asClass
                 cls2 = tp2.classSymbol.asClass
@@ -2926,17 +2919,15 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                 def existsCommonBaseTypeWithDisjointArguments: Boolean =
                     ctx.handleRecursive("check if there is a common base type with disjoint arguments of", () => i"{tp1} {tp2}"):
                         if not typeArgsMatch(tp1, cls1) or not typeArgsMatch(tp2, cls2):
-                            #[ We have an unapplied polymorphic class type or otherwise not star-kinded one.
-                             * This does not happen with match types, but happens when coming from the Space engine.
-                             * In that case, we cannot prove disjointness based on type arguments.
-                            ]#
+                            # We have an unapplied polymorphic class type or otherwise not star-kinded one.
+                            # This does not happen with match types, but happens when coming from the Space engine.
+                            # In that case, we cannot prove disjointness based on type arguments.
                             False
                         else:
-                            #[ We search among the common base classes of `cls1` and `cls2`.
-                             * We exclude any base class that is an ancestor of one of the other base classes:
-                             * they are useless, since anything discovered at their level would also be discovered at
-                             * the level of the descendant common base class.
-                            ]#
+                            # We search among the common base classes of `cls1` and `cls2`.
+                            # We exclude any base class that is an ancestor of one of the other base classes:
+                            # they are useless, since anything discovered at their level would also be discovered at
+                            # the level of the descendant common base class.
                             innerPending = if pending != None: pending else: mutable.Set.empty[(Type, Type)]
                             innerPending += tpPair
                             cls2BaseClassSet = SymDenotations.BaseClassSet(cls2.classDenot.baseClasses)

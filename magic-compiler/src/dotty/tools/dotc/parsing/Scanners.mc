@@ -222,7 +222,7 @@ object Scanners:
            definitions with their own docstrings.
         """
 
-        #[ A Buffer for comments ]#
+        # A Buffer for comments
         private val commentBuf = new mutable.ListBuffer[Comment]
 
         def comments: List[Comment] = commentBuf.toList
@@ -1471,14 +1471,14 @@ object Scanners:
             case COLONfollow | COLONeol: "':'"
             case _: if debugTokenStream: showTokenDetailed(token) else: showToken(token)
 
-        #[ Resume normal scanning after XML ]#
+        # Resume normal scanning after XML
         def resume(lastTokenData: TokenData): Unit =
             self.copyFrom(lastTokenData)
             if (next.token != EMPTY and not ctx.reporter.hasErrors):
                 error(em"unexpected end of input: possible missing '}}' in XML block")
             nextToken()
 
-        #[ Initialization: read first char, then first token ]#
+        # Initialization: read first char, then first token
         nextChar()
         nextToken()
         currentRegion := topLevelRegion(indentWidth(offset))

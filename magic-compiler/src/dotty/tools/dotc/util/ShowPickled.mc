@@ -245,27 +245,25 @@ object ShowPickled:
                     )
 
         for i in 0 `until` index.length: printEntry(i)
-#[
- *
-  def fromFile(path: String) = fromBytes(io.File(path).toByteArray)
-  def fromName(name: String) = fromBytes(scalaSigBytesForPath(name) getOrElse Array())
-  def fromBytes(data: => Array[Byte]): Option[PickleBuffer] =
-    try Some(new PickleBuffer(data, 0, data.length))
-    catch { case _: Exception => None }
-
-  def show(what: String, pickle: PickleBuffer) = {
-    Console.println(what)
-    val saved = pickle.readIndex
-    pickle.readIndex = 0
-    printFile(pickle, Console.out)
-    pickle.readIndex = saved
-  }
-
-  def main(args: Array[String]) {
-    args foreach { arg =>
-      (fromFile(arg) `orElse` fromName(arg)) match {
-        case Some(pb) => show(arg + ":", pb)
-        case _        => Console.println("Cannot read " + arg)
-      }
-    }
-  }]#
+#def fromFile(path: String) = fromBytes(io.File(path).toByteArray)
+#def fromName(name: String) = fromBytes(scalaSigBytesForPath(name) getOrElse Array())
+#def fromBytes(data: => Array[Byte]): Option[PickleBuffer] =
+#  try Some(new PickleBuffer(data, 0, data.length))
+#  catch { case _: Exception => None }
+#
+#def show(what: String, pickle: PickleBuffer) = {
+#  Console.println(what)
+#  val saved = pickle.readIndex
+#  pickle.readIndex = 0
+#  printFile(pickle, Console.out)
+#  pickle.readIndex = saved
+#}
+#
+#def main(args: Array[String]) {
+#  args foreach { arg =>
+#    (fromFile(arg) `orElse` fromName(arg)) match {
+#      case Some(pb) => show(arg + ":", pb)
+#      case _        => Console.println("Cannot read " + arg)
+#    }
+#  }
+#}

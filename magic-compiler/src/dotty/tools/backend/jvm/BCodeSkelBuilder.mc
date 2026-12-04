@@ -27,12 +27,8 @@ from .dotty.tools.dotc.transform import Mixin
 from .tpd import *
 from scala.compiletime import uninitialized
 
-#[
- *
- *  @author  Miguel Garcia, http://lamp.epfl.ch/~magarcia/ScalaCompilerCornerReloaded/
- *  @version 1.0
- *
-]#
+#  @author  Miguel Garcia, http://lamp.epfl.ch/~magarcia/ScalaCompilerCornerReloaded/
+#  @version 1.0
 trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
     class BTypesStack:
         # Anecdotally, growing past 16 to 32 is common; growing past 32 is rare
@@ -107,25 +103,23 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         """ The value is ATHROW'n."""
     end LoadDestination
 
-    #[
-     * There's a dedicated PlainClassBuilder for each CompilationUnit,
-     * which simplifies the initialization of per-class data structures in `genPlainClass()` which in turn delegates to `initJClass()`
-     *
-     * The entry-point to emitting bytecode instructions is `genDefDef()` where the per-method data structures are initialized,
-     * including `resetMethodBookkeeping()` and `initJMethod()`.
-     * Once that's been done, and assuming the method being visited isn't abstract, `emitNormalMethodBody()` populates
-     * the ASM MethodNode instance with ASM AbstractInsnNodes.
-     *
-     * Given that CleanUp delivers trees that produce values on the stack,
-     * the entry-point to all-things instruction-emit is `genLoad()`.
-     * There, an operation taking N arguments results in recursively emitting instructions to lead each of them,
-     * followed by emitting instructions to process those arguments (to be found at run-time on the operand-stack).
-     *
-     * In a few cases the above recipe deserves more details, as provided in the documentation for:
-     *   - `genLoadTry()`
-     *   - `genSynchronized()
-     *   - `jumpDest` , `cleanups` , `labelDefsAtOrUnder`
-    ]#
+    # There's a dedicated PlainClassBuilder for each CompilationUnit,
+    # which simplifies the initialization of per-class data structures in `genPlainClass()` which in turn delegates to `initJClass()`
+    #
+    # The entry-point to emitting bytecode instructions is `genDefDef()` where the per-method data structures are initialized,
+    # including `resetMethodBookkeeping()` and `initJMethod()`.
+    # Once that's been done, and assuming the method being visited isn't abstract, `emitNormalMethodBody()` populates
+    # the ASM MethodNode instance with ASM AbstractInsnNodes.
+    #
+    # Given that CleanUp delivers trees that produce values on the stack,
+    # the entry-point to all-things instruction-emit is `genLoad()`.
+    # There, an operation taking N arguments results in recursively emitting instructions to lead each of them,
+    # followed by emitting instructions to process those arguments (to be found at run-time on the operand-stack).
+    #
+    # In a few cases the above recipe deserves more details, as provided in the documentation for:
+    #   - `genLoadTry()`
+    #   - `genSynchronized()
+    #   - `jumpDest` , `cleanups` , `labelDefsAtOrUnder`
     abstract class PlainSkelBuilder:
         # Strangely I can't find this in the asm code 255, but reserving 1 for "this"
         private inline val MaximumJvmParameters = 254
@@ -138,7 +132,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         # keep track of interfaces that are used in super calls, as they need to be directly inherited even if they are also indirectly inherited
         val superCallTargets = mutable.LinkedHashSet.empty[ClassBType]
 
-        #[ ---------------- idiomatic way to ask questions to typer ---------------- ]#
+        # ---------------- idiomatic way to ask questions to typer ----------------
 
         def paramTKs(app: Apply)(using Context): List[BType] =
             if app.args.isEmpty: Nil
@@ -151,7 +145,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         def symInfoTK(sym: Symbol)(using Context): BType = bTypeLoader.bTypeFromType(sym.info)  # this tracks mentioned inner classes (in innerClassBufferASM)
         def tpeTK(tree: Tree)(using Context): BType = bTypeLoader.bTypeFromType(tree.tpe)
 
-        #[ ---------------- helper utils for generating classes and fields ---------------- ]#
+        # ---------------- helper utils for generating classes and fields ----------------
 
         def genPlainClass(cd0: TypeDef)(using Context): ClassNode1 =
             match (cd0: @unchecked):
@@ -282,30 +276,28 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 cnode
         # end of method genPlainClass()
 
-        #[
-        * Add:
-        *
-        * private static Object $deserializeLambda$(SerializedLambda l) {
-        *   try return indy[scala.runtime.LambdaDeserialize.bootstrap, targetMethodGroup$0](l)
-        *   catch {
-        *     case i: IllegalArgumentException =>
-        *       try return indy[scala.runtime.LambdaDeserialize.bootstrap, targetMethodGroup$1](l)
-        *       catch {
-        *         case i: IllegalArgumentException =>
-        *           ...
-        *             return indy[scala.runtime.LambdaDeserialize.bootstrap, targetMethodGroup${NUM_GROUPS-1}](l)
-        *       }
-        *   }
-        * }
-        *
-        * We use invokedynamic here to enable caching within the deserializer without needing to
-        * host a static field in the enclosing class. This allows us to add this method to interfaces
-        * that define lambdas in default methods.
-        *
-        * SI-10232 we can't pass arbitrary number of method handles to the final varargs parameter of the bootstrap
-        * method due to a limitation in the JVM. Instead, we emit a separate invokedynamic bytecode for each group of target
-        * methods.
-        ]#
+        # Add:
+        #
+        # private static Object $deserializeLambda$(SerializedLambda l) {
+        #   try return indy[scala.runtime.LambdaDeserialize.bootstrap, targetMethodGroup$0](l)
+        #   catch {
+        #     case i: IllegalArgumentException =>
+        #       try return indy[scala.runtime.LambdaDeserialize.bootstrap, targetMethodGroup$1](l)
+        #       catch {
+        #         case i: IllegalArgumentException =>
+        #           ...
+        #             return indy[scala.runtime.LambdaDeserialize.bootstrap, targetMethodGroup${NUM_GROUPS-1}](l)
+        #       }
+        #   }
+        # }
+        #
+        # We use invokedynamic here to enable caching within the deserializer without needing to
+        # host a static field in the enclosing class. This allows us to add this method to interfaces
+        # that define lambdas in default methods.
+        #
+        # SI-10232 we can't pass arbitrary number of method handles to the final varargs parameter of the bootstrap
+        # method due to a limitation in the JVM. Instead, we emit a separate invokedynamic bytecode for each group of target
+        # methods.
         private def addLambdaDeserialize(classNode: ClassNode, serializableLambdas: List[Handle])(using Context): Unit =
             if serializableLambdas.isEmpty: return
             cw = classNode
@@ -353,18 +345,14 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             emitLambdaDeserializeIndy(groups(numGroups - 1).toIndexedSeq)
             mv.visitInsn(Opcodes.ARETURN)
 
-        #[
-         *  Add public static final field serialVersionUID with value `id`
-         *
-         *  can-multi-thread
-        ]#
+        #  Add public static final field serialVersionUID with value `id`
+        #
+        #  can-multi-thread
         private def addSerialVUID(id: Long, jclass: asm.ClassVisitor): Unit =
             # add static serialVersionUID field if `clasz` annotated with `@SerialVersionUID(uid: Long)`
             jclass.visitField(asm.Opcodes.ACC_PRIVATE | asm.Opcodes.ACC_STATIC | asm.Opcodes.ACC_FINAL, "serialVersionUID", "J", None, #[ no java-generic-signature ]# java.lang.Long.valueOf(id)).visitEnd()
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         private def initJClass(jclass: asm.ClassVisitor)(using Context): Unit =
             ps = claszSymbol.info.parents
 
@@ -388,20 +376,19 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
 
             interfaceNames0 = interfaces.iterator.map(_.internalName).toList
 
-            #[ To avoid deadlocks when combining objects, lambdas and multi-threading,
-             * lambdas in objects are compiled to instance methods of the module class
-             * instead of static methods (see tests/run/deadlock.scala and
-             * https://github.com/scala/scala-dev/issues/195 for details).
-             * This has worked well for us so far but this is problematic for
-             * serialization: serializing a lambda requires serializing all the values
-             * it captures, if this lambda is in an object, this means serializing the
-             * enclosing object, which fails if the object does not extend
-             * Serializable.
-             * Because serializing objects is basically free since #5775, it seems like
-             * the simplest solution is to simply make all objects Serializable, this
-             * certainly seems preferable to deadlocks.
-             * This cannot be done earlier because Scala.js would not like it (#9596).
-            ]#
+            # To avoid deadlocks when combining objects, lambdas and multi-threading,
+            # lambdas in objects are compiled to instance methods of the module class
+            # instead of static methods (see tests/run/deadlock.scala and
+            # https://github.com/scala/scala-dev/issues/195 for details).
+            # This has worked well for us so far but this is problematic for
+            # serialization: serializing a lambda requires serializing all the values
+            # it captures, if this lambda is in an object, this means serializing the
+            # enclosing object, which fails if the object does not extend
+            # Serializable.
+            # Because serializing objects is basically free since #5775, it seems like
+            # the simplest solution is to simply make all objects Serializable, this
+            # certainly seems preferable to deadlocks.
+            # This cannot be done earlier because Scala.js would not like it (#9596).
             interfaceNames =
                 if (claszSymbol.`is`(ModuleClass) and not interfaceNames0.contains("java/io/Serializable")):
                     interfaceNames0 :+ "java/io/Serializable"
@@ -479,13 +466,11 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         object bc extends JCodeMethodN:
             override #[protected]# def jmethod = self[PlainSkelBuilder].mnode
 
-        #[ ---------------- Part 1 of program points, ie Labels in the ASM world ---------------- ]#
+        # ---------------- Part 1 of program points, ie Labels in the ASM world ----------------
 
-        #[
-         *  A jump is represented as a Return node whose `from` symbol denotes a Labeled's Bind node, the target of the jump.
-         *  The `jumpDest` map is used to find the `LoadDestination` at the end of the `Labeled` block, as well as the
-         *  corresponding expected type. The `LoadDestination` can never be `FallThrough` here.
-        ]#
+        #  A jump is represented as a Return node whose `from` symbol denotes a Labeled's Bind node, the target of the jump.
+        #  The `jumpDest` map is used to find the `LoadDestination` at the end of the `Labeled` block, as well as the
+        #  corresponding expected type. The `LoadDestination` can never be `FallThrough` here.
         var jumpDest: immutable.Map[#[ Labeled ]# Symbol, (BType, LoadDestination)] := immutable.Map.empty
 
         def registerJumpDest(labelSym: Symbol, expectedType: BType, dest: LoadDestination)(using Context): Unit =
@@ -513,35 +498,33 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 raise new AssertionError(s"unknown label symbol, for label at: {labelSym.span}")
             )
 
-        #[
-         *  A program point may be lexically nested (at some depth)
-         *    (a) in the try-clause of a try-with-finally expression
-         *    (b) in a synchronized block.
-         *  Each of the constructs above establishes a "cleanup block" to execute upon
-         *  both normal-exit, early-return, and abrupt-termination of the instructions it encloses.
-         *
-         *  The `cleanups` LIFO queue represents the nesting of active (for the current program point)
-         *  pending cleanups. For each such cleanup an asm.Label indicates the start of its cleanup-block.
-         *  At any given time during traversal of the method body,
-         *  the head of `cleanups` denotes the cleanup-block for the closest enclosing try-with-finally or synchronized-expression.
-         *
-         *  `cleanups` is used:
-         *
-         *    (1) upon visiting a Return statement.
-         *        In case of pending cleanups, we can't just emit a RETURN instruction, but must instead:
-         *          - store the result (if any) in `earlyReturnVar`, and
-         *          - jump to the next pending cleanup.
-         *        See `genReturn()`
-         *
-         *    (2) upon emitting a try-with-finally or a synchronized-expr,
-         *        In these cases, the targets of the above jumps are emitted,
-         *        provided an early exit was actually encountered somewhere in the protected clauses.
-         *        See `genLoadTry()` and `genSynchronized()`
-         *
-         *  The code thus emitted for jumps and targets covers the early-return case.
-         *  The case of abrupt (ie exceptional) termination is covered by exception handlers
-         *  emitted for that purpose as described in `genLoadTry()` and `genSynchronized()`.
-        ]#
+        #  A program point may be lexically nested (at some depth)
+        #    (a) in the try-clause of a try-with-finally expression
+        #    (b) in a synchronized block.
+        #  Each of the constructs above establishes a "cleanup block" to execute upon
+        #  both normal-exit, early-return, and abrupt-termination of the instructions it encloses.
+        #
+        #  The `cleanups` LIFO queue represents the nesting of active (for the current program point)
+        #  pending cleanups. For each such cleanup an asm.Label indicates the start of its cleanup-block.
+        #  At any given time during traversal of the method body,
+        #  the head of `cleanups` denotes the cleanup-block for the closest enclosing try-with-finally or synchronized-expression.
+        #
+        #  `cleanups` is used:
+        #
+        #    (1) upon visiting a Return statement.
+        #        In case of pending cleanups, we can't just emit a RETURN instruction, but must instead:
+        #          - store the result (if any) in `earlyReturnVar`, and
+        #          - jump to the next pending cleanup.
+        #        See `genReturn()`
+        #
+        #    (2) upon emitting a try-with-finally or a synchronized-expr,
+        #        In these cases, the targets of the above jumps are emitted,
+        #        provided an early exit was actually encountered somewhere in the protected clauses.
+        #        See `genLoadTry()` and `genSynchronized()`
+        #
+        #  The code thus emitted for jumps and targets covers the early-return case.
+        #  The case of abrupt (ie exceptional) termination is covered by exception handlers
+        #  emitted for that purpose as described in `genLoadTry()` and `genSynchronized()`.
         var cleanups: List[asm.Label] := Nil
 
         def registerCleanup(finCleanup: asm.Label | Null): Unit =
@@ -555,20 +538,18 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 )
                 cleanups := cleanups.tail
 
-        #[ ---------------- local variables and params ---------------- ]#
+        # ---------------- local variables and params ----------------
 
         case class Local(tk: BType, name: String, idx: Int, isSynth: Boolean)
 
-        #[
-         * Bookkeeping for method-local vars and method-params.
-         *
-         * TODO: use fewer slots. local variable slots are never re-used in separate blocks.
-         * In the following example, x and y could use the same slot.
-         *   def foo() = {
-         *     { val x = 1 }
-         *     { val y = "a" }
-         *   }
-        ]#
+        # Bookkeeping for method-local vars and method-params.
+        #
+        # TODO: use fewer slots. local variable slots are never re-used in separate blocks.
+        # In the following example, x and y could use the same slot.
+        #   def foo() = {
+        #     { val x = 1 }
+        #     { val y = "a" }
+        #   }
         object locals:
             private val slots = mutable.Map.empty[Symbol, Local]  # (local-or-param-sym -> Local(BType, name, idx, isSynth))
             private var nxtIdx := -1  # next available index for local-var
@@ -580,9 +561,8 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             def contains(locSym: Symbol): Boolean = slots.contains(locSym)
             def apply(locSym: Symbol): Local = slots.apply(locSym)
 
-            #[ Make a fresh local variable, ensuring a unique name.
-             * The invoker must make sure inner classes are tracked for the sym's tpe.
-            ]#
+            # Make a fresh local variable, ensuring a unique name.
+            # The invoker must make sure inner classes are tracked for the sym's tpe.
             def makeLocal(tk: BType, name: String, tpe: Type, pos: Span)(using Context): Symbol =
                 locSym = newSymbol(methSymbol, name.toTermName, Synthetic, tpe, NoSymbol, pos)
                 makeLocal(locSym, tk)
@@ -628,7 +608,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 val Local(tk, _, idx, _) = slots(locSym)
                 bc.load(idx, tk)
 
-        #[ ---------------- Part 2 of program points, ie Labels in the ASM world ---------------- ]#
+        # ---------------- Part 2 of program points, ie Labels in the ASM world ----------------
 
         # bookkeeping the scopes of non-synthetic local vars, to emit debug info (`emitVars`).
         var varsInScope: List[(Symbol, asm.Label)] | Null := None  # (local-var-sym -> start-of-scope)
@@ -692,29 +672,28 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             stack.clear()
             lastEmittedLineNr := -1
 
-        #[ ---------------- top-down traversal invoking ASM Tree API along the way ---------------- ]#
+        # ---------------- top-down traversal invoking ASM Tree API along the way ----------------
 
         def gen(tree: Tree)(using Context): Unit =
             match tree:
             case tpd.EmptyTree: ()
             case ValDef(name, tpt, rhs): ()  # fields are added in `genPlainClass()`, via `addClassFields()`
             case (dd: DefDef):
-                #[ First generate a static forwarder if this is a non-private
-                 * trait method. This is required for super calls to this method, which
-                 * go through the static forwarder in order to work around limitations
-                 * of the JVM.
-                 *
-                 * For the $init$ method, we must not leave it as a default method, but
-                 * instead we must put the whole body in the static method. If we leave
-                 * it as a default method, Java classes cannot extend Scala classes that
-                 * extend several Scala traits, since they then inherit unrelated default
-                 * $init$ methods. See #8599. scalac does the same thing.
-                 *
-                 * In theory, this would go in a separate MiniPhase, but it would have to
-                 * sit in a MegaPhase of its own between GenSJSIR and GenBCode, so the cost
-                 * is not worth it. We directly do it in this back-end instead, which also
-                 * kind of makes sense because it is JVM-specific.
-                ]#
+                # First generate a static forwarder if this is a non-private
+                # trait method. This is required for super calls to this method, which
+                # go through the static forwarder in order to work around limitations
+                # of the JVM.
+                #
+                # For the $init$ method, we must not leave it as a default method, but
+                # instead we must put the whole body in the static method. If we leave
+                # it as a default method, Java classes cannot extend Scala classes that
+                # extend several Scala traits, since they then inherit unrelated default
+                # $init$ methods. See #8599. scalac does the same thing.
+                #
+                # In theory, this would go in a separate MiniPhase, but it would have to
+                # sit in a MegaPhase of its own between GenSJSIR and GenBCode, so the cost
+                # is not worth it. We directly do it in this back-end instead, which also
+                # kind of makes sense because it is JVM-specific.
                 sym = dd.symbol
 
                 needsStaticImplMethod =
@@ -731,9 +710,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 tree.body.foreach(gen)
             case _: raise new AssertionError(s"Illegal tree in gen: {tree}")
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         private def initJMethod(flags: Int, params: List[Symbol])(using Context): Unit =
             mdesc = bTypeLoader.methodBTypeFromSymbol(methSymbol).descriptor
             jgensig = BCSignatureGen.getGenericSignature(methSymbol, mdesc)
@@ -801,17 +778,16 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             forwarderDef = makeStaticForwarder(dd)
             genDefDef(forwarderDef)
 
-        #[ Generates a synthetic static forwarder for a trait method.
-         * For a method such as
-         *   def foo(...args: Ts): R
-         * in trait X, we generate the following method:
-         *   static def foo$($this: X, ...args: Ts): R =
-         *     invokespecial $this.X::foo(...args)
-         * We force an invokespecial with the attachment UseInvokeSpecial. It is
-         * necessary to make sure that the call will not follow overrides of foo()
-         * in subtraits and subclasses, since the whole point of this forward is to
-         * encode super calls.
-        ]#
+        # Generates a synthetic static forwarder for a trait method.
+        # For a method such as
+        #   def foo(...args: Ts): R
+        # in trait X, we generate the following method:
+        #   static def foo$($this: X, ...args: Ts): R =
+        #     invokespecial $this.X::foo(...args)
+        # We force an invokespecial with the attachment UseInvokeSpecial. It is
+        # necessary to make sure that the call will not follow overrides of foo()
+        # in subtraits and subclasses, since the whole point of this forward is to
+        # encode super calls.
         private def makeStaticForwarder(dd: DefDef)(using Context): DefDef =
             # !!!
             # This logic is somewhat duplicated in the inline info definition, which is not very clean,

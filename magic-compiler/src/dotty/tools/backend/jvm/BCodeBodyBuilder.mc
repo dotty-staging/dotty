@@ -26,16 +26,10 @@ from .tpd import *
 from .SymbolUtils import witness *
 from .dotty.tools.dotc.util import SrcPos
 
-#[
- *
- *  @author  Miguel Garcia, http://lamp.epfl.ch/~magarcia/ScalaCompilerCornerReloaded/
- *  @version 1.0
- *
-]#
+#  @author  Miguel Garcia, http://lamp.epfl.ch/~magarcia/ScalaCompilerCornerReloaded/
+#  @version 1.0
 trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder:
-    #[
-     * Functionality to build the body of ASM MethodNode, except for `synchronized` and `try` expressions.
-    ]#
+    # Functionality to build the body of ASM MethodNode, except for `synchronized` and `try` expressions.
     abstract class PlainBodyBuilder extends PlainSkelBuilder:
         private object DesugaredSelect:
             private val desugared = new java.util.IdentityHashMap[Type, tpd.Select]
@@ -56,7 +50,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 case (t: Ident): cached(t).map(c => (c.qualifier, c.name))
                 case _: `None`
 
-        #[ ---------------- helper utils for generating methods and code ---------------- ]#
+        # ---------------- helper utils for generating methods and code ----------------
 
         def emit(opc: Int): Unit = mnode.visitInsn(opc)
 
@@ -70,11 +64,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             case UNIT: ()
             case _: emit(asm.Opcodes.ACONST_NULL)
 
-        #[
-         * Emits code that adds nothing to the operand stack.
-         * Two main cases: `tree` is an assignment,
-         * otherwise an `adapt()` to UNIT is performed if needed.
-        ]#
+        # Emits code that adds nothing to the operand stack.
+        # Two main cases: `tree` is an assignment,
+        # otherwise an `adapt()` to UNIT is performed if needed.
         def genStat(tree: Tree)(using Context): Unit =
             lineNumber(tree)
             match tree:
@@ -106,7 +98,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     bc.store(idx, tk)
             case _: genLoad(tree, UNIT)
 
-        #[ Generate code for primitive arithmetic operations. ]#
+        # Generate code for primitive arithmetic operations.
         def genArithmeticOp(tree: Tree, code: Int)(using Context): BType =
             match tree:
             case Apply(DesugaredSelect(larg, _) as fun, args):
@@ -151,7 +143,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 lineNumber(tree)
                 resKind
 
-        #[ Generate primitive array operations. ]#
+        # Generate primitive array operations.
         def genArrayOp(tree: Tree, code: Int, expectedType: BType)(using Context): BType =
             match tree:
             case Apply(DesugaredSelect(arrayObj, _), args):
@@ -253,11 +245,11 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             genLoad(tree, generatedType)
             generatedType
 
-        #[ Generate code for trees that produce values on the stack ]#
+        # Generate code for trees that produce values on the stack
         def genLoad(tree: Tree, expectedType: BType)(using Context): Unit =
             genLoadTo(tree, expectedType, LoadDestination.FallThrough)
 
-        #[ Generate code for trees that produce values, sent to a given `LoadDestination`. ]#
+        # Generate code for trees that produce values, sent to a given `LoadDestination`.
         def genLoadTo(tree: Tree, expectedType: BType, dest: LoadDestination)(using Context): Unit =
             var generatedType: BType | Null := expectedType
             var generatedDest := LoadDestination.FallThrough
@@ -265,8 +257,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             match tree:
             case ValDef(_, _, _) as tree:
                 sym = tree.symbol
-                #[ most of the time, !locals.contains(sym), unless the current activation of genLoad() is being called
-                   while duplicating a finalizer that contains this ValDef. ]#
+                # most of the time, !locals.contains(sym), unless the current activation of genLoad() is being called
+                # while duplicating a finalizer that contains this ValDef.
                 loc = locals.getOrMakeLocal(sym)
                 val Local(tk, _, idx, isSynth) = loc
                 if (tree.rhs == tpd.EmptyTree): emitZeroOf(tk) else: genLoad(tree.rhs, tk)
@@ -427,21 +419,15 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
         # ---------------- field load and store ----------------
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         def fieldLoad(field: Symbol, hostClass: Symbol | Null = None)(using Context): Unit =
             fieldOp(field, isLoad = True, hostClass)
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         def fieldStore(field: Symbol, hostClass: Symbol | Null = None)(using Context): Unit =
             fieldOp(field, isLoad = False, hostClass)
 
-        #[
-         * must-single-thread
-        ]#
+        # must-single-thread
         private def fieldOp(field: Symbol, isLoad: Boolean, specificReceiver: Symbol | Null)(using Context): Unit =
             useSpecificReceiver = specificReceiver != None and not field.isScalaStatic
 
@@ -461,11 +447,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
         # ---------------- emitting constant values ----------------
 
-        #[
-         * For ClazzTag:
-         *   must-single-thread
-         * Otherwise it's safe to call from multiple threads.
-        ]#
+        # For ClazzTag:
+        #   must-single-thread
+        # Otherwise it's safe to call from multiple threads.
         private def genConstant(const: Constant, pos: SrcPos)(using Context): Unit =
             match (const.tag: @switch):
             case BooleanTag: bc.boolconst(const.booleanValue)
@@ -538,10 +522,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 # return from labeled
                 assert(fromSym.`is`(LabelFlag), fromSym)
                 assert(not fromSym.`is`(Method), fromSym)
-                #[ TODO At the moment, we disregard cleanups, because by construction we don't have return-from-labels
-                 * that cross cleanup boundaries. However, in theory such crossings are valid, so we should take care
-                 * of them.
-                ]#
+                # TODO At the moment, we disregard cleanups, because by construction we don't have return-from-labels
+                # that cross cleanup boundaries. However, in theory such crossings are valid, so we should take care
+                # of them.
                 val (exprExpectedType, exprDest) = findJumpDest(fromSym)
                 genLoadTo(expr, exprExpectedType, exprDest)
         # end of genReturn()
@@ -618,10 +601,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     ctx.source.atSpan(app.span)
                 )
             if (argsSize < dims):
-                #[ In one step:
-                 *   elemKind = new BType(BType.ARRAY, arr.off + argsSize, arr.len - argsSize)
-                 * however the above does not enter a TypeName for each nested arrays in chrs.
-                ]#
+                # In one step:
+                #   elemKind = new BType(BType.ARRAY, arr.off + argsSize, arr.len - argsSize)
+                # however the above does not enter a TypeName for each nested arrays in chrs.
                 for i in args.length `until` dims: elemKind := ArrayBType(elemKind)
             genLoadArguments(args, List.fill(args.size)(INT))
             match (argsSize #[: @switch]#):
@@ -818,10 +800,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             stack.pop(3)
             generatedType
 
-        #[ A Match node contains one or more case clauses, each case clause lists one or more
-         * Int/String values to use as keys, and a code block. The exception is the "default" case
-         * clause which doesn't list any key (there is exactly one of these per match).
-        ]#
+        # A Match node contains one or more case clauses, each case clause lists one or more
+        # Int/String values to use as keys, and a code block. The exception is the "default" case
+        # clause which doesn't list any key (there is exactly one of these per match).
         private def emitThrowMatchError(pos: Positioned)(using Context): Unit =
             bc.newobj("scala/MatchError")
             bc.dup(bTypes.ObjectRef)
@@ -845,12 +826,11 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     else: (expectedType, None, dest)
                 # Only two possible selector types exist in `Match` trees at this point: Int and String
                 if (tpeTK(selector) == INT):
-                    #[ On a first pass over the case clauses, we flatten the keys and their
-                     * targets (the latter represented with asm.Labels). That representation
-                     * allows JCodeMethodV to emit a lookupswitch or a tableswitch.
-                     *
-                     * On a second pass, we emit the switch blocks, one for each different target.
-                    ]#
+                    # On a first pass over the case clauses, we flatten the keys and their
+                    # targets (the latter represented with asm.Labels). That representation
+                    # allows JCodeMethodV to emit a lookupswitch or a tableswitch.
+                    #
+                    # On a second pass, we emit the switch blocks, one for each different target.
 
                     var flatKeysAndTargets: List[(Int, asm.Label)] := Nil
                     var default: asm.Label | Null := None
@@ -885,13 +865,12 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         markProgramPoint(default.nn)
                         emitThrowMatchError(tree)
                 else:
-                    #[ Since the JVM doesn't have a way to switch on a string, we  switch
-                     * on the `hashCode` of the string then do an `equals` check (with a
-                     * possible second set of jumps if blocks can be reach from multiple
-                     * string alternatives).
-                     *
-                     * This mirrors the way that Java compiles `switch` on Strings.
-                    ]#
+                    # Since the JVM doesn't have a way to switch on a string, we  switch
+                    # on the `hashCode` of the string then do an `equals` check (with a
+                    # possible second set of jumps if blocks can be reach from multiple
+                    # string alternatives).
+                    #
+                    # This mirrors the way that Java compiles `switch` on Strings.
 
                     var default: asm.Label | Null := None
                     var indirectBlocks: List[(asm.Label, Tree | Null)] := Nil
@@ -984,17 +963,16 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 for (sym, start) in varsInScope.nn.reverse: emitLocalVarScope(sym, start, end)
         end emitLocalVarScopes
 
-        #[ After loading an expression of type `scala.runtime.Null$`, introduce POP; ACONST_NULL.
-         * This is required to pass the verifier: in Scala's type system, Null conforms to any
-         * reference type. In bytecode, the type Null is represented by scala.runtime.Null$, which
-         * is not a subtype of all reference types. Example:
-         *
-         *   def nl: Null = null // in bytecode, nl has return type scala.runtime.Null$
-         *   val a: String = nl  // OK for Scala but not for the JVM, scala.runtime.Null$ does not conform to String
-         *
-         * In order to fix the above problem, the value returned by nl is dropped and ACONST_NULL is
-         * inserted instead - after all, an expression of type scala.runtime.Null$ can only be null.
-        ]#
+        # After loading an expression of type `scala.runtime.Null$`, introduce POP; ACONST_NULL.
+        # This is required to pass the verifier: in Scala's type system, Null conforms to any
+        # reference type. In bytecode, the type Null is represented by scala.runtime.Null$, which
+        # is not a subtype of all reference types. Example:
+        #
+        #   def nl: Null = null // in bytecode, nl has return type scala.runtime.Null$
+        #   val a: String = nl  // OK for Scala but not for the JVM, scala.runtime.Null$ does not conform to String
+        #
+        # In order to fix the above problem, the value returned by nl is dropped and ACONST_NULL is
+        # inserted instead - after all, an expression of type scala.runtime.Null$ can only be null.
         open def adapt(`from`: BType | Null, to: BType)(using Context): Unit =
             if (`from` == None or `from`.isNull):
                 if (lastInsn.getOpcode != asm.Opcodes.ACONST_NULL):
@@ -1005,55 +983,54 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 if (lastInsn.getOpcode != asm.Opcodes.ATHROW): emit(asm.Opcodes.ATHROW)
             else if (not `from`.conformsTo(to)):
                 match to:
-                #[ There are two possibilities for from being Nothing: emitting a "throw e" expressions and
-                 * loading a (phantom) value of type Nothing.
-                 *
-                 * The Nothing type in Scala's type system does not exist in the JVM. In bytecode, Nothing
-                 * is mapped to scala.runtime.Nothing$. To the JVM, a call to Predef.??? looks like it would
-                 * return an object of type Nothing$. We need to do something with that phantom object on
-                 * the stack. "Phantom" because it never exists: such methods always throw, but the JVM does
-                 * not know that.
-                 *
-                 * Note: The two verifiers (old: type inference, new: type checking) have different
-                 * requirements. Very briefly:
-                 *
-                 * Old (http://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.10.2.1): at
-                 * each program point, no matter what branches were taken to get there
-                 *   - Stack is same size and has same typed values
-                 *   - Local and stack values need to have consistent types
-                 *   - In practice, the old verifier seems to ignore unreachable code and accept any
-                 *     instructions after an ATHROW. For example, there can be another ATHROW (without
-                 *     loading another throwable first).
-                 *
-                 * New (http://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.10.1)
-                 *   - Requires consistent stack map frames. GenBCode generates stack frames if -target:jvm-1.6
-                 *     or higher.
-                 *   - In practice: the ASM library computes stack map frames for us (ClassWriter). Emitting
-                 *     correct frames after an ATHROW is probably complex, so ASM uses the following strategy:
-                 *       - Every time when generating an ATHROW, a new basic block is started.
-                 *       - During classfile writing, such basic blocks are found to be dead: no branches go there
-                 *       - Eliminating dead code would probably require complex shifts in the output byte buffer
-                 *       - But there's an easy solution: replace all code in the dead block with
-                 *         `nop; nop; ... nop; athrow`, making sure the bytecode size stays the same
-                 *       - The corresponding stack frame can be easily generated: on entering a dead the block,
-                 *         the frame requires a single Throwable on the stack.
-                 *       - Since there are no branches to the dead block, the frame requirements are never violated.
-                 *
-                 * To summarize the above: it does matter what we emit after an ATHROW.
-                 *
-                 * NOW: if we end up here because we emitted a load of a (phantom) value of type Nothing$,
-                 * there was no ATHROW emitted. So, we have to make the verifier happy and do something
-                 * with that value. Since Nothing$ extends Throwable, the easiest is to just emit an ATHROW.
-                 *
-                 * If we ended up here because we generated a "throw e" expression, we know the last
-                 * emitted instruction was an ATHROW. As explained above, it is OK to emit a second ATHROW,
-                 * the verifiers will be happy.
-                ]#
+                # There are two possibilities for from being Nothing: emitting a "throw e" expressions and
+                # loading a (phantom) value of type Nothing.
+                #
+                # The Nothing type in Scala's type system does not exist in the JVM. In bytecode, Nothing
+                # is mapped to scala.runtime.Nothing$. To the JVM, a call to Predef.??? looks like it would
+                # return an object of type Nothing$. We need to do something with that phantom object on
+                # the stack. "Phantom" because it never exists: such methods always throw, but the JVM does
+                # not know that.
+                #
+                # Note: The two verifiers (old: type inference, new: type checking) have different
+                # requirements. Very briefly:
+                #
+                # Old (http://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.10.2.1): at
+                # each program point, no matter what branches were taken to get there
+                #   - Stack is same size and has same typed values
+                #   - Local and stack values need to have consistent types
+                #   - In practice, the old verifier seems to ignore unreachable code and accept any
+                #     instructions after an ATHROW. For example, there can be another ATHROW (without
+                #     loading another throwable first).
+                #
+                # New (http://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.10.1)
+                #   - Requires consistent stack map frames. GenBCode generates stack frames if -target:jvm-1.6
+                #     or higher.
+                #   - In practice: the ASM library computes stack map frames for us (ClassWriter). Emitting
+                #     correct frames after an ATHROW is probably complex, so ASM uses the following strategy:
+                #       - Every time when generating an ATHROW, a new basic block is started.
+                #       - During classfile writing, such basic blocks are found to be dead: no branches go there
+                #       - Eliminating dead code would probably require complex shifts in the output byte buffer
+                #       - But there's an easy solution: replace all code in the dead block with
+                #         `nop; nop; ... nop; athrow`, making sure the bytecode size stays the same
+                #       - The corresponding stack frame can be easily generated: on entering a dead the block,
+                #         the frame requires a single Throwable on the stack.
+                #       - Since there are no branches to the dead block, the frame requirements are never violated.
+                #
+                # To summarize the above: it does matter what we emit after an ATHROW.
+                #
+                # NOW: if we end up here because we emitted a load of a (phantom) value of type Nothing$,
+                # there was no ATHROW emitted. So, we have to make the verifier happy and do something
+                # with that value. Since Nothing$ extends Throwable, the easiest is to just emit an ATHROW.
+                #
+                # If we ended up here because we generated a "throw e" expression, we know the last
+                # emitted instruction was an ATHROW. As explained above, it is OK to emit a second ATHROW,
+                # the verifiers will be happy.
 
                 case UNIT: bc.drop(`from`)
                 case _: bc.emitT2T(`from`, to)
 
-        #[ Emit code to Load the qualifier of `tree` on top of the stack. ]#
+        # Emit code to Load the qualifier of `tree` on top of the stack.
         def genLoadQualifier(tree: Tree)(using Context): BType =
             lineNumber(tree)
             match tree:
@@ -1124,7 +1101,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
 
         def genCast(to: RefBType, cast: Boolean): Unit = if cast: bc.checkCast(to) else: bc.isInstance(to)
 
-        #[ Generate coercion denoted by "code" ]#
+        # Generate coercion denoted by "code"
         def genCoercion(code: Int): BType =
             from .ScalaPrimitivesOps import *
 
@@ -1153,10 +1130,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             bc.emitT2T(`from`, to)
             to
 
-        #[ Generate string concatenation
-         *
-         * use `invokedynamic` with `StringConcatFactory`
-        ]#
+        # Generate string concatenation
+        #
+        # use `invokedynamic` with `StringConcatFactory`
         def genStringConcat(tree: Tree)(using Context): BType =
             lineNumber(tree)
             match liftStringConcat(tree):
@@ -1177,9 +1153,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                         case other: other
                     .toList
 
-                #[ `StringConcatFactory#makeConcatWithConstants` accepts max 200 argument slots. If
-                 * the string concatenation is longer (unlikely), we spill into multiple calls
-                ]#
+                # `StringConcatFactory#makeConcatWithConstants` accepts max 200 argument slots. If
+                # the string concatenation is longer (unlikely), we spill into multiple calls
                 MaxIndySlots = 200
                 TagArg = c'\u0001'  # indicates a hole (in the recipe string) for an argument
                 TagConst = c'\u0002'  # indicates a hole (in the recipe string) for a constant
@@ -1261,15 +1236,13 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             bmType.returnType
         # end of genCallMethod()
 
-        #[ Generate the scala ## method. ]#
+        # Generate the scala ## method.
         def genScalaHash(tree: Tree)(using Context): BType =
             genLoad(tree, bTypes.ObjectRef)
             genCallMethod(NoSymbol, InvokeStyle.Static)  # used to dispatch ## on primitives to ScalaRuntime.hash. Should be implemented by a miniphase
 
-        #[
-         * Returns a list of trees that each should be concatenated, from left to right.
-         * It turns a chained call like "a".+("b").+("c") into a list of arguments.
-        ]#
+        # Returns a list of trees that each should be concatenated, from left to right.
+        # It turns a chained call like "a".+("b").+("c") into a list of arguments.
         def liftStringConcat(tree: Tree)(using Context): List[Tree] =
             match tree:
             case Apply(DesugaredSelect(larg, _), rarg) as tree:
@@ -1278,7 +1251,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 else: tree :: Nil
             case _: tree :: Nil
 
-        #[ Emit code to compare the two top-most stack values using the 'op' operator. ]#
+        # Emit code to compare the two top-most stack values using the 'op' operator.
         private def genCJUMP(success: asm.Label, failure: asm.Label, op: TestOp, tk: BType, targetIfNoJump: asm.Label, negated: Boolean = False): Unit =
             if (targetIfNoJump == success):
                 genCJUMP(failure, success, op.negate(), tk, targetIfNoJump, negated = not negated)
@@ -1296,7 +1269,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                     bc.emitIF(op, success)
                 if (targetIfNoJump != failure): bc.goTo(failure)
 
-        #[ Emits code to compare (and consume) stack-top and zero using the 'op' operator ]#
+        # Emits code to compare (and consume) stack-top and zero using the 'op' operator
         private def genCZJUMP(success: asm.Label, failure: asm.Label, op: TestOp, tk: BType, targetIfNoJump: asm.Label, negated: Boolean = False): Unit =
             if (targetIfNoJump == success):
                 genCZJUMP(failure, success, op.negate(), tk, targetIfNoJump, negated = not negated)
@@ -1334,10 +1307,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             case ScalaPrimitivesOps.GT: TestOp.GT
             case ScalaPrimitivesOps.GE: TestOp.GE
 
-        #[
-         * Generate code for conditional expressions.
-         * The jump targets success/failure of the test are `then-target` and `else-target` resp.
-        ]#
+        # Generate code for conditional expressions.
+        # The jump targets success/failure of the test are `then-target` and `else-target` resp.
         private def genCond(tree: Tree, success: asm.Label, failure: asm.Label, targetIfNoJump: asm.Label)(using Context): Unit =
             def genComparisonOp(l: Tree, r: Tree, code: Int): Unit =
                 op = testOpForPrimitive(code)
@@ -1396,9 +1367,8 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 case Some(code) if ScalaPrimitivesOps.isComparisonOp(code): genComparisonOp(lhs, rhs, code)
                 case _: loadAndTestBoolean()
             case Block(stats, expr):
-                #[ Push the decision further down the `expr`.
-                 * This is particularly effective for the shape of do..while loops.
-                ]#
+                # Push the decision further down the `expr`.
+                # This is particularly effective for the shape of do..while loops.
                 savedScope = varsInScope
                 varsInScope := Nil
                 stats `foreach` genStat
@@ -1416,20 +1386,17 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             case _: loadAndTestBoolean()
         # end of genCond()
 
-        #[
-         * Generate the "==" code for object references. It is equivalent of
-         * if (l eq null) r eq null else l.equals(r);
-         *
-         * @param l       left-hand-side  of the '=='
-         * @param r       right-hand-side of the '=='
-        ]#
+        # Generate the "==" code for object references. It is equivalent of
+        # if (l eq null) r eq null else l.equals(r);
+        #
+        # @param l       left-hand-side  of the '=='
+        # @param r       right-hand-side of the '=='
         def genEqEqPrimitive(l: Tree, r: Tree, success: asm.Label, failure: asm.Label, targetIfNoJump: asm.Label)(using Context): Unit =
-            #[ True if the equality comparison is between values that require the use of the rich equality
-             * comparator (scala.runtime.Comparator.equals). This is the case when either side of the
-             * comparison might have a run-time type subtype of java.lang.Number or java.lang.Character.
-             * When it is statically known that both sides are equal and subtypes of Number of Character,
-             * not using the rich equality is possible (their own equals method will do ok.)
-            ]#
+            # True if the equality comparison is between values that require the use of the rich equality
+            # comparator (scala.runtime.Comparator.equals). This is the case when either side of the
+            # comparison might have a run-time type subtype of java.lang.Number or java.lang.Character.
+            # When it is statically known that both sides are equal and subtypes of Number of Character,
+            # not using the rich equality is possible (their own equals method will do ok.)
             val mustUseAnyComparator: Boolean =
                 areSameFinals = l.tpe.typeSymbol.`is`(Final) and r.tpe.typeSymbol.`is`(Final) and (l.tpe =:= r.tpe)
 
