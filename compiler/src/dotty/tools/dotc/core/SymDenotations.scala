@@ -999,6 +999,15 @@ object SymDenotations {
         (linked ne NoSymbol) && accessWithin(linked)
       }
 
+      /** Is `pre` a this-type, or a stable reference whose type is one? An example of
+       *  the latter is a reference to `val outer: this.type = this`, which denotes the
+       *  same object as the this-type.
+       */
+      def isThisPrefix(pre: Type): Boolean = pre match
+        case _: ThisType => true
+        case pre: TermRef => isThisPrefix(pre.underlying) && pre.prefix.isStable
+        case _ => false
+
       /** Is protected access to target symbol permitted? */
       def isProtectedAccessOK: Boolean = {
         val cls = protectedOwner.enclosingSubClass
@@ -1030,7 +1039,7 @@ object SymDenotations {
              )
         || this.is(Protected) &&
              (  superAccess
-             || pre.isInstanceOf[ThisType]
+             || isThisPrefix(pre)
              || ctx.phase.erasedTypes
              || isProtectedAccessOK
              )
