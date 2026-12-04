@@ -3813,7 +3813,7 @@ object Types extends TypeUtils, TypeApplications {
   trait LambdaType extends BindingType with TermType { self =>
     type ThisName <: Name
     type PInfo <: Type
-    type This >: this.type <: LambdaType{type PInfo = self.PInfo}
+    type This >: this.type <: LambdaType{type PInfo = LambdaType.this.PInfo}
     type ParamRefType <: ParamRef
 
     def paramNames: List[ThisName]
