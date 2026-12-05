@@ -17,7 +17,7 @@ trait PropertiesTrait:
         """ The loaded properties"""
         props = new java.util.Properties
         stream = pickJarBasedOn.getResourceAsStream(propFilename)
-        if (stream `ne` None): quietlyDispose(props.load(stream), stream.close)
+        if (stream is not None): quietlyDispose(props.load(stream), stream.close)
         props
 
     private def quietlyDispose(action: => Unit, disposal: => Unit) =

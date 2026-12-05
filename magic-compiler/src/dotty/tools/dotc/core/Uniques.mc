@@ -64,8 +64,7 @@ object Uniques:
                     case _:
                         if entry.hash == h:
                             e = entry.get
-                            if e != None and (e.prefix `eq` prefix) and (e.designator `eq` designator) and (e.isTerm == isTerm):
-                                e
+                            if e != None and (e.prefix is prefix) and (e.designator is designator) and (e.isTerm == isTerm): e
                             else: linkedListLoop(entry.tail)
                         else: linkedListLoop(entry.tail)
 
@@ -102,8 +101,7 @@ object Uniques:
                     case _:
                         if entry.hash == h:
                             e = entry.get
-                            if e != None and (e.tycon `eq` tycon) and e.args.eqElements(args): e
-                            else: linkedListLoop(entry.tail)
+                            if e != None and (e.tycon is tycon) and e.args.eqElements(args): e else: linkedListLoop(entry.tail)
                         else: linkedListLoop(entry.tail)
 
                 linkedListLoop(oldHead)

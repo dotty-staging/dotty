@@ -155,7 +155,7 @@ object AccessProxies:
         """
         def recur(cls: Symbol): Symbol =
             if (not cls.exists): NoSymbol
-            else if ((cls.derivesFrom(accessed.protectedOwner) and not (accessed.`is`(Private) and (cls `ne` accessed.owner))) or cls.companionModule.moduleClass == accessed.owner):
+            else if ((cls.derivesFrom(accessed.protectedOwner) and not (accessed.`is`(Private) and (cls is not accessed.owner))) or cls.companionModule.moduleClass == accessed.owner):
                 cls
             else: recur(cls.owner)
 

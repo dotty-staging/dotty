@@ -232,7 +232,7 @@ object TypeTestsCasts:
                             foundClsSyms.size == 1 and foundClsSyms.head.isPrimitiveValueClass
 
                         if (erasure(expr.tpe) <:< testType): Typed(expr, tree.args.head)  # Replace cast by type ascription (which does not generate any bytecode)
-                        else if (testCls `eq` defn.BoxedUnitClass):
+                        else if (testCls is defn.BoxedUnitClass):
                             # as a special case, casting to Unit always successfully returns Unit
                             Block(expr :: Nil, unitLiteral).withSpan(expr.span)
                         else if (foundClsSymPrimitive):
@@ -240,7 +240,7 @@ object TypeTestsCasts:
                             else: derivedTree(box(expr), defn.Any_asInstanceOf, testType)
                         else if (testCls.isPrimitiveValueClass): unbox(expr.ensureConforms(defn.ObjectType), testType)
                         else if (testType.widen.isErasedValueType or isDerivedValueClass(testCls)): expr
-                        else if (testCls `eq` defn.NothingClass):
+                        else if (testCls is defn.NothingClass):
                             # adaptToType in Erasure will do the necessary type adaptation
 
                             # In the JVM `x.asInstanceOf[Nothing]` would throw a class cast exception except when `x eq null`.

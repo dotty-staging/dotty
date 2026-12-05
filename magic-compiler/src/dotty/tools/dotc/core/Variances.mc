@@ -36,7 +36,7 @@ object Variances:
         object narrowVariances extends TypeTraverser:
             def traverse(t: Type): Unit =
                 match t:
-                case (t: TypeParamRef) if t.binder `eq` lam:
+                case (t: TypeParamRef) if t.binder is lam:
                     lam.typeParams(t.paramNum).storedVariance &= varianceFromInt(variance)
                 case _: traverseChildren(t)
 

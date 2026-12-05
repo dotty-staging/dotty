@@ -174,13 +174,13 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             if Synthetics.needsTransform(symd): Synthetics.transform(symd, mappedInfo)
             else if sym.isClass and not sym.`is`(CaptureChecked):
                 newInfo = fluidify(sym.info)
-                if newInfo `ne` sym.info: symd.copySymDenotation(info = newInfo) else: symd
+                if newInfo is not sym.info: symd.copySymDenotation(info = newInfo) else: symd
             else if isPreCC(sym): symd.copySymDenotation(info = fluidify(sym.info))
             else if symd.owner.isTerm or symd.`is`(CaptureChecked) or symd.owner.`is`(CaptureChecked) or symd.`is`(ModuleVal) and symd.moduleClass.`is`(CaptureChecked):
                 newFlags = newFlagsFor(symd)
                 newInfo = mappedInfo
                 if sym.isClass: sym.thisType.asInstanceOf[ThisType].invalidateCaches()
-                if newFlags != symd.flags or (newInfo `ne` sym.info):
+                if newFlags != symd.flags or (newInfo is not sym.info):
                     symd.copySymDenotation(initFlags = newFlags, info = newInfo)
                 else: symd
             else: symd
@@ -222,7 +222,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
         def mapRefinedFunction(tp: Type, rinfo: MethodType): Type =
             rinfo1 = apply(rinfo)
-            if rinfo1 `ne` rinfo: rinfo1.toFunctionType(alwaysDependent = True) else: tp
+            if rinfo1 is not rinfo: rinfo1.toFunctionType(alwaysDependent = True) else: tp
 
         override def mapArg(arg: Type, tparam: ParamInfo): Type =
             super.mapArg(Recheck.mapExprType(arg), tparam)
@@ -236,7 +236,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 # Expand if we have an applied type that underwent some addition of capture sets
                 expand =
                     expandAlways or original.matchWith:
-                        case AppliedType(`tycon`, args0): args0.last `ne` args.last
+                        case AppliedType(`tycon`, args0): args0.last is not args.last
                         case _: False
 
                 if expand:
@@ -269,7 +269,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 CapturingType(OrType(parent1, tp2, tp.isSoft), refs1, tp1.isBoxed)
             case OrType(tp1, CapturingType(parent2, refs2) as tp2) as tp:
                 CapturingType(OrType(tp1, parent2, tp.isSoft), refs2, tp2.isBoxed)
-            case AppliedType(tycon, args) as tp if not defn.isFunctionClass(tp.dealias.typeSymbol) and (tp.dealias `eq` tp):
+            case AppliedType(tycon, args) as tp if not defn.isFunctionClass(tp.dealias.typeSymbol) and (tp.dealias is tp):
                 tp.derivedAppliedType(tycon, args.mapConserve(_.boxDeeply))
             case (tp: RealTypeBounds): tp.derivedTypeBounds(tp.lo, tp.hi.boxDeeply)
             case (tp: LazyRef): normalizeCaptures(tp.ref)
@@ -357,7 +357,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
         printOnAssertionError(i"error while mapping inferred {tp}"):
             ccState.withNoVarsMapped(mapInferred(inCaptureRefinement = False)(tp)).tap: tp1 =>
-                if tp1 `ne` tp: capt.println(i"expanded inferred in {ctx.owner}: {tp}  -->  {tp1}")
+                if tp1 is not tp: capt.println(i"expanded inferred in {ctx.owner}: {tp}  -->  {tp1}")
 
     private def transformExplicitType(tp: Type, sym: Symbol, tptToCheck: Tree = EmptyTree, initialVariance: Int = 1)(using Context): Type =
         """ Transform an explicitly given type by performing the following transformation
@@ -495,14 +495,14 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 case t:
                     t1 = normalizeCaptures(mapFollowingAliases(mapOver(t)))
                     # Don't add ^ to result types of class constructors deriving from Capability
-                    if t.derivesFromCapability and t.typeParams.isEmpty and not t.isSingleton and (not sym.isConstructor or (t `ne` tp.finalResultType)):
+                    if t.derivesFromCapability and t.typeParams.isEmpty and not t.isSingleton and (not sym.isConstructor or (t is not tp.finalResultType)):
                         match t1:
                         case CapturingType(_, _) as t1: t1
                         case t1: CapturingType(t1, CaptureSet.CSImpliedByCapability(t1, sym, variance), boxed = False)
                     else: t1
 
         tp1 = ccState.withNoVarsMapped(toCapturing(tp))
-        if tp1 `ne` tp: capt.println(i"expanded explicit in {ctx.owner}: {tp}  -->  {tp1}")
+        if tp1 is not tp: capt.println(i"expanded explicit in {ctx.owner}: {tp}  -->  {tp1}")
         tp2 = if sym.isType: stripImpliedCaptureSet(tp1) else: tp1
         if tp2.containsGlobalFreshDirectly:
             fail:
@@ -727,7 +727,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
                     # Compute new self type
                     selfInfo1 =
-                        if (selfInfo `ne` NoType) and not cls.`is`(ModuleClass) and not selfInfoIsInferred:
+                        if (selfInfo is not NoType) and not cls.`is`(ModuleClass) and not selfInfoIsInferred:
                             # if selfInfo is explicitly given then use that one, except if
                             # self info applies to a module class, these still need to be inferred
                             selfInfo
@@ -759,7 +759,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                     # Compute new parent types
                     ps1 = inContext(ctx.withOwner(cls))(ps.mapConserve(transformExplicitType(_, NoSymbol)))
                     # Install new types and if it is a module class also update module object
-                    if (selfInfo1 `ne` selfInfo) or (ps1 `ne` ps):
+                    if (selfInfo1 is not selfInfo) or (ps1 is not ps):
                         newInfo = ClassInfo(prefix, cls, ps1, decls, selfInfo1)
                         updateInfo(cls, newInfo, cls.owner)
                         capt.println(i"update class info of {cls} with parents {ps} selfinfo {selfInfo} to {newInfo}")
@@ -822,7 +822,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 if sym.isClass: not sym.isPureClass and sym != defn.AnyClass and sym != defn.MatchCaseClass
                 else:
                     tp1 = tp.dealiasKeepAnnotsAndOpaques
-                    if tp1 `ne` tp: needsVariable(tp1) else: instanceCanBeImpure(tp1)
+                    if tp1 is not tp: needsVariable(tp1) else: instanceCanBeImpure(tp1)
             case (tp: (RefinedOrRecType | MatchType)): needsVariable(tp.underlying)
             case (tp: AndType): needsVariable(tp.tp1) and needsVariable(tp.tp2)
             case (tp: OrType): needsVariable(tp.tp1) or needsVariable(tp.tp2)
@@ -857,9 +857,9 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 else: fallback
 
             dealiased = tp.dealiasKeepAnnotsAndOpaques
-            if dealiased `ne` tp:
+            if dealiased is not tp:
                 transformed = handleAlias(dealiased)
-                maybeAdd(transformed, if transformed `ne` dealiased: transformed else: tp)
+                maybeAdd(transformed, if transformed is not dealiased: transformed else: tp)
             else: maybeAdd(tp, tp)
 
     private def fluidify(using Context) =
@@ -972,7 +972,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                             # instead of the whole.
                             notBelow = others.filterNot(r => ref.subsumes(r) and not r.subsumes(ref))
                             dom = if notBelow.length == others.length: remaining else: CaptureSet(*notBelow)
-                            if (dom `eq` remaining) or dom.accountsFor(ref):
+                            if (dom is remaining) or dom.accountsFor(ref):
                                 report.warning(em"redundant capture: {dom} already accounts for {ref}", pos)
         except IllegalCaptureRef as ex:
             report.error(em"Illegal capture reference: {ex.getMessage}", tpt.srcPos)

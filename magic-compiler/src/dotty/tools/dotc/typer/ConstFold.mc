@@ -79,7 +79,7 @@ object ConstFold:
         match tree:
         case (tree: Apply): Apply(tree)
         case (tree: Select): Select(tree)
-        case TypeApply(_, targ :: Nil) if tree.symbol `eq` defn.Predef_classOf:
+        case TypeApply(_, targ :: Nil) if tree.symbol is defn.Predef_classOf:
             tree.withFoldedType(Constant(targ.tpe))
         case _: tree
 

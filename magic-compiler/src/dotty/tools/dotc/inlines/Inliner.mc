@@ -161,7 +161,7 @@ object Inliner:
             def rec(tree: Tree): Tree =
                 inline def recChild(subTree: Tree): Tree =
                     res = rec(subTree)
-                    if res `eq` subTree: tree else: res
+                    if res is subTree: tree else: res
 
                 match tree:
                 case Typed(expr, _) if expr.tpe `frozen_<:<` tree.tpe: recChild(expr)
@@ -541,7 +541,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
         addOpaqueProxies(argType, arg.span, forThisProxy = False)
         if opaqueProxies.nonEmpty:
             mappedType = mapOpaques.typeMap(argType)
-            if mappedType `ne` argType: arg.cast(AndType(arg.tpe, mappedType)) else: arg
+            if mappedType is not argType: arg.cast(AndType(arg.tpe, mappedType)) else: arg
         else: arg
 
     protected open def canElideThis(tpe: ThisType): Boolean =
@@ -741,7 +741,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
 
         paramBindings =
             mappedCallValueArgss = callValueArgss.nestedMapConserve(mapOpaquesInValueArg)
-            if mappedCallValueArgss `ne` callValueArgss:
+            if mappedCallValueArgss is not callValueArgss:
                 inlining.println(i"mapped value args = {mappedCallValueArgss.flatten}%, %")
             paramBindingsBuf = new DefBuffer
             # Compute bindings for all parameters, appending them to bindingsBuf
@@ -945,7 +945,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
                 resNoReduce
             else:
                 res = inlinedConstToLiteral(reducedProjection)
-                if resNoReduce `ne` res: typed(res, pt)  # redo typecheck if reduction changed something
+                if resNoReduce is not res: typed(res, pt)  # redo typecheck if reduction changed something
                 else if res.symbol.isInlineMethod: inlineIfNeeded(res, pt, locked)
                 else:
                     ensureAccessible(res.tpe, tree.qualifier.isInstanceOf[untpd.Super], tree.srcPos)
@@ -1038,7 +1038,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
                                 apply(sym.opaqueAlias.asSeenFrom(tp.prefix, sym.owner))
                             case (tp: TypeRef) if tp.typeSymbol.isAliasType:
                                 tp1 = tp.dealias
-                                if tp1 `eq` tp: tp else: apply(tp1)
+                                if tp1 is tp: tp else: apply(tp1)
                             case _: mapOver(tp)
 
                 actualTp = dealiasOpaques(res.tpe)
@@ -1192,7 +1192,7 @@ open class Inliner(val call: tpd.Tree)(using Context):
                             case _: mapOver(t)
                     .apply(wtp)
 
-                if (substed `ne` wtp) and (substed <:< pt): tree.cast(pt) else: tree
+                if (substed is not wtp) and (substed <:< pt): tree.cast(pt) else: tree
             case _: tree
     end InlineTyper
 
@@ -1278,12 +1278,12 @@ open class Inliner(val call: tpd.Tree)(using Context):
                             super.transform(t1)
                         case (t: (Apply | TypeApply)):
                             t1 = super.transform(t)
-                            if (t1 `eq` t): t else: BetaReduce(t1)
+                            if (t1 is t): t else: BetaReduce(t1)
                         case Block(Nil, expr): super.transform(expr)
                         case _: super.transform(t)
 
             retained = bindings.filterConserve(binding => retain(binding.symbol))
-            if (retained `eq` bindings): (bindings, tree)
+            if (retained is bindings): (bindings, tree)
             else:
                 expanded = inlineBindings.transform(tree)
                 dropUnusedDefs(retained, expanded)

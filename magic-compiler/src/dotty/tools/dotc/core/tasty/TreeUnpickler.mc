@@ -420,7 +420,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                 case TYPEREF:
                     name = readName().toTypeName
                     pre = readType()
-                    if unpicklingJava and name == tpnme.Object and (pre.termSymbol `eq` defn.JavaLangPackageVal):
+                    if unpicklingJava and name == tpnme.Object and (pre.termSymbol is defn.JavaLangPackageVal):
                         defn.FromJavaObjectType
                     else: TypeRef(pre, name)
                 case TERMREF:
@@ -454,7 +454,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             prefix = readType()
             res = NamedType(prefix, sym)
             match prefix:
-            case (prefix: ThisType) if (prefix.cls `eq` sym.owner) and not sym.`is`(Opaque):
+            case (prefix: ThisType) if (prefix.cls is sym.owner) and not sym.`is`(Opaque):
                 res.withDenot(sym.denot)
             # without this precaution we get an infinite cycle when unpickling pos/extmethods.scala
             # the problem arises when a self type of a trait is a type parameter of the same trait.
@@ -595,7 +595,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
             coord = coordAt(start)
 
             sym =
-                match roots.find(root => root.exists and (root.owner `eq` ctx.owner) and root.name == name):
+                match roots.find(root => root.exists and (root.owner is ctx.owner) and root.name == name):
                 case Some(rootd):
                     pickling.println(i"overwriting {rootd.symbol} # {rootd.hashCode}")
                     rootd.symbol.coord := coord
@@ -785,7 +785,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
                  - a context which has the processed package as owner
             """
             sctx = sourceChangeContext()
-            if (sctx `ne` ctx): return processPackage(op)(using sctx)
+            if (sctx is not ctx): return processPackage(op)(using sctx)
             readByte()
             end = readEnd()
             pid = ref(readTreeRef()).asInstanceOf[RefTree]
@@ -829,7 +829,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
         private def readNewDef()(using Context): Tree =
             sctx = sourceChangeContext()
-            if (sctx `ne` ctx): return readNewDef()(using sctx)
+            if (sctx is not ctx): return readNewDef()(using sctx)
             start = currentAddr
             sym = symAtAddr(start)
             tag = readByte()
@@ -1241,7 +1241,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
         def readTree()(using Context): Tree =
             sctx = sourceChangeContext()
-            if (sctx `ne` ctx): return readTree()(using sctx)
+            if (sctx is not ctx): return readTree()(using sctx)
             start = currentAddr
             tag = readByte()
             pickling.println(s"reading term {astTagToString(tag)} at {start}, {ctx.source}")
@@ -1662,7 +1662,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
         def readTpt()(using Context): Tree =
             sctx = sourceChangeContext()
-            if (sctx `ne` ctx): return readTpt()(using sctx)
+            if (sctx is not ctx): return readTpt()(using sctx)
             start = currentAddr
 
             tree =
@@ -1700,7 +1700,7 @@ class TreeUnpickler(reader: TastyReader, nameAtRef: NameTable, compilationUnitIn
 
         def readCase()(using Context): CaseDef =
             sctx = sourceChangeContext()
-            if (sctx `ne` ctx): return readCase()(using sctx)
+            if (sctx is not ctx): return readCase()(using sctx)
             start = currentAddr
             assert(readByte() == CASEDEF)
             end = readEnd()

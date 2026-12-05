@@ -254,8 +254,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
                 )
             else: self
 
-        def withAddedMod(mod: Mod): Modifiers =
-            if (mods.exists(_ `eq` mod)): self else: withMods(mods :+ mod)
+        def withAddedMod(mod: Mod): Modifiers = if (mods.exists(_ is mod)): self else: withMods(mods :+ mod)
 
         private def compatible(flags1: FlagSet, flags2: FlagSet): Boolean =
             flags1.isEmpty or flags2.isEmpty or flags1.isTermFlags and flags2.isTermFlags
@@ -282,7 +281,7 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
             """ Modifiers with given list of Mods. It is checked that
                 all modifiers are already accounted for in `flags` and `privateWithin`.
             """
-            if (mods `eq` ms): self
+            if (mods is ms): self
             else:
                 if (ms.nonEmpty):
                     for m in ms:
@@ -293,10 +292,10 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
                 copy(mods = ms)
 
         def withAddedAnnotation(annot: Tree): Modifiers =
-            if (annotations.exists(_ `eq` annot)): self else: withAnnotations(annotations :+ annot)
+            if (annotations.exists(_ is annot)): self else: withAnnotations(annotations :+ annot)
 
         def withAnnotations(annots: List[Tree]): Modifiers =
-            if (annots `eq` annotations): self else: copy(annotations = annots)
+            if (annots is annotations): self else: copy(annotations = annots)
 
         def withPrivateWithin(pw: TypeName): Modifiers =
             if (pw.isEmpty): self else: copy(privateWithin = pw)
@@ -693,12 +692,12 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
         def ModuleDef(tree: Tree)(name: TermName, impl: Template)(using Context): ModuleDef =
             match tree:
-            case (tree: ModuleDef) if (name `eq` tree.name) and (impl `eq` tree.impl): tree
+            case (tree: ModuleDef) if (name is tree.name) and (impl is tree.impl): tree
             case _: finalize(tree, untpd.ModuleDef(name, impl)(using tree.source))
 
         def ParsedTry(tree: Tree)(expr: Tree, handler: Tree, finalizer: Tree)(using Context): TermTree =
             match tree:
-            case (tree: ParsedTry) if (expr `eq` tree.expr) and (handler `eq` tree.handler) and (finalizer `eq` tree.finalizer):
+            case (tree: ParsedTry) if (expr is tree.expr) and (handler is tree.handler) and (finalizer is tree.finalizer):
                 tree
             case _: finalize(tree, untpd.ParsedTry(expr, handler, finalizer)(using tree.source))
 
@@ -709,12 +708,12 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
         def InterpolatedString(tree: Tree)(id: TermName, segments: List[Tree])(using Context): TermTree =
             match tree:
-            case (tree: InterpolatedString) if (id `eq` tree.id) and (segments `eq` tree.segments): tree
+            case (tree: InterpolatedString) if (id is tree.id) and (segments is tree.segments): tree
             case _: finalize(tree, untpd.InterpolatedString(id, segments)(using tree.source))
 
         def Function(tree: Tree)(args: List[Tree], body: Tree)(using Context): Tree =
             match tree:
-            case (tree: Function) if (args `eq` tree.args) and (body `eq` tree.body): tree
+            case (tree: Function) if (args is tree.args) and (body is tree.body): tree
             case _:
                 tree1 =
                     match tree:
@@ -727,86 +726,85 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
         def PolyFunction(tree: Tree)(targs: List[Tree], body: Tree)(using Context): Tree =
             match tree:
-            case (tree: PolyFunction) if (targs `eq` tree.targs) and (body `eq` tree.body): tree
+            case (tree: PolyFunction) if (targs is tree.targs) and (body is tree.body): tree
             case _: finalize(tree, untpd.PolyFunction(targs, body)(using tree.source))
 
         def InfixOp(tree: Tree)(left: Tree, op: Ident, right: Tree)(using Context): Tree =
             match tree:
-            case (tree: InfixOp) if (left `eq` tree.left) and (op `eq` tree.op) and (right `eq` tree.right):
-                tree
+            case (tree: InfixOp) if (left is tree.left) and (op is tree.op) and (right is tree.right): tree
             case _: finalize(tree, untpd.InfixOp(left, op, right)(using tree.source))
 
         def PostfixOp(tree: Tree)(od: Tree, op: Ident)(using Context): Tree =
             match tree:
-            case (tree: PostfixOp) if (od `eq` tree.od) and (op `eq` tree.op): tree
+            case (tree: PostfixOp) if (od is tree.od) and (op is tree.op): tree
             case _: finalize(tree, untpd.PostfixOp(od, op)(using tree.source))
 
         def PrefixOp(tree: Tree)(op: Ident, od: Tree)(using Context): Tree =
             match tree:
-            case (tree: PrefixOp) if (op `eq` tree.op) and (od `eq` tree.od): tree
+            case (tree: PrefixOp) if (op is tree.op) and (od is tree.od): tree
             case _: finalize(tree, untpd.PrefixOp(op, od)(using tree.source))
 
         def Parens(tree: Tree)(t: Tree)(using Context): ProxyTree =
             match tree:
-            case (tree: Parens) if t `eq` tree.t: tree
+            case (tree: Parens) if t is tree.t: tree
             case _: finalize(tree, untpd.Parens(t)(using tree.source))
 
         def Tuple(tree: Tree)(trees: List[Tree])(using Context): Tree =
             match tree:
-            case (tree: Tuple) if trees `eq` tree.trees: tree
+            case (tree: Tuple) if trees is tree.trees: tree
             case _: finalize(tree, untpd.Tuple(trees)(using tree.source))
 
         def Throw(tree: Tree)(expr: Tree)(using Context): TermTree =
             match tree:
-            case (tree: Throw) if expr `eq` tree.expr: tree
+            case (tree: Throw) if expr is tree.expr: tree
             case _: finalize(tree, untpd.Throw(expr)(using tree.source))
 
         def ForYield(tree: Tree)(enums: List[Tree], expr: Tree)(using Context): TermTree =
             match tree:
-            case (tree: ForYield) if (enums `eq` tree.enums) and (expr `eq` tree.expr): tree
+            case (tree: ForYield) if (enums is tree.enums) and (expr is tree.expr): tree
             case _: finalize(tree, untpd.ForYield(enums, expr)(using tree.source))
 
         def ForDo(tree: Tree)(enums: List[Tree], body: Tree)(using Context): TermTree =
             match tree:
-            case (tree: ForDo) if (enums `eq` tree.enums) and (body `eq` tree.body): tree
+            case (tree: ForDo) if (enums is tree.enums) and (body is tree.body): tree
             case _: finalize(tree, untpd.ForDo(enums, body)(using tree.source))
 
         def GenFrom(tree: Tree)(pat: Tree, expr: Tree, checkMode: GenCheckMode)(using Context): Tree =
             match tree:
-            case (tree: GenFrom) if (pat `eq` tree.pat) and (expr `eq` tree.expr) and (checkMode == tree.checkMode):
+            case (tree: GenFrom) if (pat is tree.pat) and (expr is tree.expr) and (checkMode == tree.checkMode):
                 tree
             case _: finalize(tree, untpd.GenFrom(pat, expr, checkMode)(using tree.source))
 
         def GenAlias(tree: Tree)(pat: Tree, expr: Tree)(using Context): Tree =
             match tree:
-            case (tree: GenAlias) if (pat `eq` tree.pat) and (expr `eq` tree.expr): tree
+            case (tree: GenAlias) if (pat is tree.pat) and (expr is tree.expr): tree
             case _: finalize(tree, untpd.GenAlias(pat, expr)(using tree.source))
 
         def ContextBounds(tree: Tree)(bounds: TypeBoundsTree, cxBounds: List[Tree])(using Context): TypTree =
             match tree:
-            case (tree: ContextBounds) if (bounds `eq` tree.bounds) and (cxBounds `eq` tree.cxBounds): tree
+            case (tree: ContextBounds) if (bounds is tree.bounds) and (cxBounds is tree.cxBounds): tree
             case _: finalize(tree, untpd.ContextBounds(bounds, cxBounds)(using tree.source))
 
         def PatDef(tree: Tree)(mods: Modifiers, pats: List[Tree], tpt: Tree, rhs: Tree)(using Context): Tree =
             match tree:
-            case (tree: PatDef) if (mods `eq` tree.mods) and (pats `eq` tree.pats) and (tpt `eq` tree.tpt) and (rhs `eq` tree.rhs):
+            case (tree: PatDef) if (mods is tree.mods) and (pats is tree.pats) and (tpt is tree.tpt) and (rhs is tree.rhs):
                 tree
             case _: finalize(tree, untpd.PatDef(mods, pats, tpt, rhs)(using tree.source))
 
         def ExtMethods(tree: Tree)(paramss: List[ParamClause], methods: List[Tree])(using Context): Tree =
             match tree:
-            case (tree: ExtMethods) if (paramss `eq` tree.paramss) and (methods == tree.methods): tree
+            case (tree: ExtMethods) if (paramss is tree.paramss) and (methods == tree.methods): tree
             case _: finalize(tree, untpd.ExtMethods(paramss, methods)(using tree.source))
 
         def ContextBoundTypeTree(tree: Tree)(tycon: Tree, paramName: TypeName, ownName: TermName)(using Context): Tree =
             match tree:
-            case (tree: ContextBoundTypeTree) if (tycon `eq` tree.tycon) and paramName == tree.paramName and ownName == tree.ownName:
+            case (tree: ContextBoundTypeTree) if (tycon is tree.tycon) and paramName == tree.paramName and ownName == tree.ownName:
                 tree
             case _: finalize(tree, untpd.ContextBoundTypeTree(tycon, paramName, ownName)(using tree.source))
 
         def ImportSelector(tree: Tree)(imported: Ident, renamed: Tree, bound: Tree)(using Context): Tree =
             match tree:
-            case (tree: ImportSelector) if (imported `eq` tree.imported) and (renamed `eq` tree.renamed) and (bound `eq` tree.bound):
+            case (tree: ImportSelector) if (imported is tree.imported) and (renamed is tree.renamed) and (bound is tree.bound):
                 tree
             case _: finalize(tree, untpd.ImportSelector(imported, renamed, bound)(using tree.source))
 
@@ -817,22 +815,22 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
         def CapturesAndResult(tree: Tree)(refs: List[Tree], parent: Tree)(using Context): Tree =
             match tree:
-            case (tree: CapturesAndResult) if (refs `eq` tree.refs) and (parent `eq` tree.parent): tree
+            case (tree: CapturesAndResult) if (refs is tree.refs) and (parent is tree.parent): tree
             case _: finalize(tree, untpd.CapturesAndResult(refs, parent))
 
         def UseRef(tree: Tree)(ref: Tree, initially: Boolean)(using Context): Tree =
             match tree:
-            case (tree: UseRef) if (ref `eq` tree.ref) and (initially == tree.initially): tree
+            case (tree: UseRef) if (ref is tree.ref) and (initially == tree.initially): tree
             case _: finalize(tree, untpd.UseRef(ref, initially))
 
         def TypedSplice(tree: Tree)(splice: tpd.Tree)(using Context): ProxyTree =
             match tree:
-            case (tree: TypedSplice) if splice `eq` tree.splice: tree
+            case (tree: TypedSplice) if splice is tree.splice: tree
             case _: finalize(tree, untpd.TypedSplice(splice)(using ctx))
 
         def MacroTree(tree: Tree)(expr: Tree)(using Context): Tree =
             match tree:
-            case (tree: MacroTree) if expr `eq` tree.expr: tree
+            case (tree: MacroTree) if expr is tree.expr: tree
             case _: finalize(tree, untpd.MacroTree(expr)(using tree.source))
 
     abstract class UntypedTreeMap(cpy: UntypedTreeCopier = untpd.cpy) extends TreeMap(cpy), MagicUntypedTreeMap:

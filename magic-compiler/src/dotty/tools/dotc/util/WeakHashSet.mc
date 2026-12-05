@@ -68,7 +68,7 @@ abstract class WeakHashSet[A <: AnyRef](initialCapacity: Int = 8, loadFactor: Do
 
                 @tailrec def linkedListLoop(prevEntry: Entry[A] | Null, entry: Entry[A] | Null): Unit =
                     if entry != None:
-                        if stale `eq` entry: remove(bucket, prevEntry, entry) else: linkedListLoop(entry, entry.tail)
+                        if stale is entry: remove(bucket, prevEntry, entry) else: linkedListLoop(entry, entry.tail)
 
                 linkedListLoop(None, table(bucket))
                 queueLoop()

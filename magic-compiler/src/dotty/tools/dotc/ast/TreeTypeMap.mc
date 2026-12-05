@@ -162,7 +162,7 @@ open class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, open val tre
 
     def withSubstitution(`from`: List[Symbol], to: List[Symbol]): TreeTypeMap =
         """ The current tree map composed with a substitution [from -> to]"""
-        if (`from` `eq` to): self
+        if (`from` is to): self
         else:
             # assert that substitution stays idempotent, assuming its parts are
             # TODO: It might be better to cater for the asserted-away conditions, by
@@ -187,7 +187,7 @@ open class TreeTypeMap(val typeMap: Type => Type = IdentityTypeMap, open val tre
             and mapped symbols `mapped`. Also goes into mapped classes
             and substitutes their declarations.
         """
-        if syms `eq` mapped: self
+        if syms is mapped: self
         else:
             substMap = withSubstitution(syms, mapped)
             lazy val origCls = mapped.zip(syms).filter(_._1.isClass).toMap

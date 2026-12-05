@@ -776,9 +776,9 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
             if not sym.`is`(Exported): return  # only remove annotations from exported definitions
             JSNativeAnnot = jsdefn.JSNativeAnnot
             JSAnnotPackage = jsdefn.JSAnnotPackage
-            extension (sym: Symbol) def isJSAnnot = (sym `eq` JSNativeAnnot) or (sym.owner `eq` JSAnnotPackage)
+            extension (sym: Symbol) def isJSAnnot = (sym is JSNativeAnnot) or (sym.owner is JSAnnotPackage)
             newAnnots = sym.annotations.filterConserve(not _.symbol.isJSAnnot)
-            if newAnnots `ne` sym.annotations: sym.annotations := newAnnots
+            if newAnnots is not sym.annotations: sym.annotations := newAnnots
         end stripJSAnnotsOnExported
 
         private def checkRHSCallsJSNative(tree: ValOrDefDef, longKindStr: String)(using Context): Unit =
@@ -871,11 +871,11 @@ class PrepJSInterop extends MacroTransform, IdentityDenotTransformer:
                                         case ConstantType(c): Literal(c).withSpan(arg.span)
                                         case _: arg
 
-                            if (newArgs `eq` args): annot else: Annotation(cpy.Apply(app)(fun, newArgs))
+                            if (newArgs is args): annot else: Annotation(cpy.Apply(app)(fun, newArgs))
                         case _: annot
                     else: annot
 
-            if (newAnnots `ne` annots): sym.annotations := newAnnots
+            if (newAnnots is not annots): sym.annotations := newAnnots
 
         private def markExposedIfRequired(sym: Symbol)(using Context): Unit =
             """ Mark the symbol as exposed if it is a non-private term member of a

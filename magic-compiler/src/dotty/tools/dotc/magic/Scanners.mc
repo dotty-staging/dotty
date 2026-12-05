@@ -75,7 +75,7 @@ object Scanners:
 
         def isStatSep = token == NEWLINE or token == SEMI
         def isIdent = token == IDENTIFIER or token == BACKQUOTED_IDENT
-        def isIdent(name: Name) = token == IDENTIFIER and (self.name `eq` name)
+        def isIdent(name: Name) = token == IDENTIFIER and (self.name is name)
 
         def isAfterLineEnd: Boolean = lineOffset >= 0
         """ Is current token first one after a newline?"""
@@ -201,7 +201,7 @@ object Scanners:
 
             def atStop =
                 token == EOF
-                or (currentRegion `eq` lastRegion) and (isStatSep or closingParens.contains(token) and lastRegion.existsEnclosing(_.closedBy == token) or token == COMMA and lastRegion.existsEnclosing(_.commasExpected) or token == DEDENT and indentWidth(offset) < lastKnownIndentWidth)
+                or (currentRegion is lastRegion) and (isStatSep or closingParens.contains(token) and lastRegion.existsEnclosing(_.closedBy == token) or token == COMMA and lastRegion.existsEnclosing(_.commasExpected) or token == DEDENT and indentWidth(offset) < lastKnownIndentWidth)
 
             # stop at DEDENT if the new indentwidth is smaller than the indent width of
             # currentRegion. This corrects for the problem that sometimes we don't see an INDENT

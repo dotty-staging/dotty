@@ -479,7 +479,7 @@ object BTypes:
                    @return The `ClassBType`
                 """
                 cached = cache.get(internalName)
-                if cached `ne` None: Right(cached)
+                if cached is not None: Right(cached)
                 else:
                     newRes = new ClassBType(internalName)
                     newRes.synchronized:

@@ -114,13 +114,13 @@ object Scala2Erasure:
                 # Two structural members will have the same Scala 2 symbol if they
                 # point to the same member. We can't just call `=:=` since different
                 # prefixes will still have the same symbol.
-                (tp1.name `eq` tp2.name) and pseudoSymbol(tp1.prefix).sameSymbol(pseudoSymbol(tp2.prefix))
+                (tp1.name is tp2.name) and pseudoSymbol(tp1.prefix).sameSymbol(pseudoSymbol(tp2.prefix))
             else:
                 # We intentionally use referential equality here even though we may end
                 # up comparing two equivalent intersection types, because Scala 2 will
                 # create fresh symbols for each appearance of an intersection type in
                 # source code.
-                psym `eq` other
+                psym is other
 
         def isClass: Boolean =
             """ Is this a class symbol? Also returns true for refinements

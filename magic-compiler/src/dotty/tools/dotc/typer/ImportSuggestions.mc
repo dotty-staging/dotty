@@ -112,15 +112,14 @@ trait ImportSuggestions:
         def recur(using Context): List[TermRef] =
             if ctx.owner.exists:
                 defined =
-                    if ctx.owner.isClass:
-                        if ctx.owner `eq` ctx.outer.owner: Nil else: rootsStrictlyIn(ctx.owner.thisType)
-                    else if ctx.scope `eq` ctx.outer.scope: Nil
+                    if ctx.owner.isClass: if ctx.owner is ctx.outer.owner: Nil else: rootsStrictlyIn(ctx.owner.thisType)
+                    else if ctx.scope is ctx.outer.scope: Nil
                     else: ctx.scope.filter(lookInside(_)).flatMap(sym => rootsIn(sym.termRef))
 
                 info = ctx.importInfoIfImportContext
 
                 imported =
-                    if info `eq` None: Nil
+                    if info is None: Nil
                     else:
                         match info.importSym.info:
                         case ImportType(expr): rootsOnPath(expr.tpe)

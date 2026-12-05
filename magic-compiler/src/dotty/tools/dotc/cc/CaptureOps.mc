@@ -129,7 +129,7 @@ extension (tp: Type):
         case (_: (ThisType | TermParamRef)): True
         case (tp: TermRef):  # might happen during construction of lambdas with annotations on parameters
             not tp.underlying.exists
-            or ((tp.prefix `eq` NoPrefix) or tp.symbol.isField and tp.prefix.isPrefixOfTrackableRef) and not tp.symbol.isOneOf(UnstableValueFlags)
+            or ((tp.prefix is NoPrefix) or tp.symbol.isField and tp.prefix.isPrefixOfTrackableRef) and not tp.symbol.isOneOf(UnstableValueFlags)
         case (tp: TypeRef): tp.symbol.isType and tp.derivesFromCapSet
         case (tp: TypeParamRef): not tp.underlying.exists or tp.derivesFromCapSet  # might happen during construction of lambdas
         case _: False
@@ -193,7 +193,7 @@ extension (tp: Type):
         """ @pre `tp` is a CapturingType"""
         match tp:
         case CapturingType(p, r) as tp:
-            if (parent `eq` p) and (refs `eq` r): tp else: CapturingType(parent, refs, tp.isBoxed)
+            if (parent is p) and (refs is r): tp else: CapturingType(parent, refs, tp.isBoxed)
 
     def boxed(using Context): Type =
         """ If this is a unboxed capturing type with nonempty capture set, its boxed version.
@@ -235,14 +235,14 @@ extension (tp: Type):
             case AppliedType(tycon, args) as tp1 if defn.isNonRefinedFunction(tp1):
                 res = args.last
                 boxedRes = recur(res)
-                if boxedRes `eq` res: tp else: tp1.derivedAppliedType(tycon, args.init :+ boxedRes)
+                if boxedRes is res: tp else: tp1.derivedAppliedType(tycon, args.init :+ boxedRes)
             case defn.RefinedFunctionOf(rinfo: MethodType) as tp1:
                 boxedRinfo = recur(rinfo)
-                if boxedRinfo `eq` rinfo: tp else: boxedRinfo.toFunctionType(alwaysDependent = True)
+                if boxedRinfo is rinfo: tp else: boxedRinfo.toFunctionType(alwaysDependent = True)
             case (tp1: MethodOrPoly):
                 res = tp1.resType
                 boxedRes = recur(res)
-                if boxedRes `eq` res: tp else: tp1.derivedLambdaType(resType = boxedRes)
+                if boxedRes is res: tp else: tp1.derivedLambdaType(resType = boxedRes)
             case _: tp
 
         match tp:
@@ -463,10 +463,10 @@ extension (tp: Type):
         match tp:
         case AppliedType(tycon, args) as tp if defn.isNonRefinedFunction(tp):
             args1 = argTypes :+ resType
-            if args.corresponds(args1)(_ `eq` _): tp else: tp.derivedAppliedType(tycon, args1)
+            if args.corresponds(args1)(_ is _): tp else: tp.derivedAppliedType(tycon, args1)
         case defn.RefinedFunctionOf(rinfo) as tp:
             rinfo1 = rinfo.derivedFunctionOrMethod(argTypes, resType)
-            if rinfo1 `eq` rinfo: tp
+            if rinfo1 is rinfo: tp
             else if rinfo1.isInstanceOf[PolyType]: tp.derivedRefinedType(refinedInfo = rinfo1)
             else: rinfo1.toFunctionType(alwaysDependent = True)
         case (tp: MethodType): tp.derivedLambdaType(paramInfos = argTypes, resType = resType)

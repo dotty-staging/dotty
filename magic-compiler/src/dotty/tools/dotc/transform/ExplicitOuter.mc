@@ -99,7 +99,7 @@ class ExplicitOuter extends MiniPhase, InfoTransformer:
         else: impl
 
     override open def transformClosure(tree: Closure)(using Context): Tree =
-        if (tree.tpt `ne` EmptyTree):
+        if (tree.tpt is not EmptyTree):
             cls = tree.tpt.asInstanceOf[TypeTree].tpe.classSymbol
             if (cls.exists and hasOuter(cls.asClass)):
                 report.error("Not a single abstract method type, requires an outer pointer", tree.srcPos)
@@ -263,7 +263,7 @@ object ExplicitOuter:
                     # If the symbol is hoistable, it might have free variables for which the same
                     # reasoning applies. See pos/i1664.scala
                     case (ref: TermRef):
-                        if (ref.prefix `ne` NoPrefix): not ref.symbol.isStatic and isOuterRef(ref.prefix)
+                        if (ref.prefix is not NoPrefix): not ref.symbol.isStatic and isOuterRef(ref.prefix)
                         else:
                             ref.symbol.isOneOf(HoistableFlags) and isOuterSym(ref.symbol.owner.enclosingClass)
                             or ctx.owner.enclosingClass.owner.enclosingClass.isContainedIn(ref.symbol.owner)
@@ -288,7 +288,7 @@ object ExplicitOuter:
                             case _: False
                         or:
                             t1 = t.dealias
-                            (t1 `ne` t) and containsOuterRefsAnywhere(t1)
+                            (t1 is not t) and containsOuterRefsAnywhere(t1)
 
                     tp.existsPart(hasOuterRef, StopAt.Static)
 
@@ -331,7 +331,7 @@ object ExplicitOuter:
         """ The outer prefix implied by type `tpe`"""
         match tpe:
         case (tpe: TypeRef) if tpe.symbol.isClass:
-            if tpe.prefix `eq` NoPrefix: tpe.symbol.owner.enclosingClass.thisType else: tpe.prefix
+            if tpe.prefix is NoPrefix: tpe.symbol.owner.enclosingClass.thisType else: tpe.prefix
         case (tpe: TypeProxy): atPhaseNoLater(erasurePhase)(outerPrefix(tpe.superType))
 
     private def fixThis(tpe: Type)(using Context): Type =

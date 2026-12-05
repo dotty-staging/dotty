@@ -71,7 +71,7 @@ object ProtoTypes:
                     result = testCompat(using newctx)
                     typr.println:
                         i"normalizedCompatible for {poly}, {pt} = {result}\n                   |constraint was: {ctx.typerState.constraint}\n                   |constraint now: {newctx.typerState.constraint}"
-                    if result and (ctx.typerState.constraint `ne` newctx.typerState.constraint):
+                    if result and (ctx.typerState.constraint is not newctx.typerState.constraint):
                         newctx.typerState.commit()
                     result
                 case _: testCompat
@@ -264,7 +264,7 @@ object ProtoTypes:
         def underlying(using Context): Type = WildcardType
 
         def derivedSelectionProto(name: Name, memberProto: Type, compat: Compatibility, nameSpan: Span)(using Context): SelectionProto =
-            if ((name `eq` self.name) and (memberProto `eq` self.memberProto) and (compat `eq` self.compat) and (nameSpan == self.nameSpan)):
+            if ((name is self.name) and (memberProto is self.memberProto) and (compat is self.compat) and (nameSpan == self.nameSpan)):
                 self
             else: SelectionProto(name, memberProto, compat, privateOK, nameSpan)
 
@@ -285,13 +285,13 @@ object ProtoTypes:
         override def ignoreSelectionProto(using Context): IgnoredProto = IgnoredProto(self)
 
         override def computeHash(bs: Hashable.Binders): Int =
-            delta = (if (compat `eq` NoViewsAllowed): 1 else: 0) | (if (privateOK): 2 else: 0)
+            delta = (if (compat is NoViewsAllowed): 1 else: 0) | (if (privateOK): 2 else: 0)
             addDelta(doHash(bs, name, memberProto), delta)
 
         override def equals(that: Any): Boolean =
             match that:
             case (that: SelectionProto):
-                (name `eq` that.name) and memberProto.equals(that.memberProto) and (compat `eq` that.compat)
+                (name is that.name) and memberProto.equals(that.memberProto) and (compat is that.compat)
                 and (privateOK == that.privateOK)
             case _: False
 
@@ -300,7 +300,7 @@ object ProtoTypes:
     object SelectionProto:
         def apply(name: Name, memberProto: Type, compat: Compatibility, privateOK: Boolean, nameSpan: Span)(using Context): SelectionProto =
             selproto = new CachedSelectionProto(name, memberProto, compat, privateOK, nameSpan)
-            if (compat `eq` NoViewsAllowed): unique(selproto) else: selproto
+            if (compat is NoViewsAllowed): unique(selproto) else: selproto
 
     def shallowSelectionProto(name: Name, tp: Type, typer: Typer, nameSpan: Span)(using Context): TermType =
         """ Create a selection proto-type, but only one level deep;
@@ -374,7 +374,7 @@ object ProtoTypes:
             typer.isApplicableType(tp, args, resultType, keepConstraint and not args.exists(isPoly))
 
         def derivedFunProto(args: List[untpd.Tree] = self.args, resultType: Type = self.resultType, typer: Typer = self.typer, constrainResultDeep: Boolean = self.constrainResultDeep): FunProto =
-            if (args `eq` self.args) and (resultType `eq` self.resultType) and (typer `eq` self.typer) and constrainResultDeep == self.constrainResultDeep:
+            if (args is self.args) and (resultType is self.resultType) and (typer is self.typer) and constrainResultDeep == self.constrainResultDeep:
                 self
             else: new FunProto(args, resultType)(typer, applyKind, constrainResultDeep = constrainResultDeep)
 
@@ -469,7 +469,7 @@ object ProtoTypes:
                     if not args1.exists(arg => isUndefined(arg.tpe)): state.typedArgs := args1
                     # We only need to propagate constraints if we typed the arguments in a different
                     # TyperState and if that created additional constraints.
-                    if (passedTyperState `ne` protoTyperState) and (oldConstraint `ne` newConstraint):
+                    if (passedTyperState is not protoTyperState) and (oldConstraint is not newConstraint):
                         # To respect the pre-condition of `mergeConstraintWith` and keep
                         # `protoTyperState` committable we must ensure that it does not
                         # contain any type variable which don't already exist in the passed
@@ -502,7 +502,7 @@ object ProtoTypes:
             wideFormal = formal.widenExpr
 
             argCtx =
-                if wideFormal `eq` formal: ctx.retractMode(Mode.InAnnotation)
+                if wideFormal is formal: ctx.retractMode(Mode.InAnnotation)
                 else: ctx.retractMode(Mode.InAnnotation).withNotNullInfos(ctx.notNullInfos.retractMutables)
 
             locked = ctx.typerState.ownedVars
@@ -516,7 +516,7 @@ object ProtoTypes:
                 )
 
             targ1 = typer.adapt(targ, wideFormal, locked)
-            if wideFormal `eq` formal: targ1 else: checkNoWildcardCaptureForCBN(targ1)
+            if wideFormal is formal: targ1 else: checkNoWildcardCaptureForCBN(targ1)
 
         def checkNoWildcardCaptureForCBN(targ1: Tree)(using Context): Tree =
             if hasCaptureConversionArg(targ1.tpe):
@@ -585,8 +585,7 @@ object ProtoTypes:
             derivedFunProto(args, resultType.ignoreSelectionProto)
 
         override def withContext(newCtx: Context): ProtoType =
-            if newCtx `eq` protoCtx: self
-            else: new FunProto(args, resType)(typer, applyKind, state)(using newCtx)
+            if newCtx is protoCtx: self else: new FunProto(args, resType)(typer, applyKind, state)(using newCtx)
 
         def withApplyKind(applyKind: ApplyKind) =
             if applyKind == self.applyKind: self else: new FunProto(args, resType)(typer, applyKind, state)
@@ -620,7 +619,7 @@ object ProtoTypes:
                 case _: False
 
         def derivedViewProto(argType: Type, resultType: Type)(using Context): ViewProto =
-            if ((argType `eq` self.argType) and (resultType `eq` self.resultType)): self
+            if ((argType is self.argType) and (resultType is self.resultType)): self
             else: ViewProto(argType, resultType)
 
         override def isErroneous(using Context): Boolean = argType.isErroneous or resType.isErroneous
@@ -662,7 +661,7 @@ object ProtoTypes:
             canInstantiate(tp) or tp.member(nme.apply).hasAltWith(d => canInstantiate(d.info))
 
         def derivedPolyProto(targs: List[Tree], resType: Type): PolyProto =
-            if ((targs `eq` self.targs) and (resType `eq` self.resType)): self else: PolyProto(targs, resType)
+            if ((targs is self.targs) and (resType is self.resType)): self else: PolyProto(targs, resType)
 
         override def isErroneous(using Context): Boolean = targs.exists(_.tpe.isErroneous)
         override def unusableForInference(using Context): Boolean = targs.exists(_.tpe.unusableForInference)
@@ -848,7 +847,7 @@ object ProtoTypes:
                 match pt:
                 case (pt: IgnoredProto): tp
                 case (pt: ApplyingProto):
-                    if (rt `eq` mt.resultType): tp else: mt.derivedLambdaType(mt.paramNames, mt.paramInfos, rt)
+                    if (rt is mt.resultType): tp else: mt.derivedLambdaType(mt.paramNames, mt.paramInfos, rt)
                 case _:
                     ft = defn.FunctionOf(mt.paramInfos, rt)
                     if mt.paramInfos.nonEmpty or (ft `frozen_<:<` pt): ft else: rt
@@ -877,7 +876,7 @@ object ProtoTypes:
 
             if (isPatternBoundTypeRef): WildcardType(tp.underlying.bounds)
             else if (isImplicitTermRef): wildApprox(tp.underlying, theMap, seen, internal)
-            else if (tp.symbol.isStatic or (tp.prefix `eq` NoPrefix)): tp
+            else if (tp.symbol.isStatic or (tp.prefix is NoPrefix)): tp
             else: tp.derivedSelect(wildApprox(tp.prefix, theMap, seen, internal))
         case AppliedType(tycon, args) as tp:
             def wildArgs = args.mapConserve(arg => wildApprox(arg, theMap, seen, internal))
@@ -962,7 +961,7 @@ object ProtoTypes:
                     arg.withType(argTp)
 
             resTp = wildApprox(tp.resultType, theMap, seen, internal)
-            if (args `eq` tp.args) and (resTp `eq` tp.resultType): tp
+            if (args is tp.args) and (resTp is tp.resultType): tp
             else: FunProtoTyped(args, resTp)(ctx.typer, tp.applyKind)
         case (tp: IgnoredProto): WildcardType
         case (_: ThisType) | (_: BoundType): #[ default case, inlined for speed ]# tp

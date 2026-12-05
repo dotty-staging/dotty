@@ -29,7 +29,7 @@ class FileUtilsTest:
         expIn = new BufferedReader(new FileReader(fileExpected))
         testIn = new BufferedReader(new FileReader(fileTest))
         var exp := expIn.readLine()
-        while (exp `ne` None):
+        while (exp is not None):
             actual = testIn.readLine()
             assertEquals(exp, actual)
             exp := expIn.readLine()

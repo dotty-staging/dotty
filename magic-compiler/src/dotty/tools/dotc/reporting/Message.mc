@@ -138,8 +138,8 @@ object Message:
                         the risk that sometimes we cannot distinguish parameters of distinct functions
                         that have the same parameter names. See tests/neg/lambda-rename.scala for test cases.
                     """
-                    (cur `eq` existing) or (cur, existing).matchWith:
-                        case (cur: ParamRef, existing: ParamRef): (cur.paramName `eq` existing.paramName) and cur.binder.paramNames == existing.binder.paramNames
+                    (cur is existing) or (cur, existing).matchWith:
+                        case (cur: ParamRef, existing: ParamRef): (cur.paramName is existing.paramName) and cur.binder.paramNames == existing.binder.paramNames
                         case _: False
 
                 # The length of alts corresponds to the number of superscripts we need to print.
@@ -183,7 +183,7 @@ object Message:
             def addendum(cat: String, info: Type): String =
                 match info:
                 case TypeBounds(lo, hi) as bounds if not (bounds =:= TypeBounds.empty) and not bounds.isErroneous:
-                    if (lo `eq` hi): i" which is an alias of {lo}" else: i" with {cat} {boundsStr(bounds)}"
+                    if (lo is hi): i" which is an alias of {lo}" else: i" with {cat} {boundsStr(bounds)}"
                 case _: ""
 
             match entry:
@@ -375,7 +375,7 @@ abstract class Message(val errorId: ErrorMessageID)(using Context):
 
     protected open def msgPostscript(using Context): String =
         """ What gets printed after the message proper"""
-        if ctx `eq` NoContext: ""
+        if ctx is NoContext: ""
         else:
             match ctx.printer:
             case (msgPrinter: Message.Printer):
@@ -417,7 +417,7 @@ abstract class Message(val errorId: ErrorMessageID)(using Context):
     def withoutDisambiguation(): {self} = withDisambiguation(Disambiguation.`None`)
 
     private def inMessageContext(disambiguate: Disambiguation)(op: Context ?=> String): String =
-        if ctx `eq` NoContext: op
+        if ctx is NoContext: op
         else:
             msgContext =
                 match ctx.printer:

@@ -22,7 +22,7 @@ class ZipAndJarFileLookupFactoryTest:
             assert(cp1.findClassFile("p1.C").isDefined)
             # We expect get a cache hit as the underlying zip hasn't changed
             cp2 = createCp
-            assert(cp2 `eq` cp1)
+            assert(cp2 is cp1)
             # check things work after the cache hit
             cp1.findClassFile("p2.X").get.toByteArray
             lastMod1 = Files.getLastModifiedTime(f)
@@ -32,7 +32,7 @@ class ZipAndJarFileLookupFactoryTest:
             Files.setLastModifiedTime(f, FileTime.fromMillis(lastMod1.toMillis + 2000))
             # Our classpath cache should create a new instance
             cp3 = createCp
-            assert(cp1 `ne` cp3, (System.identityHashCode(cp1), System.identityHashCode(cp3)))
+            assert(cp1 is not cp3, (System.identityHashCode(cp1), System.identityHashCode(cp3)))
             # And that instance should see D, not C, in package p1.
             assert(cp3.findClassFile("p1.C").isEmpty)
             assert(cp3.findClassFile("p1.D").isDefined)

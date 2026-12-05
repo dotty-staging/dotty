@@ -67,7 +67,7 @@ class SyntheticMembers(thisPhase: DenotTransformer):
         if (myValueSymbols.isEmpty):
             myValueSymbols := List(defn.Any_hashCode, defn.Any_equals)
             myCaseSymbols := defn.caseClassSynthesized
-            myCaseModuleSymbols := myCaseSymbols.filter(_ `ne` defn.Any_equals)
+            myCaseModuleSymbols := myCaseSymbols.filter(_ is not defn.Any_equals)
             myEnumValueSymbols := List(defn.Product_productPrefix)
             myNonJavaEnumValueSymbols :=
                 myEnumValueSymbols :+ defn.Any_toString :+ defn.Enum_ordinal :+ defn.Any_hashCode

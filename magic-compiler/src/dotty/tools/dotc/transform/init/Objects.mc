@@ -473,7 +473,7 @@ class Objects(using Context @constructorOnly):
                 For lazy/by-name values, `tree` is the rhs of the definition or the argument passed to by-name param
             """
             override def equals(that: Any): Boolean =
-                that.isInstanceOf[EnvRef] and (that.asInstanceOf[EnvRef].tree `eq` tree)
+                that.isInstanceOf[EnvRef] and (that.asInstanceOf[EnvRef].tree is tree)
                 and (that.asInstanceOf[EnvRef].owner == owner)
 
             def show(using Context) = "tree: " + tree.show + "\n" + "owner: " + owner.show

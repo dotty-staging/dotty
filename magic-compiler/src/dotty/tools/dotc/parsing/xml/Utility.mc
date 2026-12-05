@@ -45,7 +45,7 @@ object Utility:
 
                     sb.append(theChar)
                 else:
-                    if (rfb `eq` None): rfb := new StringBuilder
+                    if (rfb is None): rfb := new StringBuilder
                     rfb `append` c
                     c := it.next()
                     while (c != c';'):

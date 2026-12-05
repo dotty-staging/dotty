@@ -496,11 +496,11 @@ object DesugarSpecializedTraits:
     # Replacement with specialized versions occurs in erasure.
 
     def isTopClass(s: Symbol)(using Context): Boolean =
-        (s `eq` defn.AnyClass) or (s `eq` defn.AnyValClass) or (s `eq` defn.ObjectClass)
-        or (s `eq` defn.AnyRefAlias)
+        (s is defn.AnyClass) or (s is defn.AnyValClass) or (s is defn.ObjectClass)
+        or (s is defn.AnyRefAlias)
 
     def isTopClassOrNothing(s: Symbol)(using Context): Boolean =
-        (s `eq` defn.NothingClass) or isTopClass(s)
+        (s is defn.NothingClass) or isTopClass(s)
 
     def specializationOf(tp: Type)(using Context): Type =
         if (tp.isInstanceOf[ErrorType]): return defn.ObjectClass.typeRef
@@ -518,5 +518,5 @@ object DesugarSpecializedTraits:
     def isSameErasureBucket(tp1: Type, tp2: Type)(using Context): Boolean =
         sp1 = specializationOf(tp1)
         sp2 = specializationOf(tp2)
-        (sp1 `eq` sp2) or isTopClassOrNothing(tp1.classSymbol) and isTopClassOrNothing(tp2.classSymbol)
+        (sp1 is sp2) or isTopClassOrNothing(tp1.classSymbol) and isTopClassOrNothing(tp2.classSymbol)
 end DesugarSpecializedTraits

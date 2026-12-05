@@ -98,7 +98,7 @@ open class TypeUtils:
                     case (tp: TypeProxy) if not tp.typeSymbol.isClass:
                         if normalize:
                             st = tp.superType
-                            if st `ne` tp: recur(st, bound) else: `None`
+                            if st is not tp: recur(st, bound) else: `None`
                         else: `None`
                     case _:
                         if defn.isTupleClass(tp.typeSymbol) and not normalize: Some(tp.dealias.argInfos) else: `None`
@@ -197,7 +197,7 @@ open class TypeUtils:
             case defn.NamedTuple(_, vals): vals
             case AnnotatedType(tp, annot) as _self_ :
                 tp1 = tp.stripNamedTuple
-                if tp1 `ne` tp: AnnotatedType(tp1, annot) else: _self_
+                if tp1 is not tp: AnnotatedType(tp1, annot) else: _self_
             case _: _self_
 
         def refinedWith(name: Name, info: Type)(using Context) = RefinedType(_self_, name, info)
@@ -342,6 +342,6 @@ open class TypeUtils:
     extension (_self_ : AppliedType):
         def derivedFlexibleType(hi: Type)(using Context): Type =
             match _self_ :
-            case FlexibleType(hi0) if hi `eq` hi0: _self_
+            case FlexibleType(hi0) if hi is hi0: _self_
             case _: FlexibleType.make(hi)
 end TypeUtils

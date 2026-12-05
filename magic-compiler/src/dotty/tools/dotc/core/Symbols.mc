@@ -156,7 +156,7 @@ object Symbols extends SymUtils:
 
         def isValidInCurrentRun(using Context): Boolean =
             """ Is symbol valid in current run?"""
-            (lastDenot.validFor.runId == ctx.runId or stillValid(lastDenot)) and (lastDenot.symbol `eq` self)
+            (lastDenot.validFor.runId == ctx.runId or stillValid(lastDenot)) and (lastDenot.symbol is self)
 
         # the last condition is needed because under ctx.staleOK overwritten
         # members keep denotations pointing to the new symbol, so the validity
@@ -1184,7 +1184,7 @@ object Symbols extends SymUtils:
             Do not copy any symbols if all attributes of all symbols stay the same
             and mapAlways is false.
         """
-        if (originals.forall(sym => (ttmap.mapType(sym.info) `eq` sym.info) and not (ttmap.oldOwners `contains` sym.owner)) and not mapAlways):
+        if (originals.forall(sym => (ttmap.mapType(sym.info) is sym.info) and not (ttmap.oldOwners `contains` sym.owner)) and not mapAlways):
             originals
         else:
             val copies: List[Symbol] =

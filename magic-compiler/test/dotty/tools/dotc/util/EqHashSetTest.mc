@@ -15,7 +15,7 @@ class EqHashSetTest:
     val id2 = Id()
     val id3 = Id()
     witness val given_Ordering_Id: Ordering[Id] = Ordering.by(_.count)
-    @Test def invariant: Unit = assert((id1 `ne` id2) and (id1 `ne` id3) and (id2 `ne` id3))
+    @Test def invariant: Unit = assert((id1 is not id2) and (id1 is not id3) and (id2 is not id3))
 
     @Test def newEmpty: Unit =
         s = EqHashSet[Id]()
@@ -68,9 +68,9 @@ class EqHashSetTest:
 
     @Test open def lookup: Unit =
         s = EqHashSet.`from`(List(id1, id2))
-        assert(s.lookup(id1) `eq` id1)
-        assert(s.lookup(id2) `eq` id2)
-        assert(s.lookup(id3) `eq` None)
+        assert(s.lookup(id1) is id1)
+        assert(s.lookup(id2) is id2)
+        assert(s.lookup(id3) is None)
 
     @Test open def iterator: Unit =
         s = EqHashSet.`from`(List(id1, id2, id3))
@@ -101,7 +101,7 @@ class EqHashSetTest:
         i2 = I32(1)
         # different instances
         assert(i1.equals(i2))  # structural equality
-        assert(i1 `ne` i2)  # reference inequality
+        assert(i1 is not i2)  # reference inequality
         s = EqHashSet.`from`(List(i1, i2))
         assert(s.size == 2 and s.contains(i1) and s.contains(i2))
         assert(s.iterator.toSet == Set(i1))  # scala.Set delegates to universal equality

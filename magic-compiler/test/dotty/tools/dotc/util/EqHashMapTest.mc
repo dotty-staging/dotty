@@ -15,7 +15,7 @@ class EqHashMapTest:
     val id2 = Id()
     val id3 = Id()
     witness val given_Ordering_Id: Ordering[Id] = Ordering.by(_.count)
-    @Test def invariant: Unit = assert((id1 `ne` id2) and (id1 `ne` id3) and (id2 `ne` id3))
+    @Test def invariant: Unit = assert((id1 is not id2) and (id1 is not id3) and (id2 is not id3))
 
     @Test def newEmpty: Unit =
         m = EqHashMap[Id, Int]()
@@ -94,7 +94,7 @@ class EqHashMapTest:
         i2 = I32(1)
         # different instances
         assert(i1.equals(i2))  # structural equality
-        assert(i1 `ne` i2)  # reference inequality
+        assert(i1 is not i2)  # reference inequality
 
         m =
             locally:

@@ -375,7 +375,7 @@ object Completion:
                                 name,
                                 ScopedDenotations(CompletionDenotation(denots, Some(ctx.owner.thisType)), ctx, include(_, name))
                             )
-                    else if ctx.scope `ne` EmptyScope:
+                    else if ctx.scope is not EmptyScope:
                         ctx.scope.toList.filter(symbol => include(symbol, symbol.name)).flatMap(_.alternatives).groupByName.foreach: (name, denots) =>
                             addMapping(name, ScopedDenotations(CompletionDenotation(denots, `None`), ctx, include(_, name)))
             var resultMappings := Map.empty[Name, CompletionDenotation]
@@ -385,7 +385,7 @@ object Completion:
                 def isSingleImport = denotss.length < 2
                 # import a.C
                 # locally {  import b.C }
-                def isImportedInDifferentScope = first.ctx.scope `ne` denotss(1).ctx.scope
+                def isImportedInDifferentScope = first.ctx.scope is not denotss(1).ctx.scope
                 # import a.C
                 # import a.C
                 def isSameSymbolImportedDouble = denotss.forall(_.denot.denots == first.denot.denots)

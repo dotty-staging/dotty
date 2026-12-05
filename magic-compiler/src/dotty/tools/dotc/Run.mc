@@ -180,7 +180,7 @@ open class Run(comp: Compiler, ictx: Context) extends ImplicitRunInfo, Constrain
             These files do not have to be source files since it's possible to compile
             from TASTY.
         """
-        if (myUnits `ne` myUnitsCached):
+        if (myUnits is not myUnitsCached):
             myUnitsCached := myUnits
             myFiles :=
                 (myUnits ++ suspendedUnits).map(_.source.file).collect:
@@ -608,7 +608,7 @@ object Run:
 
         def enterPhase(newPhase: Phase)(using Context): Unit =
             """ Enter into a new real phase, setting the current and next (sub)phases"""
-            if newPhase `ne` currPhase:
+            if newPhase is not currPhase:
                 currPhase := newPhase
                 subPhases := SubPhases(newPhase)
                 tickSubphase()

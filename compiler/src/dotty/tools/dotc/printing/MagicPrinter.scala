@@ -1985,13 +1985,22 @@ extends MagicPrinterComments(sourceComments):
     !inType && op.name == name
     && !logicalOpScopes.exists((n, span) => n == name && span.contains(op.span))
 
+  /** Is `op` the Scala reference comparison `eq` or `ne`, which can be translated
+   *  to `is` or `is not`?
+   */
+  private def isReferenceComparison(op: Ident): Boolean =
+    !inType && (op.name == nme.eq || op.name == nme.ne)
+
   /** A Scala operator. `&&` and `||` become `and` and `or`, unless they are
-   *  defined in an enclosing scope, and alphanumeric operators are backquoted.
+   *  defined in an enclosing scope, `eq` and `ne` become `is` and `is not`, and
+   *  other alphanumeric operators are backquoted.
    */
   private def scalaOpStr(op: Ident): String =
     val name = op.name
     if isLogicalOp(op, nme.ZAND) then "and"
     else if isLogicalOp(op, nme.ZOR) then "or"
+    else if isReferenceComparison(op) then
+      if name == nme.eq then "is" else "is not"
     else if Chars.isScalaLetter(name.firstCodePoint) then s"`$name`"
     else nameStr(op)
 
@@ -2125,6 +2134,7 @@ extends MagicPrinterComments(sourceComments):
     else if isLogicalOp(opId, nme.ZOR) then OrPrec
     else if isLogicalOp(opId, nme.ZAND) then AndPrec
     else if Tokens.symbolicCompareOperatorNames.contains(op.toTermName) then ComparisonPrec
+    else if isReferenceComparison(opId) then ComparisonPrec
     else if op.isOpAssignmentName then LowestPrec
     else magic.Parsers.precedence(op)
 

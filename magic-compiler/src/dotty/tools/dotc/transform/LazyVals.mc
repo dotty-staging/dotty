@@ -621,7 +621,7 @@ class LazyVals extends MiniPhase, IdentityDenotTransformer:
                 wait
             )
 
-        if (flag `eq` EmptyTree): Thicket(containerTree, accessor)
+        if (flag is EmptyTree): Thicket(containerTree, accessor)
         else: Thicket(containerTree, flag, accessor)
 
 object LazyVals:

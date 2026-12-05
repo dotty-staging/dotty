@@ -373,7 +373,7 @@ object GenericSignatures:
                 else: jsig(tycon, toplevel, vcBoxing)
             case _:
                 etp = erasure(tp)
-                assert(etp `ne` tp, i"{tp} erases to itself")
+                assert(etp is not tp, i"{tp} erases to itself")
                 jsig(etp, toplevel, vcBoxing)
 
         jsig(info, toplevel = True)

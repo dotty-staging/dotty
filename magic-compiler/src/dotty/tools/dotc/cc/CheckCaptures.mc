@@ -100,7 +100,7 @@ object CheckCaptures:
         def apply(tp: Type): Type =
             match tp:
             case (tp: ParamRef): if tp.binder == `from`: to(tp.paramNum) else: tp
-            case (tp: NamedType): if tp.prefix `eq` NoPrefix: tp else: tp.derivedSelect(apply(tp.prefix))
+            case (tp: NamedType): if tp.prefix is NoPrefix: tp else: tp.derivedSelect(apply(tp.prefix))
             case (_: ThisType): tp
             case _: mapOver(tp)
 
@@ -173,7 +173,7 @@ object CheckCaptures:
                             traverseChildren(t)
                             # Check the lower bound of path dependent types.
                             # See issue #19330.
-                            isMember = t.prefix `ne` NoPrefix
+                            isMember = t.prefix is not NoPrefix
                             match t.info:
                             case TypeBounds(lo, _) if isMember: traverse(lo)
                             case _: ()
@@ -183,7 +183,7 @@ object CheckCaptures:
                             openScopes = openExistentialScopes
                             refs.disallowBadRoots(upto): () =>
                                 def part =
-                                    if t `eq` tp: ""
+                                    if t is tp: ""
                                     else:
                                         # Show in context of all enclosing traversed existential scopes.
                                         def showInOpenedResultBinders(mts: List[MethodType]): String =
@@ -388,7 +388,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             if tpt.isInstanceOf[InferredTypeTree]:
                 interpolate(tpt.nuType, sym).showing(i"solved vars for {sym} in {tpt.nuType}", capt)
                 stripped = dropSkolemRefinements(tpt.nuType)
-                if stripped `ne` tpt.nuType:
+                if stripped is not tpt.nuType:
                     capt.println(i"dropped skolem refinements for {sym}: {tpt.nuType} --> {stripped}")
                     tpt.updNuType(stripped)
                 anchorCaps(sym).traverse(tpt.nuType)
@@ -833,7 +833,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                                 arg.tpe
                             case (nuType, _): nuType
 
-                    if argTypes1 `ne` argTypes: capt.println(i"improve {argTypes} to {argTypes1} in {tree}")
+                    if argTypes1 is not argTypes: capt.println(i"improve {argTypes} to {argTypes1} in {tree}")
                     argTypes1
                 else: argTypes
 
@@ -1232,7 +1232,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 # similar to how methods work
                 if sym.`is`(Lazy):
                     localSet = sym.useSet
-                    if localSet `ne` CaptureSet.empty: curEnv := Env(sym, EnvKind.Regular, localSet, curEnv)
+                    if localSet is not CaptureSet.empty: curEnv := Env(sym, EnvKind.Regular, localSet, curEnv)
                 else if runInConstructor: pushConstructorEnv()
                 checkInferredResult(super.recheckValDef(tree, sym), tree)
             finally:
@@ -1267,7 +1267,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 saved = curEnv
                 localSet = sym.useSet
                 if sym.isAnonymousFunction and not localSet.isConst: constrainClosureCaptures(sym, localSet)
-                if localSet `ne` CaptureSet.empty: curEnv := Env(sym, EnvKind.Regular, localSet, curEnv)
+                if localSet is not CaptureSet.empty: curEnv := Env(sym, EnvKind.Regular, localSet, curEnv)
 
                 # ctx with AssumedContains entries for each Contains parameter
                 bodyCtx =
@@ -1414,7 +1414,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 def restoreEnvFor(sym: Symbol): Env =
                     if definesEnv(sym):
                         localSet = sym.useSet
-                        if localSet `eq` CaptureSet.empty: rootEnv
+                        if localSet is CaptureSet.empty: rootEnv
                         else:
                             match envForOwner.get(sym):
                             case Some(e): e
@@ -1575,7 +1575,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             res =
                 printOnAssertionError(i"error while rechecking {tree} against {pt}"):
                     try:
-                        if capt `eq` noPrinter: super.recheck(tree, pt)
+                        if capt is noPrinter: super.recheck(tree, pt)
                         else:
                             trace.force(i"rechecking {tree} with pt = {pt}", recheckr, show = True)(super.recheck(tree, pt))
                     finally: curEnv := saved
@@ -1643,7 +1643,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         inline def testAdapted(actual: Type, expected: Type, tree: Tree, notes: List[Note])(fail: (Tree, Type, List[Note]) => Unit)(using Context): Type =
             var expected1 := alignDependentFunction(expected, actual.stripCapturing)
-            falseDeps = expected1 `ne` expected
+            falseDeps = expected1 is not expected
 
             actual1 =
                 if expected.stripCapturing.isInstanceOf[SelectionProto]:
@@ -1662,7 +1662,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             actualBoxed = adapt(actual1, expected1, tree)
             #println(i"check conforms $actualBoxed <<< $expected1")
 
-            if actualBoxed `eq` actual:
+            if actualBoxed is actual:
                 # Only `addOuterRefs` when there is no box adaptation
                 expected1 := addOuterRefs(expected1, actual, tree.srcPos)
 
@@ -1715,7 +1715,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     actualBoxed
 
             def tryAltType(altActual: Type)(alt: => Type): Type =
-                if altActual.exists and (altActual `ne` actual):
+                if altActual.exists and (altActual is not actual):
                     altActualBoxed = adapt(altActual, expected1, tree)
                     tryType(altActualBoxed)(_ => alt)
                 else: alt
@@ -1819,7 +1819,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             match expected:
             case CapturingType(ecore, erefs):
                 erefs1 = augment(erefs, actual.captureSet)
-                if erefs1 `ne` erefs: capt.println(i"augmented {expected} from {actual.captureSet} --> {erefs1}")
+                if erefs1 is not erefs: capt.println(i"augmented {expected} from {actual.captureSet} --> {erefs1}")
                 expected.derivedCapturingType(ecore, erefs1)
             case _: expected
         end addOuterRefs
@@ -1869,7 +1869,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                             ares1 = recur(ares, eres, covariant)
 
                             resTp =  # optimize to avoid redundant matches
-                                if (aargs1 `eq` aargs) and (ares1 `eq` ares): actualShape
+                                if (aargs1 is aargs) and (ares1 is ares): actualShape
                                 else: actualShape.derivedFunctionOrMethod(aargs1, ares1)
 
                             match curEnv.captured:
@@ -1895,7 +1895,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     reduced = actual.tryNormalize
                     if reduced.exists:
                         adapted = recur(reduced, expected, covariant)
-                        return if adapted `eq` reduced: actual else: adapted
+                        return if adapted is reduced: actual else: adapted
                 case AndType(CapturingType(parent1, refs1) as tp1, CapturingType(parent2, refs2) as tp2) if tp1.isBoxed == tp2.isBoxed:
                     # Pull out capture sets of intersections, so that they can be unboxed.
                     # E.g. `box () ->{x} Unit & box () ->{y} Unit` arises from instantiating `T & U`.
@@ -1937,7 +1937,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                         cs
 
                 def adaptedType(resultBoxed: Boolean) =
-                    if (adaptedShape `eq` actualShape) and leaked.isAlwaysEmpty and actualIsBoxed == resultBoxed: actual
+                    if (adaptedShape is actualShape) and leaked.isAlwaysEmpty and actualIsBoxed == resultBoxed: actual
                     else:
                         adaptedShape.capturing(if alwaysConst: CaptureSet(captures.elems) else: captures).forceBoxStatus:
                             resultBoxed
@@ -1955,8 +1955,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 # The result is boxed if actual is boxed and we don't need to adapt,
                 # or if actual is unboxed and we do need to adapt.
                 resultIsBoxed = actualIsBoxed != needsAdaptation
-                if (adaptedShape `eq` actualShape) and leaked.isAlwaysEmpty and actualIsBoxed == resultIsBoxed:
-                    actual
+                if (adaptedShape is actualShape) and leaked.isAlwaysEmpty and actualIsBoxed == resultIsBoxed: actual
                 else:
                     adaptedShape.capturing(if alwaysConst: CaptureSet(captures.elems) else: captures).forceBoxStatus:
                         resultIsBoxed
@@ -2014,7 +2013,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 improvedVAR = improveCaptures(widened, actual)
                 adaptedReadOnly = adaptReadOnly(improvedVAR, actual, expected, tree)
                 adapted = adaptBoxed(adaptedReadOnly, expected, tree, covariant = True, alwaysConst = False)
-                if adapted `eq` improvedVAR: actual  # no read-only-adaptation, no reaches added, no box-adaptation  # might as well use actual instead of improved widened
+                if adapted is improvedVAR: actual  # no read-only-adaptation, no reaches added, no box-adaptation  # might as well use actual instead of improved widened
                 else: adapted.showing(i"adapt {actual} vs {expected} = {adapted}", capt)
         end adapt
 
@@ -2079,7 +2078,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                                             case _: adapted
                                         finally: curEnv := saved
 
-                                    if (actual1 `eq` memberTp) and (expected1 `eq` otherTp): `None` else: Some((actual1, expected1))
+                                    if (actual1 is memberTp) and (expected1 is otherTp): `None` else: Some((actual1, expected1))
                     end adaptOverridePair
 
                     override def checkInheritedTraitParameters: Boolean = False

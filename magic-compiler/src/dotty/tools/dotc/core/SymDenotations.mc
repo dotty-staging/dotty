@@ -254,7 +254,7 @@ object SymDenotations:
             updateAnnotationsAfter(phase, annotationsCarrying(meta, orNoneOf, andAlso))
 
         def updateAnnotationsAfter(phase: DenotTransformer, annots: List[Annotation])(using Context): Unit =
-            if annots `ne` annotations:
+            if annots is not annotations:
                 cpy = copySymDenotation()
                 cpy.annotations := annots
                 cpy.installAfter(phase)
@@ -402,7 +402,7 @@ object SymDenotations:
             match myInfo:
             case (cinfo: LazyType):
                 knownDecls = cinfo.decls
-                if (knownDecls `ne` EmptyScope): knownDecls
+                if (knownDecls is not EmptyScope): knownDecls
                 else:
                     completeOnce()
                     unforcedDecls
@@ -599,9 +599,9 @@ object SymDenotations:
             """ Make denotation not exist.
                 @pre `isCompleting` is false, or this is a ModuleCompleter or SymbolLoader
             """
-            wasAbsent = myInfo `eq` NoType
+            wasAbsent = myInfo is NoType
             setAbsentInfo()
-            if not wasAbsent and (ctx `ne` NoContext) and (symbol `ne` NoSymbol):
+            if not wasAbsent and (ctx is not NoContext) and (symbol is not NoSymbol):
                 failures = ctx.retainedSymbolLoadingFailures
                 if failures != None: failures.remove(symbol)
 
@@ -627,8 +627,8 @@ object SymDenotations:
                 isAbsent(canForce)
             case _:
                 # Otherwise, no completion is necessary, see the preconditions of `markAbsent()`.
-                absent = myInfo `eq` NoType
-                if absent and canForce and (ctx `ne` NoContext) and (symbol `ne` NoSymbol):
+                absent = myInfo is NoType
+                if absent and canForce and (ctx is not NoContext) and (symbol is not NoSymbol):
                     failures = ctx.retainedSymbolLoadingFailures
                     if failures != None: failures.get(symbol).foreach(report.loadingError)
                 absent or (`is`(Invisible) and not ctx.mode.`is`(Mode.ResolveFromTASTy)) and ctx.isTyper
@@ -636,7 +636,7 @@ object SymDenotations:
 
         def isRoot: Boolean =
             """ Is this symbol the root class or its companion object?"""
-            (maybeOwner `eq` NoSymbol) and (name.toTermName == nme.ROOT or name == nme.ROOTPKG)
+            (maybeOwner is NoSymbol) and (name.toTermName == nme.ROOT or name == nme.ROOTPKG)
 
         def isEmptyPackage(using Context): Boolean =
             """ Is this symbol the empty package class or its companion object?"""
@@ -751,8 +751,8 @@ object SymDenotations:
                 Same as `ownersIterator contains boundary` but more efficient.
             """
             def recur(sym: Symbol): Boolean =
-                if (sym `eq` boundary): True
-                else if (sym `eq` NoSymbol): False
+                if (sym is boundary): True
+                else if (sym is NoSymbol): False
                 else if (sym.`is`(PackageClass) and not boundary.`is`(PackageClass)): False
                 else: recur(sym.owner)
 
@@ -763,7 +763,7 @@ object SymDenotations:
 
         def isStatic(using Context): Boolean =
             """ Is this denotation static (i.e. with no outer instance)?"""
-            (if (maybeOwner `eq` NoSymbol): isRoot else: maybeOwner.originDenotation.isStaticOwner)
+            (if (maybeOwner is NoSymbol): isRoot else: maybeOwner.originDenotation.isStaticOwner)
             or myFlags.`is`(JavaStatic)
 
         def isStaticOwner(using Context): Boolean =
@@ -929,7 +929,7 @@ object SymDenotations:
                 or, if this symbol is protected, a subclass of the owner?
             """
             match pre:
-            case (pre: ThisType): (pre.cls `eq` owner) or self.`is`(Protected) and pre.cls.derivesFrom(owner)
+            case (pre: ThisType): (pre.cls is owner) or self.`is`(Protected) and pre.cls.derivesFrom(owner)
             case (pre: TermRef): pre.symbol.moduleClass == owner
             case _: False
 
@@ -953,7 +953,7 @@ object SymDenotations:
             def accessWithinLinked(boundary: Symbol) =
                 """ Are we within definition of linked class of `boundary`?"""
                 linked = boundary.linkedClass
-                (linked `ne` NoSymbol) and accessWithin(linked)
+                (linked is not NoSymbol) and accessWithin(linked)
 
             def isThisPrefix(pre: Type): Boolean =
                 """ Is `pre` a this-type, or a stable reference whose type is one? An example of
@@ -976,7 +976,7 @@ object SymDenotations:
                     # don't perform this check for static members
                     isType or pre.derivesFrom(cls) or isConstructorAccessOK or owner.`is`(ModuleClass)
 
-            if pre `eq` NoPrefix: True
+            if pre is NoPrefix: True
             else if isAbsent(): False
             else:
                 boundary = accessBoundary(owner)
@@ -995,7 +995,7 @@ object SymDenotations:
                 case (pre: ThisType): pre.sameThis(thisType)
                 case _: False
 
-            not (self.isTerm or self.isStaticOwner and not self.seesOpaques or ctx.erasedTypes or (pre `eq` NoPrefix) or preIsThis)
+            not (self.isTerm or self.isStaticOwner and not self.seesOpaques or ctx.erasedTypes or (pre is NoPrefix) or preIsThis)
 
         def isAsConcrete(that: Symbol)(using Context): Boolean =
             """ Is this symbol concrete, or that symbol deferred?"""
@@ -1341,16 +1341,16 @@ object SymDenotations:
             """
             unit = ctx.compilationUnit
             if (owner.isClass): owner.unforcedDecls.lookup(name).suchThat(_.isCoDefinedWith(symbol)).symbol
-            else if (not owner.exists or (unit `eq` NoCompilationUnit)): NoSymbol
+            else if (not owner.exists or (unit is NoCompilationUnit)): NoSymbol
             else if (not unit.tpdTree.isEmpty):
                 tpd.definingStats(symbol).iterator.map(tpd.definedSym).find(_.name == name).getOrElse(NoSymbol)
-            else if (ctx.scope `eq` EmptyScope): NoSymbol
+            else if (ctx.scope is EmptyScope): NoSymbol
             else if (ctx.scope.lookup(self.name) == symbol): ctx.scope.lookup(name)
-            else: companionNamed(name)(using ctx.outersIterator.dropWhile(_.scope `eq` ctx.scope).next())
+            else: companionNamed(name)(using ctx.outersIterator.dropWhile(_.scope is ctx.scope).next())
 
         def isLinkedWith(sym: Symbol)(using Context): Boolean =
             """ Is this symbol the same or a linked class of `sym`?"""
-            (symbol `eq` sym) or (linkedClass `eq` sym)
+            (symbol is sym) or (linkedClass is sym)
 
         def linkedClass(using Context): Symbol =
             """ If this is a class, the module class of its companion object.
@@ -1419,7 +1419,7 @@ object SymDenotations:
 
         def overriddenSymbol(inClass: ClassSymbol, siteClass: ClassSymbol = owner.asClass)(using Context): Symbol =
             """ The symbol, in class `inClass`, that is overridden by this denotation in class `siteClass`."""
-            if (not canMatchInheritedSymbols and (owner `ne` inClass)): NoSymbol
+            if (not canMatchInheritedSymbols and (owner is not inClass)): NoSymbol
             else: matchingDecl(inClass, siteClass.thisType)
 
         def allOverriddenSymbols(using Context): Iterator[Symbol] =
@@ -1667,7 +1667,7 @@ object SymDenotations:
             match info2:
             case (info2: ClassInfo):
                 match info1:
-                case (info1: ClassInfo): info1.declaredParents `ne` info2.declaredParents
+                case (info1: ClassInfo): info1.declaredParents is not info2.declaredParents
                 case _: completersMatter
             case _: completersMatter
 
@@ -1871,7 +1871,7 @@ object SymDenotations:
                     if (ctx.erasedTypes or `is`(Module)): Nil
                     else:
                         di = initial
-                        if (self `ne` di): di.typeParams
+                        if (self is not di): di.typeParams
                         else:
                             match infoOrCompleter:
                             case (info: TypeParamsCompleter): info.completerTypeParams(symbol)
@@ -1993,11 +1993,11 @@ object SymDenotations:
             (classSymbol :: builder.baseClasses, builder.baseClassSet)
 
         override def derivesFrom(base: Symbol)(using Context): Boolean =
-            not isAbsent() and base.isClass and ((symbol `eq` base) or baseClassSet.contains(base))
+            not isAbsent() and base.isClass and ((symbol is base) or baseClassSet.contains(base))
 
         override def isSubClass(base: Symbol)(using Context): Boolean =
             derivesFrom(base)
-            or base.isClass and ((symbol `eq` defn.NothingClass) or (symbol `eq` defn.NullClass) and (not ctx.mode.`is`(Mode.SafeNulls) or ctx.phase.erasedTypes) and (base `ne` defn.NothingClass))
+            or base.isClass and ((symbol is defn.NothingClass) or (symbol is defn.NullClass) and (not ctx.mode.`is`(Mode.SafeNulls) or ctx.phase.erasedTypes) and (base is not defn.NothingClass))
 
         def mayHaveCommonChild(that: ClassSymbol)(using Context): Boolean =
             """ Is it possible that a class inherits both `this` and `that`?
@@ -2020,7 +2020,7 @@ object SymDenotations:
             anyVal = defn.AnyValClass
             if di.baseDataCache.isValid and not ctx.erasedTypes:
                 # fast path that does not demand time travel
-                (symbol `eq` anyVal) or di.baseClassSet.contains(anyVal)
+                (symbol is anyVal) or di.baseClassSet.contains(anyVal)
             else:
                 # We call derivesFrom at the initial phase both because AnyVal does not exist
                 # after Erasure and to avoid cyclic references caused by forcing denotations
@@ -2119,7 +2119,7 @@ object SymDenotations:
             """
             mbr = membersNamed(name)
             filtered = mbr.filterWithFlags(required, excluded)
-            if filtered `eq` mbr: mbr else: addInherited(name, filtered, required, excluded)
+            if filtered is mbr: mbr else: addInherited(name, filtered, required, excluded)
 
         private[core] def computeMembersNamed(name: Name)(using Context): PreDenotation =
             Stats.record("computeMembersNamed")
@@ -2202,7 +2202,7 @@ object SymDenotations:
                 # Remove any potential sentinel value
 
             def ensureAcyclic(baseTp: Type) =
-                if (baseTp `eq` NoPrefix): raise CyclicReference(self)
+                if (baseTp is NoPrefix): raise CyclicReference(self)
                 baseTp
 
             def recur(tp: Type): Type =
@@ -2231,12 +2231,12 @@ object SymDenotations:
                             case (clsd: ClassDenotation):
                                 def isOwnThis =
                                     match prefix:
-                                    case (prefix: ThisType): prefix.cls `eq` clsd.owner
+                                    case (prefix: ThisType): prefix.cls is clsd.owner
                                     case NoPrefix: True
                                     case _: False
 
                                 baseTp =
-                                    if (tpSym `eq` symbol): tp
+                                    if (tpSym is symbol): tp
                                     else if (isOwnThis):
                                         if (clsd.baseClassSet.contains(symbol)):
                                             if (symbol.isStatic and symbol.typeParams.isEmpty): symbol.typeRef
@@ -2258,7 +2258,7 @@ object SymDenotations:
                             btrCache(tp) := NoPrefix
 
                             baseTp =
-                                if (tycon.typeSymbol `eq` symbol) and not tycon.isLambdaSub: tp
+                                if (tycon.typeSymbol is symbol) and not tycon.isLambdaSub: tp
                                 else:
                                     match (tycon.typeParams: @unchecked):
                                     case LambdaParam(_, _) :: _: recur(tp.superType)
@@ -2296,7 +2296,7 @@ object SymDenotations:
                                     baseTp2 = recur(tp2)
                                     combined = if (tp.isAnd): baseTp1 & baseTp2 else: baseTp1 | baseTp2
                                     match combined:
-                                    case (combined: AndOrType) if (combined.tp1 `eq` tp1) and (combined.tp2 `eq` tp2) and (combined.isAnd == tp.isAnd):
+                                    case (combined: AndOrType) if (combined.tp1 is tp1) and (combined.tp2 is tp2) and (combined.isAnd == tp.isAnd):
                                         tp
                                     case _: combined
 
@@ -2341,7 +2341,7 @@ object SymDenotations:
 
                 # implicits in package objects are added by the overriding `memberNames` in `PackageClassDenotation`
                 ownSyms =
-                    if (keepOnly `eq` implicitFilter):
+                    if (keepOnly is implicitFilter):
                         if (self.`is`(Package)): Iterator.empty
                         else: info.decls.iterator.filter(_.isOneOf(GivenOrImplicitVal))
                     else: info.decls.iterator
@@ -2384,7 +2384,7 @@ object SymDenotations:
             else:
                 prevClassInfo = atPhase(phase)(current.asInstanceOf[ClassDenotation].classInfo)
                 val ClassInfo(pre, _, ps, decls, selfInfo) = classInfo
-                if (prevClassInfo.decls `eq` decls):
+                if (prevClassInfo.decls is decls):
                     copySymDenotation(info = ClassInfo(pre, classSymbol, ps, decls.cloneScope, selfInfo)).copyCaches(self, phase.next).installAfter:
                         phase
 
@@ -2524,7 +2524,7 @@ object SymDenotations:
             end dropStale
 
             if name == nme.CONSTRUCTOR: NoDenotation  # packages don't have constructors, even if package objects do.
-            else if symbol `eq` defn.ScalaPackageClass:
+            else if symbol is defn.ScalaPackageClass:
                 # revert order: search package first, then nested package objects
                 denots = super.computeMembersNamed(name)
                 if denots.exists: denots else: recur(packageObjs, NoDenotation)
@@ -2615,7 +2615,7 @@ object SymDenotations:
             initial = denot.initial
             firstPhaseId = initial.validFor.firstPhaseId.max(typerPhase.id)
             if firstPhaseId > ctx.lastPhaseId: False
-            else if (initial `ne` denot) or ctx.phaseId != firstPhaseId:
+            else if (initial is not denot) or ctx.phaseId != firstPhaseId:
                 atPhase(firstPhaseId)(stillValidInOwner(initial))
             else: stillValidInOwner(denot)
 
@@ -2640,7 +2640,7 @@ object SymDenotations:
             if (denot.isOneOf(ValidForeverFlags) or denot.isRefinementClass): True
             else:
                 initial = denot.initial
-                if ((initial `ne` denot) or ctx.phaseId != initial.validFor.firstPhaseId):
+                if ((initial is not denot) or ctx.phaseId != initial.validFor.firstPhaseId):
                     atPhase(initial.validFor.firstPhaseId)(traceInvalid(initial))
                 else:
                     try:
@@ -2697,13 +2697,13 @@ object SymDenotations:
         open def sourceModule(using Context): Symbol =
             initialize(mySourceModule, mySourceModule := _, local:
                 fn = mySourceModuleFn
-                if fn `eq` None: NoSymbol else: fn(ctx)
+                if fn is None: NoSymbol else: fn(ctx)
             )
 
         def moduleClass(using Context): Symbol =
             initialize(myModuleClass, myModuleClass := _, local:
                 fn = myModuleClassFn
-                if fn `eq` None: NoSymbol else: fn(ctx)
+                if fn is None: NoSymbol else: fn(ctx)
             )
 
         def withDecls(decls: Scope): {self} =

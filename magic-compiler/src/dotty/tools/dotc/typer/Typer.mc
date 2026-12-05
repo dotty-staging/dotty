@@ -265,14 +265,14 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                                      the previous (inner) definition. This models what scalac does.
                 """
                 if not previous.exists or TypeComparer.isSameRef(previous, found): found
-                else if (prevCtx.scope `eq` ctx.scope) and newPrec.beats(prevPrec):
+                else if (prevCtx.scope is ctx.scope) and newPrec.beats(prevPrec):
                     # special cases: definitions beat imports, and named imports beat
                     # wildcard imports, provided both are in contexts with same scope
                     found
                 else if:
                     newPrec == WildImport and ctx.outersIterator.exists: ctx =>
                         importInfo = ctx.importInfoIfImportContext
-                        (importInfo `ne` None) and namedImportRef(importInfo).exists
+                        (importInfo is not None) and namedImportRef(importInfo).exists
                 :
                     # Don't let two ambiguous wildcard imports rule over
                     # a winning named import. See pos/i18529.
@@ -329,7 +329,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                         checkImportAlternatives(previous, prevPrec, prevCtx)(using ctx.outer)
                 else:
                     found = findRefRecur(previous, prevPrec, prevCtx)
-                    if found `eq` previous: checkNewOrShadowed(found, prevPrec)(using prevCtx) else: found
+                    if found is previous: checkNewOrShadowed(found, prevPrec)(using prevCtx) else: found
             end checkImportAlternatives
 
             def selection(imp: ImportInfo, name: Name, checkBounds: Boolean): Type =
@@ -415,10 +415,10 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
             def isPossibleImport(prec: BindingPrec)(using Context) =
                 """ Would import of kind `prec` be not shadowed by a nested higher-precedence definition?"""
                 not noImports
-                and (prevPrec.ordinal < prec.ordinal or prevPrec == prec and (prevCtx.scope `eq` ctx.scope))
+                and (prevPrec.ordinal < prec.ordinal or prevPrec == prec and (prevCtx.scope is ctx.scope))
 
             @tailrec def loop(lastCtx: Context)(using Context): Type =
-                if (ctx.scope `eq` EmptyScope): previous
+                if (ctx.scope is EmptyScope): previous
                 else:
                     var result: Type := NoType
                     curOwner = ctx.owner
@@ -449,9 +449,10 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                     # with an error on CI which I cannot replicate locally (not even
                     # with the exact list of files given).
                     isNewDefScope =
-                        if curOwner.`is`(Package) and not curOwner.isRoot: curOwner `ne` ctx.outer.owner
+                        if curOwner.`is`(Package) and not curOwner.isRoot: curOwner is not ctx.outer.owner
                         else:
-                            ((ctx.scope `ne` lastCtx.scope) or (curOwner `ne` lastCtx.owner)) and not isTransparentPackageObject
+                            ((ctx.scope is not lastCtx.scope) or (curOwner is not lastCtx.owner))
+                            and not isTransparentPackageObject
 
                     # Does reference `tp` refer only to inherited symbols?
                     def isInherited(denot: Denotation) =
@@ -472,8 +473,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
 
                         outer = last.outer
                         owner = outer.owner
-                        if (owner `eq` last.owner) and (outer.scope `eq` last.scope):
-                            checkNoOuterDefs(denot, outer, prevCtx)
+                        if (owner is last.owner) and (outer.scope is last.scope): checkNoOuterDefs(denot, outer, prevCtx)
                         else if not owner.`is`(Package):
                             scope = if owner.isClass: owner.info.decls else: outer.scope
                             competing = scope.denotsNamed(name).filterWithFlags(required, excluded)
@@ -530,8 +530,10 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                         curImport = ctx.importInfo
                         if (curOwner.`is`(Package) and curImport != None and curImport.isRootImport and previous.exists):  # no more conflicts possible in this case
                             previous
-                        else if (isPossibleImport(NamedImport) and curImport != None and (curImport `ne` outer.importInfo)):
-                            def updateUnimported() = if (curImport.unimported `ne` NoSymbol): unimported += curImport.unimported
+                        else if (isPossibleImport(NamedImport) and curImport != None and (curImport is not outer.importInfo)):
+                            def updateUnimported() =
+                                if (curImport.unimported is not NoSymbol): unimported += curImport.unimported
+
                             namedImp = namedImportRef(curImport)
                             if (namedImp.exists): checkImportAlternatives(namedImp, NamedImport, ctx)(using outer)
                             else if (isPossibleImport(WildImport) and not curImport.importSym.isCompleting):
@@ -744,7 +746,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         match tree:
         case (tree: RefTree) if tree.name.isTermName:
             match proto:
-            case (_: SelectionProto) if proto `ne` SingletonTypeProto: tree  # no value check
+            case (_: SelectionProto) if proto is not SingletonTypeProto: tree  # no value check
             case (_: FunOrPolyProto): tree  # no value check
             case _: checkValue(tree)
         case _: tree
@@ -795,7 +797,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         def tryLiftToThis() =
             wtp = qual.tpe.widen
             liftedTp = comparing(_.liftToThis(wtp))
-            if liftedTp `ne` wtp:
+            if liftedTp is not wtp:
                 qual1 = qual.cast(liftedTp)
                 tree1 = cpy.Select(tree0)(qual1, selName)
                 rawType1 = selectionType(tree1, qual1)
@@ -840,7 +842,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         def trySmallGenericTuple(qual: Tree, withCast: Boolean) =
             tp = qual.tpe.widenTermRefExpr
             tpNormalized = tp.normalizedTupleType
-            if tp `ne` tpNormalized:
+            if tp is not tpNormalized:
                 if withCast: typedSelectWithAdapt(tree, pt, qual.cast(tpNormalized))
                 else: typedSelectWithAdapt(tree, pt, qual)
             else: EmptyTree
@@ -1300,7 +1302,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                 matched = ascription(tpt1, isWildcard = True)
                 # special case for an abstract type that comes with a class tag
                 result = tryWithTypeTest(matched, pt)
-                if (result `eq` matched) and pt != defn.ImplicitScrutineeTypeRef and not (pt <:< tpt1.tpe):
+                if (result is matched) and pt != defn.ImplicitScrutineeTypeRef and not (pt <:< tpt1.tpe):
                     # no check for matchability if TestTest was applied
                     checkMatchable(pt, tree.srcPos, pattern = True)
                 result
@@ -1614,7 +1616,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                     case _: mapOver(t)
 
         pt1 = pt.strippedDealias.normalized
-        if pt1 `ne` pt1.dropFunctionRefinement:
+        if pt1 is not pt1.dropFunctionRefinement:
             match pt1.nonPrivateMember(nme.apply).info:
             case (mt: MethodType) if mt.isResultDependent and defn.isContextFunctionType(mt.resultType):
                 report.error(
@@ -1959,7 +1961,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                             else:
                                 formalBounds = protoFormal(i)
                                 formal = formalBounds.loBound
-                                isBottomFromWildcard = (formalBounds `ne` formal) and formal.isExactlyNothing
+                                isBottomFromWildcard = (formalBounds is not formal) and formal.isExactlyNothing
                                 knownFormal = isFullyDefined(formal, forceDegree)
 
                                 # If the expected formal is a TypeBounds wildcard argument with Nothing as lower bound,
@@ -2343,7 +2345,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
 
     open def typedWhileDo(tree: untpd.WhileDo)(using Context): Tree =
         inContext(Nullables.whileContext(tree.span)):
-            cond1 = if (tree.cond `eq` EmptyTree): EmptyTree else: typed(tree.cond, defn.BooleanType)
+            cond1 = if (tree.cond is EmptyTree): EmptyTree else: typed(tree.cond, defn.BooleanType)
             body1 = typed(tree.body, defn.UnitType)(using cond1.nullableContextIf(True))
             assignType(cpy.WhileDo(tree)(cond1, body1)).withNotNullInfo:
                 body1.notNullInfo.retractedInfo.seq(cond1.notNullInfoIf(False))
@@ -2508,7 +2510,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         tp =  # See InLambdaTypeTree logic in Namer#valOrDefDefSig.
             if tree.isResult: pt
             else:
-                lambdaCtx = ctx.outersIterator.dropWhile(_.owner.name `ne` nme.ANON_FUN).next()
+                lambdaCtx = ctx.outersIterator.dropWhile(_.owner.name is not nme.ANON_FUN).next()
                 # A lambda has at most one type parameter list followed by exactly one term parameter list.
                 # Parameters are entered in order in the scope of the lambda.
                 val (tsyms: List[TypeSymbol @unchecked], vsyms: List[TermSymbol @unchecked]) =
@@ -2683,11 +2685,11 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
             else if tycon == defn.throwsAlias and checkedArgs.length == 2 and checkedArgs(1).tpe.derivesFrom(defn.RuntimeExceptionClass):
                 report.error(em"throws clause cannot be defined for RuntimeException", checkedArgs(1).srcPos)
             else if (ctx.isJava):
-                if tycon `eq` defn.ArrayClass:
+                if tycon is defn.ArrayClass:
                     match checkedArgs:
                     case List(arg):
                         elemtp = arg.tpe.translateJavaArrayElementType
-                        if (elemtp `ne` arg.tpe): checkedArgs := List(TypeTree(elemtp).withSpan(arg.span))
+                        if (elemtp is not arg.tpe): checkedArgs := List(TypeTree(elemtp).withSpan(arg.span))
                     case _: ()
             assignType(cpy.AppliedTypeTree(tree)(tpt1, checkedArgs), tpt1, checkedArgs)
 
@@ -3154,7 +3156,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                 match parents0:
                 case AnnotatedType(sc, ann) :: rest if ann.symbol == defn.ProvisionalSuperClassAnnot:
                     parents1 = ensureFirstIsClass(cls, rest)
-                    if parents1.head `ne` sc: typr.println(i"improved provisional superclass {sc} to {parents1.head}")
+                    if parents1.head is not sc: typr.println(i"improved provisional superclass {sc} to {parents1.head}")
                     cls.info := cls.classInfo.derivedClassInfo(declaredParents = parents1)
                 case _: ()
 
@@ -3184,7 +3186,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
             def classExistsOnSelf(decls: Scope, _self_ : tpd.ValDef): Boolean =
                 """ Checks if one of the decls is a type with the same name as class type member in selfType"""
                 selfType = _self_.tpt.tpe
-                if (not selfType.exists or (selfType.classSymbol `eq` cls)): False
+                if (not selfType.exists or (selfType.classSymbol is cls)): False
                 else:
                     def memberInSelfButNotThis(decl: Symbol) =
                         selfType.member(decl.name).symbol.filter(other => other.isClass and other.owner != cls)
@@ -3568,7 +3570,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         match tree.splice:
         case (tree1: TypeTree): tree1  # no change owner necessary here ...
         case (tree1: Ident): tree1  # ... or here, since these trees cannot contain bindings
-        case tree1: if (ctx.owner `ne` tree.owner): tree1.changeOwner(tree.owner, ctx.owner) else: tree1
+        case tree1: if (ctx.owner is not tree.owner): tree1.changeOwner(tree.owner, ctx.owner) else: tree1
 
     override def typedAsFunction(tree: untpd.PostfixOp, pt: Type)(using Context): Tree =
         migrate(super.typedAsFunction(tree, pt))
@@ -3634,7 +3636,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         pt = if ctx.mode.`is`(Mode.Pattern) and hasNamedArg(tree.trees): pt0.stripNull() else: pt0
         tree1 = desugar.tuple(tree, pt).withAttachmentsFrom(tree)
         checkDeprecatedAssignmentSyntax(tree)
-        if tree1 `ne` tree: typed(tree1, pt)
+        if tree1 is not tree: typed(tree1, pt)
         else:
             arity = tree.trees.length
 
@@ -3666,7 +3668,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         tree1 =
             if tree.id == nme.SPEC:
                 segments1 = processSpec(tree.segments)
-                if segments1.corresponds(tree.segments)(_ `eq` _): tree
+                if segments1.corresponds(tree.segments)(_ is _): tree
                 else: untpd.cpy.InterpolatedString(tree)(tree.id, segments1)
             else: tree
 
@@ -4003,7 +4005,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
         case Some(sym):
             match sym.infoOrCompleter:
             case (completer: (_: Namer).Completer):
-                if completer.creationContext.notNullInfos `ne` ctx.notNullInfos:
+                if completer.creationContext.notNullInfos is not ctx.notNullInfos:
                     # The RHS of a val def should know about not null facts established
                     # in preceding statements (unless the DefTree is completed ahead of time,
                     # then it is impossible).
@@ -4456,7 +4458,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                         match arg.tpe:
                         case (failed: SearchFailureType) if canProfitFromMoreConstraints:
                             pt1 = pt.deepenProtoTrans
-                            if (pt1 `ne` pt) and (pt1 `ne` sharpenedPt) and tryConstrainResult(pt1):
+                            if (pt1 is not pt) and (pt1 is not sharpenedPt) and tryConstrainResult(pt1):
                                 return implicitArgs(formals, argIndex, pt1)
                         case _: ()
                         match arg.tpe:
@@ -4649,7 +4651,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
             #  - the current tree is a synthetic apply which is not expandable (eta-expasion would simply undo that)
             if arity >= 0 and not tree.symbol.isConstructor and not tree.symbol.isAllOf(InlineImplicitMethod) and not ctx.mode.`is`(Mode.Pattern) and not (isSyntheticApply(tree, onlyLast = False) and not functionExpected):
                 pt1 = ptWithoutRedundantApply
-                if pt1 `ne` pt:
+                if pt1 is not pt:
                     # Ignore `.apply` in `m.apply(...)`; it will later be simplified in typedSelect to `m(...)`
                     adapt1(tree, pt1, locked)
                 else:
@@ -4692,7 +4694,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                     tree.tpe <:< wildApprox(pt)
                     errorCount = ctx.reporter.errorCount
                     inlined = Inlines.inlineCall(tree)
-                    if ((inlined `ne` tree) and errorCount == ctx.reporter.errorCount): readaptSimplified(inlined)
+                    if ((inlined is not tree) and errorCount == ctx.reporter.errorCount): readaptSimplified(inlined)
                     else: inlined
                 else if (tree.symbol.isScala2Macro and tree.symbol != defn.StringContext_raw and tree.symbol != defn.StringContext_f and tree.symbol != defn.StringContext_s):
                     if (ctx.settings.XignoreScala2Macros.value):
@@ -4820,14 +4822,14 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
             match tree.tpe.widenTermRefExpr.normalized:
             case ConstantType(x):
                 converted = x.convertTo(pt)
-                if converted != None and (converted `ne` x):
+                if converted != None and (converted is not x):
                     cls = pt.classSymbol
                     if x.tag == IntTag and cls == defn.FloatClass and x.intValue.toFloat.toInt != x.intValue or x.tag == LongTag and cls == defn.FloatClass and x.longValue.toFloat.toLong != x.longValue or x.tag == LongTag and cls == defn.DoubleClass and x.longValue.toDouble.toLong != x.longValue:
                         report.warning(LossyWideningConstantConversion(x.tpe, pt), tree.srcPos)
                     return readapt(adaptConstant(tree, ConstantType(converted)))
             case _: ()
             captured = captureWildcardsCompat(wtp, pt)
-            if (captured `ne` wtp): return readapt(tree.cast(captured))
+            if (captured is not wtp): return readapt(tree.cast(captured))
             # drop type if prototype is Unit
             if pt.isRef(defn.UnitClass):
                 # local adaptation makes sure every adapted tree conforms to its pt
@@ -4868,7 +4870,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
                 if canDefineFurther(wtp) or canDefineFurther(pt): readapt(tree)
                 else:
                     tree1 = healAdapt(tree, pt)
-                    if tree1 `ne` tree: readapt(tree1) else: err.typeMismatch(tree, pt, cmpNotes ++ failure.notes)
+                    if tree1 is not tree: readapt(tree1) else: err.typeMismatch(tree, pt, cmpNotes ++ failure.notes)
 
             match pt:
             case (_: SelectionProto): tree  # adaptations for selections are handled in typedSelect
@@ -4897,7 +4899,7 @@ open class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer, TypeAssi
 
         def adaptType(tp: Type): Tree =
             tree1 =
-                if (pt `eq` AnyTypeConstructorProto) or tp.typeParamSymbols.isEmpty: tree
+                if (pt is AnyTypeConstructorProto) or tp.typeParamSymbols.isEmpty: tree
                 else if (ctx.isJava):
                     # Cook raw type
                     typeArgs = tp.typeParams.map(Function.const(TypeBounds.empty))

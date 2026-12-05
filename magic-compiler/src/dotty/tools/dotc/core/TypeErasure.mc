@@ -206,7 +206,7 @@ object TypeErasure:
         match tp:
         case (tp: TermRef) if tp.symbol.exists:
             tp1 = makePackageObjPrefixExplicit(tp)
-            if (tp1 `ne` tp): erasedRef(tp1) else: TermRef(erasedRef(tp.prefix), tp.symbol.asTerm)
+            if (tp1 is not tp): erasedRef(tp1) else: TermRef(erasedRef(tp.prefix), tp.symbol.asTerm)
         case (tp: ThisType): tp
         case tp: valueErasure(tp)
 
@@ -285,7 +285,7 @@ object TypeErasure:
                 sym = t.symbol
                 # Only a few classes have both primitives and references as subclasses.
                 # We only need to check for primitives because derived value classes in arrays are always boxed.
-                if (sym `eq` defn.AnyClass) or (sym `eq` defn.AnyValClass) or (sym `eq` defn.MatchableClass) or (sym `eq` defn.SingletonClass) or isScala2 and not ((t.derivesFrom(defn.ObjectClass) or t.isNullType) | t.isNothingType):
+                if (sym is defn.AnyClass) or (sym is defn.AnyValClass) or (sym is defn.MatchableClass) or (sym is defn.SingletonClass) or isScala2 and not ((t.derivesFrom(defn.ObjectClass) or t.isNullType) | t.isNothingType):
                     NoSymbol
                 else if sym.isPrimitiveValueClass: sym
                 else: defn.ObjectClass
@@ -293,7 +293,7 @@ object TypeErasure:
             case (tp: AndOrType):
                 repr1 = arrayUpperBound(tp.tp1)
                 repr2 = arrayUpperBound(tp.tp2)
-                if repr1 `eq` repr2: repr1
+                if repr1 is repr2: repr1
                 else if tp.isAnd: repr1.orElse(repr2)
                 else: NoSymbol
             case _: NoSymbol
@@ -362,7 +362,7 @@ object TypeErasure:
                 match tp2:
                 case JavaArrayType(elem2):
                     if (elem1.isPrimitiveValueType or elem2.isPrimitiveValueType):
-                        if (elem1.classSymbol `eq` elem2.classSymbol): #[ same primitive ]# JavaArrayType(elem1) else: defn.ObjectType
+                        if (elem1.classSymbol is elem2.classSymbol): #[ same primitive ]# JavaArrayType(elem1) else: defn.ObjectType
                     else: JavaArrayType(erasedLub(elem1, elem2))
                 case _: defn.ObjectType
             case _:
@@ -433,7 +433,7 @@ object TypeErasure:
             @see erasedGlb
         """
         # this check is purely an optimization.
-        if tp1 `eq` tp2: return 0
+        if tp1 is tp2: return 0
         isEVT1 = tp1.isInstanceOf[ErasedValueType]
         isEVT2 = tp2.isInstanceOf[ErasedValueType]
         if isEVT1 and isEVT2:
@@ -543,7 +543,7 @@ object TypeErasure:
                 adaptation, because it only needs to box, not unbox, so no special
                 handling of null is required.
             """
-            not tp.isErasedValueType and not (tp.classSymbol `eq` defn.UnitClass)
+            not tp.isErasedValueType and not (tp.classSymbol is defn.UnitClass)
 
         # LambdaMetaFactory cannot auto-adapt between Object and Array types
         paramAdaptationNeeded =
@@ -773,7 +773,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
                         case _: apply(tp)
 
                     val erasedParents: List[Type] =
-                        if ((cls `eq` defn.ObjectClass) or cls.isPrimitiveValueClass): Nil
+                        if ((cls is defn.ObjectClass) or cls.isPrimitiveValueClass): Nil
                         else:
                             # Match corresponding tree erasure in Erasure::typedClassDef
                             parents1 =  # {source: inline trait Bar[T: Specialized] extends Foo[T] both specialized traits} inline trait Bar$sp$Int extends Object, Bar, Foo$sp$Int
@@ -815,7 +815,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             case (tp: WildcardType):
                 assert(inSigName, i"Cannot erase wildcard type {tp}")
                 WildcardType
-            case tp if (tp `eq` NoType) or (tp `eq` NoPrefix): tp
+            case tp if (tp is NoType) or (tp is NoPrefix): tp
 
         assert(not etp.isInstanceOf[WildcardType] or inSigName, i"Unexpected WildcardType erasure for {tp}")
         etp
@@ -1011,7 +1011,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             case ErasedValueType(_, underlying): sigName(underlying)
             case JavaArrayType(elem):
                 elemName = sigName(elem)
-                if elemName `eq` tpnme.Uninstantiated: elemName else: elemName ++ "[]"
+                if elemName is tpnme.Uninstantiated: elemName else: elemName ++ "[]"
             case (tp: TermRef): sigName(underlyingOfTermRef(tp))
             case ExprType(rt): sigName(defn.FunctionNOf(Nil, rt))
             case (tp: TypeVar) if not tp.isInstantiated: tpnme.Uninstantiated
@@ -1025,5 +1025,5 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
             case (_: ErrorType) | NoType: tpnme.ERROR
             case _:
                 erasedTp = self(tp)
-                assert(erasedTp `ne` tp, tp)
+                assert(erasedTp is not tp, tp)
                 sigName(erasedTp)

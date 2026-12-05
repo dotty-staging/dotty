@@ -152,68 +152,67 @@ trait Untpd extends MagicUntypedTreeInfo:
     class MagicUntypedTreeCopier extends untpd.UntypedTreeCopier:
         def As(tree: Tree)(expr: Tree, id: Ident): Tree =
             match tree:
-            case (tree: As) if (expr `eq` tree.expr) and (id `eq` tree.id): tree
+            case (tree: As) if (expr is tree.expr) and (id is tree.id): tree
             case _: finalize(tree, self[Untpd].As(expr, id)(using tree.source))
 
         def Except(tree: Tree)(tpt: Tree, id: Ident, rhs: Tree): Tree =
             match tree:
-            case (tree: Except) if (tpt `eq` tree.tpt) and (id `eq` tree.id) and (rhs `eq` tree.rhs): tree
+            case (tree: Except) if (tpt is tree.tpt) and (id is tree.id) and (rhs is tree.rhs): tree
             case _: finalize(tree, self[Untpd].Except(tpt, id, rhs)(using tree.source))
 
         def TryExcept(tree: Tree)(expr: Tree, excepts: List[Except], finalizer: Tree): Tree =
             match tree:
-            case (tree: TryExcept) if (expr `eq` tree.expr) and (excepts `eq` tree.excepts) and (finalizer `eq` tree.finalizer):
+            case (tree: TryExcept) if (expr is tree.expr) and (excepts is tree.excepts) and (finalizer is tree.finalizer):
                 tree
             case _: finalize(tree, self[Untpd].TryExcept(expr, excepts, finalizer)(using tree.source))
 
         def With(tree: Tree)(expr: Tree, binding: Tree, body: Tree): Tree =
             match tree:
-            case (tree: With) if (expr `eq` tree.expr) and (binding `eq` tree.binding) and (body `eq` tree.body):
-                tree
+            case (tree: With) if (expr is tree.expr) and (binding is tree.binding) and (body is tree.body): tree
             case _: finalize(tree, self[Untpd].With(expr, binding, body)(using tree.source))
 
         def PostfixIf(tree: Tree)(expr: Tree, cond: Tree, elsep: Tree): Tree =
             match tree:
-            case (tree: PostfixIf) if (expr `eq` tree.expr) and (cond `eq` tree.cond) and (elsep `eq` tree.elsep):
+            case (tree: PostfixIf) if (expr is tree.expr) and (cond is tree.cond) and (elsep is tree.elsep):
                 tree
             case _: finalize(tree, self[Untpd].PostfixIf(expr, cond, elsep)(using tree.source))
 
         def PostfixFor(tree: Tree)(expr: Tree, enums: List[Tree]): Tree =
             match tree:
-            case (tree: PostfixFor) if (expr `eq` tree.expr) and (enums `eq` tree.enums): tree
+            case (tree: PostfixFor) if (expr is tree.expr) and (enums is tree.enums): tree
             case _: finalize(tree, self[Untpd].PostfixFor(expr, enums)(using tree.source))
 
         def CollectionLiteral(tree: Tree)(exprs: List[Tree], seq: Boolean): Tree =
             match tree:
-            case (tree: CollectionLiteral) if (exprs `eq` tree.exprs) and seq == tree.seq: tree
+            case (tree: CollectionLiteral) if (exprs is tree.exprs) and seq == tree.seq: tree
             case _: finalize(tree, self[Untpd].CollectionLiteral(exprs, seq)(using tree.source))
 
         def SetTypeTree(tree: Tree)(elems: List[Tree]): Tree =
             match tree:
-            case (tree: SetTypeTree) if elems `eq` tree.elems: tree
+            case (tree: SetTypeTree) if elems is tree.elems: tree
             case _: finalize(tree, self[Untpd].SetTypeTree(elems)(using tree.source))
 
         def Retains(tree: Tree)(tpt: Tree, capset: Tree): Tree =
             match tree:
-            case (tree: Retains) if (tpt `eq` tree.tpt) and (capset `eq` tree.capset): tree
+            case (tree: Retains) if (tpt is tree.tpt) and (capset is tree.capset): tree
             case _: finalize(tree, self[Untpd].Retains(tpt, capset)(using tree.source))
 
         def ReadOnly(tree: Tree)(ref: Tree): Tree =
             match tree:
-            case (tree: ReadOnly) if ref `eq` tree.ref: tree
+            case (tree: ReadOnly) if ref is tree.ref: tree
             case _: finalize(tree, self[Untpd].ReadOnly(ref)(using tree.source))
 
         def Only(tree: Tree)(ref: Tree, qualid: RefTree): Tree =
             match tree:
-            case (tree: Only) if (ref `eq` tree.ref) and (qualid `eq` tree.qualid): tree
+            case (tree: Only) if (ref is tree.ref) and (qualid is tree.qualid): tree
             case _: finalize(tree, self[Untpd].Only(ref, qualid)(using tree.source))
 
         def Exclude(tree: Tree)(ref: Tree, qualid: RefTree): Tree =
             match tree:
-            case (tree: Exclude) if (ref `eq` tree.ref) and (qualid `eq` tree.qualid): tree
+            case (tree: Exclude) if (ref is tree.ref) and (qualid is tree.qualid): tree
             case _: finalize(tree, self[Untpd].Exclude(ref, qualid)(using tree.source))
 
         def Derive(tree: Tree)(qualids: List[Tree]): Tree =
             match tree:
-            case (tree: Derive) if qualids `eq` tree.qualids: tree
+            case (tree: Derive) if qualids is tree.qualids: tree
             case _: finalize(tree, self[Untpd].Derive(qualids)(using tree.source))

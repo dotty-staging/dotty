@@ -255,7 +255,7 @@ sealed abstract class CaptureSet extends Showable:
 
         def peer(elem: Capability): Classified | Null =
             match elem.stripMaybe.stripReadOnly:
-            case (p: Classified) if (p.underlying `eq` base) and p.only != defn.NothingClass and (x.isMaybe or not elem.isMaybe) and (isReadOnly(x) or not isReadOnly(elem)):
+            case (p: Classified) if (p.underlying is base) and p.only != defn.NothingClass and (x.isMaybe or not elem.isMaybe) and (isReadOnly(x) or not isReadOnly(elem)):
                 p
             case _: None
 
@@ -341,7 +341,7 @@ sealed abstract class CaptureSet extends Showable:
         TypeComparer.inNestedLevel:
             this1 = if vs.isOpen: self.adaptMutability(that) else: self
             if this1 == None: False
-            else if this1 `ne` self:
+            else if this1 is not self:
                 capt.println(i"WIDEN ro {self} with {self.mutability} <:< {that} with {that.mutability} to {this1}")
                 this1.subCaptures(that, vs)
             else:
@@ -516,8 +516,8 @@ sealed abstract class CaptureSet extends Showable:
             are bound by `mt`.
         """
         filter:
-            case TermParamRef(binder, _): binder `ne` mt
-            case ResultCap(binder): binder `ne` mt
+            case TermParamRef(binder, _): binder is not mt
+            case ResultCap(binder): binder is not mt
             case _: True
 
     protected def isBadRoot(rootLimit: Symbol | Null, elem: Capability)(using Context): Boolean =
@@ -905,7 +905,7 @@ object CaptureSet:
                 new TypeAccumulator[Boolean]:
                     def apply(b: Boolean, t: Type) =
                         b or t.matchWith:
-                            case CapturingType(p, refs): (refs `eq` self[Var]) or self(b, p)
+                            case CapturingType(p, refs): (refs is self[Var]) or self(b, p)
                             case _: foldOver(b, t)
 
             find(False, binder)
@@ -922,7 +922,7 @@ object CaptureSet:
                 else: True
 
         def addDependent(cs: CaptureSet)(using Context, VarState): Boolean =
-            (cs `eq` self) or cs.isUniversal or isConst or varState.canRecord and:
+            (cs is self) or cs.isUniversal or isConst or varState.canRecord and:
                 includeDep(cs)
                 True
 
@@ -1117,7 +1117,7 @@ object CaptureSet:
         """ Mutability is same as in source, except for readOnly"""
 
         override def mutableToReader(origin: CaptureSet)(using Context): Boolean =
-            super.mutableToReader(origin) and ((origin `eq` source) or source.mutableToReader(self))
+            super.mutableToReader(origin) and ((origin is source) or source.mutableToReader(self))
 
         override def propagateSolved(provisional: Boolean)(using Context) =
             if source.isConst and not isConst: markSolved(provisional)
@@ -1149,7 +1149,7 @@ object CaptureSet:
         if debugVars and id == debugTarget: println(i"variable {id} is derived from {source}")
 
         override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
-            if origin `eq` source:
+            if origin is source:
                 mappedElem = bimap.mapCapability(elem)
                 accountsFor(mappedElem) or addNewElem(mappedElem)
             else if accountsFor(elem): True
@@ -1169,7 +1169,7 @@ object CaptureSet:
                 These situations are modeled by the two branches of the conditional below.
             """
             supApprox = super.computeApprox(self)
-            if source `eq` origin: supApprox.map(bimap.inverse)
+            if source is origin: supApprox.map(bimap.inverse)
             else: source.upperApprox(self).map(bimap) ** supApprox
 
         override def isMaybeSet: Boolean = bimap.isInstanceOf[MaybeMap]
@@ -1184,12 +1184,12 @@ object CaptureSet:
         # Elements that don't satisfy `p` are not allowed.
         override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
             if accountsFor(elem): True
-            else if origin `eq` source: not p(elem) or addNewElem(elem)
+            else if origin is source: not p(elem) or addNewElem(elem)
             else if p(elem): source.tryInclude(elem, self)
             else: failWith(IncludeFailure(self, elem))
 
         override def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
-            if source `eq` origin:
+            if source is origin:
                 # it's a filter of origin, so not a superset of `origin`,
                 # therefore don't contribute to the intersection.
                 universal
@@ -1208,14 +1208,14 @@ object CaptureSet:
 
         override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
             if accountsFor(elem): True
-            else if (origin `eq` cs1) or (origin `eq` cs2): super.tryInclude(elem, origin)
+            else if (origin is cs1) or (origin is cs2): super.tryInclude(elem, origin)
             else:
                 not cs1.isConst and cs1.tryInclude(elem, origin) or not cs2.isConst and cs2.tryInclude(elem, origin)
                 or addIfHiddenOrFail(elem)
 
         override def mutableToReader(origin: CaptureSet)(using Context): Boolean =
             super.mutableToReader(origin) and:
-                if (origin `eq` cs1) or (origin `eq` cs2): True
+                if (origin is cs1) or (origin is cs2): True
                 else if cs1.isConst and cs1.mutability == Writer: cs2.mutableToReader(self)
                 else if cs2.isConst and cs2.mutability == Writer: cs1.mutableToReader(self)
                 else: True
@@ -1233,19 +1233,19 @@ object CaptureSet:
 
         override def tryInclude(elem: Capability, origin: CaptureSet)(using Context, VarState): Boolean =
             inIntersection =
-                if origin `eq` cs1: cs2.accountsFor(elem)
-                else if origin `eq` cs2: cs1.accountsFor(elem)
+                if origin is cs1: cs2.accountsFor(elem)
+                else if origin is cs2: cs1.accountsFor(elem)
                 else: True
 
             not inIntersection or accountsFor(elem)
-            or TypeComparer.atomicOp(addNewElem(elem) and ((origin `eq` cs1) or cs1.tryInclude(elem, self)) and ((origin `eq` cs2) or cs2.tryInclude(elem, self)))
+            or TypeComparer.atomicOp(addNewElem(elem) and ((origin is cs1) or cs1.tryInclude(elem, self)) and ((origin is cs2) or cs2.tryInclude(elem, self)))
 
         override def mutableToReader(origin: CaptureSet)(using Context): Boolean =
-            super.mutableToReader(origin) and ((origin `eq` cs1) or cs1.mutableToReader(self))
-            and ((origin `eq` cs2) or cs2.mutableToReader(self))
+            super.mutableToReader(origin) and ((origin is cs1) or cs1.mutableToReader(self))
+            and ((origin is cs2) or cs2.mutableToReader(self))
 
         override def computeApprox(origin: CaptureSet)(using Context): CaptureSet =
-            if (origin `eq` cs1) or (origin `eq` cs2):
+            if (origin is cs1) or (origin is cs2):
                 # it's a combination of origin with some other set, so not a superset of `origin`,
                 # therefore don't contribute to the intersection.
                 universal
@@ -1287,7 +1287,7 @@ object CaptureSet:
 
         open def add(elem: Capability)(using ctx: Context, vs: VarState): Unit =
             """ Add element to hidden set."""
-            assert(elem `ne` owningCap)
+            assert(elem is not owningCap)
             includeElem(elem)
 
         override def processElems[T](f: Refs => T): T =
@@ -1523,7 +1523,7 @@ object CaptureSet:
                 no problem with confusing results at different levels.
                 See pos-customargs/captures/overrides.scala for a test case.
             """
-            ((c1.binder `eq` c2.binder) or c1.binder.isInstanceOf[ExprType] and c2.binder.isInstanceOf[ExprType]) and (c1.originalBinder `ne` c2.originalBinder) and eqResultMap(c1) == None and eqResultMap(c2) == None and:
+            ((c1.binder is c2.binder) or c1.binder.isInstanceOf[ExprType] and c2.binder.isInstanceOf[ExprType]) and (c1.originalBinder is not c2.originalBinder) and eqResultMap(c1) == None and eqResultMap(c2) == None and:
                 eqResultMap := eqResultMap.updated(c1, c2).updated(c2, c1)
                 TypeComparer.logUndoAction: () =>
                     eqResultMap.remove(c1)

@@ -37,7 +37,7 @@ object Inferencing:
         """
         prevConstraint = ctx.typerState.constraint
         isFullyDefined(tp, force = ForceDegree.failBottom)
-        and (ctx.typerState.constraint `ne` prevConstraint)
+        and (ctx.typerState.constraint is not prevConstraint)
 
     def fullyDefinedType(tp: Type, what: String, pos: SrcPos)(using Context): Type =
         """ The fully defined type, where all type variables are forced.
@@ -103,7 +103,7 @@ object Inferencing:
                         match upper.resultType:
                         case (ref: TypeParamRef) if ref.binder == upper:
                             args.lazyZip(upper.paramRefs).collect:
-                                case (arg, pref) if pref `eq` ref: arg
+                                case (arg, pref) if pref is ref: arg
                             .toList
                         case _: Nil
                     case _: Nil
@@ -163,7 +163,7 @@ object Inferencing:
                     trace(i"improve {t}", show = True):
                         def tryWidened(widened: Type): Type =
                             improved = apply(widened)
-                            if improved `ne` widened: improved else: mapOver(t)
+                            if improved is not widened: improved else: mapOver(t)
 
                         if variance > 0:
                             match t:
@@ -216,7 +216,7 @@ object Inferencing:
             trace(i"isFullyDefined({tp}, {force})", typr):
                 ctx.handleRecursive("check fully defined", tp):
                     tpd = tp.dealias
-                    if tpd `ne` tp: apply(x, tpd)
+                    if tpd is not tp: apply(x, tpd)
                     else:
                         match tp:
                         case (_: WildcardType) | (_: ProtoType): False
@@ -548,7 +548,7 @@ object Inferencing:
         """ Run the transformation after dealiasing but return the original type if it was a no-op."""
         dealiased = tp.dealias
         transformed = transform(dealiased)
-        if transformed `eq` dealiased: tp else: transformed  # return the original type, not the result of dealiasing
+        if transformed is dealiased: tp else: transformed  # return the original type, not the result of dealiasing
 
     def captureWildcards(tp: Type)(using Context): Type =
         " Replace every top-level occurrence of a wildcard type argument by\n a fresh skolem type. The skolem types are of the form \\$i.CAP, where\n \\$i is a skolem of type `scala.internal.TypeBox`, and `CAP` is its\n type member. See the documentation of `TypeBox` for a rationale why we do this."
@@ -742,7 +742,7 @@ trait Inferencing:
                     case Nil: Nil
 
                 tvs1 = step(tvs0)
-                if tvs1 `eq` tvs0: tvs1 else: filterByDeps(tvs1)  # filter again with smaller excluded set
+                if tvs1 is tvs0: tvs1 else: filterByDeps(tvs1)  # filter again with smaller excluded set
             end filterByDeps
 
             def doInstantiate(tvs: ToInstantiate): Unit =
@@ -815,7 +815,7 @@ trait Inferencing:
                 def findArg(tree: Tree)(using Context): Option[(Tree, Apply)] =
                     match tree:
                     case Apply(fn, args) as app:
-                        if fn.tpe.widen `eq` ref.binder:
+                        if fn.tpe.widen is ref.binder:
                             if ref.paramNum < args.length: Some((args(ref.paramNum), app)) else: `None`
                         else: findArg(fn)
                     case TypeApply(fn, _): findArg(fn)

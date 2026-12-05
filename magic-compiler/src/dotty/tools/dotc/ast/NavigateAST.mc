@@ -64,7 +64,7 @@ object NavigateAST:
                     case (xs: List[_]): childPath(xs.iterator, path)
                     case _: path
 
-                if (path1 `ne` path) and ((bestFit `eq` path) or isBetterFit(bestFit, path1)): bestFit := path1
+                if (path1 is not path) and ((bestFit is path) or isBetterFit(bestFit, path1)): bestFit := path1
             bestFit
 
         def isBetterFit(currentBest: List[Positioned], candidate: List[Positioned]): Boolean =

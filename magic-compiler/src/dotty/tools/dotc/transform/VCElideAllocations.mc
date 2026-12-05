@@ -34,7 +34,7 @@ class VCElideAllocations extends MiniPhase, IdentityDenotTransformer:
         match tree:
         # new V(u1) == new V(u2) => u1 == u2, unless V defines its own equals.
         # (We don't handle != because it has been eliminated by InterceptedMethods)
-        case BinaryOp(NewWithArgs(tp1, List(u1)), op, NewWithArgs(tp2, List(u2))) if (tp1 `eq` tp2) and (op `eq` defn.Any_==) and isDerivedValueClass(tp1.typeSymbol) and not hasUserDefinedEquals(tp1):
+        case BinaryOp(NewWithArgs(tp1, List(u1)), op, NewWithArgs(tp2, List(u2))) if (tp1 is tp2) and (op is defn.Any_==) and isDerivedValueClass(tp1.typeSymbol) and not hasUserDefinedEquals(tp1):
             # == is overloaded in primitive classes
             u1.equal(u2)
         # (new V(u)).underlying() => u

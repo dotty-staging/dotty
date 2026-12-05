@@ -17,7 +17,7 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
 
     def -[E >: Elem <: AnyRef](x: E): SimpleIdentitySet[Elem] =
         var i := 0
-        while (i < size and (xs(i) `ne` x)): i += 1
+        while (i < size and (xs(i) is not x)): i += 1
         if (i == size): self
         else if (size == 4):
             if (i == 0):
@@ -36,7 +36,7 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
 
     def contains[E >: Elem <: AnyRef](x: E): Boolean =
         var i := 0
-        while (i < size and (xs(i) `ne` x)): i += 1
+        while (i < size and (xs(i) is not x)): i += 1
         i < size
 
     def foreach(f: Elem => Unit): Unit =
@@ -112,7 +112,7 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
             elem = self.xs(i)
             var j := searchStart  # search thatElems in round-robin fashion, starting one after latest hit
             var missing := False
-            while (not missing and (elem `ne` thatElems(j))):
+            while (not missing and (elem is not thatElems(j))):
                 j += 1
                 if (j == thatSize): j := 0
                 missing := j == searchStart
@@ -129,7 +129,7 @@ class SimpleIdentitySet[+Elem <: AnyRef](private val xs: Array[AnyRef]):
         else: self.filter(that.contains)
 
     def ==[E >: Elem <: AnyRef](that: SimpleIdentitySet[E]): Boolean =
-        (self.xs `eq` that.xs) or self.size == that.size and forall(that.contains)
+        (self.xs is that.xs) or self.size == that.size and forall(that.contains)
 
     def !=[E >: Elem <: AnyRef](that: SimpleIdentitySet[E]): Boolean = not (self == that)
     override def toString: String = toList.mkString("{", ", ", "}")

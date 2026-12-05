@@ -1261,7 +1261,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
         def operand(t: Tree) =
             match bindKeywordVars(t):
-            case (t1: Bind) if t1 `ne` t: Parens(t1).withSpan(t1.span)
+            case (t1: Bind) if t1 is not t: Parens(t1).withSpan(t1.span)
             case t1: t1
 
         match tree:
@@ -1600,7 +1600,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
 
         fromSuite =
             isBlockLike(right)
-            or (operand(right, infixPrec(op), isLeft = False, op.name.isRightAssocOperatorName) `ne` right)
+            or (operand(right, infixPrec(op), isLeft = False, op.name.isRightAssocOperatorName) is not right)
 
         if fromSuite: suite(Doc(opText), right) else: Doc(s"{opText} ") ~ noBreaks(expr(right))
 
@@ -2093,13 +2093,21 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         not inType and op.name == name
         and not logicalOpScopes.exists((n, span) => n == name and span.contains(op.span))
 
+    private def isReferenceComparison(op: Ident): Boolean =
+        """ Is `op` the Scala reference comparison `eq` or `ne`, which can be translated
+            to `is` or `is not`?
+        """
+        not inType and (op.name == nme.eq or op.name == nme.ne)
+
     private def scalaOpStr(op: Ident): String =
         """ A Scala operator. `&&` and `||` become `and` and `or`, unless they are
-            defined in an enclosing scope, and alphanumeric operators are backquoted.
+            defined in an enclosing scope, `eq` and `ne` become `is` and `is not`, and
+            other alphanumeric operators are backquoted.
         """
         name = op.name
         if isLogicalOp(op, nme.ZAND): "and"
         else if isLogicalOp(op, nme.ZOR): "or"
+        else if isReferenceComparison(op): if name == nme.eq: "is" else: "is not"
         else if Chars.isScalaLetter(name.firstCodePoint): s"`{name}`"
         else: nameStr(op)
 
@@ -2236,6 +2244,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         else if isLogicalOp(opId, nme.ZOR): OrPrec
         else if isLogicalOp(opId, nme.ZAND): AndPrec
         else if Tokens.symbolicCompareOperatorNames.contains(op.toTermName): ComparisonPrec
+        else if isReferenceComparison(opId): ComparisonPrec
         else if op.isOpAssignmentName: LowestPrec
         else: magic.Parsers.precedence(op)
 

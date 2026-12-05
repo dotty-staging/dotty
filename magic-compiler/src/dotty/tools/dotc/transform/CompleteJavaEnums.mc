@@ -134,7 +134,7 @@ class CompleteJavaEnums extends MiniPhase, InfoTransformer:
                     Assign(lhs, rhs)
 
     private def isJavaEnumValueImpl(cls: Symbol)(using Context): Boolean =
-        cls.isAnonymousClass and (((cls.owner.name `eq` nme.DOLLAR_NEW) and cls.owner.isAllOf(Private | Synthetic)) or cls.owner.isAllOf(EnumCase))
+        cls.isAnonymousClass and (((cls.owner.name is nme.DOLLAR_NEW) and cls.owner.isAllOf(Private | Synthetic)) or cls.owner.isAllOf(EnumCase))
         and cls.owner.owner.linkedClass.derivesFromJavaEnum
 
     private val enumCaseOrdinals = MutableSymbolMap[Int]()

@@ -43,7 +43,7 @@ class CheckLoopingImplicits extends MiniPhase:
         sym = mdef.symbol
 
         def checkNotSelfRef(t: RefTree) =
-            if t.symbol `eq` sym:
+            if t.symbol is sym:
                 report.warning(em"Infinite loop in function body\n                  |{mdef.rhs}", mdef.rhs.srcPos)
 
         def checkNotLooping(t: Tree): Unit =

@@ -134,7 +134,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
             f = funPart(tree)
             if f.symbol.isConstructor:
                 match f:
-                case Select(_: New, nme.CONSTRUCTOR) if ctx.outersIterator.exists(_.owner `eq` f.symbol.owner):
+                case Select(_: New, nme.CONSTRUCTOR) if ctx.outersIterator.exists(_.owner is f.symbol.owner):
                     ignoreArgsOfSelfConstruction(tree, f.symbol)
                 case _: ()
         ctx
@@ -442,7 +442,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
             cur = ctxs.next()
             if cur.owner.userSymbol == sym and not sym.`is`(Package): enclosed := True  # found enclosing definition, don't record the reference
             importInfo = cur.importInfoIfImportContext
-            if importInfo `ne` None:
+            if importInfo is not None:
                 sel = matchingSelector(importInfo)
                 if sel != None:
                     if importInfo.isRootImport:
@@ -461,7 +461,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
                         candidate := cur
                         importer := sel
             else if isLocal:
-                if cur.owner `eq` sym.owner: done := True
+                if cur.owner is sym.owner: done := True
             else if checkMember(cur.owner):
                 if sym.`is`(Package) or sym.srcPos.sourcePos.source == ctx.source:
                     # local def or param
@@ -490,19 +490,19 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
 
             val implicitRefs: List[ImplicitRef] =
                 if (cur.isClassDefContext): cur.owner.thisType.implicitMembers
-                else if (importInfo `ne` None): importInfo.importedImplicits
+                else if (importInfo is not None): importInfo.importedImplicits
                 else if (cur.isNonEmptyScopeContext): cur.scope.implicitDecls
                 else: Nil
 
             match implicitRefs.find(ref => ref.underlyingRef.widen <:< tp):
             case Some(found: TermRef):
                 refUsage(found.symbol, pos)
-                if importInfo `ne` None:
+                if importInfo is not None:
                     match importInfo.selectors.find(sel => sel.isGiven or sel.rename == found.name):
                     case Some(sel): refInfos.sels.put(sel, ())
                     case _: ()
                 return
-            case Some(found: RenamedImplicitRef) if importInfo `ne` None:
+            case Some(found: RenamedImplicitRef) if importInfo is not None:
                 refUsage(found.underlyingRef.symbol, pos)
                 match importInfo.selectors.find(sel => sel.rename == found.implicitName):
                 case Some(sel): refInfos.sels.put(sel, ())
@@ -513,7 +513,7 @@ class CheckUnused #[private]# (phaseMode: PhaseMode, suffix: String) extends Min
 
     open def register(tree: Tree)(using Context): Unit =
         """ Register new element for warnings only at typer"""
-        if phaseMode `eq` PhaseMode.Aggregate: refInfos.register(tree)
+        if phaseMode is PhaseMode.Aggregate: refInfos.register(tree)
 end CheckUnused
 
 object CheckUnused:
@@ -582,12 +582,12 @@ object CheckUnused:
             case (tree: NamedDefTree):  # track only the ModuleClass using the object symbol, with correct namePos
                 if tree.hasAttachment(PatternVar):
                     if not tree.name.isInstanceOf[DerivedName]: pats.addOne((tree.symbol, tree.namePos))
-                else if (tree.symbol `ne` NoSymbol) and not tree.name.isWildcard and not tree.symbol.`is`(ModuleVal):
+                else if (tree.symbol is not NoSymbol) and not tree.name.isWildcard and not tree.symbol.`is`(ModuleVal):
                     if tree.hasAttachment(UntupledParam): untupled.addOne(tree.symbol)
                     if tree.hasAttachment(NoWarn): nowarn.addOne(tree.symbol)
                     pos = if tree.name.startsWith("given_"): tree.sourcePos.focus else: tree.namePos
                     defs.addOne((tree.symbol.userSymbol, pos))
-            case _: if tree.symbol `ne` NoSymbol: defs.addOne((tree.symbol, tree.srcPos))  # TODO is this a code path
+            case _: if tree.symbol is not NoSymbol: defs.addOne((tree.symbol, tree.srcPos))  # TODO is this a code path
 
         var inliners := 0  # depth of inline def (not inlined yet)
         def addAssignmentTarget(sym: Symbol): Unit = asss.addOne(sym)
@@ -890,7 +890,7 @@ object CheckUnused:
                             text = s"import {textFor(keeping.head)}"
                             warnImport(deleting.last, replace(editPosAt(editPos, forDeletion = False))(text))
                         else:
-                            lostClauses = existing.iterator.filter(imp => not keeping.exists((i, _) => imp `eq` i)).toList
+                            lostClauses = existing.iterator.filter(imp => not keeping.exists((i, _) => imp is i)).toList
                             for imp in lostClauses:
                                 actions =
                                     if imp == existing.last:
@@ -915,7 +915,7 @@ object CheckUnused:
 
                                 imp.selectors.init.foreach(sel => warnImport((imp, sel)))
                                 warnImport((imp, imp.selectors.last), actions)
-                            singletons = existing.iterator.filter(imp => keeping.count((i, _) => imp `eq` i) == 1).toList
+                            singletons = existing.iterator.filter(imp => keeping.count((i, _) => imp is i) == 1).toList
                             var seen := List.empty[Import]
                             for impsel in deleting:
                                 val (imp, sel) = impsel
@@ -928,7 +928,7 @@ object CheckUnused:
                                             imp.srcPos.sourcePos.withSpan(Span(start = imp.srcPos.span.point, end = imp.srcPos.span.end))
                                         # exclude keyword
 
-                                        text = textFor(keeping.find((i, _) => imp `eq` i).get)
+                                        text = textFor(keeping.find((i, _) => imp is i).get)
                                         warnImport(impsel, replace(editPosAt(editPos, forDeletion = False))(text))
                                 else if not lostClauses.contains(imp):
                                     actions =

@@ -564,7 +564,7 @@ open class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx):
         case ImpureByNameTypeTree(tpt): "=> " ~ toTextLocal(tpt)
         case ByNameTypeTree(tpt): (if Feature.pureFunsEnabled: "-> " else: "=> ") ~ toTextLocal(tpt)
         case TypeBoundsTree(lo, hi, alias):
-            if (lo `eq` hi) and alias.isEmpty: optText(lo)(" = " ~ _)
+            if (lo is hi) and alias.isEmpty: optText(lo)(" = " ~ _)
             else: optText(lo)(" >: " ~ _) ~ optText(hi)(" <: " ~ _) ~ optText(alias)(" = " ~ _)
         case Bind(name, body) as bind:
             toTextOwner(bind) ~ keywordText("given ").provided(tree.symbol.isOneOf(GivenOrImplicit) and not homogenizedView) ~ #[ Used for scala.quoted.Type in quote patterns (not pickled) ]# changePrec(InfixPrec)(nameIdText(bind) ~ " @ " ~ toText(body))

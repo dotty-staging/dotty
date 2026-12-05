@@ -9,7 +9,7 @@ class CommandLineParserTest:
     private def checkFails(input: String, output: String): Unit =
         var txt: String | Null := None
         res = tokenize(input, msg => txt := msg)
-        assertTrue(s"Expected bad tokenization for [{input}] but result was [{res}]", txt `ne` None)
+        assertTrue(s"Expected bad tokenization for [{input}] but result was [{res}]", txt is not None)
         assertEquals(output, txt)
 
     @Test def parserTokenizes() =

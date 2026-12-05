@@ -126,7 +126,7 @@ open class CrossStageSafety extends TreeMapWithStages:
                 tree
             case (_: AppliedTypeTree):
                 match super.transform(tree):
-                case (tree1: AppliedTypeTree) if tree1 `ne` tree:
+                case (tree1: AppliedTypeTree) if tree1 is not tree:
                     # propagate healed types
                     tree1.withType(tree1.tpt.tpe.appliedTo(tree1.args.map(_.tpe)))
                 case tree1: tree1

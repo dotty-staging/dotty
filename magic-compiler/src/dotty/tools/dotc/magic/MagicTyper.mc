@@ -138,12 +138,12 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
             or owned by the toplevel module, plus the name of the toplevel module itself.
         """
         assert(ctx.owner.isTopLevelClass)
-        if topNames.topCtx `ne` ctx:
+        if topNames.topCtx is not ctx:
             topNames.topCtx := ctx
             topNames.defined.clear()
             topNames.defined += ctx.owner.name.toTermName
             var curCtx := ctx
-            while curCtx.scope `ne` EmptyScope:
+            while curCtx.scope is not EmptyScope:
                 curImport = curCtx.importInfoIfImportContext
                 if curImport != None: for sel in curImport.selectors: topNames.defined += sel.rename.toTermName
                 curCtx := curCtx.outer
@@ -175,7 +175,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
                 immediately nested in it? This is the first context where either
                 the scope or the owner changes.
             """
-            (ctx1.scope `eq` EmptyScope) or (ctx1.scope `ne` ctx2.scope) or (ctx1.owner `ne` ctx2.owner)
+            (ctx1.scope is EmptyScope) or (ctx1.scope is not ctx2.scope) or (ctx1.owner is not ctx2.owner)
 
         def selection(imp: ImportInfo, name: Name): Type =
             """ Select import with given name"""
@@ -288,7 +288,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
             var found: Type := prev
             var foundKind := prevKind
             var foundCtx := prevCtx
-            inline def foundHere = foundCtx `ne` prevCtx
+            inline def foundHere = foundCtx is not prevCtx
 
             inline def disambiguate(newFound: Type, newKind: BindingKind): Unit =
                 assert(newKind.exists)
@@ -304,7 +304,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
 
             # otherwise, we have same or lower priority in outer scope -> stay with found
 
-            if scopeCtx.scope `eq` EmptyScope: return found
+            if scopeCtx.scope is EmptyScope: return found
             # Lookup definition
             defDenot = curCtx.denotNamed(name, required, excluded)
             if qualifies(defDenot):
@@ -658,4 +658,4 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
             expected type. Otherwise check equality evidence as usual.
         """
         adapted = adaptStringToChar(tree, pt)
-        if adapted `eq` tree: super.checkEqualityEvidence(tree, pt) else: adapted
+        if adapted is tree: super.checkEqualityEvidence(tree, pt) else: adapted

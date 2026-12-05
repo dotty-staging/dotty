@@ -146,7 +146,7 @@ object Profiler:
                 reporter.reportGc(gcEvent)
 
         override def afterPhase(event: TracedEventId, phase: Phase, snapBefore: ProfileSnap): Unit =
-            assert(mainThread `eq` Thread.currentThread())
+            assert(mainThread is Thread.currentThread())
             initialSnap = RealProfiler.snapThread(0)
             if (ctx.settings.YprofileExternalTool.value.contains(phase.toString)):
                 println("Profile hook stop")
@@ -166,7 +166,7 @@ object Profiler:
             )
 
         override def beforePhase(phase: Phase): (TracedEventId, ProfileSnap) =
-            assert(mainThread `eq` Thread.currentThread())
+            assert(mainThread is Thread.currentThread())
             traceThreadSnapshotCounters()
             eventId = traceDurationStart(Category.Phase, escapeSpecialChars(phase.phaseName))
             if (ctx.settings.YprofileRunGcBetweenPhases.value.contains(phase.toString)): doGC()
@@ -176,14 +176,14 @@ object Profiler:
             (eventId, RealProfiler.snapThread(0))
 
         override def beforeUnit(phase: Phase, unit: CompilationUnit): TracedEventId =
-            assert(mainThread `eq` Thread.currentThread())
+            assert(mainThread is Thread.currentThread())
             if chromeTrace != None:
                 traceThreadSnapshotCounters()
                 traceDurationStart(Category.File, escapeSpecialChars(unit.source.name))
             else: TracedEventId.Empty
 
         override def afterUnit(event: TracedEventId): Unit =
-            assert(mainThread `eq` Thread.currentThread())
+            assert(mainThread is Thread.currentThread())
             if chromeTrace != None:
                 traceDurationEnd(Category.File, event)
                 traceThreadSnapshotCounters()

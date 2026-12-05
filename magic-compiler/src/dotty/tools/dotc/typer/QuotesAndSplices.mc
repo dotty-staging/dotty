@@ -88,7 +88,7 @@ trait QuotesAndSplices:
         if (level == 0):
             # Mark the first inline method from the context as a macro
             def markAsMacro(c: Context): Unit =
-                if (c.owner `eq` c.outer.owner): markAsMacro(c.outer)
+                if (c.owner is c.outer.owner): markAsMacro(c.outer)
                 else if (c.owner.isInlineMethod): c.owner.setFlag(Macro)
                 else if (not c.outer.owner.`is`(Package)): markAsMacro(c.outer)
                 else: assert(ctx.reporter.hasErrors)

@@ -269,7 +269,7 @@ class LambdaLift extends MiniPhase, IdentityDenotTransformer:
         match tree.tpe:
         case TermRef(prefix, _) as tpe:
             lft = lifter
-            if prefix `eq` NoPrefix:
+            if prefix is NoPrefix:
                 sym = tree.symbol
                 if sym.enclosure != lft.currentEnclosure and not sym.isStatic:
                     (if sym.`is`(Method): lft.memberRef(sym) else: lft.proxyRef(sym)).withSpan(tree.span)

@@ -1806,7 +1806,7 @@ class Definitions:
             case AnnotatedType(parent, _) as tp: unapply(parent)
             case _: `None`
 
-    def isByNameFunctionClass(sym: Symbol): Boolean = sym `eq` ContextFunction0
+    def isByNameFunctionClass(sym: Symbol): Boolean = sym is ContextFunction0
 
     def isByNameFunction(tp: Type)(using Context): Boolean =
         match tp:
@@ -2020,7 +2020,7 @@ class Definitions:
     def scalaClassName(cls: Symbol)(using Context): TypeName =
         """ If `cls` is a class in the scala package, its name, otherwise EmptyTypeName"""
         match cls.denot:
-        case (clsd: ClassDenotation) if clsd.owner `eq` ScalaPackageClass: clsd.name.asInstanceOf[TypeName]
+        case (clsd: ClassDenotation) if clsd.owner is ScalaPackageClass: clsd.name.asInstanceOf[TypeName]
         case _: EmptyTypeName
 
     def scalaClassName(ref: Type)(using Context): TypeName = scalaClassName(ref.classSymbol)
@@ -2048,7 +2048,7 @@ class Definitions:
 
     def isFunctionSymbol(sym: Symbol): Boolean =
         """ Is a function class, or an impure function type alias"""
-        sym.isType and (sym.owner `eq` ScalaPackageClass) and sym.name.isFunction
+        sym.isType and (sym.owner is ScalaPackageClass) and sym.name.isFunction
 
     def isPlainFunctionClass(cls: Symbol) = isVarArityClass(cls, str.Function)
     """ Is a function class where
@@ -2067,7 +2067,7 @@ class Definitions:
              - ContextFunctionN for N >= 22
         """
         name = scalaClassName(cls)
-        (name `eq` tpnme.FunctionXXL) or name.functionArity > MaxImplementedFunctionArity
+        (name is tpnme.FunctionXXL) or name.functionArity > MaxImplementedFunctionArity
 
     def isSyntheticFunctionClass(cls: Symbol): Boolean = scalaClassName(cls).isSyntheticFunction
     """ Is a synthetic function class
@@ -2080,7 +2080,7 @@ class Definitions:
     def isProductClass(cls: Symbol): Boolean = isVarArityClass(cls, str.Product)
 
     def isBoxedUnitClass(cls: Symbol): Boolean =
-        cls.isClass and (cls.owner `eq` ScalaRuntimePackageClass) and cls.name == tpnme.BoxedUnit
+        cls.isClass and (cls.owner is ScalaRuntimePackageClass) and cls.name == tpnme.BoxedUnit
 
     def functionTypeErasure(cls: Symbol): Type =
         """ Returns the erased type of the function class `cls`
@@ -2195,11 +2195,11 @@ class Definitions:
     """
 
     def isPolymorphicAfterErasure(sym: Symbol): Boolean =
-        (sym `eq` Any_isInstanceOf) or (sym `eq` Any_asInstanceOf) or (sym `eq` Object_synchronized)
+        (sym is Any_isInstanceOf) or (sym is Any_asInstanceOf) or (sym is Object_synchronized)
 
     def isTypeTestOrCast(sym: Symbol): Boolean =
-        (sym `eq` Any_isInstanceOf) or (sym `eq` Any_asInstanceOf) or (sym `eq` Any_typeTest)
-        or (sym `eq` Any_typeCast)
+        (sym is Any_isInstanceOf) or (sym is Any_asInstanceOf) or (sym is Any_typeTest)
+        or (sym is Any_typeCast)
 
     def isDirectTupleNType(tp: Type)(using Context): Boolean =
         """ Is `tp` a `TupleN` type?
@@ -2239,7 +2239,7 @@ class Definitions:
 
     def isRefinedFunction(tp: Type)(using Context): Boolean =
         """ Is a dependent function type represented as a RefinedType?"""
-        tp.dropFunctionRefinement `ne` tp
+        tp.dropFunctionRefinement is not tp
 
     def isFunctionNType(tp: Type)(using Context): Boolean =
         """ Returns whether `tp` is an instance or a refined instance of:
@@ -2393,8 +2393,7 @@ class Definitions:
 
     def isAssuredNoInits(sym: Symbol): Boolean =
         """ A allowlist of Scala-2 classes that are known to be pure"""
-        (sym `eq` SomeClass) or isTupleClass(sym)
-        or sym.`is`(Module) and isAssuredNoInits(sym.companionClass)
+        (sym is SomeClass) or isTupleClass(sym) or sym.`is`(Module) and isAssuredNoInits(sym.companionClass)
 
     def adjustForTuple(cls: ClassSymbol, tparams: List[TypeSymbol], parents: List[Type]): List[Type] =
         """ If `cls` is Tuple1..Tuple22, add the corresponding *: type as last parent to `parents`"""
@@ -2531,15 +2530,15 @@ class Definitions:
         vcls
 
     def boxedClass(cls: Symbol): ClassSymbol =
-        if cls `eq` ByteClass: BoxedByteClass
-        else if cls `eq` ShortClass: BoxedShortClass
-        else if cls `eq` CharClass: BoxedCharClass
-        else if cls `eq` IntClass: BoxedIntClass
-        else if cls `eq` LongClass: BoxedLongClass
-        else if cls `eq` FloatClass: BoxedFloatClass
-        else if cls `eq` DoubleClass: BoxedDoubleClass
-        else if cls `eq` UnitClass: BoxedUnitClass
-        else if cls `eq` BooleanClass: BoxedBooleanClass
+        if cls is ByteClass: BoxedByteClass
+        else if cls is ShortClass: BoxedShortClass
+        else if cls is CharClass: BoxedCharClass
+        else if cls is IntClass: BoxedIntClass
+        else if cls is LongClass: BoxedLongClass
+        else if cls is FloatClass: BoxedFloatClass
+        else if cls is DoubleClass: BoxedDoubleClass
+        else if cls is UnitClass: BoxedUnitClass
+        else if cls is BooleanClass: BoxedBooleanClass
         else: sys.error(s"Not a primitive value type: {cls}")
 
     def boxedType(tp: Type)(using Context): TypeRef =
@@ -2548,15 +2547,15 @@ class Definitions:
 
     def unboxedType(tp: Type)(using Context): TypeRef =
         cls = tp.classSymbol
-        if (cls `eq` BoxedByteClass): ByteType
-        else if (cls `eq` BoxedShortClass): ShortType
-        else if (cls `eq` BoxedCharClass): CharType
-        else if (cls `eq` BoxedIntClass): IntType
-        else if (cls `eq` BoxedLongClass): LongType
-        else if (cls `eq` BoxedFloatClass): FloatType
-        else if (cls `eq` BoxedDoubleClass): DoubleType
-        else if (cls `eq` BoxedUnitClass): UnitType
-        else if (cls `eq` BoxedBooleanClass): BooleanType
+        if (cls is BoxedByteClass): ByteType
+        else if (cls is BoxedShortClass): ShortType
+        else if (cls is BoxedCharClass): CharType
+        else if (cls is BoxedIntClass): IntType
+        else if (cls is BoxedLongClass): LongType
+        else if (cls is BoxedFloatClass): FloatType
+        else if (cls is BoxedDoubleClass): DoubleType
+        else if (cls is BoxedUnitClass): UnitType
+        else if (cls is BoxedBooleanClass): BooleanType
         else: sys.error(s"Not a boxed primitive value type: {tp}")
 
     def typeTag(tp: Type)(using Context): Name = typeTags(scalaClassName(tp))

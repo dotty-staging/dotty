@@ -191,7 +191,8 @@ class BCodeRepository(classPath: ClassPath):
                             found.filterNot:
                                 case (method, owner):
                                     found.exists:
-                                        case (other, otherOwner): (other `ne` method) and otherOwner.interfaces.asScala.contains(owner.name)
+                                        case (other, otherOwner):
+                                            (other is not method) and otherOwner.interfaces.asScala.contains(owner.name)
 
                         # (*) if there's no single, non-abstract, maximally-specific method, JVM method resolution
                         # (jvms-5.4.3.3) returns any of the non-private, non-static parent methods arbitrarily

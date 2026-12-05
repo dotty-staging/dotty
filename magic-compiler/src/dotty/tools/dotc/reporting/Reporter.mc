@@ -85,7 +85,7 @@ abstract class Reporter extends interfaces.ReporterResult:
         try: op
         finally: incompleteHandler := saved
 
-    private def isIncompleteChecking = incompleteHandler `ne` defaultIncompleteHandler
+    private def isIncompleteChecking = incompleteHandler is not defaultIncompleteHandler
     private var _errorCount := 0
     private var _warningCount := 0
     private var _infoCount := 0

@@ -39,6 +39,6 @@ object TreeExtractors:
             match t:
             case Apply(Select(ref, _) as sel, Nil):
                 sym = ref.tpe.widenDealias.typeSymbol
-                if (isDerivedValueClass(sym) and (sel.symbol `eq` valueClassUnbox(sym.asClass))): Some(ref)
+                if (isDerivedValueClass(sym) and (sel.symbol is valueClassUnbox(sym.asClass))): Some(ref)
                 else: `None`
             case _: `None`

@@ -81,7 +81,8 @@ class Getters extends MiniPhase, SymTransformer:
 
         # Drop the Local flag from all private[this] and protected[this] members.
         if (d1.`is`(Local)):
-            if (d1 `ne` d): d1.resetFlag(Local) else: d1 := d1.copySymDenotation(initFlags = d1.flags &~ Local)
+            if (d1 is not d): d1.resetFlag(Local)
+            else: d1 := d1.copySymDenotation(initFlags = d1.flags &~ Local)
         d1
 
     private val NoGetterNeededFlags = Method | Param | JavaDefined | JavaStatic | PhantomSymbol | Erased

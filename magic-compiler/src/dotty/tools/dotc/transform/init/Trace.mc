@@ -51,7 +51,7 @@ object Trace:
                 var lastLineNum := -1
                 val lines: mutable.ArrayBuffer[String] = new mutable.ArrayBuffer
                 trace.foreach: tree =>
-                    isLastTraceItem = tree `eq` trace.last
+                    isLastTraceItem = tree is trace.last
                     pos = tree.sourcePos
                     hasSource = fileExists(pos.source)
 

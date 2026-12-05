@@ -21,14 +21,14 @@ object Attachment:
             """ Optionally get attachment corresponding to `key`"""
             nx = next
             if (nx == None): `None`
-            else if (nx.key `eq` key): Some(nx.value.asInstanceOf[V])
+            else if (nx.key is key): Some(nx.value.asInstanceOf[V])
             else: nx.getAttachment[V](key)
 
         def hasAttachment[V](key: Key[V]): Boolean =
             """ Does an attachment corresponding to `key` exist?"""
             nx = next
             if (nx == None): False
-            else if (nx.key `eq` key): True
+            else if (nx.key is key): True
             else: nx.hasAttachment[V](key)
 
         def attachment[V](key: Key[V]): V =
@@ -37,7 +37,7 @@ object Attachment:
             """
             nx = next
             if (nx == None): raise new NoSuchElementException
-            else if (nx.key `eq` key): nx.value.asInstanceOf[V]
+            else if (nx.key is key): nx.value.asInstanceOf[V]
             else: nx.attachment(key)
 
         def attachmentOrElse[V](key: Key[V], default: V): V =
@@ -46,7 +46,7 @@ object Attachment:
             """
             nx = next
             if (nx == None): default
-            else if (nx.key `eq` key): nx.value.asInstanceOf[V]
+            else if (nx.key is key): nx.value.asInstanceOf[V]
             else: nx.attachmentOrElse(key, default)
 
         def putAttachment[V](key: Key[V], value: V): Option[V] =
@@ -59,7 +59,7 @@ object Attachment:
             if (nx == None):
                 next := new Link(key, value, None)
                 `None`
-            else if (nx.key `eq` key):
+            else if (nx.key is key):
                 next := new Link(key, value, nx.next)
                 Some(nx.value.asInstanceOf[V])
             else: nx.putAttachment(key, value)
@@ -70,7 +70,7 @@ object Attachment:
             """
             nx = next
             if (nx == None): `None`
-            else if (nx.key `eq` key):
+            else if (nx.key is key):
                 next := nx.next
                 Some(nx.value.asInstanceOf[V])
             else: nx.removeAttachment(key)

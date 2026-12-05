@@ -276,7 +276,7 @@ object QuotePatterns:
                     case SplicePattern(pat, typeargs, args):
                         patType = pat.tpe.widen
                         patType1 = patType.translateFromRepeated(toArray = False)
-                        pat1 = if (patType `eq` patType1): pat else: pat.withType(patType1)
+                        pat1 = if (patType is patType1): pat else: pat.withType(patType1)
                         patBuf += pat1
                         if typeargs.isEmpty and args.isEmpty:
                             ref(defn.QuotedRuntimePatterns_patternHole.termRef).appliedToType(tree.tpe).withSpan(tree.span)

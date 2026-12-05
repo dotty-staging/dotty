@@ -68,24 +68,24 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
         private var cachedAnnotationRetentionRuntime: TermSymbol | Null := None
 
         private def annotationRetentionAttr(using Context): ClassSymbol =
-            if cachedAnnotationRetentionAttr `eq` None:
+            if cachedAnnotationRetentionAttr is None:
                 cachedAnnotationRetentionAttr := requiredClass("java.lang.annotation.Retention")
             cachedAnnotationRetentionAttr.nn
 
         private def annotationRetentionSourceAttr(using Context): TermSymbol =
-            if cachedAnnotationRetentionSource `eq` None:
+            if cachedAnnotationRetentionSource is None:
                 cachedAnnotationRetentionSource :=
                     requiredClass("java.lang.annotation.RetentionPolicy").linkedClass.requiredValue("SOURCE")
             cachedAnnotationRetentionSource.nn
 
         private def annotationRetentionClassAttr(using Context): TermSymbol =
-            if cachedAnnotationRetentionClass `eq` None:
+            if cachedAnnotationRetentionClass is None:
                 cachedAnnotationRetentionClass :=
                     requiredClass("java.lang.annotation.RetentionPolicy").linkedClass.requiredValue("CLASS")
             cachedAnnotationRetentionClass.nn
 
         private def annotationRetentionRuntimeAttr(using Context): TermSymbol =
-            if cachedAnnotationRetentionRuntime `eq` None:
+            if cachedAnnotationRetentionRuntime is None:
                 cachedAnnotationRetentionRuntime :=
                     requiredClass("java.lang.annotation.RetentionPolicy").linkedClass.requiredValue("RUNTIME")
             cachedAnnotationRetentionRuntime.nn
@@ -249,7 +249,7 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 match fun.tpe.widen:
                 case MethodType(names):
                     names.zip(args).filter:
-                        case (_, t: tpd.Ident) if t.tpe.normalizedPrefix `eq` NoPrefix: False
+                        case (_, t: tpd.Ident) if t.tpe.normalizedPrefix is NoPrefix: False
                         case _: True
     end BCAnnotGen
 
@@ -275,12 +275,12 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
             jReturnType = bTypeLoader.bTypeFromType(methodInfo.resultType)
             mdesc = MethodBType(paramJavaTypes, jReturnType).descriptor
             jgensig = BCSignatureGen.getStaticForwarderGenericSignature(m, module, mdesc)
-            val (throws, others) = m.annotations.partition(_.symbol `eq` defn.ThrowsAnnot)
+            val (throws, others) = m.annotations.partition(_.symbol is defn.ThrowsAnnot)
             val thrownExceptions: List[String] = getExceptions(throws)
             mirrorMethodName = m.javaSimpleName
 
             lengthOk =
-                if jgensig `ne` None: BCodeUtils.checkConstantStringLength(jgensig)
+                if jgensig is not None: BCodeUtils.checkConstantStringLength(jgensig)
                 else: BCodeUtils.checkConstantStringLength(mirrorMethodName, mdesc)
 
             if not lengthOk:
@@ -348,11 +348,11 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic:
                 if (m == NoSymbol):
                     report.log:
                         s"{m0} is a bridge method that overrides nothing, something went wrong in a previous phase."
-                else if (m.isType or m.`is`(Deferred) or (m.owner `eq` defn.ObjectClass) or m.isConstructor or m.name.`is`(ExpandedName)):
+                else if (m.isType or m.`is`(Deferred) or (m.owner is defn.ObjectClass) or m.isConstructor or m.name.`is`(ExpandedName)):
                     report.debuglog(s"No forwarder for '{m}' from {jclassName} to '{moduleClass}'")
                 else if (conflictingNames(m.name)):
                     report.log(s"No forwarder for {m} due to conflict with {linkedClass.info.member(m.name)}")
-                else if (m.accessBoundary(defn.RootClass) `ne` defn.RootClass):
+                else if (m.accessBoundary(defn.RootClass) is not defn.RootClass):
                     report.log(s"No forwarder for non-public member {m}")
                 else:
                     report.log(s"Adding static forwarder for '{m}' from {jclassName} to '{moduleClass}'")

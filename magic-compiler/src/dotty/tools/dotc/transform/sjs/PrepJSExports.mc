@@ -220,7 +220,7 @@ object PrepJSExports:
                     case ExportDestination.Normal: ()
                     # OK
                     case ExportDestination.Static:
-                        if (duplicate `ne` firstStatic):
+                        if (duplicate is not firstStatic):
                             report.error("Fields (val or var) cannot be exported as static more than once", duplicate.pos)
                     case (_: ExportDestination.TopLevel):
                         report.error(

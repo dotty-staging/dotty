@@ -31,7 +31,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
 
     private object closureInitOrdering extends Ordering[ClosureInstantiation]:
         override def compare(x: ClosureInstantiation, y: ClosureInstantiation): Int =
-            if (x `eq` y): return 0
+            if (x is y): return 0
             cls = x.ownerClass.internalName.compareTo(y.ownerClass.internalName)
             if (cls != 0): return cls
             mName = x.ownerMethod.name.compareTo(y.ownerMethod.name)

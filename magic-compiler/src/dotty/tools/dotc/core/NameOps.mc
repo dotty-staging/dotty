@@ -237,7 +237,7 @@ object NameOps:
 
         def isFunction(using Context): Boolean =
             """ Is a function name, i.e one of FunctionXXL, FunctionN, ContextFunctionN, ImpureFunctionN, ImpureContextFunctionN for N >= 0"""
-            (name `eq` tpnme.FunctionXXL) or checkedFunArity(functionSuffixStart) >= 0
+            (name is tpnme.FunctionXXL) or checkedFunArity(functionSuffixStart) >= 0
 
         def isPlainFunction(using Context): Boolean = functionArity >= 0
         """ Is a function name
@@ -361,7 +361,7 @@ object NameOps:
 
         def unmangle(kinds: List[NameKind]): N =
             unmangled = kinds.foldLeft(name)(_.unmangle(_))
-            if (unmangled `eq` name): name else: unmangled.unmangle(kinds)
+            if (unmangled is name): name else: unmangled.unmangle(kinds)
 
         def firstCodePoint: Int =
             first = name.firstPart

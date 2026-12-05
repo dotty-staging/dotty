@@ -33,12 +33,12 @@ object Annotations:
             # No annotation matches `AnyClass`. This is necessary since `AnyClass`
             # is returned if a requiredClass call fails, and we want to be
             # conservative in this case.
-            (cls `ne` defn.AnyClass) and symbol.derivesFrom(cls)
+            (cls is not defn.AnyClass) and symbol.derivesFrom(cls)
 
         def appliesToModule: Boolean = True  # for now; see remark in SymDenotations
 
         open def derivedAnnotation(tree: Tree)(using Context): Annotation =
-            if (tree `eq` self.tree): self else: Annotation(tree)
+            if (tree is self.tree): self else: Annotation(tree)
 
         def arguments(using Context): List[Tree] = tpd.allTermArguments(tree)
         """ All term arguments of this annotation in a single flat list"""
@@ -174,7 +174,7 @@ object Annotations:
             derivedAnnotation(tree.tpe)
 
         open def derivedAnnotation(tp: Type)(using Context): Annotation =
-            if tp `eq` self.tpe: self else: CompactAnnotation(tp)
+            if tp is self.tpe: self else: CompactAnnotation(tp)
 
         override def arguments(using Context): List[Tree] = argumentTypes.map(TypeTree(_))
         override def argumentTypes(using Context): List[Type] = tpe.argInfos
@@ -226,7 +226,7 @@ object Annotations:
 
     private def isLambdaParam(t: Type, tl: TermLambda): Boolean =
         match t:
-        case TermParamRef(tl1, _): tl `eq` tl1
+        case TermParamRef(tl1, _): tl is tl1
         case _: False
 
     private def refersToLambdaParam(tp: Type, tl: TermLambda)(using Context): Boolean =
@@ -276,7 +276,7 @@ object Annotations:
         override open def symbol(using Context): ClassSymbol = defn.BodyAnnot
 
         override open def derivedAnnotation(tree: Tree)(using Context): Annotation =
-            if (tree `eq` self.tree): self else: ConcreteBodyAnnotation(tree)
+            if (tree is self.tree): self else: ConcreteBodyAnnotation(tree)
 
         override def arguments(using Context): List[Tree] = Nil
         override def ensureCompleted(using Context): Unit = ()
@@ -383,7 +383,7 @@ object Annotations:
             as well as "new-style" `@throws[Exception]("cause")` annotations.
         """
         def unapply(a: Annotation)(using Context): Option[Type] =
-            if (a.symbol `ne` defn.ThrowsAnnot): `None`
+            if (a.symbol is not defn.ThrowsAnnot): `None`
             else:
                 match a.argumentConstant(0):
                 # old-style: @throws(classOf[Exception]) (which is throws[T](classOf[Exception]))
@@ -403,7 +403,7 @@ object Annotations:
             """ Matches and extracts the message from an instance of `@experimental(msg)`
                 Returns `Some("")` for `@experimental` with no message.
             """
-            if a.symbol `ne` defn.ExperimentalAnnot: `None`
+            if a.symbol is not defn.ExperimentalAnnot: `None`
             else:
                 match a.argumentConstant(0):
                 case Some(Constant(msg: String)): Some(msg)
@@ -421,7 +421,7 @@ object Annotations:
             """ Matches and extracts the message from an instance of `@preview(msg)`
                 Returns `Some("")` for `@preview` with no message.
             """
-            if a.symbol `ne` defn.PreviewAnnot: `None`
+            if a.symbol is not defn.PreviewAnnot: `None`
             else:
                 match a.argumentConstant(0):
                 case Some(Constant(msg: String)): Some(msg)

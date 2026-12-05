@@ -54,8 +54,8 @@ class StringInterpolatorOpt extends MiniPhase:
 
     private object StringContextApply:
         def unapply(tree: Select)(using Context): Boolean =
-            (tree.symbol `eq` defn.StringContextModule_apply)
-            and (tree.qualifier.symbol `eq` defn.StringContextModule)
+            (tree.symbol is defn.StringContextModule_apply)
+            and (tree.qualifier.symbol is defn.StringContextModule)
 
     private object SOrRawInterpolator:
         """ Matches an s or raw string interpolator.
@@ -149,9 +149,9 @@ class StringInterpolatorOpt extends MiniPhase:
         # Test names first to avoid loading scala.StringContext if not used, and common names first
         isInterpolatedMethod =
             match sym.name:
-            case nme.s: sym `eq` defn.StringContext_s
-            case nme.raw_ : sym `eq` defn.StringContext_raw
-            case nme.f: sym `eq` defn.StringContext_f
+            case nme.s: sym is defn.StringContext_s
+            case nme.raw_ : sym is defn.StringContext_raw
+            case nme.f: sym is defn.StringContext_f
             case _: False
 
         # Perform format checking and normalization, then make it StringOps(fmt).format(args1) with tweaked args
@@ -222,8 +222,8 @@ class StringInterpolatorOpt extends MiniPhase:
             match (tree: @unchecked):
             case StringContextIntrinsic(strs: List[Literal], elems: List[Tree]): mkConcat(strs, elems)
             case Apply(intp, args :: Nil):
-                if sym `eq` defn.StringContext_f: transformF(intp, args)
-                else: transformS(intp, args, isRaw = (sym `eq` defn.StringContext_raw) or isMagicSource(tree))
+                if sym is defn.StringContext_f: transformF(intp, args)
+                else: transformS(intp, args, isRaw = (sym is defn.StringContext_raw) or isMagicSource(tree))
         else:
             match tree.tpe:
             case (_: ConstantType): tree

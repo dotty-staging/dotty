@@ -12,7 +12,7 @@ class ScratchData:
     val attributeBuffer = new TastyBuffer(32)
 
     open def reset() =
-        assert(delta `ne` delta1)
+        assert(delta is not delta1)
         assert(delta.length == delta1.length)
         positionBuffer.reset()
         pickledIndices.clear()

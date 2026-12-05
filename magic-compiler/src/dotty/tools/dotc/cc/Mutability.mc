@@ -41,7 +41,7 @@ object Mutability:
             """ A textual description why `qualType` is not exclusive"""
             match self.runtimeChecked:
             case Exclusivity.ReadOnly(tp):
-                if qualType `eq` tp: i"its capture set {qualType.captureSet} is read-only"
+                if qualType is tp: i"its capture set {qualType.captureSet} is read-only"
                 else: i"the capture set {tp.captureSet} of its prefix {tp} is read-only"
             case Exclusivity.NotInUpdateMethod(sym: Symbol, cls: Symbol):
                 i"the access is in {sym}, which is not an update method"
@@ -200,9 +200,9 @@ object Mutability:
                             # whether they are the same as an original argument, and in this
                             # case improve the original argument.
                             iargs = improveArgs(bargs, eargs, etycon.typeParams)
-                            if iargs `ne` bargs:
+                            if iargs is not bargs:
                                 updates =
-                                    [(aarg, iarg) for (barg, iarg) in bargs.lazyZip(iargs) if barg `ne` iarg for aarg in aargs.find(_ `eq` barg)]
+                                    [(aarg, iarg) for (barg, iarg) in bargs.lazyZip(iargs) if barg is not iarg for aarg in aargs.find(_ is barg)]
 
                                 if updates.nonEmpty: AppliedType(atycon, aargs.map(updates.toMap)) else: actual
                             else: actual

@@ -678,7 +678,7 @@ class JSExportsGen(jsCodeGen: JSCodeGen)(using Context):
             if (coll.isEmpty): acc
             else if (coll.tail.isEmpty): coll.head :: acc
             else:
-                val (lhs, rhs) = coll.span(x => not coll.forall(y => (x `eq` y) or not lteq(x, y)))
+                val (lhs, rhs) = coll.span(x => not coll.forall(y => (x is y) or not lteq(x, y)))
                 assert(not rhs.isEmpty, s"cycle while ordering {coll}")
                 loop(lhs ::: rhs.tail, rhs.head :: acc)
 

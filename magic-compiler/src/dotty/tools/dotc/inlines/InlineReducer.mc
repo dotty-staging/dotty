@@ -125,7 +125,7 @@ class InlineReducer(inliner: Inliner)(using Context):
             case (binding: ValDef):
                 rhs1 = reduceProjection(binding.rhs)
                 binding.symbol.defTree := rhs1
-                if (rhs1 `eq` binding.rhs): binding
+                if (rhs1 is binding.rhs): binding
                 else:
                     binding.symbol.info := rhs1.tpe
                     cpy.ValDef(binding)(tpt = TypeTree(rhs1.tpe), rhs = rhs1)
@@ -407,7 +407,7 @@ class InlineReducer(inliner: Inliner)(using Context):
                                     # positions provided the types of these references are
                                     # realizable. See erased-inline-product.scala and
                                     # tests/neg/erased-inline-unrealizable-path.scala.
-                                    if not inType or (realizability(id.tpe.widen) `ne` Realizable):
+                                    if not inType or (realizability(id.tpe.widen) is not Realizable):
                                         report.error(
                                             em"{id.symbol} is unusable in {ctx.owner} because it refers to an erased expression\n                      |in the selector of an inline match that reduces to\n                      |\n                      |{Block(bindings, expr)}",
                                             tree.srcPos

@@ -69,7 +69,7 @@ class DropForMap extends MiniPhase:
                         bindings.collectFirst:
                             case (vd: ValDef) if f.sameTree(vd.rhs):
                                 expansion.find:
-                                    case Inlined(Thicket(Nil), Nil, Ident(vd.name) as id): id.symbol `eq` vd.symbol
+                                    case Inlined(Thicket(Nil), Nil, Ident(vd.name) as id): id.symbol is vd.symbol
                                     case _: False
                                 .getOrElse(expansion)
                         .getOrElse(expansion)
@@ -79,7 +79,7 @@ class DropForMap extends MiniPhase:
                         case _: expansion
                 case _: expansion
 
-            if expansion1 `ne` expansion: cpy.Inlined(tree)(call, bindings, expansion1) else: tree
+            if expansion1 is not expansion: cpy.Inlined(tree)(call, bindings, expansion1) else: tree
         case tree: tree
 
 object DropForMap:

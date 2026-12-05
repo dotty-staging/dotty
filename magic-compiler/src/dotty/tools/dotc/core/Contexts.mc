@@ -239,7 +239,7 @@ object Contexts:
                         if (isClassDefContext):
                             try: owner.thisType.implicitMembers
                             except CyclicReference as ex: Nil
-                        else if (infoIfImport `ne` None): infoIfImport.importedImplicits
+                        else if (infoIfImport is not None): infoIfImport.importedImplicits
                         else if (isNonEmptyScopeContext): scope.implicitDecls
                         else: Nil
 
@@ -309,13 +309,13 @@ object Contexts:
 
         def withSource(source: SourceFile): Context =
             util.Stats.record("Context.withSource")
-            if self.source `eq` source: self
+            if self.source is source: self
             else:
                 var ctx1 := lookup(source)
                 if ctx1 == None:
                     util.Stats.record("Context.withSource.new")
                     ctx2 = fresh.setSource(source)
-                    if ctx2.compilationUnit `eq` NoCompilationUnit:
+                    if ctx2.compilationUnit is NoCompilationUnit:
                         # `source` might correspond to a file not necessarily
                         # in the current project (e.g. when inlining library code),
                         # so set `mustExistIfNotNull` to false.
@@ -366,21 +366,21 @@ object Contexts:
 
         def isClassDefContext: Boolean =
             """ Is this a context for the members of a class definition?"""
-            owner.isClass and (owner `ne` outer.owner)
+            owner.isClass and (owner is not outer.owner)
 
         def isImportContext: Boolean =
             """ Is this a context that introduces an import clause?"""
             i = importInfo
-            (i `ne` None) and (i `ne` outer.importInfo)
+            (i is not None) and (i is not outer.importInfo)
 
         def importInfoIfImportContext: ImportInfo | Null =
             """ If this a context that introduces an import clause, then `importInfo`, else `null`."""
             i = importInfo
-            if (i `ne` None) and (i `ne` outer.importInfo): i else: None
+            if (i is not None) and (i is not outer.importInfo): i else: None
 
         def isNonEmptyScopeContext: Boolean =
             """ Is this a context that introduces a non-empty scope?"""
-            (self.scope `ne` outer.scope) and not self.scope.isEmpty
+            (self.scope is not outer.scope) and not self.scope.isEmpty
 
         def isInlineContext: Boolean =
             """ Is this a context for typechecking an inlined body?"""
@@ -503,10 +503,11 @@ object Contexts:
             """ A fresh clone of this context embedded in the specified `outer` context."""
             FreshContext(base).init(outer, self).setTyperState(self.typerState)
 
-        def withOwner(owner: Symbol): Context = if (owner `ne` self.owner): fresh.setOwner(owner) else: self
+        def withOwner(owner: Symbol): Context =
+            if (owner is not self.owner): fresh.setOwner(owner) else: self
 
         def withTyperState(typerState: TyperState): Context =
-            if typerState `ne` self.typerState: fresh.setTyperState(typerState) else: self
+            if typerState is not self.typerState: fresh.setTyperState(typerState) else: self
 
         def withUncommittedTyperState: Context = withTyperState(typerState.uncommittedAncestor)
 
@@ -554,7 +555,7 @@ object Contexts:
 
             def cinfo(using Context) =
                 core = s"  owner = {ctx.owner}, scope = {ctx.scope}, import = {iinfo}"
-                if (ctx `ne` NoContext) and (ctx.implicits `ne` ctx.outer.implicits):
+                if (ctx is not NoContext) and (ctx.implicits is not ctx.outer.implicits):
                     s"{core}, implicits = {ctx.implicits}"
                 else: core
 
@@ -811,7 +812,7 @@ object Contexts:
             if c.explicitNulls: c.addNotNullInfo(NotNullInfo(refs, Set())) else: c
 
         def withNotNullInfos(infos: List[NotNullInfo]): Context =
-            if not c.explicitNulls or (c.notNullInfos `eq` infos): c else: c.fresh.setNotNullInfos(infos)
+            if not c.explicitNulls or (c.notNullInfos is infos): c else: c.fresh.setNotNullInfos(infos)
 
     # TODO: Fix issue when converting ModeChanges and FreshModeChanges to extension givens
     extension (c: Context):
@@ -868,7 +869,7 @@ object Contexts:
         """
         util.Stats.record("comparing")
         base = ctx.base
-        if base.comparersInUse > 0 and (base.comparers(base.comparersInUse - 1).comparerContext `eq` ctx):
+        if base.comparersInUse > 0 and (base.comparers(base.comparersInUse - 1).comparerContext is ctx):
             base.comparers(base.comparersInUse - 1).currentInstance
         else:
             result =

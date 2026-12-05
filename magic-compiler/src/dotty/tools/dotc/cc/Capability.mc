@@ -91,7 +91,7 @@ object Capabilities:
             """ The same capability but with `c` as underlying.
                 @pre: `c` is of an acceptable type for this capabilitty class
             """
-            if c `eq` underlying: self else: newLikeThis(c)
+            if c is underlying: self else: newLikeThis(c)
 
     case class Maybe(underlying: Capability) extends DerivedCapability:
         """ If `x` is a capability, its maybe capability `x?`. `x?` stands for a capability
@@ -153,7 +153,7 @@ object Capabilities:
             # Exclusions covering the whole `only` subtree were collapsed above; `inside` now
             # drops any unrelated to `only`, keeping those strictly below it.
             inside = rawExcept.filter(_.isSubClass(only)).distinct
-            maximal = inside.filter(e => not inside.exists(o => (o `ne` e) and e.isSubClass(o)))
+            maximal = inside.filter(e => not inside.exists(o => (o is not e) and e.isSubClass(o)))
             canon = maximal.sortBy(_.fullName.toString)
             if only.isTopClassifier and canon.isEmpty: ref else: ref.cached(Classified(ref, only, canon))
 
@@ -198,8 +198,8 @@ object Capabilities:
         # fails initialization check without the @unchecked
 
         def derivedLocalCap(newPrefix: Type)(using Context): LocalCap =
-            if newPrefix `eq` prefix: self
-            else if newPrefix `eq` hiddenSet.owningCap.prefix: hiddenSet.owningCap
+            if newPrefix is prefix: self
+            else if newPrefix is hiddenSet.owningCap.prefix: hiddenSet.owningCap
             else:
                 hiddenSet.derivedCaps.getOrElseUpdate(
                     newPrefix,
@@ -226,7 +226,7 @@ object Capabilities:
 
         override def equals(that: Any) =
             match that:
-            case (that: LocalCap): self `eq` that
+            case (that: LocalCap): self is that
             case _: False
 
         def acceptsLevelOf(ref: Capability)(using Context): Boolean =
@@ -316,10 +316,10 @@ object Capabilities:
                 of a ResultCap `r` and a binder `b`, there exists at most one ResultCap
                 instance that is derived transitively from `r` and has binder `b`.
             """
-            if binder1 `eq` binder: self
+            if binder1 is binder: self
             else:
                 primary = primaryResultCap
-                match primary.variants.iterator.find(_.binder `eq` binder1):
+                match primary.variants.iterator.find(_.binder is binder1):
                 case Some(rcap): rcap
                 case `None`:
                     rcap = ResultCap(binder1)
@@ -421,7 +421,7 @@ object Capabilities:
                 least == defn.NothingClass or `except`.exists(e => least.isSubClass(e))
             case _: cls == defn.NothingClass
 
-        def isMaybe(using Context): Boolean = self `ne` stripMaybe
+        def isMaybe(using Context): Boolean = self is not stripMaybe
         """ Is this a maybe reference of the form `x?`?"""
 
         def isReadOnly(using Context): Boolean =
@@ -430,7 +430,7 @@ object Capabilities:
             """
             match self:
             case (tp: SetCapability): tp.captureSetOfInfo.isReadOnly
-            case _: self `ne` stripReadOnly
+            case _: self is not stripReadOnly
 
         def classifier(using Context): Symbol =
             """ The classifier, either given in an explicit `.only` or assumed for a
@@ -809,7 +809,7 @@ object Capabilities:
 
             # if vs is open, we should add new elements to the set containing `this`
             # instead of adding them to the hidden set of of `this`.
-            printOnAssertionError(i"error while subsumes {self} >> {y}")((self `eq` y)) or maxSubsumes(y, canAddHidden = not vs.isOpen) or y.matchWith:
+            printOnAssertionError(i"error while subsumes {self} >> {y}")((self is y)) or maxSubsumes(y, canAddHidden = not vs.isOpen) or y.matchWith:
                 case (y: TermRef):
                     y.prefix.matchWith:
                         case (ypre: Capability):
@@ -864,7 +864,7 @@ object Capabilities:
                                      the test again with canAddHidden = true as a last effort before we
                                      fail a comparison.
             """
-            (self `eq` y) or self.matchWith:
+            (self is y) or self.matchWith:
                 case (x: LocalCap):
                     def classifierOK =
                         if y.tryClassifyAs(x.hiddenSet.classifier): True
@@ -889,7 +889,7 @@ object Capabilities:
                 case (_: GlobalCap):
                     def globalCapSubsumes = canAddHidden and vs != VarState.HardSeparate and CCState.globalCapIsRoot
                     match y:
-                    case (_: GlobalCap): self `eq` y
+                    case (_: GlobalCap): self is y
                     case (_: ResultCap): False
                     case (_: LocalCap) if CCState.collapseLocalCaps or globalCapSubsumes: True
                     case _: globalCapSubsumes
@@ -930,7 +930,7 @@ object Capabilities:
             val seen: util.EqHashSet[LocalCap] = new util.EqHashSet
 
             def recur(x: Capability, y: Capability): Boolean =
-                (x `eq` y) or y.matchWith:
+                (x is y) or y.matchWith:
                     case TermRef(ypre: Capability, _) as y: recur(x, ypre)
                     case Maybe(y1):
                         match x:
@@ -956,7 +956,7 @@ object Capabilities:
                 `p`, and there is a prefix of `p` that contains `x` in its
                 capture set.
             """
-            (self `eq` y) or self.matchWith:
+            (self is y) or self.matchWith:
                 case (x: LocalCap):
                     match y:
                     case (y: LocalCap):

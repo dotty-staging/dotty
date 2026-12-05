@@ -131,7 +131,7 @@ object Denotations:
         open def asSeenFrom(pre: Type)(using Context): AsSeenFromResult =
             """ The denotation with info(s) as seen from prefix type"""
             if (Config.cacheAsSeenFrom):
-                if ((cachedPrefix `ne` pre) or ctx.period != validAsSeenFrom):
+                if ((cachedPrefix is not pre) or ctx.period != validAsSeenFrom):
                     cachedAsSeenFrom := computeAsSeenFrom(pre)
                     cachedPrefix := pre
                     validAsSeenFrom := if (pre.isProvisional): Nowhere else: ctx.period
@@ -274,7 +274,7 @@ object Denotations:
             match self:
             case MultiDenotation(d1, d2): d1.isDefinedInCurrentUnit or d2.isDefinedInCurrentUnit
             case (denot: SingleDenotation):
-                (ctx.compilationUnit `ne` NoCompilationUnit) and denot.symbol.source == ctx.compilationUnit.source
+                (ctx.compilationUnit is not NoCompilationUnit) and denot.symbol.source == ctx.compilationUnit.source
 
         open def findMember(name: Name, pre: Type, required: FlagSet, excluded: FlagSet)(using Context): Denotation =
             """ Find member of this denotation with given `name`, all `required`
@@ -400,7 +400,7 @@ object Denotations:
                         d2 = mergeDenot(denot12, denot2)
                         if (d2.exists): denot1.derivedUnionDenotation(denot11, d2) else: NoDenotation
                 case (denot1: SingleDenotation):
-                    if (denot1 `eq` denot2): denot1
+                    if (denot1 is denot2): denot1
                     else if denot1.matches(denot2): mergeSingleDenot(denot1, denot2)
                     else: NoDenotation
 
@@ -416,12 +416,12 @@ object Denotations:
                     def searchBaseClasses(bcs: List[ClassSymbol]): Int =
                         match bcs:
                         case bc :: bcs1:
-                            if bc `eq` owner1: 1
-                            else if bc `eq` owner2: -1
+                            if bc is owner1: 1
+                            else if bc is owner2: -1
                             else: searchBaseClasses(bcs1)
                         case Nil: 0
 
-                    if owner1 `eq` owner2: 0
+                    if owner1 is owner2: 0
                     else if owner1.derivesFrom(owner2): 1
                     else if owner2.derivesFrom(owner1): -1
                     else: searchBaseClasses(pre.baseClasses)
@@ -496,7 +496,7 @@ object Denotations:
                             MultiDenotation(denot1, denot2)
             end mergeSingleDenot
 
-            if (self `eq` that): self
+            if (self is that): self
             else if (not self.exists): that
             else if (not that.exists): self
             else:
@@ -512,7 +512,7 @@ object Denotations:
         # ------ PreDenotation ops ----------------------------------------------
 
         def toDenot(pre: Type)(using Context): Denotation = self
-        def containsSym(sym: Symbol): Boolean = hasUniqueSym and (symbol `eq` sym)
+        def containsSym(sym: Symbol): Boolean = hasUniqueSym and (symbol is sym)
 
     # ------ Info meets ----------------------------------------------------
 
@@ -528,7 +528,7 @@ object Denotations:
             the possibility of returning NoType. Special handling of ExprTypes, where mixed
             intersections widen the ExprType away.
         """
-        if tp1 `eq` tp2: tp1
+        if tp1 is tp2: tp1
         else:
             match tp1:
             case (tp1: TypeBounds):
@@ -538,7 +538,7 @@ object Denotations:
                 case _: NoType
             case (tp1: ClassInfo):
                 match tp2:
-                case (tp2: ClassInfo) if tp1.cls `eq` tp2.cls: tp1.derivedClassInfo(tp1.prefix & tp2.prefix)
+                case (tp2: ClassInfo) if tp1.cls is tp2.cls: tp1.derivedClassInfo(tp1.prefix & tp2.prefix)
                 case (tp2: TypeBounds): tp1
                 case _: NoType
             case (tp1: MethodType):
@@ -621,7 +621,7 @@ object Denotations:
                 case _: Signature.NotAMethod
 
         def derivedSingleDenotation(symbol: Symbol, info: Type, pre: Type = self.prefix, isRefinedMethod: Boolean = self.isRefinedMethod)(using Context): SingleDenotation =
-            if ((symbol `eq` self.symbol) and (info `eq` self.info) and (pre `eq` self.prefix) and (isRefinedMethod == self.isRefinedMethod)):
+            if ((symbol is self.symbol) and (info is self.info) and (pre is self.prefix) and (isRefinedMethod == self.isRefinedMethod)):
                 self
             else: newLikeThis(symbol, info, pre, isRefinedMethod)
 
@@ -697,7 +697,7 @@ object Denotations:
             while:
                 b += current
                 current := current.nextInRun
-                current `ne` initial
+                current is not initial
             : ()
             b.toList
 
@@ -714,7 +714,7 @@ object Denotations:
                 d.validFor := Period(ctx.runId, d.validFor.firstPhaseId, d.validFor.lastPhaseId)
                 d.invalidateInheritedInfo()
                 d := d.nextInRun
-                d `ne` self
+                d is not self
             : ()
             self
 
@@ -752,7 +752,7 @@ object Denotations:
             """
             var p1 := self
             var p2 := nextInRun
-            while (p1.validFor == Nowhere and (p1 `ne` p2)):
+            while (p1.validFor == Nowhere and (p1 is not p2)):
                 p1 := p1.nextInRun
                 p2 := p2.nextInRun.nextInRun
             p1
@@ -848,7 +848,7 @@ object Denotations:
                         info.transformer.transform(d)
                     finally: mutCtx.setPeriod(currentPeriod)
 
-                if transformed `eq` d: extend(d, info.lastPhaseId)
+                if transformed is d: extend(d, info.lastPhaseId)
                 else:
                     assertNotPackage(transformed, info.transformer)
                     transformed.insertAfter(d)
@@ -869,7 +869,7 @@ object Denotations:
                     # performance: Test setup: Compile everything in dotc and immediate subdirectories
                     # 10 times. Best out of 10: 18154ms with `prev` field, 17777ms without.
                     cnt += 1
-                    if cur `eq` self: return earliest
+                    if cur is self: return earliest
                     if cur.validFor.firstPhaseId < earliest.validFor.firstPhaseId: earliest := cur
                     if cnt > MaxPossiblePhaseId: return atPhase(coveredInterval.firstPhaseId)(current)
                 cur
@@ -923,7 +923,7 @@ object Denotations:
             var hasNext := True
             while ((current.validFor.firstPhaseId >= phase.id) and hasNext):
                 val current1: SingleDenotation = f(current.asSymDenotation)
-                if (current1 `ne` current):
+                if (current1 is not current):
                     current1.validFor := current.validFor
                     current.replaceWith(current1)
                 hasNext := current1.nextInRun.validFor > current1.validFor
@@ -945,7 +945,7 @@ object Denotations:
                 whether the replaced denotation is the only one in its cycle or not.
             """
             var prev := self
-            while (prev.nextInRun `ne` self): prev := prev.nextInRun
+            while (prev.nextInRun is not self): prev := prev.nextInRun
             # order of next two assignments is important!
             prev.nextInRun := newd
             newd.nextInRun := nextInRun
@@ -977,7 +977,7 @@ object Denotations:
                 cnt += 1
                 assert(cnt <= MaxPossiblePhaseId, demandOutsideDefinedMsg)
                 interval |= cur.validFor
-                cur `ne` self
+                cur is not self
             : ()
             interval
 
@@ -1001,7 +1001,7 @@ object Denotations:
                 if (cnt > MaxPossiblePhaseId):
                     sb.append(" ...")
                     cur := self
-                cur `ne` self
+                cur is not self
             : ()
             sb.toString
 
@@ -1096,7 +1096,7 @@ object Denotations:
                     symbol.`is`(Opaque)
 
                 derivedInfo = info.asSeenFrom(pre, owner)
-                if Config.reuseSymDenotations and self.isInstanceOf[SymDenotation] and (derivedInfo `eq` info) and not needsPrefix:
+                if Config.reuseSymDenotations and self.isInstanceOf[SymDenotation] and (derivedInfo is info) and not needsPrefix:
                     self
                 else: derivedSingleDenotation(symbol, derivedInfo, pre)
             end derived
@@ -1107,7 +1107,7 @@ object Denotations:
             def hasOriginalInfo: Boolean =
                 match self:
                 case (sd: SymDenotation): True
-                case _: info `eq` symbol.info
+                case _: info is symbol.info
 
             def ownerIsPrefix =
                 match pre:
@@ -1183,7 +1183,7 @@ object Denotations:
 
     def isDoubleDef(sym1: Symbol, sym2: Symbol)(using Context): Boolean =
         """ A double definition"""
-        sym1.exists and sym2.exists and (sym1 `ne` sym2) and (sym1.effectiveOwner `eq` sym2.effectiveOwner) and not sym1.`is`(Bridge)
+        sym1.exists and sym2.exists and (sym1 is not sym2) and (sym1.effectiveOwner is sym2.effectiveOwner) and not sym1.`is`(Bridge)
         and not sym2.`is`(Bridge)
 
     # --- Overloaded denotations and predenotations -------------------------------------------------
@@ -1220,7 +1220,7 @@ object Denotations:
             g(denot1.aggregate(f, g), denot2.aggregate(f, g))
 
         protected def derivedUnion(denot1: PreDenotation, denot2: PreDenotation) =
-            if ((denot1 `eq` self.denot1) and (denot2 `eq` self.denot2)): self else: denot1 `union` denot2
+            if ((denot1 is self.denot1) and (denot2 is self.denot2)): self else: denot1 `union` denot2
 
     case class DenotUnion(denot1: PreDenotation, denot2: PreDenotation) extends MultiPreDenotation:
         def exists: Boolean = True
@@ -1243,7 +1243,7 @@ object Denotations:
         def signature(using Context): Signature = Signature.OverloadedSignature
 
         def atSignature(sig: Signature, targetName: Name, site: Type, relaxed: Boolean)(using Context): Denotation =
-            if (sig `eq` Signature.OverloadedSignature): self
+            if (sig is Signature.OverloadedSignature): self
             else:
                 derivedUnionDenotation(
                     denot1.atSignature(sig, targetName, site, relaxed),
@@ -1283,7 +1283,7 @@ object Denotations:
             derivedUnionDenotation(denot1.mapInfo(f), denot2.mapInfo(f))
 
         def derivedUnionDenotation(d1: Denotation, d2: Denotation): Denotation =
-            if ((d1 `eq` denot1) and (d2 `eq` denot2)): self
+            if ((d1 is denot1) and (d2 is denot2)): self
             else if (not d1.exists): d2
             else if (not d2.exists): d1
             else: MultiDenotation(d1, d2)

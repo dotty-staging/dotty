@@ -239,7 +239,7 @@ class InstrumentCoverage extends MacroTransform, IdentityDenotTransformer:
 
                 # Transform args and fun, i.e. instrument them if needed (and if possible)
                 app =
-                    if tree.fun.symbol `eq` defn.throwMethod: tree
+                    if tree.fun.symbol is defn.throwMethod: tree
                     else:
                         cpy.Apply(tree)(
                             transformInnerApply(tree.fun),

@@ -184,7 +184,7 @@ object Names:
                     derivedName
 
         private def rewrap(underlying: TermName) =
-            if (underlying `eq` self.underlying): self else: underlying.add(info)
+            if (underlying is self.underlying): self else: underlying.add(info)
 
         override open def derived(info: NameInfo): TermName =
             thisKind = self.info.kind
@@ -208,7 +208,7 @@ object Names:
 
         override def `is`(kind: NameKind): Boolean =
             thisKind = self.info.kind
-            (thisKind `eq` kind) or #[ `eq` since NameKind has no `equals` override; avoids the virtual dispatch on this hot path ]# not shadows(thisKind, kind) and underlying.`is`(kind)
+            (thisKind is kind) or #[ `eq` since NameKind has no `equals` override; avoids the virtual dispatch on this hot path ]# not shadows(thisKind, kind) and underlying.`is`(kind)
 
         @sharable private var myMangledString: String | Null := None  # because it's just a cache for performance
         @sharable private var myMangled: ThisName | Null := None  # because it's just a cache for performance
@@ -283,7 +283,7 @@ object Names:
         override def split: (TermName, SimpleName, String) = (EmptyTermName, self, "")
 
         override def encode: SimpleName =
-            if (self `eq` StdNames.nme.CONSTRUCTOR) or (self `eq` StdNames.nme.STATIC_CONSTRUCTOR): self
+            if (self is StdNames.nme.CONSTRUCTOR) or (self is StdNames.nme.STATIC_CONSTRUCTOR): self
             else: NameTransformer.encode(self)
 
         override def decode: SimpleName = NameTransformer.decode(self)
@@ -460,5 +460,5 @@ object Names:
             def compare(x: Name, y: Name): Int =
                 if (x.isTermName and y.isTypeName): 1
                 else if (x.isTypeName and y.isTermName): -1
-                else if (x `eq` y): 0
+                else if (x is y): 0
                 else: compareTermNames(x.toTermName, y.toTermName)

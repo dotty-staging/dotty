@@ -56,7 +56,7 @@ object Checking:
              2. the applied type causing the error, if different from (1)
         """
         if tpt.isInstanceOf[TypeTree]:
-            def subPart = if app `eq` tpt.tpe: "" else: i" subpart {app} of"
+            def subPart = if app is tpt.tpe: "" else: i" subpart {app} of"
             msg.append(i" in{subPart} inferred type {tpt}").appendExplanation:
                 "\n\nTo fix the problem, provide an explicit type."
         else: msg
@@ -219,7 +219,7 @@ object Checking:
     def checkRealizable(tp: Type, pos: SrcPos, what: String = "path")(using Context): Unit =
         """ Check that type `tp` is realizable."""
         rstatus = realizability(tp)
-        if (rstatus `ne` Realizable):
+        if (rstatus is not Realizable):
             report.errorOrMigrationWarning(
                 em"{tp} is not a legal {what}\nsince it{rstatus.msg}",
                 pos,
@@ -296,7 +296,7 @@ object Checking:
             case TypeAlias(alias) as tp:
                 lo1 = atVariance(-1)(checkPart(alias, "alias"))
                 hi1 = checkUpper(alias, "alias")
-                if lo1 `eq` hi1: tp.derivedAlias(lo1) else: tp.derivedTypeBounds(lo1, hi1)
+                if lo1 is hi1: tp.derivedAlias(lo1) else: tp.derivedTypeBounds(lo1, hi1)
             case MatchAlias(alias) as tp: tp.derivedAlias(atVariance(0)(checkUpper(alias, "match")))
             case TypeBounds(lo, hi) as tp:
                 tp.derivedTypeBounds(atVariance(-1)(checkPart(lo, "lower bound")), checkUpper(hi, "upper bound"))
@@ -718,12 +718,12 @@ object Checking:
                             tp
                         else: mapOver(tp)
 
-                    if ((errors `ne` prevErrors) and tp.info.isTypeAlias):
+                    if ((errors is not prevErrors) and tp.info.isTypeAlias):
                         # try to dealias to avoid a leak error
                         savedErrors = errors
                         errors := prevErrors
                         tp2 = apply(tp.superType)
-                        if (errors `eq` prevErrors): tp1 := tp2 else: errors := savedErrors
+                        if (errors is prevErrors): tp1 := tp2 else: errors := savedErrors
                     tp1
                 case (tp: ClassInfo):
                     def transformedParent(tp: Type): Type =
@@ -988,7 +988,7 @@ trait Checking:
     def checkRealizableBounds(cls: Symbol, pos: SrcPos)(using Context): Unit =
         """ Check that all type members of `tp` have realizable bounds"""
         rstatus = boundsRealizability(cls.thisType)
-        if (rstatus `ne` Realizable):
+        if (rstatus is not Realizable):
             report.error(em"{cls} cannot be instantiated since it{rstatus.msg}", pos)
 
     def checkIrrefutable(sel: Tree, pat: Tree, isPatDef: Boolean)(using Context): Boolean =
@@ -1068,7 +1068,7 @@ trait Checking:
         # Named tuples need to be stripped off, since names are dropped in patterns
         def conforms(pat: Tree, pt: Type): Boolean =  # See isTupleXXLExtract, fixes TupleXXL parameter type
             pt.isTupleXXLExtract(pat.tpe) or pt.stripNamedTuple <:< pat.tpe
-            or (pt.widen `ne` pt) and conforms(pat, pt.widen)
+            or (pt.widen is not pt) and conforms(pat, pt.widen)
 
         def check(pat: Tree, pt: Type): Boolean = conforms(pat, pt) or fail(pat, pt, Reason.NonConforming)
 
@@ -1500,7 +1500,7 @@ trait Checking:
                 case typeArg :: Nil:
                     if cls.typeParams.nonEmpty:
                         report.error(em"An enum extending java.lang.Enum cannot have type parameters", cdef.srcPos)
-                    if typeArg.classSymbol `ne` cls:
+                    if typeArg.classSymbol is not cls:
                         report.error(
                             em"enum {cls} extends java.lang.Enum[{typeArg}], but the type argument must be the enum class itself",
                             cdef.srcPos
@@ -1509,7 +1509,7 @@ trait Checking:
 
         def isEnumAnonCls =
             cls.isAnonymousClass and cls.owner.isTerm
-            and (cls.owner.flagsUNSAFE.isAllOf(EnumCase) or ((cls.owner.name `eq` nme.DOLLAR_NEW) and cls.owner.flagsUNSAFE.isAllOf(Private | Synthetic)))
+            and (cls.owner.flagsUNSAFE.isAllOf(EnumCase) or ((cls.owner.name is nme.DOLLAR_NEW) and cls.owner.flagsUNSAFE.isAllOf(Private | Synthetic)))
 
         isJavaEnum = cls.derivesFrom(defn.JavaEnumClass)
         if isJavaEnum and cdef.mods.isEnumClass and not cls.isStatic:

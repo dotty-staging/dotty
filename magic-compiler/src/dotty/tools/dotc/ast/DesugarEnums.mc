@@ -68,7 +68,7 @@ object DesugarEnums:
             refers to pther type parameters.
         """
         tparams = enumClass.typeParams
-        def isGround(tp: Type) = tp.subst(tparams, tparams.map(_ => NoType)) `eq` tp
+        def isGround(tp: Type) = tp.subst(tparams, tparams.map(_ => NoType)) is tp
 
         targs =
             tparams.map: tparam =>

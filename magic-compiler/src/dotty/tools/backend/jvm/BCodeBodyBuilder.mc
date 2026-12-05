@@ -279,7 +279,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 generatedDest := genWhileDo(t)
                 generatedType := UNIT
             case Try(_, _, _) as t: generatedType := genLoadTry(t)
-            case (t: Apply) if t.fun.symbol `eq` defn.throwMethod:
+            case (t: Apply) if t.fun.symbol is defn.throwMethod:
                 thrownExpr = t.args.head
                 thrownKind = tpeTK(thrownExpr)
                 genLoadTo(thrownExpr, thrownKind, LoadDestination.Throw)
@@ -616,13 +616,13 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
             var generatedType := expectedType
             lineNumber(app)
             match app:
-            case Apply(_, args) if app.symbol `eq` defn.newArrayMethod:
+            case Apply(_, args) if app.symbol is defn.newArrayMethod:
                 val List(elemClaz, Literal(c: Constant), av: tpd.JavaSeqLiteral) = (args: @unchecked)
                 generatedType := bTypeLoader.bTypeFromType(c.typeValue)
                 mkArrayConstructorCall(generatedType.asArrayBType, app, av.elems)
             case Apply(TypeApply(fun, _) as t, args):
                 generatedType :=
-                    if (t.symbol `ne` defn.Object_synchronized): genTypeApply(t)
+                    if (t.symbol is not defn.Object_synchronized): genTypeApply(t)
                     else:
                         genLoadQualifier(fun)
                         genSynchronized(app, args, expectedType)
@@ -1413,7 +1413,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
                 case _: False
 
             def isNonNullExpr(t: Tree): Boolean =
-                t.isInstanceOf[Literal] or ((t.symbol `ne` None) and t.symbol.`is`(Module))
+                t.isInstanceOf[Literal] or ((t.symbol is not None) and t.symbol.`is`(Module))
 
             if (mustUseAnyComparator):
                 val equalsMethod: Symbol =

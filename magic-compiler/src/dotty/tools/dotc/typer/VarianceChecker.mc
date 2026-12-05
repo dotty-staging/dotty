@@ -50,7 +50,7 @@ object VarianceChecker:
                         def apply(x: Boolean, t: Type) =
                             x and:
                                 match t:
-                                case (tref: TypeParamRef) if tref.binder `eq` tl:
+                                case (tref: TypeParamRef) if tref.binder is tl:
                                     varianceConforms(variance, paramVarianceSign(tref)) or:
                                         error(tref)
                                         False

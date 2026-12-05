@@ -790,3 +790,12 @@ object PairWithPartialFunction:
             )
 
     val pair = (1, 2)
+
+object ReferenceComparisons:
+    def f(x: AnyRef, y: AnyRef, b: Boolean) =
+        a = x is y
+        c = x is not None
+        d = not (x is y) and b
+        e = (x is y) == b
+        g = x.toString + "a" is y
+        (a, c, d, e, g)

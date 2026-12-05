@@ -327,8 +327,8 @@ class NotAMember(site: Type, open val name: Name, selected: String, proto: Type,
         missing = name.show
 
         enumClause =
-            if ((name `eq` nme.values) or (name `eq` nme.valueOf)) and site.classSymbol.companionClass.isEnumClass:
-                kind = if name `eq` nme.values: i"{nme.values} array" else: i"{nme.valueOf} lookup method"
+            if ((name is nme.values) or (name is nme.valueOf)) and site.classSymbol.companionClass.isEnumClass:
+                kind = if name is nme.values: i"{nme.values} array" else: i"{nme.valueOf} lookup method"
                 # an assumption is made here that the values and valueOf methods were not generated
                 # because the enum defines non-singleton cases
                 i"\n            |Although {site.classSymbol.companionClass} is an enum, it has non-singleton cases,\n            |meaning a {kind} is not defined"
@@ -982,7 +982,7 @@ class MissingArgumentList(method: String, sym: Symbol)(using Context) extends Ty
 class DoesNotConformToBound(tpe: Type, which: String, bound: Type)(using Context) extends TypeMismatchMsg(if which == "lower": bound else: tpe, if which == "lower": tpe else: bound)(DoesNotConformToBoundID):
     private def isBounds =
         match tpe:
-        case TypeBounds(lo, hi): lo `ne` hi
+        case TypeBounds(lo, hi): lo is not hi
         case _: False
 
     override open def canExplain = not isBounds
@@ -1523,8 +1523,8 @@ class DoubleDefinition(decl: Symbol, previousDecl: Symbol, base: Symbol)(using C
             i"in {sym.owner}{lineDesc}"
 
         clashDescription =
-            if (decl.owner `eq` previousDecl.owner): "Conflicting definitions"
-            else if ((decl.owner `eq` base) or (previousDecl `eq` base)):
+            if (decl.owner is previousDecl.owner): "Conflicting definitions"
+            else if ((decl.owner is base) or (previousDecl is base)):
                 "Name clash between defined and inherited member"
             else: "Name clash between inherited members"
 

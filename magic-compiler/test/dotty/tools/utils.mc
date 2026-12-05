@@ -129,7 +129,7 @@ def platformAndToolArgsFor(files: List[JPath], charset: Charset = UTF_8): (Platf
                 tokens = CommandLineParser.tokenize(args)
 
                 plat1 =
-                    if name `eq` ToolName.Target:
+                    if name is ToolName.Target:
                         testPlatform = TestPlatform.named(tokens.head)
                         fileName = path.toString
                         plat.updatedWith(testPlatform)(_.map(fileName :: _).orElse(Some(fileName :: Nil)))
@@ -146,7 +146,7 @@ private def magicDirectivesAsScala(path: JPath, content: String): String =
 
 def toolArgsFor(tool: ToolName, filename: Option[String])(lines: List[String]): List[String] =
     toolArgsParse(lines, lines.mkString("\n"), filename).collectFirst:
-        case (name, args) if tool `eq` ToolName.named(name): CommandLineParser.tokenize(args)
+        case (name, args) if tool is ToolName.named(name): CommandLineParser.tokenize(args)
     .getOrElse(Nil)
 
 # scalajs: arg1 arg2, with alternative opening, optional space, alt names, text that is not */ up to end.

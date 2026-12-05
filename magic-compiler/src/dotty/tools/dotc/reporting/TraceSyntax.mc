@@ -54,7 +54,7 @@ trait TraceSyntax:
     private val alwaysToString = (x: Any) => String.valueOf(x)
 
     private def doTrace[T](question: => String, printer: Printers.Printer = Printers.default, showOp: T => String)(op: => T)(using Context): T =
-        if ctx.mode.`is`(Mode.Printing) or not isForced and (printer `eq` Printers.noPrinter): op
+        if ctx.mode.`is`(Mode.Printing) or not isForced and (printer is Printers.noPrinter): op
         else:
             start = System.nanoTime
             # Avoid evaluating question multiple time, since each evaluation

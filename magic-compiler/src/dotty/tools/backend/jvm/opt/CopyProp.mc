@@ -216,7 +216,7 @@ class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes,
                 var insertBefore: AbstractInsnNode | Null := i
                 var insertAfter: AbstractInsnNode | Null := None
                 for ni in nis:
-                    if (ni `eq` i):
+                    if (ni is i):
                         insertBefore := None
                         insertAfter := i
                     else if (insertBefore != None): method.instructions.insertBefore(insertBefore, ni)

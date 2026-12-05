@@ -84,7 +84,7 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx):
                 new TypeAccumulator[Array[Type]]:
                     def apply(insts: Array[Type], t: Type) =
                         match t:
-                        case TypeParamRef(b, n) as param if b `eq` caseLambda:
+                        case TypeParamRef(b, n) as param if b is caseLambda:
                             insts(n) :=
                                 if canApprox: approximation(param, fromBelow = variance >= 0, Int.MaxValue).simplified
                                 else:
@@ -104,7 +104,7 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx):
                     variance := 0
 
                     override def range(lo: Type, hi: Type): Type =
-                        if variance == 0 and (lo `eq` hi):
+                        if variance == 0 and (lo is hi):
                             # override the default `lo eq hi` test, which removes the Range
                             # which leads to a Reduced result, instead of NoInstance
                             Range(lower(lo), upper(hi))
@@ -112,7 +112,7 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx):
 
                     def apply(t: Type) =
                         match t:
-                        case TypeParamRef(b, n) as t if b `eq` caseLambda: insts(n)
+                        case TypeParamRef(b, n) as t if b is caseLambda: insts(n)
                         case (t: LazyRef): apply(t.ref)
                         case _: mapOver(t)
 
@@ -122,7 +122,7 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx):
 
                     def apply(t: Type) =
                         match t:
-                        case TypeParamRef(b, n) as t if b `eq` caseLambda: insts(n)
+                        case TypeParamRef(b, n) as t if b is caseLambda: insts(n)
                         case (t: LazyRef): apply(t.ref)
                         case _: mapOver(t)
 

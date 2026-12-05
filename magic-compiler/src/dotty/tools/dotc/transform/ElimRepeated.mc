@@ -64,7 +64,7 @@ class ElimRepeated extends MiniPhase, InfoTransformer:
         match super.transform(ref):
         case (ref1: SymDenotation) if ref1.`is`(Method, butNot = JavaDefined):
             sym = ref1.symbol
-            isJavaVarargsOverride = (ref1 `ne` ref) and overridesJava(sym)
+            isJavaVarargsOverride = (ref1 is not ref) and overridesJava(sym)
             transformVarArgs(sym, isJavaVarargsOverride)
             if isJavaVarargsOverride:
                 # This method won't override the corresponding Java method at the end of this phase,

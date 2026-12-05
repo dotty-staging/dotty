@@ -594,8 +594,8 @@ class JSCodeGen()(using genCtx: Context):
                 _.symbol
 
         def isExcluded(m: Symbol): Boolean =
-            def hasAccessBoundary = m.accessBoundary(defn.RootClass) `ne` defn.RootClass
-            def isOfJLObject: Boolean = m.owner `eq` defn.ObjectClass
+            def hasAccessBoundary = m.accessBoundary(defn.RootClass) is not defn.RootClass
+            def isOfJLObject: Boolean = m.owner is defn.ObjectClass
 
             def isDefaultParamOfJSNativeDef: Boolean =
                 m.name.`is`(DefaultGetterName) and:

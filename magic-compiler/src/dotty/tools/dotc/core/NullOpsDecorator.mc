@@ -30,21 +30,21 @@ object NullOpsDecorator:
                         # result `(A & B) | Null`.
                         tp1s = strip(tp1)
                         tp2s = strip(tp2)
-                        if (tp1s `ne` tp1) and (tp2s `ne` tp2): tp.derivedAndType(tp1s, tp2s) else: tp
+                        if (tp1s is not tp1) and (tp2s is not tp2): tp.derivedAndType(tp1s, tp2s) else: tp
                     case FlexibleType(hi) as tp:
                         hi1 = strip(hi)
                         if stripFlexibleTypes: hi1 else: tp.derivedFlexibleType(hi1)
                     case TypeBounds(lo, hi) as tp: tp.derivedTypeBounds(strip(lo), strip(hi))
                     case tp: tp
 
-                if tpStripped `ne` tpWiden: tpStripped else: tp
+                if tpStripped is not tpWiden: tpStripped else: tp
 
             strip(_self_)
 
         def isNullableUnion(using Context): Boolean =
             """ Is self (after widening and dealiasing) a type of the form `T | Null`?"""
             stripped = _self_.stripNull(stripFlexibleTypes = False)
-            stripped `ne` _self_
+            stripped is not _self_
 
     from .ast.tpd import *
 

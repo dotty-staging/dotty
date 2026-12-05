@@ -23,7 +23,7 @@ class EqHashSet[T](initialCapacity: Int = 8, capacityMultiple: Int = 2) extends 
         """ System's identity hashcode left shifted by 1"""
         System.identityHashCode(key) << 1
 
-    def isEqual(x: T, y: T): Boolean = x.asInstanceOf[AnyRef] `eq` y.asInstanceOf[AnyRef]
+    def isEqual(x: T, y: T): Boolean = x.asInstanceOf[AnyRef] is y.asInstanceOf[AnyRef]
     """ reference equality"""
 
     private def index(x: Int): Int = x & (table.length - 1)

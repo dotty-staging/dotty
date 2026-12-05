@@ -64,14 +64,14 @@ object NameTransformer:
         var i := 0
         while (i < len):
             c = name(i)
-            if (c < nops and (op2code(c.toInt) `ne` None)):
-                if (buf `eq` None):
+            if (c < nops and (op2code(c.toInt) is not None)):
+                if (buf is None):
                     buf := new StringBuilder
                     buf.append(name.sliceToString(0, i))
                 buf.append(op2code(c.toInt))
                 # Handle glyphs that are not valid Java/JVM identifiers
             else if (not Character.isJavaIdentifierPart(c)):
-                if (buf `eq` None):
+                if (buf is None):
                     buf := new StringBuilder
                     buf.append(name.sliceToString(0, i))
                 buf.append("$u")
@@ -81,9 +81,9 @@ object NameTransformer:
                 buf.append(hexArray((c >> 8) & 0xF))
                 buf.append(hexArray((c >> 4) & 0xF))
                 buf.append(hexArray((c >> 0) & 0xF))
-            else if (buf `ne` None): buf.append(c)
+            else if (buf is not None): buf.append(c)
             i += 1
-        if (buf `eq` None): name else: termName(buf.toString)
+        if (buf is None): name else: termName(buf.toString)
 
     def decode(name: SimpleName): SimpleName =
         """ Replace operator expansions by the operators themselves,
@@ -103,9 +103,9 @@ object NameTransformer:
                     ch2 = name(i + 2)
                     if (c'a' <= ch2 and ch2 <= c'z'):
                         ops := code2op((ch1 - c'a') * 26 + ch2 - c'a')
-                        while ((ops `ne` None) and not name.startsWith(ops.code, i)): ops := ops.next
-                        if (ops `ne` None):
-                            if (buf `eq` None):
+                        while ((ops is not None) and not name.startsWith(ops.code, i)): ops := ops.next
+                        if (ops is not None):
+                            if (buf is None):
                                 buf := new StringBuilder
                                 buf.append(name.sliceToString(0, i))
                             buf.append(ops.op)
@@ -117,7 +117,7 @@ object NameTransformer:
                         hex = name.sliceToString(i + 2, i + 6)
                         try:
                             str = Integer.parseInt(hex, 16).toChar
-                            if (buf `eq` None):
+                            if (buf is None):
                                 buf := new StringBuilder
                                 buf.append(name.sliceToString(0, i))
                             buf.append(str)
@@ -130,8 +130,8 @@ object NameTransformer:
             # If we didn't see an opcode or encoded Unicode glyph, and the
             #buffer is non-empty, write the current character and advance
             # one
-            if ((ops `eq` None) and not unicode):
-                if (buf `ne` None): buf.append(c)
+            if ((ops is None) and not unicode):
+                if (buf is not None): buf.append(c)
                 i += 1
         #System.out.println("= " + (if (buf == null) name else buf.toString()));//DEBUG
-        if (buf `eq` None): name else: termName(buf.toString)
+        if (buf is None): name else: termName(buf.toString)

@@ -437,7 +437,7 @@ object Settings:
                     match settings:
                     case setting :: settings:
                         state1 = setting.tryToSet(state)
-                        if state1 `ne` state: state1 else: loop(settings)
+                        if state1 is not state: state1 else: loop(settings)
                     case Nil: state.warn(s"bad option '{arg}' was ignored", args)
 
                 processArguments(loop(allSettings.toList), processAll, skipped)

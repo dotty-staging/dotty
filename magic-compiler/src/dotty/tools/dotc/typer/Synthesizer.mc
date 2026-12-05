@@ -324,7 +324,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             new TypeMap:
                 def apply(t: Type) =
                     match t:
-                    case TypeParamRef(lambda, n) if lambda `eq` mirroredType: mirroredType.paramInfos(n)
+                    case TypeParamRef(lambda, n) if lambda is mirroredType: mirroredType.paramInfos(n)
                     case t: mapOver(t)
 
         monoMap(mirroredType.resultType)
@@ -353,7 +353,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
             match (self, that):
             case (Singleton(src, _), ClassSymbol(_, cls)): src.info.classSymbol.isSubClass(cls)
             case (ClassSymbol(_, cls1), ClassSymbol(_, cls2)): cls1.isSubClass(cls2)
-            case (Singleton(src1, _), Singleton(src2, _)): src1 `eq` src2
+            case (Singleton(src1, _), Singleton(src2, _)): src1 is src2
             case (_: ClassSymbol, _: Singleton): False
             case _: self `sameTuple` that
 
@@ -600,7 +600,7 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
 
                                 @tailrec def fixInstances(cur: List[Type]): List[Type] =
                                     next = cur.mapConserve(_.substParams(poly, cur))
-                                    if next `eq` cur: next else: fixInstances(next)
+                                    if next is cur: next else: fixInstances(next)
 
                                 instanceTypes =
                                     types0 =
@@ -859,13 +859,13 @@ object Synthesizer:
 
     private def orElse(treeWithErrors1: TreeWithErrors, treeWithErrors2: => TreeWithErrors): TreeWithErrors =
         match treeWithErrors1:
-        case (tree, errors) if tree `eq` genericEmptyTree:
+        case (tree, errors) if tree is genericEmptyTree:
             val (tree2, errors2) = treeWithErrors2
             (tree2, errors ::: errors2)
         case _: treeWithErrors1
 
     private def clearErrorsIfNotEmpty(treeWithErrors: TreeWithErrors) =
         match treeWithErrors:
-        case (tree, _) if tree `eq` genericEmptyTree: treeWithErrors
+        case (tree, _) if tree is genericEmptyTree: treeWithErrors
         case (tree, _): withNoErrors(tree)
 end Synthesizer

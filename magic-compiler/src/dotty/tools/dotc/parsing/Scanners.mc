@@ -149,7 +149,7 @@ object Scanners:
             target.token := idtoken
             if idtoken == IDENTIFIER:
                 converted = toToken(target.name.nn)
-                if converted != END or (target `eq` self): target.token := converted
+                if converted != END or (target is self): target.token := converted
 
         def toToken(name: SimpleName): Token
         """ The token for given `name`. Either IDENTIFIER or a keyword."""
@@ -209,7 +209,7 @@ object Scanners:
         private var postfixOpsEnabledCtx: Context := NoContext
 
         def postfixOpsEnabled =
-            if postfixOpsEnabledCtx `ne` myLanguageImportContext:
+            if postfixOpsEnabledCtx is not myLanguageImportContext:
                 postfixOpsEnabledCache := featureEnabled(nme.postfixOps)
                 postfixOpsEnabledCtx := myLanguageImportContext
             postfixOpsEnabledCache
@@ -291,7 +291,7 @@ object Scanners:
 
             def atStop =
                 token == EOF
-                or (currentRegion `eq` lastRegion) and (isStatSep or closingParens.contains(token) and lastRegion.toList.exists(_.closedBy == token) or token == COMMA and lastRegion.toList.exists(_.commasExpected) or token == OUTDENT and indentWidth(offset) < lastKnownIndentWidth)
+                or (currentRegion is lastRegion) and (isStatSep or closingParens.contains(token) and lastRegion.toList.exists(_.closedBy == token) or token == COMMA and lastRegion.toList.exists(_.commasExpected) or token == OUTDENT and indentWidth(offset) < lastKnownIndentWidth)
 
             # stop at OUTDENT if the new indentwidth is smaller than the indent width of
             # currentRegion. This corrects for the problem that sometimes we don't see an INDENT

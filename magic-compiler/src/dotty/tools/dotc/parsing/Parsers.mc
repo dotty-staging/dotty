@@ -1668,7 +1668,7 @@ object Parsers:
 
             def recur(ref: Tree): Tree =
                 ref1 = readOnlyOpt(exceptOpt(restrictedOpt(reachOpt(ref))))
-                if (ref1 `eq` ref) and `in`.token == DOT:
+                if (ref1 is ref) and `in`.token == DOT:
                     `in`.nextToken()
                     recur(selector(ref))
                 else: ref1

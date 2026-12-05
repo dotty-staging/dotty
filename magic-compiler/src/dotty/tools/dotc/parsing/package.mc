@@ -11,7 +11,7 @@ def precedence(operator: Name): Int =
        [SLS]: https://www.scala-lang.org/files/archive/spec/2.13/06-expressions.html#infix-operations
        [SIP-33]: https://docs.scala-lang.org/sips/priority-based-infix-type-precedence.html
     """
-    if (operator `eq` nme.ERROR): -1
+    if (operator is nme.ERROR): -1
     else:
         firstCh = operator.firstCodePoint
         if (isScalaLetter(firstCh)): 1

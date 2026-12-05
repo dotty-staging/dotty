@@ -533,7 +533,7 @@ object PatternMatcher:
                     SeqPlan(
                         altsLabeledAbstract(ons =>
                             alts.foldRight(onf): (alt, next) =>
-                                SeqPlan(patternPlan(scrutinee, alt, ons, isDefinitelyCatchAll and (next `eq` onf)), next)
+                                SeqPlan(patternPlan(scrutinee, alt, ons, isDefinitelyCatchAll and (next is onf)), next)
                         ),
                         onSuccess
                     )
@@ -573,7 +573,7 @@ object PatternMatcher:
             letAbstract(tree.selector): scrutinee =>
                 val matchError: Plan = ResultPlan(Throw(New(defn.MatchErrorClass.typeRef, ref(scrutinee) :: Nil)))
                 tree.cases.foldRight(matchError): (cdef, next) =>
-                    SeqPlan(caseDefPlan(scrutinee, cdef, isExhaustive and (next `eq` matchError)), next)
+                    SeqPlan(caseDefPlan(scrutinee, cdef, isExhaustive and (next is matchError)), next)
 
         # ----- Optimizing plans ---------------
 

@@ -363,11 +363,11 @@ open class Namer:
         """ Create package if it does not yet exist."""
         pkgOwner =
             match pid:
-            case Ident(_): if (ctx.owner `eq` defn.EmptyPackageClass): defn.RootClass else: ctx.owner
+            case Ident(_): if (ctx.owner is defn.EmptyPackageClass): defn.RootClass else: ctx.owner
             case Select(qual: RefTree, _): createPackageSymbol(qual).moduleClass
 
         existing = pkgOwner.info.decls.lookup(pid.name)
-        if (existing.`is`(Package) and (pkgOwner `eq` existing.owner)):
+        if (existing.`is`(Package) and (pkgOwner is existing.owner)):
             match existing.moduleClass.denot:
             case (d: PackageClassDenotation):
                 # Remove existing members coming from a previous compilation of this file,
@@ -390,7 +390,7 @@ open class Namer:
     def expand(tree: Tree)(using Context): Unit =
         """ Expand tree and store in `expandedTree`"""
         def record(expanded: Tree) =
-            if (expanded `ne` tree):
+            if (expanded is not tree):
                 typr.println(i"Expansion: {tree} expands to {expanded}")
                 tree.pushAttachment(ExpandedTree, expanded)
 
@@ -864,7 +864,7 @@ open class Namer:
         override def complete(denot: SymDenotation)(using Context): Unit =
             if (Config.showCompletions and ctx.typerState != creationContext.typerState):
                 def levels(c: Context): Int =
-                    if (c.typerState `eq` creationContext.typerState): 0
+                    if (c.typerState is creationContext.typerState): 0
                     else if (c.outer.typerState == c.typerState): levels(c.outer)
                     else: levels(c.outer) + 1
 
@@ -1123,7 +1123,7 @@ open class Namer:
                 if (tref.info == outdated and sym.info != outdated): tref.recomputeDenot()
 
             ensureUpToDate(sym.typeRef, dummyInfo1)
-            if (dummyInfo2 `ne` dummyInfo1): ensureUpToDate(sym.typeRef, dummyInfo2)
+            if (dummyInfo2 is not dummyInfo1): ensureUpToDate(sym.typeRef, dummyInfo2)
             if original.hasAttachment(Trees.CaptureVar): addDummyTermCaptureParam(sym)(using ictx)
             sym.info
         end typeSig
@@ -1612,7 +1612,7 @@ open class Namer:
                         checkClassType(
                             if Feature.enabled(modularity): ptype.separateRefinements(cls, parentRefinements) else: ptype,
                             parent.srcPos,
-                            traitReq = parent `ne` parents.head,
+                            traitReq = parent is not parents.head,
                             stablePrefixReq = not isJava
                         )
 
@@ -2134,7 +2134,7 @@ open class Namer:
             defaultTp = defaultParamType
             pt = inherited.orElse(expectedDefaultArgType).orElse(fallbackProto).widenExpr
             tp = typedAheadRhs(pt).tpe
-            if (defaultTp `eq` pt) and (tp `frozen_<:<` defaultTp):
+            if (defaultTp is pt) and (tp `frozen_<:<` defaultTp):
                 # See i21558, the default argument new A(1.0) is of type A[?T]
                 # With an uninterpolated, invariant ?T type variable.
                 # So before we return the default getter parameter type (A[? <: Double])

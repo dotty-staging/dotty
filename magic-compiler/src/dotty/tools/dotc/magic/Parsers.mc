@@ -53,7 +53,7 @@ object Parsers:
 
     def precedence(operator: Name): Int =
         """Compute the precedence of infix operator `operator`"""
-        if (operator `eq` nme.ERROR): -1
+        if (operator is nme.ERROR): -1
         else:
             firstCh = operator.firstCodePoint
             if isScalaLetter(firstCh): 1
@@ -1135,7 +1135,7 @@ object Parsers:
             # Like singleton(), but stops at a selection of `only`, `exclude` or `rd`
             def recur(ref: Tree): Tree =
                 ref1 = readOnlyOpt(exceptOpt(restrictedOpt(ref)))
-                if (ref1 `eq` ref) and `in`.token == DOT:
+                if (ref1 is ref) and `in`.token == DOT:
                     `in`.nextToken()
                     recur(selector(ref))
                 else: ref1

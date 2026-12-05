@@ -139,8 +139,8 @@ object Types extends TypeUtils, TypeApplications:
                 # https://www.scala-lang.org/files/archive/spec/2.11/11-annotations.html#scala-compiler-annotations
                 tp.annot.symbol == defn.UncheckedStableAnnot or tp.parent.isStable
             case (tp: AndType):
-                tp.tp1.isStable and (realizability(tp.tp2) `eq` Realizable)
-                or tp.tp2.isStable and (realizability(tp.tp1) `eq` Realizable)
+                tp.tp1.isStable and (realizability(tp.tp2) is Realizable)
+                or tp.tp2.isStable and (realizability(tp.tp1) is Realizable)
             case (tp: AppliedType): tp.cachedIsStable
             case _: False
 
@@ -154,15 +154,16 @@ object Types extends TypeUtils, TypeApplications:
             match self:
             case (this1: TypeRef):
                 # avoid forcing symbol if it's a class, not a type alias (see i15177.FakeEnum.scala)
-                if this1.symbol.isClass: this1.symbol `eq` sym  # see comment in Namer#TypeDefCompleter#typeSig
+                if this1.symbol.isClass: this1.symbol is sym  # see comment in Namer#TypeDefCompleter#typeSig
                 else:
                     match this1.info:
                     case TypeAlias(tp): tp.isRef(sym, skipRefined)
-                    case _: this1.symbol `eq` sym
+                    case _: this1.symbol is sym
             case (this1: RefinedOrRecType) if skipRefined: this1.parent.isRef(sym, skipRefined)
             case (this1: AppliedType):
                 this2 = this1.dealias
-                if (this2 `ne` this1): this2.isRef(sym, skipRefined) else: this1.underlying.isRef(sym, skipRefined)
+                if (this2 is not this1): this2.isRef(sym, skipRefined)
+                else: this1.underlying.isRef(sym, skipRefined)
             case (this1: TypeVar): this1.instanceOpt.isRef(sym, skipRefined)
             case (this1: AnnotatedType): this1.parent.isRef(sym, skipRefined)
             case _: False
@@ -170,7 +171,7 @@ object Types extends TypeUtils, TypeApplications:
         def isDirectRef(sym: Symbol)(using Context): Boolean =
             """ Is this type a (neither aliased nor applied nor annotated) reference to class `sym`?"""
             match stripTypeVar:
-            case (this1: TypeRef): this1.name == sym.name and #[ avoid forcing info if names differ ]# (this1.symbol `eq` sym)
+            case (this1: TypeRef): this1.name == sym.name and #[ avoid forcing info if names differ ]# (this1.symbol is sym)
             case _: False
 
         def isAny(using Context): Boolean = isRef(defn.AnyClass, skipRefined = False)
@@ -185,13 +186,13 @@ object Types extends TypeUtils, TypeApplications:
         def isExactlyNull(using Context): Boolean =
             """ Is this type exactly Null (no vars, aliases, refinements etc allowed)?"""
             match self:
-            case (tp: TypeRef): tp.name == tpnme.Null and (tp.symbol `eq` defn.NullClass)
+            case (tp: TypeRef): tp.name == tpnme.Null and (tp.symbol is defn.NullClass)
             case _: False
 
         def isExactlyNothing(using Context): Boolean =
             """ Is this type exactly Nothing (no vars, aliases, refinements etc allowed)?"""
             match self:
-            case (tp: TypeRef): tp.name == tpnme.Nothing and (tp.symbol `eq` defn.NothingClass)
+            case (tp: TypeRef): tp.name == tpnme.Nothing and (tp.symbol is defn.NothingClass)
             case AndType(tp1, tp2): tp1.isExactlyNothing or tp2.isExactlyNothing
             case OrType(tp1, tp2): tp1.isExactlyNothing and tp2.isExactlyNothing
             case _: False
@@ -199,7 +200,7 @@ object Types extends TypeUtils, TypeApplications:
         def isExactlyAny(using Context): Boolean =
             """ Is this type exactly Any (no vars, aliases, refinements etc allowed)?"""
             match self:
-            case (tp: TypeRef): tp.name == tpnme.Any and (tp.symbol `eq` defn.AnyClass)
+            case (tp: TypeRef): tp.name == tpnme.Any and (tp.symbol is defn.AnyClass)
             case AndType(tp1, tp2): tp1.isExactlyAny and tp2.isExactlyAny
             case OrType(tp1, tp2): tp1.isExactlyAny or tp2.isExactlyAny
             case _: False
@@ -252,7 +253,7 @@ object Types extends TypeUtils, TypeApplications:
             derivesFrom(defn.ConversionClass) or derivesFrom(defn.ImplicitConversionClass)
 
         def isFromJavaObject(using Context): Boolean =
-            isRef(defn.ObjectClass) and (typeSymbol `eq` defn.FromJavaObjectSymbol)
+            isRef(defn.ObjectClass) and (typeSymbol is defn.FromJavaObjectSymbol)
 
         def containsFromJavaObject(using Context): Boolean =
             match self:
@@ -268,8 +269,8 @@ object Types extends TypeUtils, TypeApplications:
             """
             symd.exists and not symd.owner.`is`(Package) and symd.isAllOf(ClassTypeParam) and:
                 match self:
-                case (tp: ThisType): tp.cls `ne` symd.owner
-                case (tp: TypeRef): tp.symbol `ne` symd.owner
+                case (tp: ThisType): tp.cls is not symd.owner
+                case (tp: TypeRef): tp.symbol is not symd.owner
                 case _: True
 
         def isSingleton(using Context): Boolean = dealias.isInstanceOf[SingletonType]
@@ -402,7 +403,7 @@ object Types extends TypeUtils, TypeApplications:
             """ Is this a type of a repeated parameter?"""
             match self:
             case FlexibleType(hi): hi.isRepeatedParam
-            case _: typeSymbol `eq` defn.RepeatedParamClass
+            case _: typeSymbol is defn.RepeatedParamClass
 
         def isInto(using Context): Boolean =
             """ Is this type of the form `compiletime.into[T]`, which means it can be the
@@ -432,7 +433,7 @@ object Types extends TypeUtils, TypeApplications:
                 case (tp: TypeVar): False
                 case (tp: MatchType):
                     tp1 = tp.reduced
-                    (tp1 `ne` tp) and tp1.isConversionTargetType
+                    (tp1 is not tp) and tp1.isConversionTargetType
                 case (tp: RefinedType): tp.parent.isConversionTargetType
                 case _: False
 
@@ -740,7 +741,7 @@ object Types extends TypeUtils, TypeApplications:
                     case (tc: HKTypeLambda): goApplied(tp, tc)
                     case _: go(tp.superType)
                 case (tp: ThisType): #[ ??? inline ]# goThis(tp)
-                case (tp: RefinedType): if (name `eq` tp.refinedName): goRefined(tp) else: go(tp.parent)
+                case (tp: RefinedType): if (name is tp.refinedName): goRefined(tp) else: go(tp.parent)
                 case (tp: RecType): goRec(tp)
                 case (tp: TypeParamRef): goParam(tp)
                 case (tp: SuperType): goSuper(tp)
@@ -759,7 +760,7 @@ object Types extends TypeUtils, TypeApplications:
             def goRec(tp: RecType) =
                 # this can be called while we're initializing `tp.parent`, at which point it's null
                 if ((tp.parent: Type | Null) == None): NoDenotation
-                else if (tp `eq` pre): go(tp.parent)
+                else if (tp is pre): go(tp.parent)
                 else:
                     #println(s"find member $pre . $name in $tp")
 
@@ -772,7 +773,8 @@ object Types extends TypeUtils, TypeApplications:
                     openedPre = tp.openedWithPrefix
 
                     rt =
-                        if openedPre.exists and (openedPre `ne` pre): #[ defensive copy ]# RecType(rt => tp.parent.substRecThis(tp, rt.recThis))
+                        if openedPre.exists and (openedPre is not pre):
+                            #[ defensive copy ]# RecType(rt => tp.parent.substRecThis(tp, rt.recThis))
                         else: tp
 
                     rt.openedWithPrefix := pre
@@ -855,7 +857,7 @@ object Types extends TypeUtils, TypeApplications:
             def goParam(tp: TypeParamRef) =
                 next = tp.underlying
                 match ctx.typerState.constraint.entry(tp):
-                case (bounds: TypeBounds) if bounds `ne` next: go(bounds.hi)
+                case (bounds: TypeBounds) if bounds is not next: go(bounds.hi)
                 case _: go(next)
 
             def goSuper(tp: SuperType) =
@@ -1082,7 +1084,7 @@ object Types extends TypeUtils, TypeApplications:
             not checkClassInfo and self.isInstanceOf[ClassInfo] or (self.widenExpr `frozen_<:<` that.widenExpr) or matchLoosely and:
                 this1 = self.widenNullaryMethod
                 that1 = that.widenNullaryMethod
-                ((this1 `ne` self) or (that1 `ne` that)) and this1.overrides(that1, False, checkClassInfo)
+                ((this1 is not self) or (that1 is not that)) and this1.overrides(that1, False, checkClassInfo)
 
         open def matches(that: Type)(using Context): Boolean =
             """ Is this type close enough to that type so that members
@@ -1116,7 +1118,7 @@ object Types extends TypeUtils, TypeApplications:
             self.matches(that) or:
                 thisResult = self.widenExpr
                 thatResult = that.widenExpr
-                (self `eq` thisResult) != (that `eq` thatResult) and thisResult.matchesLoosely(thatResult)
+                (self is thisResult) != (that is thatResult) and thisResult.matchesLoosely(thatResult)
 
         def baseType(base: Symbol)(using Context): Type =
             """ The basetype of this type with given class symbol, NoType if `base` is not a class."""
@@ -1176,7 +1178,7 @@ object Types extends TypeUtils, TypeApplications:
 
         def strippedDealias(using Context): Type =
             tp1 = stripped.dealias
-            if tp1 `ne` self: tp1.strippedDealias else: self
+            if tp1 is not self: tp1.strippedDealias else: self
 
         def rewrapAnnots(tp: Type)(using Context): Type =
             match tp.stripTypeVar:
@@ -1214,10 +1216,10 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: ExprType): tp.resultType.widen
             case tp:
                 tp1 = tp.stripped
-                if tp1 `eq` tp: tp
+                if tp1 is tp: tp
                 else:
                     tp2 = tp1.widen
-                    if tp2 `ne` tp1: tp2 else: tp
+                    if tp2 is not tp1: tp2 else: tp
 
         def widenSingleton(using Context): Type =
             """ Widen from singleton type to its underlying non-singleton
@@ -1284,7 +1286,7 @@ object Types extends TypeUtils, TypeApplications:
             match widen:
             case (tp: OrType) if ctx.explicitNulls:
                 tp1 = tp.stripNull(stripFlexibleTypes = False)
-                if tp1 `ne` tp:
+                if tp1 is not tp:
                     tp1Widen = tp1.widenUnionWithoutNull
                     if tp1Widen.isRef(defn.AnyClass): tp1Widen else: tp.derivedOrType(tp1Widen, defn.NullType)
                 else: tp.widenUnionWithoutNull
@@ -1309,11 +1311,11 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: SingletonType): tp.widen
             case (tp: OrType):
                 tp1w = tp.widenSingletons(skipSoftUnions)
-                if (tp1w `eq` tp): self else: tp1w
+                if (tp1w is tp): self else: tp1w
             case (tp: AndType):
                 tp1w = tp.tp1.widenSingletons(skipSoftUnions)
                 tp2w = tp.tp2.widenSingletons(skipSoftUnions)
-                if ((tp.tp1 `eq` tp1w) and (tp.tp2 `eq` tp2w)): self else: tp1w & tp2w
+                if ((tp.tp1 is tp1w) and (tp.tp2 is tp2w)): self else: tp1w & tp2w
             case _: self
 
         def widenNullaryMethod(using Context): Type =
@@ -1373,7 +1375,7 @@ object Types extends TypeUtils, TypeApplications:
                     case _: tp
             case AppliedType(tycon, _) as app:
                 tycon1 = tycon.dealias(keeps)
-                if tycon1 `ne` tycon: app.superType.dealias(keeps) else: self
+                if tycon1 is not tycon: app.superType.dealias(keeps) else: self
             case (tp: TypeVar):
                 tp1 = tp.instanceOpt
                 if tp1.exists: tp1.dealias(keeps) else: tp
@@ -1461,7 +1463,7 @@ object Types extends TypeUtils, TypeApplications:
 
         private def widenDealias(keeps: Keeps)(using Context): Type =
             tp1 = widen.dealias(keeps)
-            if tp1 `eq` self: self else: tp1.widenDealias(keeps)
+            if tp1 is self: self else: tp1.widenDealias(keeps)
 
         def widenDealias(using Context): Type = widenDealias(KeepNothing)
         """ Perform successive widenings and dealiasings until none can be applied anymore"""
@@ -1566,8 +1568,8 @@ object Types extends TypeUtils, TypeApplications:
                 match pre:
                 case (pre: RefinedType):
                     match pre.refinedInfo:
-                    case (tp: AliasingBounds): if (pre.refinedName `ne` name): loop(pre.parent) else: tp.alias
-                    case (tp: SingletonType): if pre.refinedName `ne` name: loop(pre.parent) else: tp
+                    case (tp: AliasingBounds): if (pre.refinedName is not name): loop(pre.parent) else: tp.alias
+                    case (tp: SingletonType): if pre.refinedName is not name: loop(pre.parent) else: tp
                     case _: loop(pre.parent)
                 case (pre: RecType):
                     candidate = pre.parent.lookupRefined(name)
@@ -1860,7 +1862,7 @@ object Types extends TypeUtils, TypeApplications:
             """ Drop annotation of given `cls` from this type"""
             match stripTypeVar:
             case AnnotatedType(pre, annot) as _self_ :
-                if (annot.symbol `eq` cls): pre else: _self_.derivedAnnotatedType(pre.dropAnnot(cls), annot)
+                if (annot.symbol is cls): pre else: _self_.derivedAnnotatedType(pre.dropAnnot(cls), annot)
             case _: self
 
         def dropRepeatedAnnot(using Context): Type = dropAnnot(defn.RepeatedAnnot)
@@ -1941,7 +1943,7 @@ object Types extends TypeUtils, TypeApplications:
                 We usually override `equals` when we override `iso` except if the
                 `equals` comes from a case class, so it already has the right definition anyway.
             """
-            (self `eq` that.asInstanceOf[AnyRef]) or self.iso(that, bs)
+            (self is that.asInstanceOf[AnyRef]) or self.iso(that, bs)
 
         protected def iso(that: Any, bs: BinderPairs): Boolean = self.equals(that)
         """ Is `this` isomorphic to `that`, assuming pairs of matching binders `bs`?
@@ -2071,14 +2073,14 @@ object Types extends TypeUtils, TypeApplications:
                 Otherise the standard identity hash.
             """
             def recur(n: Int, tp: BindingType, rest: Binders): Int =
-                if (self `eq` tp): finishHash(hashing.mix(hashSeed, n), 1)
+                if (self is tp): finishHash(hashing.mix(hashSeed, n), 1)
                 else if (rest == None): System.identityHashCode(self)
                 else: recur(n + 1, rest.tp, rest.next)
 
             avoidSpecialHashes(if (bs == None): System.identityHashCode(self) else: recur(1, bs.tp, bs.next))
 
         def equalBinder(that: BindingType, bs: BinderPairs): Boolean =
-            (self `eq` that) or bs != None and bs.matches(self, that)
+            (self is that) or bs != None and bs.matches(self, that)
 
     trait ProtoType extends Type:
         """ A trait for proto-types, used as expected types in typer"""
@@ -2293,7 +2295,7 @@ object Types extends TypeUtils, TypeApplications:
                             else: finish(memberDenot(lastd.initial.name, allowPrivate = lastd.`is`(Private)))
                         case _: fromDesignator
 
-                    if needsRecompute and (newd.info `ne` lastd.info):
+                    if needsRecompute and (newd.info is not lastd.info):
                         # Record the previous denotation, so that it can be reset at the end
                         # of the rechecker phase
                         currentRechecker.prevSelDenots(self) := lastd
@@ -2377,7 +2379,7 @@ object Types extends TypeUtils, TypeApplications:
             lastSymbol := denot.symbol
             checkedPeriod := if (prefix.isProvisional): Nowhere else: ctx.period
             match designator:
-            case (sym: Symbol) if designator `ne` lastSymbol.nn:
+            case (sym: Symbol) if designator is not lastSymbol.nn:
                 designator := lastSymbol.asInstanceOf[{_: Designator with type ThisName = _self_.ThisName}]
             case _: ()
             checkDenot()
@@ -2391,7 +2393,7 @@ object Types extends TypeUtils, TypeApplications:
             def selfTypeOf(sym: Symbol) = if (sym.isClass): sym.asClass.givenSelfType else: NoType
             lastSym = lastSymbol
             assert(  # package objects can be visited before we get around to index them
-                (lastSym == None) or (lastSym `eq` sym) or not denotationIsCurrent or lastSym.infoOrCompleter.isInstanceOf[ErrorType] or not sym.exists or not lastSym.exists or sym.isPackageObject or sym.owner != lastSym.owner and (sym.owner.derivesFrom(lastSym.owner) or selfTypeOf(sym).derivesFrom(lastSym.owner) or selfTypeOf(lastSym).derivesFrom(sym.owner)) or sym == defn.AnyClass.primaryConstructor,
+                (lastSym == None) or (lastSym is sym) or not denotationIsCurrent or lastSym.infoOrCompleter.isInstanceOf[ErrorType] or not sym.exists or not lastSym.exists or sym.isPackageObject or sym.owner != lastSym.owner and (sym.owner.derivesFrom(lastSym.owner) or selfTypeOf(sym).derivesFrom(lastSym.owner) or selfTypeOf(lastSym).derivesFrom(sym.owner)) or sym == defn.AnyClass.primaryConstructor,
                 if lastSym == None: s"data race? overwriting {lastSym} with {sym} in type {self},\n             |period = {ctx.phase} at run {ctx.runId}" else: s"data race? overwriting {lastSym} with {sym} in type {self},\n             |last sym id = {lastSym.id}, new sym id = {sym.id},\n             |last owner = {lastSym.owner}, new owner = {sym.owner},\n             |period = {ctx.phase} at run {ctx.runId}"
             )
 
@@ -2530,7 +2532,7 @@ object Types extends TypeUtils, TypeApplications:
                              --> S#A & T#A  otherwise
                    (S | T)#A --> S#A | T#A
             """
-            if prefix `eq` self.prefix: self
+            if prefix is self.prefix: self
             else if prefix.isExactlyNothing: prefix
             else:
                 reduced =
@@ -2561,10 +2563,10 @@ object Types extends TypeUtils, TypeApplications:
 
         private def withSym(sym: Symbol)(using Context): ThisType =
             """ A reference like this one, but with the given symbol, if it exists"""
-            if designator `ne` sym: NamedType(prefix, sym).asInstanceOf[ThisType] else: self
+            if designator is not sym: NamedType(prefix, sym).asInstanceOf[ThisType] else: self
 
         private def withName(name: Name)(using Context): ThisType =
-            if designator `ne` name: NamedType(prefix, name).asInstanceOf[ThisType] else: self
+            if designator is not name: NamedType(prefix, name).asInstanceOf[ThisType] else: self
 
         def withDenot(denot: Denotation)(using Context): ThisType =
             """ A reference like this one, but with the given denotation, if it exists.
@@ -2614,7 +2616,7 @@ object Types extends TypeUtils, TypeApplications:
                         )
                 NamedType(prefix, name, d)
 
-            if (prefix `eq` self.prefix): self
+            if (prefix is self.prefix): self
             else if not NamedType.validPrefix(prefix):
                 raise TypeError(em"invalid new prefix {prefix} cannot replace {self.prefix} in type {self}")
             else if (lastDenotation == None): NamedType(prefix, designator)
@@ -2719,11 +2721,11 @@ object Types extends TypeUtils, TypeApplications:
             self
 
     class CachedTermRef(prefix: Type, designator: Designator, hc: Int) extends TermRef(prefix, designator):
-        assert((prefix `ne` NoPrefix) or designator.isInstanceOf[Symbol])
+        assert((prefix is not NoPrefix) or designator.isInstanceOf[Symbol])
         myHash := hc
 
     class CachedTypeRef(prefix: Type, designator: Designator, hc: Int) extends TypeRef(prefix, designator):
-        assert((prefix `ne` NoPrefix) or designator.isInstanceOf[Symbol])
+        assert((prefix is not NoPrefix) or designator.isInstanceOf[Symbol])
         myHash := hc
 
     private def assertUnerased()(using Context) =
@@ -2762,7 +2764,7 @@ object Types extends TypeUtils, TypeApplications:
             else: TypeRef.apply(prefix, designator.asTypeName, denot)
 
         def unapply(tp: NamedType): NamedType = tp
-        def validPrefix(prefix: Type): Boolean = prefix.isValueType or (prefix `eq` NoPrefix)
+        def validPrefix(prefix: Type): Boolean = prefix.isValueType or (prefix is NoPrefix)
 
     object TermRef:
         def apply(prefix: Type, desig: Designator)(using Context): TermRef =
@@ -2814,8 +2816,8 @@ object Types extends TypeUtils, TypeApplications:
 
         def sameThis(that: Type)(using Context): Boolean =
             """ Check that the rhs is a ThisType that refers to the same class."""
-            (that `eq` self) or that.matchWith:
-                case (that: ThisType): self.cls `eq` that.cls
+            (that is self) or that.matchWith:
+                case (that: ThisType): self.cls is that.cls
                 case _: False
 
     class CachedThisType(tref: TypeRef) extends ThisType(tref)
@@ -2836,7 +2838,7 @@ object Types extends TypeUtils, TypeApplications:
             if supertpe.typeSymbol.exists: thistpe.baseType(supertpe.typeSymbol) else: super.superType
 
         def derivedSuperType(thistpe: Type, supertpe: Type)(using Context): Type =
-            if ((thistpe `eq` self.thistpe) and (supertpe `eq` self.supertpe)): self
+            if ((thistpe is self.thistpe) and (supertpe is self.supertpe)): self
             else: SuperType(thistpe, supertpe)
 
         override def computeHash(bs: Binders): Int = doHash(bs, thistpe, supertpe)
@@ -2928,7 +2930,7 @@ object Types extends TypeUtils, TypeApplications:
             RefinedType(parent, refinedName, refinedInfo)
 
         def derivedRefinedType(parent: Type = self.parent, refinedName: Name = self.refinedName, refinedInfo: Type = self.refinedInfo)(using Context): Type =
-            if ((parent `eq` self.parent) and (refinedName `eq` self.refinedName) and (refinedInfo `eq` self.refinedInfo)):
+            if ((parent is self.parent) and (refinedName is self.refinedName) and (refinedInfo is self.refinedInfo)):
                 self
             else: newLikeThis(parent, refinedName, refinedInfo)
 
@@ -3008,10 +3010,10 @@ object Types extends TypeUtils, TypeApplications:
         override open def underlying(using Context): Type = parent
 
         def derivedRecType(parent: Type)(using Context): RecType =
-            if (parent `eq` self.parent): self else: RecType(rt => parent.substRecThis(self, rt.recThis))
+            if (parent is self.parent): self else: RecType(rt => parent.substRecThis(self, rt.recThis))
 
         def rebind(parent: Type)(using Context): Type =
-            if (parent `eq` self.parent): self
+            if (parent is self.parent): self
             else: RecType.closeOver(rt => parent.substRecThis(self, rt.recThis))
 
         def isReferredToBy(tp: Type)(using Context): Boolean =
@@ -3021,7 +3023,7 @@ object Types extends TypeUtils, TypeApplications:
                         x or:
                             match tp:
                             case (tp: TypeRef): apply(x, tp.prefix)
-                            case (tp: RecThis): self[RecType] `eq` tp.binder
+                            case (tp: RecThis): self[RecType] is tp.binder
                             case (tp: LazyRef): self(x, tp.ref)
                             case _: foldOver(x, tp)
 
@@ -3105,7 +3107,7 @@ object Types extends TypeUtils, TypeApplications:
                 inferred as the instance of a higher-kinded type parameter.
             """
             match tp.stripTypeVar:
-            case (tp: TypeRef): tp.symbol `eq` defn.FlexibleTypeSymbol
+            case (tp: TypeRef): tp.symbol is defn.FlexibleTypeSymbol
             case (tp: HKTypeLambda): isInstance(tp.resType) or isTypeConstructor(tp.resType)
             case _: False
 
@@ -3130,7 +3132,7 @@ object Types extends TypeUtils, TypeApplications:
         def tp2: Type
 
         def derivedAndOrType(tp1: Type, tp2: Type)(using Context) =
-            if ((tp1 `eq` self.tp1) and (tp2 `eq` self.tp2)): self
+            if ((tp1 is self.tp1) and (tp2 is self.tp2)): self
             else:
                 match self:
                 case (tp: OrType): OrType.make(tp1, tp2, tp.isSoft)
@@ -3161,11 +3163,10 @@ object Types extends TypeUtils, TypeApplications:
             myBaseClasses
 
         def derivedAndType(tp1: Type, tp2: Type)(using Context): Type =
-            if ((tp1 `eq` self.tp1) and (tp2 `eq` self.tp2)): self
-            else: AndType.make(tp1, tp2, checkValid = True)
+            if ((tp1 is self.tp1) and (tp2 is self.tp2)): self else: AndType.make(tp1, tp2, checkValid = True)
 
         def derived_&(tp1: Type, tp2: Type)(using Context): Type =
-            if ((tp1 `eq` self.tp1) and (tp2 `eq` self.tp2)): self else: tp1 & tp2
+            if ((tp1 is self.tp1) and (tp2 is self.tp2)): self else: tp1 & tp2
 
         override def computeHash(bs: Binders): Int = doHash(bs, tp1, tp2)
 
@@ -3214,8 +3215,8 @@ object Types extends TypeUtils, TypeApplications:
             """ Make an AndType using `op` unless clearly unnecessary (i.e. without
                 going through `&`).
             """
-            if ((tp1 `eq` tp2) or (tp2 `eq` defn.AnyType)): tp1
-            else if (tp1 `eq` defn.AnyType): tp2
+            if ((tp1 is tp2) or (tp2 is defn.AnyType)): tp1
+            else if (tp1 is defn.AnyType): tp2
             else if (checkValid): apply(tp1, tp2)
             else: unchecked(tp1, tp2)
 
@@ -3293,7 +3294,7 @@ object Types extends TypeUtils, TypeApplications:
         private def computeWidenSingletons()(using Context): Type =
             tp1w = tp1.widenSingletons()
             tp2w = tp2.widenSingletons()
-            if ((tp1 `eq` tp1w) and (tp2 `eq` tp2w)): self else: TypeComparer.lub(tp1w, tp2w, isSoft = isSoft)
+            if ((tp1 is tp1w) and (tp2 is tp2w)): self else: TypeComparer.lub(tp1w, tp2w, isSoft = isSoft)
 
         override def atoms(using Context): Atoms =
             if atomsRunId != ctx.runId:
@@ -3310,7 +3311,7 @@ object Types extends TypeUtils, TypeApplications:
                 myWidened
 
         def derivedOrType(tp1: Type, tp2: Type, soft: Boolean = isSoft)(using Context): Type =
-            if ((tp1 `eq` self.tp1) and (tp2 `eq` self.tp2) and soft == isSoft): self
+            if ((tp1 is self.tp1) and (tp2 is self.tp2) and soft == isSoft): self
             else: OrType.make(tp1, tp2, soft)
 
         override def computeHash(bs: Binders): Int = doHash(bs, if isSoft: 0 else: 1, tp1, tp2)
@@ -3355,7 +3356,7 @@ object Types extends TypeUtils, TypeApplications:
             else: build(size1 + size2, iterator(tp1) ++ iterator(tp2))
 
         def make(tp1: Type, tp2: Type, soft: Boolean)(using Context): Type =
-            if (tp1 `eq` tp2): tp1 else: apply(tp1, tp2, soft)
+            if (tp1 is tp2): tp1 else: apply(tp1, tp2, soft)
 
         def makeHk(tp1: Type, tp2: Type)(using Context): Type =
             """ Like `make`, but also supports higher-kinded types as argument"""
@@ -3380,7 +3381,7 @@ object Types extends TypeUtils, TypeApplications:
 
         def unapply(tp: Type)(using Context): Option[Type] =
             tp1 = tp.stripNull()
-            if tp1 `ne` tp: Some(tp1) else: `None`
+            if tp1 is not tp: Some(tp1) else: `None`
 
     object SimpleOrNull:
         def unapply(tp: Type)(using Context): Option[Type] =
@@ -3406,7 +3407,7 @@ object Types extends TypeUtils, TypeApplications:
         override def signature(using Context): Signature = Signature.NotAMethod
 
         def derivedExprType(resType: Type)(using Context): ExprType =
-            if (resType `eq` self.resType): self else: ExprType(resType)
+            if (resType is self.resType): self else: ExprType(resType)
 
         override def computeHash(bs: Binders): Int = doHash(bs, resType)
         override def hashIsStable: Boolean = resType.hashIsStable
@@ -3506,23 +3507,23 @@ object Types extends TypeUtils, TypeApplications:
                     var fs := `from`
                     var ts := to
                     while (fs.nonEmpty and ts.nonEmpty):
-                        if (fs.head `eq` sym): return ts.head
+                        if (fs.head is sym): return ts.head
                         fs := fs.tail
                         ts := ts.tail
-                    if (tp.prefix `eq` NoPrefix): tp else: derivedSelect(tp, apply(tp.prefix))
+                    if (tp.prefix is NoPrefix): tp else: derivedSelect(tp, apply(tp.prefix))
                 case (_: BoundType) | (_: ThisType): tp
                 case _: mapOver(tp)
 
             override def derivedSelect(tp: NamedType, pre: Type): Type =
-                if tp.prefix `eq` pre: tp
+                if tp.prefix is pre: tp
                 else:
                     match pre:
-                    case (ref: ParamRef) if (ref.binder `eq` _self_) and tp.symbol.exists and tp.symbol.`is`(Method):
+                    case (ref: ParamRef) if (ref.binder is _self_) and tp.symbol.exists and tp.symbol.`is`(Method):
                         NamedType(pre, tp.name, tp.denot.asSeenFrom(pre))
                     case _: tp.derivedSelect(pre)
 
         def derivedLambdaType(paramNames: List[ThisName] = self.paramNames, paramInfos: List[PInfo] = self.paramInfos, resType: Type = self.resType)(using Context): This =
-            if ((paramNames `eq` self.paramNames) and (paramInfos `eq` self.paramInfos) and (resType `eq` self.resType)):
+            if ((paramNames is self.paramNames) and (paramInfos is self.paramInfos) and (resType is self.resType)):
                 self
             else: newLikeThis(paramNames, paramInfos, resType)
 
@@ -3677,14 +3678,14 @@ object Types extends TypeUtils, TypeApplications:
                     case (tp: TermRef): applyPrefix(tp)
                     case (tp: AppliedType): tp.fold(status, compute(_, _, theAcc))
                     case (tp: TypeVar) if not tp.isInstantiated: combine(status, Provisional)
-                    case (tp: TermParamRef) if tp.binder `eq` thisLambdaType: TrueDeps
+                    case (tp: TermParamRef) if tp.binder is thisLambdaType: TrueDeps
                     case (tp: AnnotatedType):
                         match tp:
                         case CapturingType(parent, refs):
                             status1 =
                                 (compute(status, parent, theAcc) /: refs.elems): (s, ref) =>
                                     match ref:
-                                    case (tp: TermParamRef) if tp.binder `eq` thisLambdaType: combine(s, TrueDeps)
+                                    case (tp: TermParamRef) if tp.binder is thisLambdaType: combine(s, TrueDeps)
                                     case tp: combine(s, compute(status, tp.coreType, theAcc))
 
                             if refs.isConst or forParams: status1 else: combine(status1, Provisional)  # We assume capture set variables in parameters don't generate param dependencies
@@ -3896,9 +3897,9 @@ object Types extends TypeUtils, TypeApplications:
                                         elemName = elem.binder.paramNames(elem.paramNum)
                                         #assert(elemName.toString != "f")
                                         match ps.get(elemName):
-                                        case Some(elemRef): assert(elemRef `eq` elem, i"bad {mt}")
+                                        case Some(elemRef): assert(elemRef is elem, i"bad {mt}")
                                         case _: ()
-                                    case ResultCap(binder: MethodType) if binder `ne` mt:
+                                    case ResultCap(binder: MethodType) if binder is not mt:
                                         assert(binder.paramNames.toList != mt.paramNames.toList, i"bad {mt}")
                                     case _: ()
 
@@ -4305,7 +4306,7 @@ object Types extends TypeUtils, TypeApplications:
             match tycon.stripTypeVar:
             case (tycon: TypeRef):
                 match tycon.info:
-                case TypeBounds(lo, hi): if (lo `eq` hi): superType else: lo.applyIfParameterized(args)  # optimization, can profit from caching in this case
+                case TypeBounds(lo, hi): if (lo is hi): superType else: lo.applyIfParameterized(args)  # optimization, can profit from caching in this case
                 case _: NoType
             case (tycon: AppliedType): tycon.lowerBound.applyIfParameterized(args)
             case _: NoType
@@ -4317,7 +4318,7 @@ object Types extends TypeUtils, TypeApplications:
         def hasWildcardArg(using Context): Boolean = args.exists(isBounds)
 
         def derivedAppliedType(tycon: Type, args: List[Type])(using Context): Type =
-            if ((tycon `eq` self.tycon) and (args `eq` self.args)): self else: tycon.appliedTo(args)
+            if ((tycon is self.tycon) and (args is self.args)): self else: tycon.appliedTo(args)
 
         override def computeHash(bs: Binders): Int = doHash(bs, tycon, args)
 
@@ -4443,7 +4444,7 @@ object Types extends TypeUtils, TypeApplications:
         override def underlying(using Context): Type = info
 
         def derivedSkolemType(info: Type)(using Context): SkolemType =
-            if (info `eq` self.info): self else: SkolemType(info)
+            if (info is self.info): self else: SkolemType(info)
 
         override def computeHash(bs: Binders): Int = identityHash(bs)
         override def equals(that: Any): Boolean = self.eq(that.asInstanceOf[AnyRef])
@@ -4473,7 +4474,7 @@ object Types extends TypeUtils, TypeApplications:
             see its implementation for more details.
         """
         override def derivedSkolemType(info: Type)(using Context): SkolemType =
-            if (info `eq` self.info): self else: QualSkolemType(info)
+            if (info is self.info): self else: QualSkolemType(info)
 
     object QualSkolemType:
         def apply(info: Type): QualSkolemType = new QualSkolemType(info)
@@ -4575,7 +4576,7 @@ object Types extends TypeUtils, TypeApplications:
 
         def instantiateWith(tp: Type)(using Context): Type =
             """ Instantiate variable with given type"""
-            assert(tp `ne` self, i"self instantiation of {origin}, constraint = {ctx.typerState.constraint}")
+            assert(tp is not self, i"self instantiation of {origin}, constraint = {ctx.typerState.constraint}")
             assert(
                 not inst.exists,
                 i"{origin} is already instantiated to {inst} but we attempted to instantiate it to {tp}"
@@ -4586,7 +4587,7 @@ object Types extends TypeUtils, TypeApplications:
                     currentEntry.bounds.contains(tp),
                     i"{origin} is constrained to be {currentEntry} but attempted to instantiate it to {tp}"
                 )
-            if ((ctx.typerState `eq` owningState.nn.get) and not TypeComparer.subtypeCheckInProgress):
+            if ((ctx.typerState is owningState.nn.get) and not TypeComparer.subtypeCheckInProgress):
                 setPermanentInst(tp)
             ctx.typerState.constraint := ctx.typerState.constraint.replace(origin, tp)
             tp
@@ -4743,7 +4744,7 @@ object Types extends TypeUtils, TypeApplications:
                 end setReductionContext
 
                 def changedReductionContext(): Boolean =
-                    isUpToDate = reductionContext != None and reductionContext.nn.iterator.forall(contextInfo(_) `eq` _)
+                    isUpToDate = reductionContext != None and reductionContext.nn.iterator.forall(contextInfo(_) is _)
                     if not isUpToDate: setReductionContext()
                     not isUpToDate
 
@@ -4873,7 +4874,7 @@ object Types extends TypeUtils, TypeApplications:
         private class CheckCapturesPresent(cas: HKTypeLambda)(using Context) extends TypeAccumulator[mutable.BitSet]:
             def apply(missing: mutable.BitSet, tp: Type): mutable.BitSet =
                 match tp:
-                case TypeParamRef(binder, num) if binder `eq` cas: missing -= num
+                case TypeParamRef(binder, num) if binder is cas: missing -= num
                 case _: foldOver(missing, tp)
         end CheckCapturesPresent
 
@@ -4892,7 +4893,7 @@ object Types extends TypeUtils, TypeApplications:
 
             def rec(pat: Type, variance: Int): MatchTypeCaseResult =
                 match pat:
-                case TypeParamRef(binder, num) as pat if binder `eq` caseLambda:
+                case TypeParamRef(binder, num) as pat if binder is caseLambda:
                     typeParamRefsUnaccountedFor -= num
                     MatchTypeCasePattern.Capture(num, isWildcard = pat.paramName.`is`(WildcardParamName))
                 case AppliedType(tycon: TypeRef, args) as pat if variance == 1:
@@ -4926,7 +4927,7 @@ object Types extends TypeUtils, TypeApplications:
                             rec(pat.superType, variance)
                         case _: MatchTypeCaseError.Alias(tyconSym)
                 case AppliedType(tycon: TypeParamRef, _) as pat if variance == 1: recAbstractTypeConstructor(pat)
-                case RefinedType(parent, refinedName: TypeName, TypeAlias(TypeParamRef(binder, num) as alias)) as pat if variance == 1 and (binder `eq` caseLambda):
+                case RefinedType(parent, refinedName: TypeName, TypeAlias(TypeParamRef(binder, num) as alias)) as pat if variance == 1 and (binder is caseLambda):
                     match parent.member(refinedName):
                     case (refinedMember: SingleDenotation) if refinedMember.exists:
                         # Check that the bounds of the capture contain the bounds of the inherited member
@@ -5026,10 +5027,10 @@ object Types extends TypeUtils, TypeApplications:
             ClassInfo(prefix, cls, declaredParents, decls, selfInfo)
 
         def derivedClassInfo(prefix: Type)(using Context): ClassInfo =
-            if (prefix `eq` self.prefix): self else: newLikeThis(prefix, declaredParents, decls, selfInfo)
+            if (prefix is self.prefix): self else: newLikeThis(prefix, declaredParents, decls, selfInfo)
 
         def derivedClassInfo(prefix: Type = self.prefix, declaredParents: List[Type] = self.declaredParents, decls: Scope = self.decls, selfInfo: TypeOrSymbol = self.selfInfo)(using Context): ClassInfo =
-            if ((prefix `eq` self.prefix) and (declaredParents `eq` self.declaredParents) and (decls `eq` self.decls) and (selfInfo `eq` self.selfInfo)):
+            if ((prefix is self.prefix) and (declaredParents is self.declaredParents) and (decls is self.decls) and (selfInfo is self.selfInfo)):
                 self
             else: newLikeThis(prefix, declaredParents, decls, selfInfo)
 
@@ -5101,7 +5102,7 @@ object Types extends TypeUtils, TypeApplications:
 
         def derivedTypeBounds(lo: Type, hi: Type)(using Context): TypeBounds =
             """ The non-alias type bounds type with given bounds"""
-            if ((lo `eq` self.lo) and (hi `eq` self.hi)): self else: TypeBounds(lo, hi)
+            if ((lo is self.lo) and (hi is self.hi)): self else: TypeBounds(lo, hi)
 
         def contains(tp: Type)(using Context): Boolean =
             match tp:
@@ -5164,7 +5165,7 @@ object Types extends TypeUtils, TypeApplications:
     abstract class AliasingBounds(val alias: Type) extends TypeBounds(alias, alias):
         """ Common supertype of `TypeAlias` and `MatchAlias`"""
         def derivedAlias(alias: Type)(using Context): AliasingBounds =
-            if alias `eq` self.alias: self else: AliasingBounds(alias)
+            if alias is self.alias: self else: AliasingBounds(alias)
 
         override open def computeHash(bs: Binders): Int = doHash(bs, alias)
         override def hashIsStable: Boolean = alias.hashIsStable
@@ -5233,7 +5234,7 @@ object Types extends TypeUtils, TypeApplications:
         override def underlying(using Context): Type = parent
 
         def derivedAnnotatedType(parent: Type, annot: Annotation)(using Context): Type =
-            if ((parent `eq` self.parent) and (annot `eq` self.annot)): self
+            if ((parent is self.parent) and (annot is self.annot)): self
             else if annot == EmptyAnnotation: parent
             else: AnnotatedType(parent, annot)
 
@@ -5278,7 +5279,7 @@ object Types extends TypeUtils, TypeApplications:
     abstract case class JavaArrayType(elemType: Type) extends CachedGroundType, ValueType:
         """ The type of an erased array"""
         def derivedJavaArrayType(elemtp: Type)(using Context): JavaArrayType =
-            if (elemtp `eq` self.elemType): self else: JavaArrayType(elemtp)
+            if (elemtp is self.elemType): self else: JavaArrayType(elemtp)
 
         override def computeHash(bs: Binders): Int = doHash(bs, elemType)
         override def hashIsStable: Boolean = elemType.hashIsStable
@@ -5341,7 +5342,7 @@ object Types extends TypeUtils, TypeApplications:
             case _: TypeBounds.empty
 
         def derivedWildcardType(optBounds: Type)(using Context): WildcardType =
-            if (optBounds `eq` self.optBounds): self
+            if (optBounds is self.optBounds): self
             else if (not optBounds.exists): WildcardType
             else: WildcardType(optBounds.asInstanceOf[TypeBounds])
 
@@ -5357,7 +5358,7 @@ object Types extends TypeUtils, TypeApplications:
 
     @sharable object WildcardType extends WildcardType(NoType):
         def apply(bounds: TypeBounds)(using Context): WildcardType =
-            if bounds `eq` TypeBounds.empty:
+            if bounds is TypeBounds.empty:
                 result = ctx.base.emptyWildcardBounds
                 if result == None:
                     ctx.base.emptyWildcardBounds := unique(CachedWildcardType(bounds))
@@ -5536,7 +5537,7 @@ object Types extends TypeUtils, TypeApplications:
         """
 
         protected def stopBecauseStaticOrLocal(tp: NamedType)(using Context): Boolean =
-            (tp.prefix `eq` NoPrefix) or:
+            (tp.prefix is NoPrefix) or:
                 stop = stopAt
                 stop == StopAt.Static and tp.currentSymbol.isStatic and isStaticPrefix(tp.prefix)
                 or stop == StopAt.Package and tp.currentSymbol.`is`(Package)
@@ -5586,9 +5587,9 @@ object Types extends TypeUtils, TypeApplications:
         """
         open def mapFollowingAliases(t: Type): Type =
             t1 = t.dealiasKeepAnnotsAndOpaques
-            if t1 `ne` t:
+            if t1 is not t:
                 t2 = apply(t1)
-                if t2 `ne` t1: t2 else: t
+                if t2 is not t1: t2 else: t
             else: mapOver(t)
 
     abstract class TypeMap()(using protected var mapCtx: Context) extends VariantTraversal, (Type => Type):
@@ -5651,7 +5652,7 @@ object Types extends TypeUtils, TypeApplications:
             case arg :: otherArgs if tparams.nonEmpty:
                 arg1 = mapArg(arg, tparams.head)
                 otherArgs1 = mapArgs(otherArgs, tparams.tail)
-                if ((arg1 `eq` arg) and (otherArgs1 `eq` otherArgs)): args else: arg1 :: otherArgs1
+                if ((arg1 is arg) and (otherArgs1 is otherArgs)): args else: arg1 :: otherArgs1
             case nil: nil
 
         protected def mapOverLambda(tp: LambdaType) =
@@ -5735,7 +5736,7 @@ object Types extends TypeUtils, TypeApplications:
             """
             t1 = t.superType
             t2 = apply(t1)
-            if t2 `ne` t1: t2 else: t
+            if t2 is not t1: t2 else: t
 
         open def mapOver(tp: Type): Type =
             """ Map this function over given type"""
@@ -5778,7 +5779,7 @@ object Types extends TypeUtils, TypeApplications:
             case ConstantType(Constant(_: Type) as const) as tp:
                 classType = const.tpe
                 classType1 = self(classType)
-                if classType `eq` classType1: tp else: classType1
+                if classType is classType1: tp else: classType1
             case (tp: LazyRef):
                 LazyRef: refCtx =>
                     witness val given_Context: Context = refCtx
@@ -5807,7 +5808,7 @@ object Types extends TypeUtils, TypeApplications:
         open def mapOver(scope: Scope): Scope =
             elems = scope.toList
             elems1 = mapOver(elems)
-            if (elems1 `eq` elems): scope else: newScopeWith(*elems1)
+            if (elems1 is elems): scope else: newScopeWith(*elems1)
 
         open def mapOver(tree: Tree): Tree = treeTypeMap(tree)
 
@@ -5853,7 +5854,7 @@ object Types extends TypeUtils, TypeApplications:
         protected open def range(lo: Type, hi: Type): Type =
             if variance > 0: hi
             else if variance < 0:
-                if (lo `eq` defn.NothingType):
+                if (lo is defn.NothingType):
                     # Approximate by Nothing & hi instead of just Nothing, in case the
                     # approximated type is used as the prefix of another type (this would
                     # lead to a type with a `NoDenotation` denot and a possible
@@ -5873,7 +5874,7 @@ object Types extends TypeUtils, TypeApplications:
                         # simple-kinded case
                         AndType(lo, hi)
                 else: lo
-            else if lo `eq` hi: lo
+            else if lo is hi: lo
             else: Range(lower(lo), upper(hi))
 
         protected def emptyRange = range(defn.NothingType, defn.AnyType)
@@ -5956,7 +5957,7 @@ object Types extends TypeUtils, TypeApplications:
                 @pre   the (upper bound of) prefix `pre` has a member named `tp.name`.
             """
             ctx.handleRecursive("derived select for approximation of", tp):
-                if (pre `eq` tp.prefix): tp
+                if (pre is tp.prefix): tp
                 else:
                     match pre:
                     case Range(preLo, preHi):
@@ -5969,7 +5970,7 @@ object Types extends TypeUtils, TypeApplications:
                         case tp: tp
 
         override protected def derivedRefinedType(tp: RefinedType, parent: Type, info: Type): Type =
-            if ((parent `eq` tp.parent) and (info `eq` tp.refinedInfo)): tp
+            if ((parent is tp.parent) and (info is tp.refinedInfo)): tp
             else:
                 match parent:
                 case Range(parentLo, parentHi):
@@ -5989,14 +5990,14 @@ object Types extends TypeUtils, TypeApplications:
                         case _: tp.derivedRefinedType(parent, tp.refinedName, info)
 
         override protected def derivedRecType(tp: RecType, parent: Type): Type =
-            if (parent `eq` tp.parent): tp
+            if (parent is tp.parent): tp
             else:
                 match parent:
                 case Range(lo, hi): range(tp.rebind(lo), tp.rebind(hi))
                 case _: tp.rebind(parent)
 
         override protected def derivedAlias(tp: AliasingBounds, alias: Type): Type =
-            if (alias `eq` tp.alias): tp
+            if (alias is tp.alias): tp
             else:
                 match alias:
                 case Range(lo, hi):
@@ -6004,7 +6005,7 @@ object Types extends TypeUtils, TypeApplications:
                 case _: tp.derivedAlias(alias)
 
         override protected open def derivedTypeBounds(tp: TypeBounds, lo: Type, hi: Type): Type =
-            if ((lo `eq` tp.lo) and (hi `eq` tp.hi)): tp
+            if ((lo is tp.lo) and (hi is tp.hi)): tp
             else if (isRange(lo) or isRange(hi)):
                 if (variance > 0): TypeBounds(lower(lo), upper(hi))
                 else: range(TypeBounds(upper(lo), lower(hi)), TypeBounds(lower(lo), upper(hi)))
@@ -6116,7 +6117,7 @@ object Types extends TypeUtils, TypeApplications:
         # fresh skolem when approximating an existing skolem, we can only return
         # a range.
         override protected def derivedSkolemType(tp: SkolemType, info: Type): Type =
-            if info `eq` tp.info: tp else: range(defn.NothingType, info)
+            if info is tp.info: tp else: range(defn.NothingType, info)
 
         override protected def derivedClassInfo(tp: ClassInfo, pre: Type): Type =
             assert(not isRange(pre))
@@ -6143,7 +6144,7 @@ object Types extends TypeUtils, TypeApplications:
                 # by the ApproximatingTypeMap. This allows for simpler bounds and for
                 # derivedSkolemType to retain more skolems, by keeping the info unchanged.
                 res = apply(inst)
-                if res `eq` inst: tp else: res
+                if res is inst: tp else: res
 
         protected open def reapply(tp: Type): Type = apply(tp)
 
@@ -6217,7 +6218,7 @@ object Types extends TypeUtils, TypeApplications:
             case (tp: TypeVar): self(x, tp.underlying)
             case ExprType(restpe): self(x, restpe)
             case TypeBounds(lo, hi) as bounds:
-                if (lo `eq` hi): atVariance(0)(self(x, lo))
+                if (lo is hi): atVariance(0)(self(x, lo))
                 else:
                     variance := -variance
                     y = self(x, lo)
@@ -6463,7 +6464,7 @@ object Types extends TypeUtils, TypeApplications:
             tps1.isEmpty or tps1.head.hashIsStable and tps1.tail.hashIsStable
 
         @tailrec def equalElements(tps2: List[Type], bs: BinderPairs): Boolean =
-            (tps1 `eq` tps2)
+            (tps1 is tps2)
             or (if (tps1.isEmpty): tps2.isEmpty else: tps2.nonEmpty and tps1.head.equals(tps2.head, bs) and tps1.tail.equalElements(tps2.tail, bs))
 
     private val keepAlways: AnnotatedType => Context ?=> Boolean = _ => True

@@ -22,7 +22,7 @@ class MagicTailRec extends TailRec:
 
     private def classesOfUnit(using Context): List[Symbol] =
         """ The classes defined in the current compilation unit"""
-        if classesUnit `ne` ctx.compilationUnit:
+        if classesUnit is not ctx.compilationUnit:
             buf = List.newBuilder[Symbol]
             ctx.compilationUnit.tpdTree.foreachSubTree:
                 case (tdef: TypeDef) if tdef.isClassDef: buf += tdef.symbol
@@ -36,5 +36,5 @@ class MagicTailRec extends TailRec:
         or:
             owner = method.owner
             owner.isClass and owner.`is`(Magic) and method.isEffectivelySealed
-            and not classesOfUnit.exists(cls => (cls `ne` owner) and cls.derivesFrom(owner) and method.overridingSymbol(cls.asClass).exists)
+            and not classesOfUnit.exists(cls => (cls is not owner) and cls.derivesFrom(owner) and method.overridingSymbol(cls.asClass).exists)
 end MagicTailRec

@@ -18,7 +18,7 @@ class AttachmentsTests extends DottyTest:
                 clazz.putAttachment(TestKey, msg)
                 assertEquals(Some(msg), clazz.getAttachment(TestKey))
                 copy = tpd.cpy.TypeDef(clazz)(rhs = tpd.EmptyTree)
-                assertTrue("A copy should have been returned", clazz `ne` copy)
+                assertTrue("A copy should have been returned", clazz is not copy)
                 assertTrue("Attachment shouldn't be present", copy.getAttachment(TestKey).isEmpty)
             case _: fail
 
@@ -36,7 +36,7 @@ class AttachmentsTests extends DottyTest:
                 assertEquals(Some(msg), clazz.getAttachment(TestKey))
                 assertEquals(Some(msg), clazz.getAttachment(StickyTestKey))
                 copy = tpd.cpy.TypeDef(clazz)(rhs = tpd.EmptyTree)
-                assertTrue("A copy should have been returned", clazz `ne` copy)
+                assertTrue("A copy should have been returned", clazz is not copy)
                 assertTrue("Attachment should be present", copy.hasAttachment(StickyTestKey))
                 assertTrue("Attachment shouldn't be present", not copy.hasAttachment(TestKey))
                 assertTrue("Attachment should be present", copy.hasAttachment(StickyTestKey2))

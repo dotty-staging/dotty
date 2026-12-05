@@ -559,7 +559,7 @@ private[sbt] class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol]
         else if (sym.isAllOf(ProtectedLocal)): Constants.protectedLocal
         else:
             qualifier =
-                if (sym.privateWithin `eq` NoSymbol): Constants.unqualified
+                if (sym.privateWithin is NoSymbol): Constants.unqualified
                 else: api.IdQualifier.of(sym.privateWithin.fullName.toString)
 
             if (sym.`is`(Protected)): api.Protected.of(qualifier) else: api.Private.of(qualifier)

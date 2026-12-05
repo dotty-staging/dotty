@@ -280,7 +280,7 @@ object ScalaSourceSplitter:
             """ `tree` with the statements of the innermost package clause replaced by `newStats`"""
             def rebuild(tree: Tree): Tree =
                 match tree:
-                case (tree: PackageDef) if tree `eq` pkg: cpy.PackageDef(tree)(tree.pid, newStats)
+                case (tree: PackageDef) if tree is pkg: cpy.PackageDef(tree)(tree.pid, newStats)
                 case PackageDef(pid, stats) as tree: cpy.PackageDef(tree)(pid, stats.map(rebuild))
                 case _: tree
 
@@ -756,7 +756,7 @@ object ScalaSourceSplitter:
                 case (inner: PackageDef) :: Nil:
                     cpy.PackageDef(tree)(
                         pid,
-                        stats.map(stat => if stat `eq` inner: withImports(inner, imports) else: stat)
+                        stats.map(stat => if stat is inner: withImports(inner, imports) else: stat)
                     )
                 case _: cpy.PackageDef(tree)(pid, imports ++ stats)
             case _: tree

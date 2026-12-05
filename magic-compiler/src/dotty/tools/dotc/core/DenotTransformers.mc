@@ -36,7 +36,7 @@ object DenotTransformers:
             if (sym.exists and not infoMayChange(sym)): ref
             else:
                 info1 = transformInfo(ref.info, ref.symbol)
-                if (info1 `eq` ref.info): ref
+                if (info1 is ref.info): ref
                 else:
                     match ref:
                     case (ref: SymDenotation): ref.copySymDenotation(info = info1).copyCaches(ref, ctx.phase.next)

@@ -205,7 +205,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             if countsAsPure: Literal(value).withSpan(tree.span)
             else:
                 pre = dropOp(tree1)
-                if pre `eq` tree1: tree1
+                if pre is tree1: tree1
                 else:
                     # it's a primitive unary operator or getClass call;
                     # Simplify `pre.op` to `{ pre; v }` where `v` is the value of `pre.op`
@@ -422,7 +422,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
                         if (definedSym(tree) == sym): tree :: x
                         else:
                             x1 = foldOver(x, tree)
-                            if (x1 `ne` x): tree :: x1 else: x1
+                            if (x1 is not x): tree :: x1 else: x1
                     else: x
 
             accum(Nil, root)
@@ -459,8 +459,7 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             For a tree to be found, The symbol must have a position and its definition
             tree must be reachable from come tree stored in an enclosing context.
         """
-        if (not sym.span.exists or (ctx `eq` NoContext) or (ctx.compilationUnit `eq` NoCompilationUnit)):
-            Nil
+        if (not sym.span.exists or (ctx is NoContext) or (ctx.compilationUnit is NoCompilationUnit)): Nil
         else:
             match defPath(sym, ctx.compilationUnit.tpdTree):
             case defn :: encl :: _:
@@ -605,9 +604,9 @@ trait TypedTreeInfo extends TreeInfo[Type]:
             match tree:
             case TypeApply(Select(qual: RefTree, nme.asInstanceOfPM), arg :: Nil):
                 match arg.tpe:
-                case AndType(ref, nn1) if qual.tpe `eq` ref:
+                case AndType(ref, nn1) if qual.tpe is ref:
                     match qual.tpe.widen:
-                    case OrNull(nn2) if nn1 `eq` nn2: Some(qual)
+                    case OrNull(nn2) if nn1 is nn2: Some(qual)
                     case _: `None`
                 case _: `None`
             case _: `None`

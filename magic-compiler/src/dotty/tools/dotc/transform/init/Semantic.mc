@@ -614,7 +614,7 @@ object Semantic:
                     and meth.owner.companionClass.`is`(Flags.Case)
 
                 def isAlwaysSafe(meth: Symbol) =
-                    (meth `eq` defn.Object_eq) or (meth `eq` defn.Object_ne) or (meth `eq` defn.Any_isInstanceOf)
+                    (meth is defn.Object_eq) or (meth is defn.Object_ne) or (meth is defn.Any_isInstanceOf)
 
                 def checkArgsWithParametricity() =
                     methodType = atPhaseBeforeTransforms(meth.info.stripPoly)
@@ -658,7 +658,7 @@ object Semantic:
                 # fast track if the current object is already initialized
                 if promoted.isCurrentObjectPromoted: Hot
                 else if isAlwaysSafe(meth): Hot
-                else if meth `eq` defn.Any_asInstanceOf: value
+                else if meth is defn.Any_asInstanceOf: value
                 else:
                     match filterValue(value):
                     case Hot:

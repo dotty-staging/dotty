@@ -44,7 +44,7 @@ trait Migrations:
         """ Flag & migrate `?` used as a higher-kinded type parameter
             Warning in 3.0-migration, error from 3.0
         """
-        if tree.name `eq` tpnme.? :
+        if tree.name is tpnme.? :
             addendum =
                 if sym.owner.`is`(TypeParam): ", use `_` to denote a higher-kinded type parameter" else: ""
 

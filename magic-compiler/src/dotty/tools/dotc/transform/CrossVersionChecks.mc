@@ -254,8 +254,8 @@ object CrossVersionChecks:
         # is the owner an enum or its companion and also the owner of sym
         def isEnumOwner(owner: Symbol)(using Context) =
             # pre: sym is an enumcase
-            if owner.isEnumClass: owner.companionClass `eq` sym.owner
-            else if owner.`is`(ModuleClass) and owner.companionClass.isEnumClass: owner `eq` sym.owner
+            if owner.isEnumClass: owner.companionClass is sym.owner
+            else if owner.`is`(ModuleClass) and owner.companionClass.isEnumClass: owner is sym.owner
             else: False
 
         def isDeprecatedOrEnum(owner: Symbol)(using Context) =

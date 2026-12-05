@@ -22,7 +22,7 @@ open class PlainFile(givenPath: Path) extends AbstractFile:
     override open def hashCode(): Int = path.hashCode
 
     override open def equals(that: Any): Boolean =
-        (self `eq` that.asInstanceOf[Object]) or:
+        (self is that.asInstanceOf[Object]) or:
             match that:
             case (x: PlainFile): path == x.path
             case _: False

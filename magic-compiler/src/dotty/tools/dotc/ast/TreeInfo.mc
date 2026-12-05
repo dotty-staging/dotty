@@ -250,7 +250,7 @@ trait TreeInfo[T <: Untyped]:
 
     open def isByNameType(tree: Tree)(using Context): Boolean =
         """ Is tree a type tree of the form `=> T` or (under pureFunctions) `{refs}-> T`?"""
-        stripByNameType(tree) `ne` tree
+        stripByNameType(tree) is not tree
 
     def stripByNameType(tree: Tree)(using Context): Tree =
         """ Strip `=> T` to `T` and (under pureFunctions) `{refs}-> T` to `T`"""
@@ -297,7 +297,7 @@ trait TreeInfo[T <: Untyped]:
             case Typed(Ident(nme.WILDCARD), tpt): threshold <:< tpt.typeOpt
             case _: False
 
-    def isGuardedCase(cdef: CaseDef): Boolean = cdef.guard `ne` EmptyTree
+    def isGuardedCase(cdef: CaseDef): Boolean = cdef.guard is not EmptyTree
     """ Is this case guarded?"""
 
     def isUsingClause(params: ParamClause)(using Context): Boolean =

@@ -107,9 +107,9 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
         NoFieldNeeded = Lazy | Deferred | JavaDefined | Inline
 
         def erasedBottomTree(sym: Symbol) =
-            if (sym `eq` defn.NothingClass): Throw(nullLiteral)
-            else if (sym `eq` defn.NullClass): nullLiteral
-            else if (sym `eq` defn.BoxedUnitClass): ref(defn.BoxedUnit_UNIT)
+            if (sym is defn.NothingClass): Throw(nullLiteral)
+            else if (sym is defn.NullClass): nullLiteral
+            else if (sym is defn.BoxedUnitClass): ref(defn.BoxedUnit_UNIT)
             else:
                 assert(False, s"{sym} has no erased bottom tree")
                 EmptyTree
@@ -119,7 +119,7 @@ class Memoize extends MiniPhase, IdentityDenotTransformer:
                 if (tree.isEmpty): tree else: tree.ensureConforms(field.info.widen)
 
             def isErasableBottomField(field: Symbol, cls: Symbol): Boolean =
-                not field.isVolatile and ((cls `eq` defn.NothingClass) or (cls `eq` defn.NullClass) or (cls `eq` defn.BoxedUnitClass))
+                not field.isVolatile and ((cls is defn.NothingClass) or (cls is defn.NullClass) or (cls is defn.BoxedUnitClass))
                 and not sym.sjsNeedsField
 
             if sym.isGetter:

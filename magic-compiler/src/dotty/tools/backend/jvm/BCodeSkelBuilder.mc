@@ -398,7 +398,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             thisSignature = BCSignatureGen.getGenericSignature(claszSymbol, None)
 
             lengthOk =
-                if thisSignature `ne` None: BCodeUtils.checkConstantStringLength(thisSignature)
+                if thisSignature is not None: BCodeUtils.checkConstantStringLength(thisSignature)
                 else: BCodeUtils.checkConstantStringLength(thisName)
 
             if not lengthOk:
@@ -533,7 +533,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         def unregisterCleanup(finCleanup: asm.Label | Null): Unit =
             if (finCleanup != None):
                 assert(
-                    cleanups.head `eq` finCleanup,
+                    cleanups.head is finCleanup,
                     s"Bad nesting of cleanup operations: {cleanups} trying to unregister: {finCleanup}"
                 )
                 cleanups := cleanups.tail
@@ -714,7 +714,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
         private def initJMethod(flags: Int, params: List[Symbol])(using Context): Unit =
             mdesc = bTypeLoader.methodBTypeFromSymbol(methSymbol).descriptor
             jgensig = BCSignatureGen.getGenericSignature(methSymbol, mdesc)
-            val (excs, others) = methSymbol.annotations.partition(_.symbol `eq` defn.ThrowsAnnot)
+            val (excs, others) = methSymbol.annotations.partition(_.symbol is defn.ThrowsAnnot)
             val thrownExceptions: List[String] = BCForwardersGen.getExceptions(excs)
 
             bytecodeName =
@@ -722,7 +722,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                 else: methSymbol.javaSimpleName
 
             lengthOk =
-                if jgensig `ne` None: BCodeUtils.checkConstantStringLength(jgensig)
+                if jgensig is not None: BCodeUtils.checkConstantStringLength(jgensig)
                 else: BCodeUtils.checkConstantStringLength(bytecodeName, mdesc)
 
             if not lengthOk:
@@ -810,7 +810,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             assert(mnode == None, "GenBCode detected nested method.")
             methSymbol := dd.symbol
             # the only method whose implementation is not emitted: getClass()
-            if (methSymbol `eq` defn.Any_getClass): return
+            if (methSymbol is defn.Any_getClass): return
             returnType := bTypeLoader.methodBTypeFromSymbol(methSymbol).returnType
             resetMethodBookkeeping()
             # add method-local vars for params
@@ -852,7 +852,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
             # TODO needed? for(ann <- m.symbol.annotations) { ann.symbol.initialize }
             paramSyms = params.map(_.symbol)
             initJMethod(flags, paramSyms)
-            if mnode `eq` None:
+            if mnode is None:
                 # we failed to emit the method header, no point in continuing
                 return
             if mnode.name == BCodeUtils.INSTANCE_CONSTRUCTOR_NAME and claszSymbol.isPrimitiveValueClass:
@@ -881,7 +881,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers:
                     match rhs:
                     case Block(stats, expr):
                         trimmedStats = loop(stats)
-                        if trimmedStats `eq` stats: rhs else: Block(trimmedStats, expr)
+                        if trimmedStats is stats: rhs else: Block(trimmedStats, expr)
                     case _: rhs
                 end trimmedRhs
 

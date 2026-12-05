@@ -13,7 +13,7 @@ abstract class GenericSignatureVisitor(nestedOnly: Boolean):
         def apply(c: Char): Boolean
 
     def visitInternalName(internalName: String): Unit =
-        visitInternalName(internalName, 0, if (internalName `eq` None): 0 else: internalName.length)
+        visitInternalName(internalName, 0, if (internalName is None): 0 else: internalName.length)
 
     def visitInternalName(internalName: String, beginIndex: Int, endIndex: Int): Unit
 

@@ -165,8 +165,8 @@ object desugar:
 
                     def apply(tp: Type) =
                         match tp:
-                        case (tp: NamedType) if tp.symbol.exists and (tp.symbol.owner `eq` originalOwner):
-                            defctx = mapCtx.outersIterator.dropWhile(_.scope `eq` mapCtx.scope).next()
+                        case (tp: NamedType) if tp.symbol.exists and (tp.symbol.owner is originalOwner):
+                            defctx = mapCtx.outersIterator.dropWhile(_.scope is mapCtx.scope).next()
                             var local := defctx.denotNamed(tp.name).suchThat(_.isParamOrAccessor).symbol
                             if local.exists: defctx.owner.thisType.select(local).dealiasKeepAnnots
                             else:
@@ -534,8 +534,8 @@ object desugar:
                 match fitEvidenceParams(params, nme.apply, boundNames)(paramsOf(fn) :: Nil).runtimeChecked:
                 case merged :: Nil: cpy.Function(fn)(merged, res)  # (params, args) ?=> res
                 case params1 :: params2 :: Nil:  # (params) ?=> (args) => res  # (args) => (params) ?=> res
-                    if params `eq` params1: functionsOf(params :: Nil, body)
-                    else if params `eq` params2: cpy.Function(fn)(args, functionsOf(params :: Nil, res))
+                    if params is params1: functionsOf(params :: Nil, body)
+                    else if params is params2: cpy.Function(fn)(args, functionsOf(params :: Nil, res))
                     else: assert(False, "unexpected fitted parameers")
             case _: functionsOf(params :: Nil, body)
 
@@ -879,7 +879,7 @@ object desugar:
                                 case (vdef: ValDef) if vdef.name.isSelectorName: vdef.name
                                 case (ddef: DefDef) if ddef.name.isSelectorName and ddef.paramss.isEmpty: ddef.name
 
-                        [DefDef(selName, Nil, caseParams(i).tpt, Select(This(EmptyTypeIdent), caseParams(i).name)).withMods(synthetic).withConsumeIf(consumeParamPositions.contains(i)) for i in List.range(0, arity) for selName = nme.selectorName(i) if (selName `ne` caseParams(i).name) and not selectorNamesInBody.contains(selName)]
+                        [DefDef(selName, Nil, caseParams(i).tpt, Select(This(EmptyTypeIdent), caseParams(i).name)).withMods(synthetic).withConsumeIf(consumeParamPositions.contains(i)) for i in List.range(0, arity) for selName = nme.selectorName(i) if (selName is not caseParams(i).name) and not selectorNamesInBody.contains(selName)]
 
                 def enumCaseMeths =
                     if isEnumCase:
@@ -2298,7 +2298,7 @@ object desugar:
 
                         mode =
                             from .GenCheckMode import *
-                            if sourceVersion.enablesBetterFors: if gen.checkMode `eq` FilterAlways: FilterAlways else: Filtered
+                            if sourceVersion.enablesBetterFors: if gen.checkMode is FilterAlways: FilterAlways else: Filtered
                             else: Ignore
 
                         GenFrom(gen.pat, filtered, mode)
@@ -2470,8 +2470,7 @@ object desugar:
         parentCores = stripToCore(parent.tpe)
         untpdParent = TypedSplice(parent)
         val (classParents, _self_) =
-            if (parentCores.length == 1 and (parent.tpe `eq` parentCores.head)):
-                (untpdParent :: Nil, EmptyValDef)
+            if (parentCores.length == 1 and (parent.tpe is parentCores.head)): (untpdParent :: Nil, EmptyValDef)
             else: (parentCores `map` TypeTree, ValDef(nme.WILDCARD, untpdParent, EmptyTree))
         impl = Template(emptyConstructor, classParents, Nil, _self_, refinements1)
         TypeDef(tpnme.REFINE_CLASS, impl).withFlags(Trait)

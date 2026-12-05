@@ -35,9 +35,9 @@ from .TypeErasure import *
 enum SourceLanguage:
     """ The language in which the definition being erased was written."""
     case Java, Scala2, Scala3
-    def isJava: Boolean = self `eq` Java
-    def isScala2: Boolean = self `eq` Scala2
-    def isScala3: Boolean = self `eq` Scala3
+    def isJava: Boolean = self is Java
+    def isScala2: Boolean = self is Scala2
+    def isScala3: Boolean = self is Scala3
 
 object SourceLanguage:
     def apply(sym: Symbol)(using Context): SourceLanguage =

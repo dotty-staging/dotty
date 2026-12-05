@@ -291,7 +291,7 @@ trait ConstraintHandling:
     protected def addOneBound(param: TypeParamRef, rawBound: Type, isUpper: Boolean)(using Context): Boolean =
         # Replace top-level occurrences of `param` in `bound` by `Nothing`
         def sanitize(bound: Type): Type =
-            if bound.stripped `eq` param: defn.NothingType
+            if bound.stripped is param: defn.NothingType
             else:
                 match bound:
                 case (bound: AndOrType): bound.derivedAndOrType(sanitize(bound.tp1), sanitize(bound.tp2))
@@ -325,14 +325,14 @@ trait ConstraintHandling:
             # we can remove `param` from the constraint.
             def tryReplace(newBounds: TypeBounds): Boolean =
                 val TypeBounds(lo, hi) = newBounds
-                canReplace = (lo `eq` hi) and not newBounds.existsPart(_ `eq` param, StopAt.Static)
+                canReplace = (lo is hi) and not newBounds.existsPart(_ is param, StopAt.Static)
                 if canReplace: constraint := constraint.replace(param, lo)
                 canReplace
 
             tryReplace(narrowedBounds) or locally:
                 #println(i"narrow bounds for $param from $oldBounds to $narrowedBounds")
                 c1 = constraint.updateEntry(param, narrowedBounds)
-                (c1 `eq` constraint) or:
+                (c1 is constraint) or:
                     constraint := c1
                     val TypeBounds(lo, hi) = (constraint.entry(param): @unchecked)
                     isSat = isSub(lo, hi)
@@ -420,7 +420,7 @@ trait ConstraintHandling:
         pRemoved = if level1 <= level2: p2 else: p1
         down = constraint.exclusiveLower(p2, p1)
         up = constraint.exclusiveUpper(p1, p2)
-        constraint := constraint.addLess(p2, p1, direction = if pKept `eq` p1: KeepParam2 else: KeepParam1)
+        constraint := constraint.addLess(p2, p1, direction = if pKept is p1: KeepParam2 else: KeepParam1)
 
         boundKept =
             constraint.validBoundsFor(
@@ -492,7 +492,7 @@ trait ConstraintHandling:
             @param maxLevel   the maximum level of references allowed
             @param param      the parameter that was instantiated
         """
-        def needsFix(tp: NamedType) = (tp.prefix `eq` NoPrefix) and tp.symbol.nestingLevel > maxLevel
+        def needsFix(tp: NamedType) = (tp.prefix is NoPrefix) and tp.symbol.nestingLevel > maxLevel
 
         def needsLeveling =
             """ An accumulator that determines whether levels need to be fixed
@@ -554,7 +554,7 @@ trait ConstraintHandling:
             useLowerBound = fromBelow or param.occursIn(entry.hi)
             rawInst = withUntrustedBounds(if useLowerBound: fullLowerBound(param) else: fullUpperBound(param))
             levelInst = fixLevels(rawInst, fromBelow, maxLevel, param)
-            if levelInst `ne` rawInst: typr.println(i"level avoid for {maxLevel}: {rawInst} --> {levelInst}")
+            if levelInst is not rawInst: typr.println(i"level avoid for {maxLevel}: {rawInst} --> {levelInst}")
             typr.println(i"approx {param}, from below = {fromBelow}, inst = {levelInst}")
             levelInst
         case inst:
@@ -581,15 +581,15 @@ trait ConstraintHandling:
                 match tp:
                 case AndType(tp1, tp2):
                     tp1w = dropOneTransparentTrait(tp1)
-                    if tp1w `ne` tp1: tp1w & tp2
+                    if tp1w is not tp1: tp1w & tp2
                     else:
                         tp2w = dropOneTransparentTrait(tp2)
-                        if tp2w `ne` tp2: tp1 & tp2w else: tp
+                        if tp2w is not tp2: tp1 & tp2w else: tp
                 case _: tp
 
         def recur(tp: Type): Type =
             tpw = dropOneTransparentTrait(tp)
-            if tpw `eq` tp: tp
+            if tpw is tp: tp
             else if tpw <:< bound: recur(tpw)
             else:
                 kept += dropped.head
@@ -598,7 +598,7 @@ trait ConstraintHandling:
 
         saved = ctx.typerState.snapshot()
         tpw = recur(tp)
-        if (tpw `eq` tp) or dropped.forall(_ `frozen_<:<` tpw):
+        if (tpw is tp) or dropped.forall(_ `frozen_<:<` tpw):
             # Rollback any constraint change that would lead to `tp` no longer
             # being a valid solution.
             ctx.typerState.resetTo(saved)
@@ -645,7 +645,7 @@ trait ConstraintHandling:
         def widenOr(tp: Type) =
             if widen == Widen.Unions:
                 tpw = tp.widenUnion
-                if tpw `ne` tp:
+                if tpw is not tp:
                     if tpw.isTransparent():
                         # Now also widen singletons of soft unions. Before these were skipped
                         # since widenUnion on soft unions is independent of whether singletons
@@ -659,7 +659,7 @@ trait ConstraintHandling:
 
         def widenSingle(tp: Type, skipSoftUnions: Boolean) =
             tpw = tp.widenSingletons(skipSoftUnions)
-            if (tpw `ne` tp) and (tpw <:< bound): tpw else: tp
+            if (tpw is not tp) and (tpw <:< bound): tpw else: tp
 
         wideInst =
             if widen == Widen.`None` or bound.isSingletonBounded(frozen = True): inst
@@ -686,7 +686,7 @@ trait ConstraintHandling:
             case FlexibleType(hi) as tp: tp.derivedFlexibleType(hi.hardenUnions)
             case (tp: OrType):
                 tp1 = tp.stripNull(stripFlexibleTypes = False)
-                if tp1 `ne` tp: tp.derivedOrType(tp1.hardenUnions, defn.NullType, soft = False)
+                if tp1 is not tp: tp.derivedOrType(tp1.hardenUnions, defn.NullType, soft = False)
                 else: tp.derivedOrType(tp.tp1.hardenUnions, tp.tp2.hardenUnions, soft = False)
             case _: tp
 
@@ -723,8 +723,8 @@ trait ConstraintHandling:
             Both `c1` and `c2` are required to derive from constraint `pre`, without adding
             any new type variables but possibly narrowing already registered ones with further bounds.
         """
-        if (c2 `eq` pre): True
-        else if (c1 `eq` pre): False
+        if (c2 is pre): True
+        else if (c1 is pre): False
         else:
             saved = constraint
             try:
@@ -764,14 +764,14 @@ trait ConstraintHandling:
 
     def canConstrain(param: TypeParamRef): Boolean =
         """ Can `param` be constrained with new bounds?"""
-        (not frozenConstraint or (caseLambda `eq` param.binder)) and constraint.contains(param)
+        (not frozenConstraint or (caseLambda is param.binder)) and constraint.contains(param)
 
     def assumedTrue(param: TypeParamRef)(using Context): Boolean =
         """ Is `param` assumed to be a sub- and super-type of any other type?
             This holds if `TypeVarsMissContext` is set unless `param` is a part
             of a MatchType that is currently normalized.
         """
-        ctx.mode.`is`(Mode.TypevarsMissContext) and (caseLambda `ne` param.binder)
+        ctx.mode.`is`(Mode.TypevarsMissContext) and (caseLambda is not param.binder)
 
     protected open def addConstraint(param: TypeParamRef, bound: Type, fromBelow: Boolean)(using Context): Boolean =
         """ Add constraint `param <: bound` if `fromBelow` is false, `param >: bound` otherwise.

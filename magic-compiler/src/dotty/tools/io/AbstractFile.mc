@@ -90,7 +90,7 @@ abstract class AbstractFile extends dotty.tools.dotc.interfaces.AbstractFile:
 
     open def exists: Boolean =
         """ Does this abstract file denote an existing file?"""
-        (jpath `eq` None) or Files.exists(jpath)
+        (jpath is None) or Files.exists(jpath)
 
     def isDirectory: Boolean
     """ Is this abstract file a directory?"""

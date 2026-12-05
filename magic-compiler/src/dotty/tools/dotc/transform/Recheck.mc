@@ -71,7 +71,7 @@ object Recheck:
                 The update is valid until after Recheck. After that the symbol's denotation
                 is reset to what it was before PreRecheck.
             """
-            if (sym.info `ne` newInfo) or sym.flags != newFlags or (sym.maybeOwner `ne` newOwner):
+            if (sym.info is not newInfo) or sym.flags != newFlags or (sym.maybeOwner is not newOwner):
                 flags = if newInfo.isInstanceOf[LazyType]: newFlags &~ Touched else: newFlags
                 sym.copySymDenotation(owner = newOwner, info = newInfo, initFlags = flags).installAfter(prevPhase)
 
@@ -80,7 +80,7 @@ object Recheck:
                 from the denotation it had before?
             """
             symd = sym.denot
-            symd.validFor.firstPhaseId == phase.id + 1 and (sym.originDenotation `ne` symd)
+            symd.validFor.firstPhaseId == phase.id + 1 and (sym.originDenotation is not symd)
 
     def mapExprType(tp: Type)(using Context): Type =
         """ Map ExprType => T to () ?=> T (and analogously for pure versions).
@@ -111,7 +111,7 @@ object Recheck:
         case defn.FunctionOf(pformals, restpe, isContextual) as tp:
             pformals1 = pformals.mapConserve(mapExprType)
             restpe1 = normalizeByName(restpe)
-            if (pformals1 `ne` pformals) or (restpe1 `ne` restpe):
+            if (pformals1 is not pformals) or (restpe1 is not restpe):
                 defn.FunctionOf(pformals1, restpe1, isContextual)
             else: tp
         case AnnotatedType(parent, ann) as tp: tp.derivedAnnotatedType(normalizeByName(parent), ann)
@@ -186,7 +186,7 @@ abstract class Recheck extends Phase, SymTransformer:
                 """ Set new type of the tree if none was installed yet and the new type is different
                     from the current type.
                 """
-                if nuTypes.lookup(tree) == None and (tpe `ne` tree.tpe): updNuType(tpe)
+                if nuTypes.lookup(tree) == None and (tpe is not tree.tpe): updNuType(tpe)
 
             def updNuType(tpe: Type): Unit =
                 """ Set new type of the tree unconditionally."""
@@ -221,7 +221,7 @@ abstract class Recheck extends Phase, SymTransformer:
             """ Constant-folded rechecked type `tp` of tree `tree`"""
             tree1 = tree.withType(tp)
             tree2 = ConstFold(tree1)
-            if tree2 `ne` tree1: tree2.tpe else: tp
+            if tree2 is not tree1: tree2.tpe else: tp
 
         open def recheckIdent(tree: Ident, pt: Type)(using Context): Type = tree.tpe
 
@@ -250,7 +250,7 @@ abstract class Recheck extends Phase, SymTransformer:
                     case (prevType: NamedType):
                         prevDenot = prevType.denot
                         newType = qualType.select(name, mbr)
-                        if (newType `eq` prevType) and (mbr.info `ne` prevDenot.info) and not prevSelDenots.contains(prevType):
+                        if (newType is prevType) and (mbr.info is not prevDenot.info) and not prevSelDenots.contains(prevType):
                             # remember previous denot of NamedType, so that it can be reset after this phase
                             prevSelDenots(prevType) := prevDenot
                         newType
@@ -655,7 +655,7 @@ abstract class Recheck extends Phase, SymTransformer:
             printOnAssertionError(i"fail while {actual} iscompat {expected}"):
                 actual <:< expected or expected.isRepeatedParam and isCompatible(actual, expected.translateFromRepeated(toArray = actual.isRef(defn.ArrayClass))) or:
                     widened = widenSkolems(expected)
-                    (widened `ne` expected) and isCompatible(actual, widened)
+                    (widened is not expected) and isCompatible(actual, widened)
 
         open def checkConformsExpr(actual: Type, expected: Type, tree: Tree, notes: List[Note] = Nil)(using Context): Type =
             #println(i"check conforms $actual <:< $expected")

@@ -113,7 +113,7 @@ class ExtensionMethods extends MiniPhase, DenotTransformer, FullParameterization
             # Drop the Local flag from all private[this] and protected[this] members
             # that will be moved to the companion object.
             if (ref.`is`(Local) and isDerivedValueClass(ref.owner)):
-                if (ref1 `ne` ref): ref1.resetFlag(Local)
+                if (ref1 is not ref): ref1.resetFlag(Local)
                 else: ref1 := ref1.copySymDenotation(initFlags = ref1.flags &~ Local)
             ref1
         case _:

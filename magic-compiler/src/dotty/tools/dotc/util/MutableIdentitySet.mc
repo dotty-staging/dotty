@@ -42,7 +42,7 @@ class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
         var i := System.identityHashCode(x) & (table.length - 1)
         var t := table(i)
         while t != 0:
-            if t > 0 and (elems(t - 1) `eq` x): return t
+            if t > 0 and (elems(t - 1) is x): return t
             i := (i + 1) & (table.length - 1)
             t := table(i)
         0

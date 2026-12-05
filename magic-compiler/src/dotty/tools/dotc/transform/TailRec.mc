@@ -300,13 +300,13 @@ open class TailRec extends MiniPhase:
                 prefix =
                     match tree.fun:
                     case Select(qual, _): qual
-                    case (x: Ident) if x.symbol `eq` method: EmptyTree
+                    case (x: Ident) if x.symbol is method: EmptyTree
                     case x: x
 
-                isRecursiveCall = calledMethod `eq` method
+                isRecursiveCall = calledMethod is method
 
                 def isRecursiveSuperCall =
-                    (method.name `eq` calledMethod.name) and method.matches(calledMethod)
+                    (method.name is calledMethod.name) and method.matches(calledMethod)
                     and enclosingClass.appliedRef.widen <:< prefix.tpe.widenDealias
 
                 # Argument shape under coverage: `{ Invoker.invoked(...); f$default$n(...) }`;
@@ -399,7 +399,7 @@ open class TailRec extends MiniPhase:
             case Match(selector, cases) as tree: cpy.Match(tree)(noTailTransform(selector), transformSub(cases))
             case (tree: Try):
                 expr = noTailTransform(tree.expr)
-                if (tree.finalizer `eq` EmptyTree):
+                if (tree.finalizer is EmptyTree):
                     # SI-1672 Catches are in tail position when there is no finalizer
                     cpy.Try(tree)(expr, transformSub(tree.cases), EmptyTree)
                 else: cpy.Try(tree)(expr, noTailTransforms(tree.cases), noTailTransform(tree.finalizer))
@@ -428,7 +428,7 @@ open class TailRec extends MiniPhase:
                 finally: if (inTailPosition): tailPositionLabeledSyms -= bind.symbol
             case Return(expr, _ as `from`):
                 fromSym = `from`.symbol
-                inTailPosition = tailPositionLabeledSyms.contains(fromSym) or (fromSym `eq` method)  # Label returns are only tail if the label is in tail position  # Method returns are only tail if we are looking at the original method
+                inTailPosition = tailPositionLabeledSyms.contains(fromSym) or (fromSym is method)  # Label returns are only tail if the label is in tail position  # Method returns are only tail if we are looking at the original method
                 cpy.Return(tree)(transform(expr, inTailPosition), `from`)
             case _: super.transform(tree)
 
@@ -436,7 +436,7 @@ open class TailRec extends MiniPhase:
         override open def traverse(tree: tpd.Tree)(using Context): Unit =
             match tree:
             case (a: Apply):
-                if (a.fun.symbol `eq` method): report.warning(new TailrecNestedCall(method, inner), a.srcPos)
+                if (a.fun.symbol is method): report.warning(new TailrecNestedCall(method, inner), a.srcPos)
                 traverseChildren(tree)
             case _: traverseChildren(tree)
 

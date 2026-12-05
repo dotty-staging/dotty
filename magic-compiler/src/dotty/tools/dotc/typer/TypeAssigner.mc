@@ -75,7 +75,7 @@ trait TypeAssigner:
             case (denot: SymDenotation): denot.exists and not denot.isAbsent()
             case (denot: SingleDenotation):
                 sym = denot.symbol
-                (sym `eq` NoSymbol) or reallyExists(sym.denot)
+                (sym is NoSymbol) or reallyExists(sym.denot)
             case _: True
         except StaleSymbol as ex: False
 
@@ -93,12 +93,12 @@ trait TypeAssigner:
             match tpe:
             case (tpe: NamedType):
                 tpe1 = tpe.makePackageObjPrefixExplicit
-                if tpe1 `ne` tpe: accessibleType(tpe1, superAccess)
+                if tpe1 is not tpe: accessibleType(tpe1, superAccess)
                 else:
                     pre = tpe.prefix
                     name = tpe.name
                     d = tpe.denot.accessibleFrom(pre, superAccess)
-                    if d `eq` tpe.denot: tpe
+                    if d is tpe.denot: tpe
                     else if d.exists: tpe.withDenot(d)
                     else:
                         # it could be that we found an inaccessible private member, but there is
@@ -283,7 +283,7 @@ trait TypeAssigner:
             provided the latter is non-null.
         """
         tp1 = tp.substParam(pref, argType)
-        if (tp1 `eq` tp) or argType.isStable: tp1
+        if (tp1 is tp) or argType.isStable: tp1
         else:
             narrowed = SkolemType(argType.widen)
             if recordSkolem != None: recordSkolem(narrowed)
@@ -387,7 +387,7 @@ trait TypeAssigner:
                         # reference to a polytype would have to be a fresh copy of that type,
                         # but we want to avoid that because it would increase compilation cost.
                         # See pos/i6682a.scala for a test case where the defensive copying matters.
-                        needsFresh = new ExistsAccumulator(_ `eq` pt, StopAt.`None`, forceLazy = False)
+                        needsFresh = new ExistsAccumulator(_ is pt, StopAt.`None`, forceLazy = False)
                         argTypes = args.tpes
 
                         pt1 =
@@ -472,11 +472,11 @@ trait TypeAssigner:
                         params1.mapconserve: param =>
                             info1 = param.info
                             info2 = info1.subst(tparams, args)
-                            if info2 `eq` info1: param else: param.copy(info = info2).asType
+                            if info2 is info1: param else: param.copy(info = info2).asType
                     case _: params1
 
                 matchCase1 = defn.MatchCase(pat.tpe, body.tpe)
-                matchCase2 = if params2 `eq` params1: matchCase1 else: matchCase1.substSym(params1, params2)
+                matchCase2 = if params2 is params1: matchCase1 else: matchCase1.substSym(params1, params2)
                 HKTypeLambda.fromParams(params2, matchCase2)
             else: body.tpe
 
@@ -489,7 +489,7 @@ trait TypeAssigner:
     def assignType(tree: untpd.Return)(using Context): Return = tree.withType(defn.NothingType)
 
     def assignType(tree: untpd.WhileDo)(using Context): WhileDo =
-        tree.withType(if (tree.cond `eq` EmptyTree): defn.NothingType else: defn.UnitType)
+        tree.withType(if (tree.cond is EmptyTree): defn.NothingType else: defn.UnitType)
 
     def assignType(tree: untpd.Try, expr: Tree, cases: List[CaseDef])(using Context): Try =
         if (cases.isEmpty): tree.withType(expr.tpe)
@@ -544,7 +544,7 @@ trait TypeAssigner:
     def assignType(tree: untpd.TypeBoundsTree, lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree =
         tree.withType:
             if not alias.isEmpty: alias.tpe
-            else if lo `eq` hi: AliasingBounds(lo.tpe)
+            else if lo is hi: AliasingBounds(lo.tpe)
             else: TypeBounds(lo.tpe, hi.tpe)
 
     def assignType(tree: untpd.Bind, sym: Symbol)(using Context): Bind =

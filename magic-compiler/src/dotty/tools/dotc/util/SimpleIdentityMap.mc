@@ -11,7 +11,7 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
     private def repr: Array[AnyRef] = bindings
 
     def sameBindings[K2 <: AnyRef, V2 <: AnyRef](that: SimpleIdentityMap[K2, V2]): Boolean =
-        bindings `eq` that.repr
+        bindings is that.repr
     """ Is `this` backed by the same underlying storage as `that`? If so, they are
         guaranteed to hold the same bindings (the converse need not hold: two maps
         with equal bindings might still be backed by different storage).
@@ -24,14 +24,14 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
     def apply(k: K): V | Null =
         var i := 0
         while (i < bindings.length):
-            if (bindings(i) `eq` k): return value(i)
+            if (bindings(i) is k): return value(i)
             i += 2
         None
 
     def remove(k: K): SimpleIdentityMap[K, V] =
         var i := 0
         while (i < bindings.length):
-            if (bindings(i) `eq` k):
+            if (bindings(i) is k):
                 return:
                     if (size == SimpleIdentityMap.CompactifyThreshold):
                         var m: SimpleIdentityMap[K, V] := SimpleIdentityMap.empty[K]
@@ -48,9 +48,9 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
     def updated[V1 >: V <: AnyRef](k: K, v: V1): SimpleIdentityMap[K, V] =
         var i := 0
         while (i < bindings.length):
-            if (bindings(i) `eq` k):
+            if (bindings(i) is k):
                 return:
-                    if (v `eq` bindings(i + 1)): self
+                    if (v is bindings(i + 1)): self
                     else:
                         bindings1 = bindings.clone
                         bindings1(i + 1) := v
@@ -65,7 +65,7 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
     def contains(k: K): Boolean =
         var i := 0
         while (i < bindings.length):
-            if (bindings(i) `eq` k): return True
+            if (bindings(i) is k): return True
             i += 2
         False
 
@@ -75,11 +75,11 @@ class SimpleIdentityMap[K <: AnyRef, +V <: AnyRef](bindings: Array[AnyRef]) exte
         while (i < bindings.length):
             v = value(i)
             v1 = f(key(i), v)
-            if ((v1 `ne` v) and (bindings1 `eq` bindings)): bindings1 := bindings.clone
+            if ((v1 is not v) and (bindings1 is bindings)): bindings1 := bindings.clone
             bindings1(i) := bindings(i)
             bindings1(i + 1) := v1
             i += 2
-        if (bindings1 `eq` bindings): self else: new SimpleIdentityMap(bindings1)
+        if (bindings1 is bindings): self else: new SimpleIdentityMap(bindings1)
 
     def foreachBinding(f: (K, V) => Unit): Unit =
         var i := 0

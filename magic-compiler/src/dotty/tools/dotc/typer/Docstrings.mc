@@ -48,6 +48,6 @@ object Docstrings:
         newComment
 
     private def expandComment(sym: Symbol)(using Context)(using docCtx: ContextDocstrings): Option[Comment] =
-        if (sym `eq` NoSymbol): `None`
+        if (sym is NoSymbol): `None`
         else:
             [expandComment(sym, sym.owner, cmt) for cmt in docCtx.docstring(sym) if not cmt.isExpanded for _ = expandComment(sym.owner)]

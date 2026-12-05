@@ -52,7 +52,7 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
     override def derivedAnnotation(tree: Tree)(using Context): Annotation = self
 
     def derivedAnnotation(refs: CaptureSet, boxed: Boolean)(using Context): Annotation =
-        if (self.refs `eq` refs) and (self.boxed == boxed): self else: CaptureAnnotation(refs, boxed)(cls)
+        if (self.refs is refs) and (self.boxed == boxed): self else: CaptureAnnotation(refs, boxed)(cls)
 
     override def sameAnnotation(that: Annotation)(using Context): Boolean =
         match that:
@@ -68,7 +68,7 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
         else:
             elems = refs.elems.toList
             elems1 = elems.mapConserve(tm.mapCapability(_))
-            if elems1 `eq` elems: self
+            if elems1 is elems: self
             else if:
                 elems1.forall:
                     case (elem1: Capability): elem1.isWellformed
@@ -78,7 +78,7 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
 
     override def refersToParamOf(tl: TermLambda)(using Context): Boolean =
         refs.elems.exists:
-            case TermParamRef(tl1, _): tl `eq` tl1
+            case TermParamRef(tl1, _): tl is tl1
             case _: False
 
     override def toText(printer: Printer): Text = refs.toText(printer)
@@ -86,6 +86,6 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
 
     override def equals(that: Any): Boolean =
         match that:
-        case (that: CaptureAnnotation): (self.refs `eq` that.refs) and (self.boxed == that.boxed)
+        case (that: CaptureAnnotation): (self.refs is that.refs) and (self.boxed == that.boxed)
         case _: False
 end CaptureAnnotation

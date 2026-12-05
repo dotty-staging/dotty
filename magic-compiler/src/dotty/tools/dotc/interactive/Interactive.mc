@@ -169,7 +169,7 @@ object Interactive:
     def contextOfStat(stats: List[Tree], stat: Tree, exprOwner: Symbol, ctx: Context): Context =
         match stats:
         case Nil: ctx
-        case first :: _ if first `eq` stat: ctx.exprContext(stat, exprOwner)
+        case first :: _ if first is stat: ctx.exprContext(stat, exprOwner)
         case (imp: Import) :: rest:
             contextOfStat(rest, stat, exprOwner, ctx.importContext(imp, inContext(ctx)(imp.symbol)))
         case _ :: rest: contextOfStat(rest, stat, exprOwner, ctx)
@@ -182,7 +182,7 @@ object Interactive:
             try:
                 match encl:
                 case PackageDef(pkg, stats) as tree if tree.symbol.exists:
-                    if (nested `eq` pkg): outer
+                    if (nested is pkg): outer
                     else: contextOfStat(stats, nested, pkg.symbol.moduleClass, outer.packageContext(tree, tree.symbol))
                 case (tree: DefDef) if tree.symbol.exists:
                     localCtx = outer.localContext(tree, tree.symbol).setNewScope

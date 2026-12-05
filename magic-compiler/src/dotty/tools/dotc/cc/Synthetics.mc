@@ -43,7 +43,7 @@ object Synthetics:
             The types of these symbols are transformed in a special way without
             looking at the definitions's RHS
         """
-        isSyntheticCompanionMethod(symd, nme.unapply, nme.fromProduct) or isSyntheticCopyDefaultGetterMethod(symd) or (symd.symbol `eq` defn.Object_eq) or (symd.symbol `eq` defn.Object_ne)
+        isSyntheticCompanionMethod(symd, nme.unapply, nme.fromProduct) or isSyntheticCopyDefaultGetterMethod(symd) or (symd.symbol is defn.Object_eq) or (symd.symbol is defn.Object_ne)
         or defn.isFunctionClass(symd.owner) and functionCombinatorNames.contains(symd.name)
 
     def isExcluded(sym: Symbol)(using Context): Boolean =

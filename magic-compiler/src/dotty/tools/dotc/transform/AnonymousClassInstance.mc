@@ -56,10 +56,10 @@ class AnonymousClassInstance(val srcPos: SrcPos, open val symbol: Symbol, val bo
 object AnonymousClassInstance:
     def unapply(tree: Tree)(using Context) =
         match tree:
-        case Block(List(TypeDef(anon, Template(_, parentCalls: List[Tree], _, _) as tmpl) as an), Typed(Apply(Select(New(anon1), ctor), _), t: TypeTree)) if anon1.symbol.isAnonymousClass and (anon1.symbol `eq` an.symbol):
+        case Block(List(TypeDef(anon, Template(_, parentCalls: List[Tree], _, _) as tmpl) as an), Typed(Apply(Select(New(anon1), ctor), _), t: TypeTree)) if anon1.symbol.isAnonymousClass and (anon1.symbol is an.symbol):
             Some(AnonymousClassInstance(an.srcPos, an.symbol, tmpl.body, parentCalls, ctor, t))
         # Coverage testing creates this extra case
-        case Block(List(TypeDef(anon, Template(_, parentCalls: List[Tree], _, _) as tmpl) as an), Typed(Block(bindings, Apply(Select(New(anon1), ctor), _)), t: TypeTree)) if anon1.symbol.isAnonymousClass and (anon1.symbol `eq` an.symbol):
+        case Block(List(TypeDef(anon, Template(_, parentCalls: List[Tree], _, _) as tmpl) as an), Typed(Block(bindings, Apply(Select(New(anon1), ctor), _)), t: TypeTree)) if anon1.symbol.isAnonymousClass and (anon1.symbol is an.symbol):
             Some(AnonymousClassInstance(an.srcPos, an.symbol, tmpl.body, parentCalls, ctor, t))
         case _: `None`
 end AnonymousClassInstance

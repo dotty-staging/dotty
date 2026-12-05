@@ -46,9 +46,7 @@ trait DottyTest extends ContextEscapeDetection:
                 allPhases = baseCompiler.phases
                 targetPhase = allPhases.flatten.find(p => p.phaseName == phase).get
                 groupsBefore = allPhases.takeWhile(x => not x.contains(targetPhase))
-
-                lastGroup =
-                    allPhases.find(x => x.contains(targetPhase)).get.takeWhile(x => not (x `eq` targetPhase))
+                lastGroup = allPhases.find(x => x.contains(targetPhase)).get.takeWhile(x => not (x is targetPhase))
 
                 checker =
                     new Phase:

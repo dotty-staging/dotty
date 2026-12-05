@@ -89,7 +89,7 @@ object Implicits:
         """ A common base class of contextual implicits and of-type implicits which
             represents a set of references to implicit definitions.
         """
-        val irefCtx = if (initctx `eq` NoContext): initctx else: initctx.retractMode(Mode.ImplicitsEnabled)
+        val irefCtx = if (initctx is NoContext): initctx else: initctx.retractMode(Mode.ImplicitsEnabled)
         protected witness val given_Context: Context = irefCtx
 
         def level: Int = 0
@@ -193,13 +193,13 @@ object Implicits:
                     match tp.widenSingleton:
                     case (tp: PolyType):
                         res = adjustSingletonArg(tp.resType)
-                        if res `eq` tp.resType: tp else: tp.derivedLambdaType(resType = res)
+                        if res is tp.resType: tp else: tp.derivedLambdaType(resType = res)
                     case (tp: MethodType): tp.derivedLambdaType(paramInfos = tp.paramInfos.mapConserve(widenSingleton))
                     case _:
                         match tp.baseType(defn.ConversionClass):
                         case AppliedType(tycon, (_ as `from`) :: rest) as app:
                             wideFrom = `from`.widenSingleton
-                            if wideFrom `ne` `from`: app.derivedAppliedType(tycon, wideFrom :: rest) else: tp
+                            if wideFrom is not `from`: app.derivedAppliedType(tycon, wideFrom :: rest) else: tp
                         case _: tp
 
                 var ckind :=
@@ -278,7 +278,7 @@ object Implicits:
             def isLazyImplicit = refs.head.implicitName.`is`(LazyImplicitName)
             match outerImplicits:
             case None: 1
-            case oi if migrateTo3(using irefCtx) or (irefCtx.owner `eq` oi.irefCtx.owner) and ((importInfo `ne` None) or (irefCtx.scope `eq` oi.irefCtx.scope) and not isLazyImplicit):
+            case oi if migrateTo3(using irefCtx) or (irefCtx.owner is oi.irefCtx.owner) and ((importInfo is not None) or (irefCtx.scope is oi.irefCtx.scope) and not isLazyImplicit):
                 oi.level
             case oi: oi.level + 1
         end level
@@ -288,7 +288,7 @@ object Implicits:
                 of NoContext, or the last one before it.
             """
             finalImplicits = NoContext.implicits
-            (self `eq` finalImplicits) or (outerImplicits `eq` finalImplicits)
+            (self is finalImplicits) or (outerImplicits is finalImplicits)
 
         def bindingPrec: BindingPrec =
             if importInfo != None: if importInfo.isWildcardImport: WildImport else: NamedImport else: Definition
@@ -331,7 +331,7 @@ object Implicits:
                 if (eligibles != None):
                     Stats.record("cached eligible")
                     eligibles
-                else if (irefCtx `eq` NoContext): Nil
+                else if (irefCtx is NoContext): Nil
                 else:
                     Stats.record(i"compute eligible cached")
                     result = computeEligible(tp)
@@ -359,7 +359,7 @@ object Implicits:
             else:
                 outerExcluded = outerImplicits.nn.exclude(root)
                 if (irefCtx.importInfo.nn.site.termSymbol == root): outerExcluded
-                else if (outerExcluded `eq` outerImplicits): self
+                else if (outerExcluded is outerImplicits): self
                 else: new ContextualImplicits(refs, outerExcluded, importInfo)(irefCtx)
 
     enum SearchMode:
@@ -655,7 +655,7 @@ trait Implicits:
         def ignoredInstanceNormalImport =
             match arg.tpe:
             case (fail: SearchFailureType):
-                if (fail.expectedType `eq` pt) or isFullyDefined(fail.expectedType, ForceDegree.none):
+                if (fail.expectedType is pt) or isFullyDefined(fail.expectedType, ForceDegree.none):
                     match inferImplicit(fail.expectedType, fail.argument, arg.span)(using findHiddenImplicitsCtx(ctx)):
                     case (s: SearchSuccess): Some(s)
                     case (f: SearchFailure):
@@ -682,7 +682,7 @@ trait Implicits:
         def ignoredConvertibleImplicits =
             match arg.tpe:
             case (fail: SearchFailureType):
-                if (fail.expectedType `eq` pt) or isFullyDefined(fail.expectedType, ForceDegree.none):
+                if (fail.expectedType is pt) or isFullyDefined(fail.expectedType, ForceDegree.none):
                     # Get every implicit in scope and try to convert each
                     allImplicits(ctx.implicits).view.map(_.underlyingRef).distinctBy(_.denot).filter: imp =>
                         not isImplicitDefConversion(imp.underlying) and imp.symbol != defn.Predef_conforms
@@ -704,7 +704,7 @@ trait Implicits:
         case Select(qual, nme.apply) if defn.isFunctionNType(qual.tpe.widen):
             qt = qual.tpe.widen
             qt1 = qt.dealiasKeepAnnots
-            def addendum = if (qt1 `eq` qt): "" else: (i"\nWhere {qt} is an alias of: {qt1}")
+            def addendum = if (qt1 is qt): "" else: (i"\nWhere {qt} is an alias of: {qt1}")
             i"parameter of {qual.tpe.widen}{addendum}"
         case _:
             i"{if paramName.`is`(ContextBoundParamName): "a context parameter" else: s"parameter {paramName}"} of {methodStr}"
@@ -790,7 +790,7 @@ trait Implicits:
                         if ctx.owner.isImport:
                             while:
                                 searchCtx := searchCtx.outer
-                                (searchCtx.scope `eq` ctx.scope) and (searchCtx.owner `eq` ctx.owner.owner)
+                                (searchCtx.scope is ctx.scope) and (searchCtx.owner is ctx.owner.owner)
                             : ()
 
                         def searchStr =
@@ -806,15 +806,15 @@ trait Implicits:
                 result =
                     match result0:
                     case (result: SearchSuccess):
-                        if result.tstate `ne` ctx.typerState: result.tstate.commit()
-                        if result.gstate `ne` ctx.gadt: ctx.gadtState.restore(result.gstate)
+                        if result.tstate is not ctx.typerState: result.tstate.commit()
+                        if result.gstate is not ctx.gadt: ctx.gadtState.restore(result.gstate)
                         implicits.println(i"success: {result}")
                         implicits.println:
                             i"committing {result.tstate.constraint} yielding {ctx.typerState.constraint} in {ctx.typerState}"
                         result
                     case (result: SearchFailure) if result.isAmbiguous:
                         deepPt = pt.deepenProto
-                        if (deepPt `ne` pt): inferImplicit(deepPt, argument, span, ignored)
+                        if (deepPt is not pt): inferImplicit(deepPt, argument, span, ignored)
                         else if (migrateTo3 and not ctx.mode.`is`(Mode.OldImplicitResolution)):
                             match withMode(Mode.OldImplicitResolution)(inferImplicit(pt, argument, span, ignored)):
                             case (altResult: SearchSuccess):
@@ -961,7 +961,7 @@ trait Implicits:
                 result = nestedSearches > limit
                 if result:
                     var c := ctx
-                    while c.outer.typer `eq` ctx.typer: c := c.outer
+                    while c.outer.typer is ctx.typer: c := c.outer
                     report.warning(ImplicitSearchTooLargeWarning(limit, h.openSearchPairs), srcPos)(using c)
                 else: h.root.nestedSearches := nestedSearches + 1
                 result
@@ -1034,7 +1034,7 @@ trait Implicits:
                 def comp(using Context) =
                     explore(compare(comparedRef(alt1.ref), comparedRef(alt2.ref), preferGeneral = True))
 
-                if alt1.ref `eq` alt2.ref: 0
+                if alt1.ref is alt2.ref: 0
                 else if alt1.level != alt2.level: alt1.level - alt2.level
                 else:
                     cmp = comp(using searchContext())
@@ -1091,8 +1091,8 @@ trait Implicits:
                             # alternatives correctly we need a TyperState that includes
                             # constraints from both sides, see
                             # tests/*/extension-specificity2.scala for test cases.
-                            constraintsIn1 = alt1.tstate.constraint `ne` ctx.typerState.constraint
-                            constraintsIn2 = alt2.tstate.constraint `ne` ctx.typerState.constraint
+                            constraintsIn1 = alt1.tstate.constraint is not ctx.typerState.constraint
+                            constraintsIn2 = alt2.tstate.constraint is not ctx.typerState.constraint
                             def exploreState(alt: SearchSuccess): TyperState = alt.tstate.fresh(committable = False)
 
                             comparisonState =
@@ -1158,7 +1158,7 @@ trait Implicits:
 
                     match negateIfNot(tryImplicit(cand, contextual)):
                     case (fail: SearchFailure):
-                        if fail `eq` ImplicitSearchTooLargeFailure: fail
+                        if fail is ImplicitSearchTooLargeFailure: fail
                         else if (fail.isAmbiguous):
                             if migrateTo3:
                                 result = rank(remaining, found, NoMatchingImplicitsFailure :: rfailures)
@@ -1178,7 +1178,7 @@ trait Implicits:
                             match disambiguate(found, best):
                             case (retained: SearchSuccess):
                                 newPending =
-                                    if (retained `eq` found) or remaining.isEmpty: remaining
+                                    if (retained is found) or remaining.isEmpty: remaining
                                     else: remaining.filterConserve(newCand => compareAlternatives(newCand, retained) >= 0)
 
                                 rank(newPending, retained, rfailures)
@@ -1235,7 +1235,7 @@ trait Implicits:
                     is underconstrained. So we look for "small" goals first, because that
                     will give an ambiguity quickly.
                 """
-                if e1 `eq` e2: return 0
+                if e1 is e2: return 0
                 cmpLevel = e1.level - e2.level
                 if cmpLevel != 0: return -cmpLevel  # 1.
                 sym1 = e1.ref.symbol
@@ -1314,7 +1314,7 @@ trait Implicits:
         end searchImplicit
 
         def isUnderSpecifiedArgument(tp: Type): Boolean =
-            tp.isRef(defn.NothingClass) or tp.isRef(defn.NullClass) or (tp `eq` NoPrefix)
+            tp.isRef(defn.NothingClass) or tp.isRef(defn.NullClass) or (tp is NoPrefix)
 
         private def isUnderspecified(tp: Type): Boolean =
             match tp.stripTypeVar.stripNull():
@@ -1370,7 +1370,7 @@ trait Implicits:
                     #[ the eligible candidates that come before the search point ]# if contextual and mode != SearchMode.Old: preEligible.filterNot(comesTooLate) else: preEligible
 
                 def checkResolutionChange(result: SearchResult) =
-                    if (eligible `ne` preEligible) and mode != SearchMode.New:
+                    if (eligible is not preEligible) and mode != SearchMode.New:
                         match searchImplicit(preEligible, contextual):
                         case (prevResult: SearchSuccess):
                             def remedy =
@@ -1409,7 +1409,7 @@ trait Implicits:
                                     # do another contextual search further out, since the dropped candidates
                                     # might have shadowed an eligible candidate in an outer level.
                                     # Otherwise, proceed with a search of the implicit scope.
-                                    newCtxImplicits = if eligible `eq` preEligible: None else: ctxImplicits.nn.outerImplicits
+                                    newCtxImplicits = if eligible is preEligible: None else: ctxImplicits.nn.outerImplicits
                                     searchImplicit(newCtxImplicits, SearchMode.New).recoverWith: failure2 =>
                                         match failure2.reason:
                                         case (_: AmbiguousImplicits): failure2
@@ -1511,7 +1511,7 @@ trait Implicits:
             # as we ascend the chain of open implicits to the outermost search context.
 
             def equivalentCandidates(c1: Candidate, c2: Candidate): Boolean =
-                if c1.ref `eq` c2.ref: True
+                if c1.ref is c2.ref: True
                 else:
                     sym1 = c1.ref.symbol
                     sym2 = c2.ref.symbol

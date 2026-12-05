@@ -355,7 +355,7 @@ object Interpreter:
                 match targetException:
                 case (_: NoClassDefFoundError) | (_: ClassNotFoundException):
                     message = targetException.getMessage
-                    if message `eq` None: `None`
+                    if message is None: `None`
                     else:
                         className = message.replace(c'/', c'.')
 

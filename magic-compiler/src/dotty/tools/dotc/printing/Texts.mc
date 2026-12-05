@@ -85,11 +85,11 @@ object Texts:
             case Fluid(relems):
                 elems = relems.reverse
                 head = elems.head.stripPrefix(pre)
-                if head `eq` elems.head: self else: Fluid((head :: elems.tail).reverse)
+                if head is elems.head: self else: Fluid((head :: elems.tail).reverse)
             case Vertical(relems):
                 elems = relems.reverse
                 head = elems.head.stripPrefix(pre)
-                if (head `eq` elems.head): self else: Vertical((head :: elems.tail).reverse)
+                if (head is elems.head): self else: Vertical((head :: elems.tail).reverse)
 
         private def indented: Text =
             match self:

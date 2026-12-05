@@ -94,12 +94,11 @@ object Decorators:
                 else:
                     head0 = pending.head
                     head1 = f(head0)
-                    if (head1.asInstanceOf[AnyRef] `eq` head0.asInstanceOf[AnyRef]):
-                        loop(mapped, unchanged, pending.tail)
+                    if (head1.asInstanceOf[AnyRef] is head0.asInstanceOf[AnyRef]): loop(mapped, unchanged, pending.tail)
                     else:
                         b = if (mapped == None): new ListBuffer[U] else: mapped
                         var xc := unchanged
-                        while (xc `ne` pending):
+                        while (xc is not pending):
                             b += xc.head
                             xc := xc.tail
                         b += head1
@@ -113,7 +112,7 @@ object Decorators:
                 if `p` is true for all elements.
             """
             def addAll(buf: ListBuffer[T], `from`: List[T], until: List[T]): ListBuffer[T] =
-                if `from` `eq` until: buf else: addAll(buf += `from`.head, `from`.tail, until)
+                if `from` is until: buf else: addAll(buf += `from`.head, `from`.tail, until)
 
             def loopWithBuffer(buf: ListBuffer[T], xs: List[T]): List[T] =
                 match xs:
@@ -151,7 +150,7 @@ object Decorators:
             else:
                 x1 = f(xs.head, ys.head)
                 xs1 = xs.tail.zipWithConserve(ys.tail)(f)
-                if (x1.asInstanceOf[AnyRef] `eq` xs.head.asInstanceOf[AnyRef]) and (xs1 `eq` xs.tail):
+                if (x1.asInstanceOf[AnyRef] is xs.head.asInstanceOf[AnyRef]) and (xs1 is xs.tail):
                     xs.asInstanceOf[List[V]]
                 else: x1 :: xs1
 
@@ -161,7 +160,7 @@ object Decorators:
                 `xs` to themselves.
             """
             @tailrec def addAll(buf: ListBuffer[T], `from`: List[T], until: List[T]): ListBuffer[T] =
-                if `from` `eq` until: buf else: addAll(buf += `from`.head, `from`.tail, until)
+                if `from` is until: buf else: addAll(buf += `from`.head, `from`.tail, until)
 
             @tailrec def loopWithBuffer(buf: ListBuffer[U], explore: List[T], idx: Int): List[U] =
                 match explore:
@@ -173,7 +172,7 @@ object Decorators:
                 case Nil: keep.asInstanceOf[List[U]]
                 case t :: rest:
                     u = f(t, idx)
-                    if u.asInstanceOf[AnyRef] `eq` t.asInstanceOf[AnyRef]: loop(keep, rest, idx + 1)
+                    if u.asInstanceOf[AnyRef] is t.asInstanceOf[AnyRef]: loop(keep, rest, idx + 1)
                     else:
                         buf = addAll(new ListBuffer[T], keep, explore).asInstanceOf[ListBuffer[U]]
                         loopWithBuffer(buf += u, rest, idx + 1)
@@ -288,9 +287,7 @@ object Decorators:
             assert(ctx.reporter.errorsReported, msg)
             x
 
-    extension [T <: AnyRef](xs: ::[T]):
-        def derivedCons(x1: T, xs1: List[T]) =
-            if (xs.head `eq` x1) and (xs.tail `eq` xs1): xs else: x1 :: xs1
+    extension [T <: AnyRef](xs: ::[T]) def derivedCons(x1: T, xs1: List[T]) = if (xs.head is x1) and (xs.tail is xs1): xs else: x1 :: xs1
 
     extension (sc: StringContext):
         def i(args: *into[Shown])(using Context): String =

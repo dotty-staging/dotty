@@ -127,7 +127,7 @@ abstract class Positioned()(using @constructorOnly src: SourceFile) extends SrcP
             case (xs: List[_]): xs.exists(isParent)
             case _: False
 
-        (self `eq` that) or self.span.contains(that.span) and:
+        (self is that) or self.span.contains(that.span) and:
             var n := productArity
             var found := False
             while not found and n > 0:

@@ -35,7 +35,7 @@ class InterceptedMethods extends MiniPhase:
     override open def transformIdent(tree: tpd.Ident)(using Context): Tree = transformRefTree(tree)
 
     private def transformRefTree(tree: RefTree)(using Context): Tree =
-        if (tree.isTerm and (defn.`Any_##` `eq` tree.symbol)):
+        if (tree.isTerm and (defn.`Any_##` is tree.symbol)):
             qual =
                 match tree:
                 case (id: Ident): tpd.desugarIdentPrefix(id)

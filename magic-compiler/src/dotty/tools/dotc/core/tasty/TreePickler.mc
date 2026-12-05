@@ -96,7 +96,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
 
     private def pickleNameAndSig(name: Name, sig: Signature, target: Name): Unit =
         pickleName:
-            if (sig `eq` Signature.NotAMethod): name else: SignedName(name.toTermName, sig, target.asTermName)
+            if (sig is Signature.NotAMethod): name else: SignedName(name.toTermName, sig, target.asTermName)
 
     private def pickleSymRef(sym: Symbol)(using Context) =
         val label: Addr | Null = symRefs.lookup(sym)
@@ -458,7 +458,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                             pickleTree(qual)
                 case Apply(fun, args):
                     funSym = fun.symbol
-                    if (funSym `eq` defn.throwMethod):
+                    if (funSym is defn.throwMethod):
                         writeByte(THROW)
                         pickleTree(args.head)
                     else if funSym.originalSignaturePolymorphic.exists:
@@ -672,7 +672,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                 case SingletonTypeTree(ref):
                     tp = ref.tpe
                     tp1 = tp.deskolemized
-                    if tp1 `ne` tp: pickleType(tp1)
+                    if tp1 is not tp: pickleType(tp1)
                     else:
                         writeByte(SINGLETONtpt)
                         pickleTree(ref)
@@ -717,7 +717,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes):
                     withLength:
                         pickleTree(lo)
                         if alias.isEmpty:
-                            if hi `ne` lo: pickleTree(hi)
+                            if hi is not lo: pickleTree(hi)
                         else:
                             pickleTree(hi)
                             pickleTree(alias)

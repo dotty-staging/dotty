@@ -12,9 +12,9 @@ object Substituters:
     """
     def subst[BT <: BindingType](tp: Type, `from`: BT, to: BT, theMap: SubstBindingMap[BT] | Null)(using Context): Type =
         match tp:
-        case (tp: BoundType): if (tp.binder `eq` `from`): tp.copyBoundType(to.asInstanceOf[tp.BT]) else: tp
+        case (tp: BoundType): if (tp.binder is `from`): tp.copyBoundType(to.asInstanceOf[tp.BT]) else: tp
         case (tp: NamedType):
-            if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(subst(tp.prefix, `from`, to, theMap))
+            if (tp.prefix is NoPrefix): tp else: tp.derivedSelect(subst(tp.prefix, `from`, to, theMap))
         case (_: ThisType): tp
         case (tp: AppliedType): tp.map(subst(_, `from`, to, theMap))
         case _: (if (theMap != None): theMap else: new SubstBindingMap(`from`, to)).mapOver(tp)
@@ -23,8 +23,8 @@ object Substituters:
         match tp:
         case (tp: NamedType):
             sym = tp.symbol
-            if (sym `eq` `from`): return to
-            if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(subst1(tp.prefix, `from`, to, theMap))
+            if (sym is `from`): return to
+            if (tp.prefix is NoPrefix): tp else: tp.derivedSelect(subst1(tp.prefix, `from`, to, theMap))
         case (_: ThisType) | (_: BoundType): tp
         case _: (if (theMap != None): theMap else: new Subst1Map(`from`, to)).mapOver(tp)
 
@@ -32,9 +32,9 @@ object Substituters:
         match tp:
         case (tp: NamedType):
             sym = tp.symbol
-            if (sym `eq` from1): return to1
-            if (sym `eq` from2): return to2
-            if (tp.prefix `eq` NoPrefix): tp
+            if (sym is from1): return to1
+            if (sym is from2): return to2
+            if (tp.prefix is NoPrefix): tp
             else: tp.derivedSelect(subst2(tp.prefix, from1, to1, from2, to2, theMap))
         case (_: ThisType) | (_: BoundType): tp
         case _: (if (theMap != None): theMap else: new Subst2Map(from1, to1, from2, to2)).mapOver(tp)
@@ -46,10 +46,10 @@ object Substituters:
             var fs := `from`
             var ts := to
             while (fs.nonEmpty and ts.nonEmpty):
-                if (fs.head `eq` sym): return ts.head
+                if (fs.head is sym): return ts.head
                 fs := fs.tail
                 ts := ts.tail
-            if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(subst(tp.prefix, `from`, to, theMap))
+            if (tp.prefix is NoPrefix): tp else: tp.derivedSelect(subst(tp.prefix, `from`, to, theMap))
         case (_: ThisType) | (_: BoundType): tp
         case _: (if (theMap != None): theMap else: new SubstMap(`from`, to)).mapOver(tp)
 
@@ -60,16 +60,16 @@ object Substituters:
             var fs := `from`
             var ts := to
             while (fs.nonEmpty):
-                if (fs.head `eq` sym): return substSym(tp.prefix, `from`, to, theMap).select(ts.head)
+                if (fs.head is sym): return substSym(tp.prefix, `from`, to, theMap).select(ts.head)
                 fs := fs.tail
                 ts := ts.tail
-            if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(substSym(tp.prefix, `from`, to, theMap))
+            if (tp.prefix is NoPrefix): tp else: tp.derivedSelect(substSym(tp.prefix, `from`, to, theMap))
         case (tp: ThisType):
             sym = tp.cls
             var fs := `from`
             var ts := to
             while (fs.nonEmpty):
-                if (fs.head `eq` sym): return ts.head.asClass.thisType
+                if (fs.head is sym): return ts.head.asClass.thisType
                 fs := fs.tail
                 ts := ts.tail
             tp
@@ -78,18 +78,18 @@ object Substituters:
 
     def substThis(tp: Type, `from`: ClassSymbol, to: Type, theMap: SubstThisMap | Null)(using Context): Type =
         match tp:
-        case (tp: ThisType): if (tp.cls `eq` `from`): to else: tp
+        case (tp: ThisType): if (tp.cls is `from`): to else: tp
         case (tp: NamedType):
-            if (tp.currentSymbol.originDenotation.isStaticOwner or (tp.prefix `eq` NoPrefix)): tp
+            if (tp.currentSymbol.originDenotation.isStaticOwner or (tp.prefix is NoPrefix)): tp
             else: tp.derivedSelect(substThis(tp.prefix, `from`, to, theMap))
         case (_: BoundType): tp
         case _: (if (theMap != None): theMap else: new SubstThisMap(`from`, to)).mapOver(tp)
 
     def substRecThis(tp: Type, `from`: Type, to: Type, theMap: SubstRecThisMap | Null)(using Context): Type =
         match tp:
-        case RecThis(binder) as tp: if (binder `eq` `from`): to else: tp
+        case RecThis(binder) as tp: if (binder is `from`): to else: tp
         case (tp: NamedType):
-            if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(substRecThis(tp.prefix, `from`, to, theMap))
+            if (tp.prefix is NoPrefix): tp else: tp.derivedSelect(substRecThis(tp.prefix, `from`, to, theMap))
         case (_: ThisType) | (_: BoundType): tp
         case _: (if (theMap != None): theMap else: new SubstRecThisMap(`from`, to)).mapOver(tp)
 
@@ -97,7 +97,7 @@ object Substituters:
         match tp:
         case (tp: BoundType): if (tp == `from`): to else: tp
         case (tp: NamedType):
-            if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(substParam(tp.prefix, `from`, to, theMap))
+            if (tp.prefix is NoPrefix): tp else: tp.derivedSelect(substParam(tp.prefix, `from`, to, theMap))
         case (_: ThisType): tp
         case _: (if (theMap != None): theMap else: new SubstParamMap(`from`, to)).mapOver(tp)
 
@@ -105,7 +105,7 @@ object Substituters:
         match tp:
         case (tp: ParamRef): if (tp.binder == `from`): to(tp.paramNum) else: tp
         case (tp: NamedType):
-            if (tp.prefix `eq` NoPrefix): tp else: tp.derivedSelect(substParams(tp.prefix, `from`, to, theMap))
+            if (tp.prefix is NoPrefix): tp else: tp.derivedSelect(substParams(tp.prefix, `from`, to, theMap))
         case (_: ThisType): tp
         case (tp: AppliedType): tp.map(substParams(_, `from`, to, theMap))
         case _: (if (theMap != None): theMap else: new SubstParamsMap(`from`, to)).mapOver(tp)
@@ -115,13 +115,13 @@ object Substituters:
 
         override def mapCapability(c: Capability) =
             match c:
-            case ResultCap(binder) as c if binder `eq` `from`: c.derivedResult(to.asInstanceOf[MethodicType])
+            case ResultCap(binder) as c if binder is `from`: c.derivedResult(to.asInstanceOf[MethodicType])
             case _: super.mapCapability(c)
 
         override def fuse(next: BiTypeMap)(using Context) =
             match next:
             case (next: SubstBindingMap[_]):
-                if next.`from` `eq` to: Some(SubstBindingMap(`from`, next.to))
+                if next.`from` is to: Some(SubstBindingMap(`from`, next.to))
                 else: Some(SubstBindingsMap(Array(`from`, next.`from`), Array(to, next.to)))
             case _: `None`
 
@@ -133,7 +133,7 @@ object Substituters:
             match tp:
             case (tp: BoundType):
                 var i := 0
-                while i < `from`.length and (`from`(i) `ne` tp.binder): i += 1
+                while i < `from`.length and (`from`(i) is not tp.binder): i += 1
                 if i < `from`.length: tp.copyBoundType(to(i).asInstanceOf[tp.BT]) else: tp
             case _: mapOver(tp)
 
@@ -141,7 +141,7 @@ object Substituters:
             match c:
             case ResultCap(binder: MethodType) as c:
                 var i := 0
-                while i < `from`.length and (`from`(i) `ne` binder): i += 1
+                while i < `from`.length and (`from`(i) is not binder): i += 1
                 if i < `from`.length: c.derivedResult(to(i).asInstanceOf[MethodType]) else: c
             case _: super.mapCapability(c)
 
@@ -149,7 +149,7 @@ object Substituters:
             match next:
             case (next: SubstBindingMap[_]):
                 var i := 0
-                while i < `from`.length and (to(i) `ne` next.`from`): i += 1
+                while i < `from`.length and (to(i) is not next.`from`): i += 1
                 if i < `from`.length: Some(SubstBindingsMap(`from`, to.updated(i, next.to)))
                 else: Some(SubstBindingsMap(`from` :+ next.`from`, to :+ next.to))
             case _: `None`
@@ -190,14 +190,14 @@ object Substituters:
                 var fs := `from`
                 var ts := to
                 while (fs.nonEmpty and ts.nonEmpty):
-                    if (fs.head `eq` sym):
+                    if (fs.head is sym):
                         return:
                             match ts.head:
                             case TypeBounds(lo, hi): range(lo, hi)
                             case tp1: tp1
                     fs := fs.tail
                     ts := ts.tail
-                if (tp.prefix `eq` NoPrefix): tp else: derivedSelect(tp, apply(tp.prefix))
+                if (tp.prefix is NoPrefix): tp else: derivedSelect(tp, apply(tp.prefix))
             case (_: ThisType) | (_: BoundType): tp
             case _: mapOver(tp)
 end Substituters

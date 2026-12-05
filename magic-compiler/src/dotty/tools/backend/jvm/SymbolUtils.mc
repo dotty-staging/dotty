@@ -38,7 +38,7 @@ object SymbolUtils:
 
             def isStaticMember(using Context): Boolean =
                 # guard against no symbol cause this code is executed to select which call type(static\dynamic) to use to call array.clone
-                (sym `ne` NoSymbol) and (sym.`is`(JavaStatic) or sym.isScalaStatic or sym.isStaticModuleField)
+                (sym is not NoSymbol) and (sym.`is`(JavaStatic) or sym.isScalaStatic or sym.isStaticModuleField)
 
             def isStaticModuleClass(using Context): Boolean =
                 """True for module classes of modules that are top-level or owned only by objects. Module classes

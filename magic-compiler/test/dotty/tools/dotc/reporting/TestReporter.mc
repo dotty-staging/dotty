@@ -76,7 +76,7 @@ object TestReporter:
     private var failedTestsWriter: PrintWriter := uninitialized
 
     private def initLog() =
-        if (logWriter `eq` None):
+        if (logWriter is None):
             date = new Date
             df0 = new SimpleDateFormat("yyyy-MM-dd")
             df1 = new SimpleDateFormat("yyyy-MM-dd-'T'HH-mm-ss")
@@ -95,7 +95,7 @@ object TestReporter:
         initLog()
         logWriter.println(str)
 
-    def logFlush(): Unit = if (logWriter `ne` None): logWriter.flush()
+    def logFlush(): Unit = if (logWriter is not None): logWriter.flush()
 
     def logPath: String =
         initLog()

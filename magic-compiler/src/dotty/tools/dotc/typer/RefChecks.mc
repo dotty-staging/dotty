@@ -98,7 +98,7 @@ object RefChecks:
             (Forwarding tends to hide problems by binding parameter names).
         """
         match cls.info:
-        case ClassInfo(_, _, _, _, tp: Type) if (tp.stripCapturing `ne` cls.typeRef) and not cls.isOneOf(FinalOrModuleClass):
+        case ClassInfo(_, _, _, _, tp: Type) if (tp.stripCapturing is not cls.typeRef) and not cls.isOneOf(FinalOrModuleClass):
             SkolemType(cls.appliedRef).withName(nme.this_)
         case _: cls.thisType
 
@@ -142,7 +142,7 @@ object RefChecks:
                     # which overload is called.
                     javaEnumCtor = defn.JavaEnumClass.primaryConstructor
                     parentTrees.exists:
-                        case tpd.Apply(tpd.TypeApply(fn, _), _) as parent if fn.tpe.termSymbol `eq` javaEnumCtor:
+                        case tpd.Apply(tpd.TypeApply(fn, _), _) as parent if fn.tpe.termSymbol is javaEnumCtor:
                             # here we are simulating the error for missing arguments to a constructor.
                             report.error(JavaEnumParentArgs(parent.tpe), cls.sourcePos)
                             True
@@ -209,8 +209,8 @@ object RefChecks:
             def precedesIn(bcs: List[ClassSymbol]): Boolean =
                 match (bcs: @unchecked):
                 case bc :: bcs1:
-                    if owner1 `eq` bc: True
-                    else if owner2 `eq` bc: False
+                    if owner1 is bc: True
+                    else if owner2 is bc: False
                     else: precedesIn(bcs1)
                 case _: False
 
@@ -353,7 +353,7 @@ object RefChecks:
                 marked with `EnumCase`).
             """
             #[ courtesy of Checking.checkEnum ]# clazz.isAnonymousClass and clazz.owner.isTerm
-            and (clazz.owner.isAllOf(EnumCase) or (clazz.owner.name `eq` nme.DOLLAR_NEW) and clazz.owner.isAllOf(Private | Synthetic))
+            and (clazz.owner.isAllOf(EnumCase) or (clazz.owner.name is nme.DOLLAR_NEW) and clazz.owner.isAllOf(Private | Synthetic))
 
         def classErrorPositions: List[util.SrcPos] =
             """ Positions at which to report a "needs to be abstract" / "object creation
@@ -531,7 +531,7 @@ object RefChecks:
                     # restriction isLocalToBlock because companionModule fails under -from-tasty (#14508)
                     def companionBoundaryOK =
                         ob.isClass and not ob.isLocalToBlock and mb.`is`(Module)
-                        and (ob.companionModule `eq` mb.companionModule)
+                        and (ob.companionModule is mb.companionModule)
 
                     ob.isContainedIn(mb) or companionBoundaryOK  # m relaxes o's access boundary,
 

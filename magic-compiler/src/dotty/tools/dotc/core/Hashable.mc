@@ -13,7 +13,7 @@ object Hashable:
     class SomeBinderPairs(tp1: BindingType, tp2: BindingType, next: BinderPairs):
         """ A null terminated list of pairs of BindingTypes. Used for isomorphism tests."""
         @tailrec def matches(t1: Type, t2: Type): Boolean =
-            (t1 `eq` tp1) and (t2 `eq` tp2) or next != None and next.matches(t1, t2)
+            (t1 is tp1) and (t2 is tp2) or next != None and next.matches(t1, t2)
 
     type BinderPairs = SomeBinderPairs | Null
 

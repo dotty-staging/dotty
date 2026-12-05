@@ -125,7 +125,7 @@ object SepCheck:
         open def get(ref: Capability): (SrcPos, TypeRole) | Null =
             """ If `ref` is in the set, its associated source position, otherwise `null`"""
             var i := 0
-            while i < size and (refs(i) `ne` ref): i += 1
+            while i < size and (refs(i) is not ref): i += 1
             if i < size: locs(i) else: None
 
         def clashing(ref: Capability)(using Context): (SrcPos, TypeRole) | Null =

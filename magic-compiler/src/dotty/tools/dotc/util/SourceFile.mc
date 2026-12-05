@@ -38,12 +38,12 @@ open class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, c
                 except FileSystemException: ""
             )
 
-    override open def name: String = if file `eq` None: "" else: file.name
-    open val ext: FileExtension = if file `eq` None: FileExtension.Empty else: file.ext
-    override open def path: String = if file `eq` None: "" else: file.path
+    override open def name: String = if file is None: "" else: file.name
+    open val ext: FileExtension = if file is None: FileExtension.Empty else: file.ext
+    override open def path: String = if file is None: "" else: file.path
 
     @threadUnsafe lazy val pathRelativeToSourceRoot: String =
-        if file `eq` None:
+        if file is None:
             # While this should not happen, it currently does due to known definitions being loaded without a source file
             ""
         else if file.isVirtual or sourceRoot.isVirtual:
@@ -65,15 +65,15 @@ open class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, c
                 refPath.relativize(sourcePath).toString.replace(java.io.File.separatorChar, c'/')
             else: file.path
 
-    override def jfile: Optional[JFile] = if file `eq` None: Optional.empty() else: file.jfile
+    override def jfile: Optional[JFile] = if file is None: Optional.empty() else: file.jfile
 
     override open def equals(that: Any): Boolean =
-        (self `eq` that.asInstanceOf[AnyRef]) or:
+        (self is that.asInstanceOf[AnyRef]) or:
             match that:
             case (that: SourceFile): file == that.file
             case _: False
 
-    override open def hashCode: Int = if file `eq` None: 0 else: file.hashCode
+    override open def hashCode: Int = if file is None: 0 else: file.hashCode
     open def apply(idx: Int): Char = textContent().charAt(idx)
 
     open def length: Int =
@@ -81,7 +81,7 @@ open class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, c
            Note that when the source is from Tasty, textContent() could be empty even though length > 0.
            Use textContent().length to determine the length of content().
         """
-        if lineIndicesCache `ne` None: lineIndicesCache.last else: textContent().length
+        if lineIndicesCache is not None: lineIndicesCache.last else: textContent().length
 
     open def exists: Boolean = True
     """ true for all source files except `NoSource`"""
@@ -109,7 +109,7 @@ open class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, c
     private var lineIndicesCache: Array[Int] := uninitialized
 
     private def lineIndices: Array[Int] =
-        if lineIndicesCache `eq` None: lineIndicesCache := calculateLineIndicesFromContents()
+        if lineIndicesCache is None: lineIndicesCache := calculateLineIndicesFromContents()
         lineIndicesCache
 
     def initialized: Boolean = lineIndicesCache != None
@@ -171,7 +171,7 @@ open class SourceFile(val file: AbstractFile | Null, sourceRoot: AbstractFile, c
             idx += 1
         pad.result()
 
-    override open def toString: String = if file `eq` None: "<no file>" else: file.toString
+    override open def toString: String = if file is None: "<no file>" else: file.toString
 
 object SourceFile:
     witness def fromContext(using Context): SourceFile = ctx.source

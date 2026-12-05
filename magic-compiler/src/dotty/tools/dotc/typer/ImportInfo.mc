@@ -209,7 +209,7 @@ class ImportInfo(symf: Context ?=> Symbol, val selectors: List[untpd.ImportSelec
                 case Some(bv): bv
                 case `None`:
                     var c := ctx.outer
-                    while c.importInfo `eq` ctx.importInfo: c := c.outer
+                    while c.importInfo is ctx.importInfo: c := c.outer
                     cinfo = c.importInfo
                     (cinfo != None) and cinfo.featureImported(feature)(using c)
 

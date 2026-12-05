@@ -213,5 +213,5 @@ object Specialization:
         and methodSpecializedTypeParams(sym).nonEmpty
 
     def traitParamIsSpecialized(traitSym: Symbol, tParam: Symbol)(using Context) =
-        classSpecializedTypeParams(traitSym).exists(tp => tp.typeSymbol `eq` tParam)
+        classSpecializedTypeParams(traitSym).exists(tp => tp.typeSymbol is tParam)
 end Specialization

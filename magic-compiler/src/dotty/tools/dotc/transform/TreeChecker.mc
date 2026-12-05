@@ -61,7 +61,7 @@ class TreeChecker extends Phase, SymTransformer:
         sym = symd.symbol
         if (sym.isClass and not sym.isAbsent()):
             validSuperclass =
-                sym.isPrimitiveValueClass or defn.syntheticCoreClasses.contains(sym) or (sym `eq` defn.ObjectClass) or sym.isOneOf(NoSuperClassFlags) or (sym.asClass.superClass.exists)
+                sym.isPrimitiveValueClass or defn.syntheticCoreClasses.contains(sym) or (sym is defn.ObjectClass) or sym.isOneOf(NoSuperClassFlags) or (sym.asClass.superClass.exists)
                 or sym.isRefinementClass
 
             assert(validSuperclass, i"{sym} has no superclass set")
@@ -268,7 +268,7 @@ object TreeChecker:
                     assert(isValidJVMName(sym.name.encode), s"{sym.name.debugString} name is invalid on jvm")
                     match everDefinedSyms.get(sym):
                     case Some(t):
-                        if (t `ne` tree):
+                        if (t is not tree):
                             report.warning(i"symbol {sym.fullName} is defined at least twice in different parts of AST")
                     # should become an error
                     case `None`: everDefinedSyms(sym) := tree
@@ -276,7 +276,7 @@ object TreeChecker:
                     if (ctx.settings.YcheckMods.value):
                         match tree:
                         case (t: untpd.MemberDef):
-                            if (t.name `ne` sym.name):
+                            if (t.name is not sym.name):
                                 report.warning(s"symbol {sym.fullName} name doesn't correspond to AST: {t}")
                         # todo: compare trees inside annotations
                         case _: ()
@@ -490,7 +490,7 @@ object TreeChecker:
 
             # PolyFunction apply method stay structural until Erasure
             isRefinedFunctionApply =
-                (tree.name `eq` nme.apply) and tree.qualifier.typeOpt.derivesFrom(defn.PolyFunctionClass)
+                (tree.name is nme.apply) and tree.qualifier.typeOpt.derivesFrom(defn.PolyFunctionClass)
 
             # Outer selects are pickled specially so don't require a symbol
             isOuterSelect = tree.name.`is`(OuterSelectName)
@@ -653,7 +653,7 @@ object TreeChecker:
                 i"param mismatch for {sym.showLocated}:\n           |defined in tree  = {layout(defParamss)}\n           |stored in symbol = {layout(sym.rawParamss)}"
             )
             withDefinedSyms(ddef.paramss.flatten):
-                if (not sym.isClassConstructor and not (sym.name `eq` nme.STATIC_CONSTRUCTOR)):
+                if (not sym.isClassConstructor and not (sym.name is nme.STATIC_CONSTRUCTOR)):
                     assert(isValidJVMMethodName(sym.name.encode), s"{sym.name.debugString} name is invalid on jvm")
                 ddef.termParamss.foreach:
                     _.foreach: vparam =>
@@ -730,7 +730,7 @@ object TreeChecker:
 
         override def typedWhileDo(tree: untpd.WhileDo)(using Context): Tree =
             assert(
-                (tree.cond `ne` EmptyTree) or ctx.phase.refChecked,
+                (tree.cond is not EmptyTree) or ctx.phase.refChecked,
                 i"invalid empty condition in while at {tree}"
             )
             super.typedWhileDo(tree)
@@ -868,7 +868,7 @@ object TreeChecker:
 
         private def checkType(tp1: Type, tp2: Type, tree: untpd.Tree, step: String)(using Context) =
             # Accept NoType <:< NoType as true
-            assert((tp1 `eq` tp2) or (tp1 <:< tp2), local:
+            assert((tp1 is tp2) or (tp1 <:< tp2), local:
                 mismatch = TypeMismatch(tp1, tp2, `None`)
                 i"|Type Mismatch (while checking {step}):\n            |Position: {tree.srcPos.sourcePos.showLineColumn}\n            |{mismatch.message}{mismatch.explanation}\n            |tree = {tree} {tree.className}".stripMargin
             )
@@ -918,5 +918,5 @@ object TreeChecker:
             previousSubPhases = previousPhases(subPhases.toList)
             if (previousSubPhases.length == subPhases.length): previousSubPhases ::: previousPhases(phases1)
             else: previousSubPhases
-        case phase :: phases1 if phase `ne` ctx.phase: phase :: previousPhases(phases1)
+        case phase :: phases1 if phase is not ctx.phase: phase :: previousPhases(phases1)
         case _: Nil

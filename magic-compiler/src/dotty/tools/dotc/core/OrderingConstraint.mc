@@ -64,7 +64,7 @@ object OrderingConstraint:
             """
             var es := entries(current, poly)
             # TODO: investigate why flow typing is not working on `es`
-            if (es != None and (es.nn(idx) `eq` entry)): current
+            if (es != None and (es.nn(idx) is entry)): current
             else:
                 result =
                     if (es == None):
@@ -72,7 +72,7 @@ object OrderingConstraint:
                         updateEntries(current, poly, es.nn)
                     else:
                         prev_es = entries(prev, poly)
-                        if (prev_es == None or (es.nn `ne` prev_es)): current  # can re-use existing entries array.
+                        if (prev_es == None or (es.nn is not prev_es)): current  # can re-use existing entries array.
                         else:
                             es := es.nn.clone
                             updateEntries(current, poly, es.nn)
@@ -189,7 +189,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         origin = tvar.origin
         entries = boundsMap(origin.binder)
         pnum = origin.paramNum
-        entries != None and isBounds(entries(pnum)) and (typeVar(entries, pnum) `eq` tvar)
+        entries != None and isBounds(entries(pnum)) and (typeVar(entries, pnum) is tvar)
 
     # ---------- Dependency handling ----------------------------------------------
 
@@ -310,7 +310,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
         val seen = mutable.Set.empty[LazyRef]
 
         override protected def hasBounds(param: TypeParamRef) =
-            (param `eq` ignoreBinding) or super.hasBounds(param)
+            (param is ignoreBinding) or super.hasBounds(param)
 
         def update(deps: ReverseDeps, referenced: TypeParamRef): ReverseDeps =
             prev = deps.at(referenced)
@@ -356,7 +356,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                 @return true iff the delta strategy succeeded, false if it failed in which case
                         the constraint is left unchanged.
             """
-            if bound `eq` prevBound: baseCase
+            if bound is prevBound: baseCase
             else:
                 match bound:
                 case (bound: AndOrType):
@@ -496,29 +496,29 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             case (tp: AndOrType):
                 r1 = recur(tp.tp1)
                 r2 = recur(tp.tp2)
-                if (r1 `eq` tp.tp1) and (r2 `eq` tp.tp2): tp
+                if (r1 is tp.tp1) and (r2 is tp.tp2): tp
                 else:
                     tp.matchWith:
                         case (tp: OrType): TypeComparer.lub(r1, r2, isSoft = tp.isSoft)
                         case _: r1 & r2
             case (tp: TypeParamRef):
-                if tp `eq` param: if isUpper: defn.AnyType else: defn.NothingType
+                if tp is param: if isUpper: defn.AnyType else: defn.NothingType
                 else:
                     match entry(tp):
                     case NoType: tp
-                    case TypeBounds(lo, hi): if lo `eq` hi: recur(lo) else: tp
+                    case TypeBounds(lo, hi): if lo is hi: recur(lo) else: tp
                     case inst: recur(inst)
             case (tp: TypeVar):
                 underlying1 = recur(tp.underlying)
-                if underlying1 `ne` tp.underlying: underlying1 else: tp
+                if underlying1 is not tp.underlying: underlying1 else: tp
             case CapturingType(parent, refs): tp.derivedCapturingType(recur(parent), refs)
             case FlexibleType(hi) as tp: tp.derivedFlexibleType(recur(hi))
             case (tp: AnnotatedType): tp.derivedAnnotatedType(recur(tp.parent), tp.annot)
             case _:
                 tp1 = tp.dealiasKeepAnnots
-                if tp1 `ne` tp:
+                if tp1 is not tp:
                     tp2 = recur(tp1)
-                    if tp2 `ne` tp1: tp2 else: tp
+                    if tp2 is not tp1: tp2 else: tp
                 else: tp
 
         recur(bound)
@@ -550,7 +550,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                 if unifying:
                     # Since param2 <:< param1 already holds now, filter out param1 to avoid adding
                     #   duplicated orderings.
-                    filtered = up.filterNot(_ `eq` param1)
+                    filtered = up.filterNot(_ is param1)
                     # Only add bounds for param2 if it will be kept in the constraint after unification.
                     if direction == KeepParam2: param2 :: filtered else: filtered
                 else: param2 :: up
@@ -560,7 +560,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                 if unifying:
                     # Similarly, filter out param2 from lowerly-ordered parameters
                     #   to avoid duplicated orderings.
-                    filtered = lower.filterNot(_ `eq` param2)
+                    filtered = lower.filterNot(_ is param2)
                     # Only add bounds for param1 if it will be kept in the constraint after unification.
                     if direction == KeepParam1: param1 :: filtered else: filtered
                 else: param1 :: lower
@@ -623,7 +623,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
             def mapReplacedTypeVarTo(to: Type) =
                 new TypeMap:
-                    override def apply(t: Type): Type = if (t `eq` replacedTypeVar) and t.exists: to else: mapOver(t)
+                    override def apply(t: Type): Type = if (t is replacedTypeVar) and t.exists: to else: mapOver(t)
 
             coDepsOfParam = coDeps.at(param)
             contraDepsOfParam = contraDeps.at(param)
@@ -633,7 +633,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             # dependency adjustment, we need to pretend that `param` is still unbound.
             # We achieve that by passing a `ignoreBinding = param` to `adjustDeps` below.
 
-            def removeParamFrom(ps: List[TypeParamRef]) = ps.filterConserve(param `ne` _)
+            def removeParamFrom(ps: List[TypeParamRef]) = ps.filterConserve(param is not _)
             for lo in lower(param): current := upperLens.map(self, current, lo, removeParamFrom)
             for hi in upper(param): current := lowerLens.map(self, current, hi, removeParamFrom)
 
@@ -664,7 +664,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
                         # An example where this happens is if `replace` is called from unify.
                         newDepEntry := mapReplacedTypeVarTo(replacement)(newDepEntry)
                 case _: ()
-                if oldDepEntry `ne` newDepEntry:
+                if oldDepEntry is not newDepEntry:
                     current.adjustDeps(newDepEntry, oldDepEntry, other, ignoreBinding = param)
             end replaceParamIn
 
@@ -699,8 +699,8 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
     def remove(pt: TypeLambda)(using Context): This =
         def removeFromOrdering(po: ParamOrdering) =
             def removeFromBoundss(key: TypeLambda, bndss: Array[List[TypeParamRef]]): Array[List[TypeParamRef]] =
-                bndss1 = bndss.map(_.filterConserve(_.binder `ne` pt))
-                if (bndss.corresponds(bndss1)(_ `eq` _)): bndss else: bndss1
+                bndss1 = bndss.map(_.filterConserve(_.binder is not pt))
+                if (bndss.corresponds(bndss1)(_ is _)): bndss else: bndss1
 
             po.remove(pt).mapValuesNow(removeFromBoundss)
 
@@ -725,7 +725,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
     # to check the first one to find out if some of them are different.
     def hasConflictingTypeVarsFor(tl: TypeLambda, that: Constraint): Boolean =
         contains(tl) and that.contains(tl)
-        and (self.typeVarOfParam(tl.paramRefs(0)) `ne` that.typeVarOfParam(tl.paramRefs(0)))
+        and (self.typeVarOfParam(tl.paramRefs(0)) is not that.typeVarOfParam(tl.paramRefs(0)))
 
     def subst(`from`: TypeLambda, to: TypeLambda)(using Context): OrderingConstraint =
         def swapKey[T](m: ArrayValuedMap[T]) =
@@ -772,15 +772,15 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
             match tp:
             case (tp: AndOrType): occurs(tp.tp1) or occurs(tp.tp2)
             case (tp: TypeParamRef):
-                (tp `eq` param) or entry(tp).matchWith:
+                (tp is param) or entry(tp).matchWith:
                     case NoType: False
-                    case TypeBounds(lo, hi): (lo `eq` hi) and occurs(lo)
+                    case TypeBounds(lo, hi): (lo is hi) and occurs(lo)
                     case inst: occurs(inst)
             case (tp: TypeVar): occurs(tp.underlying)
             case TypeBounds(lo, hi): occurs(lo) or occurs(hi)
             case _:
                 tp1 = tp.dealias
-                (tp1 `ne` tp) and occurs(tp1)
+                (tp1 is not tp) and occurs(tp1)
 
         occurs(inst)
     end occursAtToplevel
@@ -848,7 +848,7 @@ class OrderingConstraint(private val boundsMap: ParamBounds, private val lowerMa
 
                 def traverse(t: Type): Unit =
                     match t:
-                    case (param: TypeParamRef) if param `ne` srcParam:
+                    case (param: TypeParamRef) if param is not srcParam:
                         def check(deps: ReverseDeps, directDeps: List[TypeParamRef], depsName: String) =
                             assert(
                                 deps.at(param).contains(srcParam) or directDeps.contains(srcParam),

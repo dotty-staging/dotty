@@ -45,14 +45,14 @@ class PluginsTest:
             override val runsAfter = Set(classOf[P3d].getName)
 
         updatedPlan = Plugins.schedule(basicPlan, M1 :: Nil)
-        assert(updatedPlan(3)(0) `eq` M1)
+        assert(updatedPlan(3)(0) is M1)
 
     @Test def insertBefore =
         object ConstFold extends TestPhase:
             override val runsBefore = Set(classOf[P7].getName)
 
         updatedPlan = Plugins.schedule(basicPlan, ConstFold :: Nil)
-        assert(updatedPlan(6)(0) `eq` ConstFold)
+        assert(updatedPlan(6)(0) is ConstFold)
 
     @Test def insertBeforeAfter =
         object ConstFold extends TestPhase:
@@ -61,7 +61,7 @@ class PluginsTest:
 
         # prefers the runsBefore
         updatedPlan = Plugins.schedule(basicPlan, ConstFold :: Nil)
-        assert(updatedPlan(6)(0) `eq` ConstFold)
+        assert(updatedPlan(6)(0) is ConstFold)
 
     @Test def constraintUnsatisfiable =
         object ConstFold extends TestPhase:
@@ -84,12 +84,12 @@ class PluginsTest:
 
         # M1 inserted to plan first
         updatedPlan1 = Plugins.schedule(basicPlan, M1 :: M2 :: Nil)
-        assert(updatedPlan1(6)(0) `eq` M1)
-        assert(updatedPlan1(7)(0) `eq` M2)
+        assert(updatedPlan1(6)(0) is M1)
+        assert(updatedPlan1(7)(0) is M2)
         # M2 inserted to plan first
         updatedPlan2 = Plugins.schedule(basicPlan, M2 :: M1 :: Nil)
-        assert(updatedPlan2(6)(0) `eq` M1)
-        assert(updatedPlan2(7)(0) `eq` M2)
+        assert(updatedPlan2(6)(0) is M1)
+        assert(updatedPlan2(7)(0) is M2)
 
     @Test def orderingTwoPlugins2 =
         object M1 extends TestPhase:
@@ -101,12 +101,12 @@ class PluginsTest:
 
         # M1 inserted to plan first
         updatedPlan1 = Plugins.schedule(basicPlan, M1 :: M2 :: Nil)
-        assert(updatedPlan1(4)(0) `eq` M1)
-        assert(updatedPlan1(3)(0) `eq` M2)
+        assert(updatedPlan1(4)(0) is M1)
+        assert(updatedPlan1(3)(0) is M2)
         # M2 inserted to plan first
         updatedPlan2 = Plugins.schedule(basicPlan, M2 :: M1 :: Nil)
-        assert(updatedPlan2(4)(0) `eq` M1)
-        assert(updatedPlan2(3)(0) `eq` M2)
+        assert(updatedPlan2(4)(0) is M1)
+        assert(updatedPlan2(3)(0) is M2)
 
     @Test def orderingTwoPlugins3 =
         object M1 extends TestPhase:
@@ -119,12 +119,12 @@ class PluginsTest:
 
         # M1 inserted to plan first
         updatedPlan1 = Plugins.schedule(basicPlan, M1 :: M2 :: Nil)
-        assert(updatedPlan1(7)(0) `eq` M1)
-        assert(updatedPlan1(4)(0) `eq` M2)
+        assert(updatedPlan1(7)(0) is M1)
+        assert(updatedPlan1(4)(0) is M2)
         # M2 inserted to plan first
         updatedPlan2 = Plugins.schedule(basicPlan, M2 :: M1 :: Nil)
-        assert(updatedPlan2(7)(0) `eq` M1)
-        assert(updatedPlan2(4)(0) `eq` M2)
+        assert(updatedPlan2(7)(0) is M1)
+        assert(updatedPlan2(4)(0) is M2)
 
     @Test def orderingTwoPlugins4 =
         object M1 extends TestPhase:
@@ -137,12 +137,12 @@ class PluginsTest:
 
         # M1 inserted to plan first
         updatedPlan1 = Plugins.schedule(basicPlan, M1 :: M2 :: Nil)
-        assert(updatedPlan1(4)(0) `eq` M1)
-        assert(updatedPlan1(5)(0) `eq` M2)
+        assert(updatedPlan1(4)(0) is M1)
+        assert(updatedPlan1(5)(0) is M2)
         # M2 inserted to plan first
         updatedPlan2 = Plugins.schedule(basicPlan, M2 :: M1 :: Nil)
-        assert(updatedPlan2(4)(0) `eq` M1)
-        assert(updatedPlan2(5)(0) `eq` M2)
+        assert(updatedPlan2(4)(0) is M1)
+        assert(updatedPlan2(5)(0) is M2)
 
     @Test def orderingTransitive =
         object M1 extends TestPhase:
@@ -159,14 +159,14 @@ class PluginsTest:
 
         # M1 inserted to plan first
         updatedPlan1 = Plugins.schedule(basicPlan, M1 :: M2 :: M3 :: Nil)
-        assert(updatedPlan1(3)(0) `eq` M1)
-        assert(updatedPlan1(4)(0) `eq` M2)
-        assert(updatedPlan1(5)(0) `eq` M3)
+        assert(updatedPlan1(3)(0) is M1)
+        assert(updatedPlan1(4)(0) is M2)
+        assert(updatedPlan1(5)(0) is M3)
         # M2 inserted to plan first
         updatedPlan2 = Plugins.schedule(basicPlan, M2 :: M1 :: M3 :: Nil)
-        assert(updatedPlan1(3)(0) `eq` M1)
-        assert(updatedPlan1(4)(0) `eq` M2)
-        assert(updatedPlan1(5)(0) `eq` M3)
+        assert(updatedPlan1(3)(0) is M1)
+        assert(updatedPlan1(4)(0) is M2)
+        assert(updatedPlan1(5)(0) is M3)
 
     @Test def deterministic =
         object M1 extends TestPhase:
@@ -178,8 +178,8 @@ class PluginsTest:
             override val runsBefore = Set(classOf[P7].getName, classOf[P8].getName)
 
         updatedPlan1 = Plugins.schedule(basicPlan, M1 :: M2 :: Nil)
-        assert(updatedPlan1(6)(0) `eq` M1)
-        assert(updatedPlan1(7)(0) `eq` M2)
+        assert(updatedPlan1(6)(0) is M1)
+        assert(updatedPlan1(7)(0) is M2)
         updatedPlan2 = Plugins.schedule(basicPlan, M2 :: M1 :: Nil)
-        assert(updatedPlan1(6)(0) `eq` M1)
-        assert(updatedPlan1(7)(0) `eq` M2)
+        assert(updatedPlan1(6)(0) is M1)
+        assert(updatedPlan1(7)(0) is M2)

@@ -46,13 +46,13 @@ object SpaceEngine:
                 sps = spaces.mapconserve(simplify)
                 if sps.contains(Empty): Empty
                 else if decompose(tp).isEmpty: Empty
-                else if sps `eq` spaces: space
+                else if sps is spaces: space
                 else: Prod(tp, fun, sps)
             case Or(spaces):
                 spaces2 = spaces.map(simplify).filter(_ != Empty)
                 if spaces2.isEmpty: Empty
                 else if spaces2.lengthIs == 1: spaces2.head
-                else if spaces2.corresponds(spaces)(_ `eq` _): space
+                else if spaces2.corresponds(spaces)(_ is _): space
                 else: Or(spaces2)
             case (typ: Typ):
                 if decompose(typ).isEmpty: Empty
@@ -94,7 +94,7 @@ object SpaceEngine:
         if (spaces.lengthCompare(1) <= 0 or spaces.lengthCompare(10) >= 0): spaces
         else:
             res =
-                spaces.map(sp => (sp, spaces.filter(_ `ne` sp))).find:
+                spaces.map(sp => (sp, spaces.filter(_ is not sp))).find:
                     case (sp, sps): isSubspace(sp, Or(LazyList(*sps)))
 
             if (res.isEmpty): spaces else: res.get._2
@@ -125,7 +125,7 @@ object SpaceEngine:
 
             a2 = simplify(a)
             b2 = simplify(b)
-            if (a `ne` a2) or (b `ne` b2): isSubspace(a2, b2)
+            if (a is not a2) or (b is not b2): isSubspace(a2, b2)
             else:
                 match (a, b):
                 case (Empty, _): True
@@ -149,8 +149,8 @@ object SpaceEngine:
         trace(i"intersect({a} & {b})"):
             match (a, b):
             case (Empty, _) | (_, Empty): Empty
-            case (_, Or(ss)): Or(ss.map(intersect(a, _)).filter(_ `ne` Empty))
-            case (Or(ss), _): Or(ss.map(intersect(_, b)).filter(_ `ne` Empty))
+            case (_, Or(ss)): Or(ss.map(intersect(a, _)).filter(_ is not Empty))
+            case (Or(ss), _): Or(ss.map(intersect(_, b)).filter(_ is not Empty))
             case (Typ(tp1, _) as a, Typ(tp2, _) as b):
                 if isSubType(tp1, tp2): a
                 else if isSubType(tp2, tp1): b
@@ -407,7 +407,7 @@ object SpaceEngine:
             Prod(consTp, unapplyTp, project(pat) :: acc :: Nil)
 
     def isPrimToBox(tp: Type, pt: Type)(using Context): Boolean =
-        tp.isPrimitiveValueType and (defn.boxedType(tp).classSymbol `eq` pt.classSymbol)
+        tp.isPrimitiveValueType and (defn.boxedType(tp).classSymbol is pt.classSymbol)
 
     def isSubType(tp1: Type, tp2: Type)(using Context): Boolean =  # See isTupleXXLExtract, fixes TupleXXL parameter type
         """ Is `tp1` a subtype of `tp2`?"""
@@ -550,7 +550,7 @@ object SpaceEngine:
                     List(ConstantType(Constant(True)), ConstantType(Constant(False)))
                 case tp if tp.isRef(defn.UnitClass): ConstantType(Constant(())) :: Nil
                 case NamedType(Parts(parts), _) as tp:
-                    if parts.exists(_ `eq` tp): ListOfNoType else: parts.map(tp.derivedSelect)
+                    if parts.exists(_ is tp): ListOfNoType else: parts.map(tp.derivedSelect)
                 case (_: SingletonType): ListOfNoType
                 case tp if tp.classSymbol.isAllOf(JavaEnum): tp.classSymbol.children.map(_.termRef)
                 # the class of a java enum value is the enum class, so this must follow SingletonType to not loop infinitely
@@ -590,7 +590,7 @@ object SpaceEngine:
 
                     def getChildren(sym: Symbol): List[Symbol] =  # i3145: sealed trait Baz, val x = new Baz {}, Baz.children returns Baz...  # TupleN and TupleXXL classes are used for Tuple, but they aren't Tuple's children
                         sym.children.flatMap: child =>
-                            if child `eq` sym: List(sym)
+                            if child is sym: List(sym)
                             else if tp.classSymbol == defn.TupleClass or tp.classSymbol == defn.NonEmptyTupleClass: List(child)
                             else if child.`is`(Sealed) and child.isOneOf(AbstractOrTrait): getChildren(child)
                             else: List(child)
@@ -758,7 +758,7 @@ object SpaceEngine:
                     else if tp.classSymbol.isJavaRecord:
                         tp.typeConstructor.show + params.map(doShow(_)).mkString("(", ", ", ")")
                     else:
-                        isUnapplySeq = fun.symbol.name `eq` nme.unapplySeq
+                        isUnapplySeq = fun.symbol.name is nme.unapplySeq
                         paramsStr = params.map(doShow(_, flattenList = isUnapplySeq)).mkString("(", ", ", ")")
 
                         prefix =

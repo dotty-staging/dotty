@@ -95,7 +95,7 @@ object Scala2Unpickler:
             .runtimeChecked
 
         ost =
-            if (selfInfo `eq` NoType) and denot.`is`(ModuleClass):
+            if (selfInfo is NoType) and denot.`is`(ModuleClass):
                 sourceModule =
                     denot.sourceModule.orElse:
                         # For non-toplevel modules, `sourceModule` won't be set when completing
@@ -284,9 +284,9 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             entry. Restore <code>readIndex</code> afterwards.
         """
         var r := entries(i)
-        if (r `eq` None):
+        if (r is None):
             r := atReadPos(index(i), op)
-            assert(entries(i) `eq` None, entries(i))
+            assert(entries(i) is None, entries(i))
             entries(i) := r
         r.asInstanceOf[T]
 
@@ -461,7 +461,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
             # to be created, even if it does not do anything, and hence causes not have the NoInits flag.
             # We override this for Product so that cases classes can be pure.
             # A full solution requires that we compile Product with Scala 3 in the future.
-            if (owner == defn.ScalaPackageClass and (name `eq` tpnme.Product)): denot.setFlag(NoInits)
+            if (owner == defn.ScalaPackageClass and (name is tpnme.Product)): denot.setFlag(NoInits)
             denot.setPrivateWithin(privateWithin)
             denot.info := completer
             denot.symbol
@@ -645,7 +645,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
         private def loadTypeParams()(using Context) =
             atReadPos(index(infoRef), () => readTypeParams()(using ctx))
 
-        def areParamsInitialized: Boolean = myTypeParams `ne` None
+        def areParamsInitialized: Boolean = myTypeParams is not None
         """ Have the type params of this class already been unpickled?"""
 
         open def init()(using Context): List[TypeSymbol] =
@@ -716,7 +716,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
                 case _: tp.derivedRefinedType(parent = parent1)
             case AppliedType(tycon, args) as tp:
                 tycon1 = tycon.safeDealias
-                if (tycon1 `ne` tycon): elim(tycon1.appliedTo(args))
+                if (tycon1 is not tycon): elim(tycon1.appliedTo(args))
                 else: tp.derivedAppliedType(tycon, args.map(mapArg))
             case (tp: AndOrType):
                 # scalajs.js.|.UnionOps has a type parameter upper-bounded by `_ | _`
@@ -832,7 +832,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
 
             result = maker.fromSymbols(params, restpe)
             match result.resType:
-            case (restpe1: MethodType) if restpe1 `ne` restpe:
+            case (restpe1: MethodType) if restpe1 is not restpe:
                 prevResParams = paramsOfMethodType.remove(restpe)
                 if prevResParams != None: paramsOfMethodType.put(restpe1, prevResParams)
             case _: ()
@@ -899,11 +899,11 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
     protected def readSymbolRef()(using Context): Symbol =  #OPT inlined from: at(readNat(), readSymbol) to save on closure creation
         i = readNat()
         var r := entries(i)
-        if (r `eq` None):
+        if (r is None):
             savedIndex = readIndex
             readIndex := index(i)
             r := readSymbol()
-            assert(entries(i) `eq` None, entries(i))
+            assert(entries(i) is None, entries(i))
             entries(i) := r
             readIndex := savedIndex
         r.asInstanceOf[Symbol]

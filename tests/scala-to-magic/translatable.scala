@@ -568,3 +568,14 @@ object PairWithPartialFunction {
   )
   val pair = 1 -> 2
 }
+
+object ReferenceComparisons {
+  def f(x: AnyRef, y: AnyRef, b: Boolean) = {
+    val a = x eq y
+    val c = x ne null
+    val d = !(x eq y) && b
+    val e = (x eq y) == b
+    val g = x.toString + "a" eq y
+    (a, c, d, e, g)
+  }
+}

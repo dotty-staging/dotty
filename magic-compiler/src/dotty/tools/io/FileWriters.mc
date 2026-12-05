@@ -192,7 +192,7 @@ object FileWriters:
                             )
                 builtPaths.put(baseDir, TRUE)
                 var current := parent
-                while ((current `ne` None) and (None `ne` builtPaths.put(current, TRUE))):
+                while ((current is not None) and (None is not builtPaths.put(current, TRUE))):
                     current := current.getParent
             checkName(filePath.getFileName)
 

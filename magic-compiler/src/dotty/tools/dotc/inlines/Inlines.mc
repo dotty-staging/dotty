@@ -182,7 +182,7 @@ object Inlines:
                 new TreeTypeMap(treeMap = local:
                     case (tree: InferredTypeTree):
                         stripped = stripRetains(tree.tpe)
-                        if stripped `ne` tree.tpe: tree.withType(stripped) else: tree
+                        if stripped is not tree.tpe: tree.withType(stripped) else: tree
                     case tree: tree
                 )
 
@@ -943,7 +943,7 @@ object Inlines:
                     # in the type map but need to also map the tree reference.
                     # See tests/pos/specialized-trait-inlining-causes-implementation-required-loop-bad.scala.
                     mapped = inlinerTypeMap(ident.tpe)
-                    if mapped `ne` ident.tpe: TypeTree(mapped).withSpan(ident.span) else: ident
+                    if mapped is not ident.tpe: TypeTree(mapped).withSpan(ident.span) else: ident
                 case tree: tree
 
         override protected val inlinerTypeMap: InlinerTypeMap = InlineTraitTypeMap()

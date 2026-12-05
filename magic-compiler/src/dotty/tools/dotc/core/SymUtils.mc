@@ -32,7 +32,7 @@ open class SymUtils:
             else:
                 def recur(bcs: List[ClassSymbol], acc: List[ClassSymbol]): List[ClassSymbol] =
                     match bcs:
-                    case bc :: bcs1: if bc `eq` superCls: acc else: recur(bcs1, bc :: acc)
+                    case bc :: bcs1: if bc is superCls: acc else: recur(bcs1, bc :: acc)
                     case nil: acc
 
                 recur(baseClasses.tail, Nil)
@@ -75,7 +75,7 @@ open class SymUtils:
         def isDerivedValueClass(using Context): Boolean =
             _self_.isClass and:
                 d = _self_.denot
-                not d.isRefinementClass and d.isValueClass and (d.initial.symbol `ne` defn.AnyValClass) and #[ Compare the initial symbol because AnyVal does not exist after erasure ]# (d.initial.symbol `ne` defn.NullClass)
+                not d.isRefinementClass and d.isValueClass and (d.initial.symbol is not defn.AnyValClass) and #[ Compare the initial symbol because AnyVal does not exist after erasure ]# (d.initial.symbol is not defn.NullClass)
                 and not d.isPrimitiveValueClass
 
         def isContextBoundCompanion(using Context): Boolean =
@@ -244,7 +244,7 @@ open class SymUtils:
             """ Apply symbol/symbol substitution to this symbol"""
             @tailrec def loop(`from`: List[Symbol], to: List[Symbol]): Symbol =
                 if (`from`.isEmpty): _self_
-                else if (_self_ `eq` `from`.head): to.head
+                else if (_self_ is `from`.head): to.head
                 else: loop(`from`.tail, to.tail)
 
             loop(`from`, to)
@@ -323,7 +323,7 @@ open class SymUtils:
 
             not isAccessible(_self_.owner, cls)
 
-        def hasAnonymousChild(using Context): Boolean = _self_.children.exists(_ `eq` _self_)
+        def hasAnonymousChild(using Context): Boolean = _self_.children.exists(_ is _self_)
 
         def isLocalToBlock(using Context): Boolean =
             """ Is this symbol directly owner by a term symbol, i.e., is it local to a block?"""

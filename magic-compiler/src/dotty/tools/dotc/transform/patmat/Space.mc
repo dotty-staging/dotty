@@ -64,7 +64,7 @@ sealed trait Space extends Showable:
         a = self
         a2 = a.simplify
         b2 = b.simplify
-        if (a `ne` a2) or (b `ne` b2): a2.isSubspace(b2)
+        if (a is not a2) or (b is not b2): a2.isSubspace(b2)
         else if a == Empty: True
         else if b == Empty: False
         else: ctx.property(IsSubspaceCacheKey).get.getOrElseUpdate((a, b), computeIsSubspace(a, b))

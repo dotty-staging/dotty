@@ -30,4 +30,4 @@ class PureStats extends MiniPhase:
                 case stat if not stat.symbol.isConstructor and isPureExpr(stat): EmptyTree
                 case stat: stat
 
-        if stats `eq` tree.stats: tree else: cpy.Block(tree)(Trees.flatten(stats), tree.expr)
+        if stats is tree.stats: tree else: cpy.Block(tree)(Trees.flatten(stats), tree.expr)

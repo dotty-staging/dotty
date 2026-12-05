@@ -413,7 +413,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                     match tree.rhs:
                     case closureDef(mdef) if not tree.symbol.isAnonymousFunction or closuresNeedingExplicify.remove(tree.symbol):  # (2)  # (3)
                         tpe1 = makeFormalsDeclared(tpt.tpe, tree.rhs)
-                        if tpe1 `ne` tpt.tpe: TypeTree(tpe1, inferred = True).withSpan(tree.span).withAttachmentsFrom(tpt)
+                        if tpe1 is not tpt.tpe: TypeTree(tpe1, inferred = True).withSpan(tree.span).withAttachmentsFrom(tpt)
                         else: tpt
                     case _: tpt
             case tpt: tpt
@@ -679,7 +679,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
                                 # of the class.
                                 illegalRefs =
                                     parent.tpe.dealias.stripRefinement.namedPartsWith: p =>
-                                        p.symbol.`is`(ParamAccessor) and (p.symbol.owner `eq` sym)
+                                        p.symbol.`is`(ParamAccessor) and (p.symbol.owner is sym)
 
                                 if illegalRefs.nonEmpty:
                                     report.error(
@@ -820,7 +820,7 @@ class PostTyper extends MacroTransform, InfoTransformer:
             case Some(args) if parents1.head.typeSymbol == defn.ObjectClass:
                 parents1 := defn.AbstractFunctionClass(1).typeRef.appliedTo(args) :: parents1.tail
             case _: ()
-            if parents1 `ne` info.parents: info.derivedClassInfo(declaredParents = parents1) else: tp
+            if parents1 is not info.parents: info.derivedClassInfo(declaredParents = parents1) else: tp
         case _: tp
 
     private def argTypeOfCaseClassThatNeedsAbstractFunction1(sym: Symbol)(using Context): Option[List[Type]] =

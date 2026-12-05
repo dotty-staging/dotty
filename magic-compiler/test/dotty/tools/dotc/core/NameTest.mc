@@ -8,7 +8,7 @@ class NameTest:
     @Test def test(): Unit =
         n = termName("hello")
         tn = n.toTypeName
-        assert(tn.toTermName `eq` n)
+        assert(tn.toTermName is n)
         assertFalse(n == tn)
-        assertFalse(n `eq` tn)
+        assertFalse(n is tn)
         assertFalse(n == EmptyTermName)

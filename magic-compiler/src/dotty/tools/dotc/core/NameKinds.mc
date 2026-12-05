@@ -78,7 +78,7 @@ object NameKinds:
         def unapply(name: DerivedName): Option[TermName] =
             """ Extractor operation for names of this kind"""
             # `eq` since `Info` has no `equals` override; avoids the virtual dispatch on this hot path
-            if name.info `eq` info: Some(name.underlying) else: `None`
+            if name.info is info: Some(name.underlying) else: `None`
 
         simpleNameKinds(tag) := (self: @unchecked)
 
@@ -402,7 +402,7 @@ object NameKinds:
     object SignedName extends NameKind(SIGNED):
         """ A name together with a signature. Used in Tasty trees."""
         case class SignedInfo(sig: Signature, target: TermName) extends Info:
-            assert(sig `ne` Signature.NotAMethod)
+            assert(sig is not Signature.NotAMethod)
 
             override def toString: String =
                 targetStr = if target.isEmpty: "" else: s" @{target}"

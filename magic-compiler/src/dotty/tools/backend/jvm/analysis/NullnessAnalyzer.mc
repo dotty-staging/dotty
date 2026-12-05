@@ -72,11 +72,11 @@ object NullnessAnalyzer:
         """
 
         def merge(other: NullnessValue): NullnessValue =
-            if (self `eq` other): self
-            else if (self `eq` UnknownValue2): self
+            if (self is other): self
+            else if (self is UnknownValue2): self
             else: UnknownValue1
 
-        override def equals(other: Any): Boolean = self `eq` other.asInstanceOf[Object]
+        override def equals(other: Any): Boolean = self is other.asInstanceOf[Object]
 
         def invert: NullnessValue =
             if (self == NullValue): NotNullValue

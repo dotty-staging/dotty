@@ -41,12 +41,12 @@ class BetaReduce extends MiniPhase:
 
     override open def transformApply(app: Apply)(using Context): Tree =
         app1 = BetaReduce(app)
-        if app1 `ne` app: report.log(i"beta reduce {app} -> {app1}")
+        if app1 is not app: report.log(i"beta reduce {app} -> {app1}")
         app1
 
     override open def transformTypeApply(app: TypeApply)(using Context): Tree =
         app1 = BetaReduce(app)
-        if app1 `ne` app: report.log(i"beta reduce {app} -> {app1}")
+        if app1 is not app: report.log(i"beta reduce {app} -> {app1}")
         app1
 
 object BetaReduce:
@@ -101,7 +101,7 @@ object BetaReduce:
 
         match tree:
         case Apply(Select(fn, nme.apply), args) if defn.isFunctionNType(fn.tpe): reduce(fn, args)
-        case TypeApply(Select(fn, nme.apply), targs) if fn.tpe.typeSymbol `eq` defn.PolyFunctionClass:
+        case TypeApply(Select(fn, nme.apply), targs) if fn.tpe.typeSymbol is defn.PolyFunctionClass:
             reduce(fn, targs)
         case _: tree
 

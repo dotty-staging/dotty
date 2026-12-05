@@ -18,7 +18,7 @@ class TreeTransformerTest extends DottyTest:
 
             transformer = new MegaPhase(Array(new EmptyTransform))
             transformed = transformer.transformUnit(tree)
-            Assert.assertTrue("returns same tree if unmodified", tree `eq` transformed)
+            Assert.assertTrue("returns same tree if unmodified", tree is transformed)
 
     # Disabled, awaiting resolution. @Test
     def canReplaceConstant: Unit =

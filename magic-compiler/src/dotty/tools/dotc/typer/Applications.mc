@@ -378,7 +378,7 @@ object Applications:
         getterName = DefaultGetterName(getterPrefix, idx)
         if receiver.isEmpty:
             def findGetter(cx: Context): Tree =
-                if cx `eq` NoContext: EmptyTree
+                if cx is NoContext: EmptyTree
                 else if cx.scope != cx.outer.scope and cx.denotNamed(meth.name).hasAltWith(_.symbol == meth):
                     denot = cx.denotNamed(getterName)
                     if denot.exists: ref(TermRef(cx.owner.thisType, getterName, denot)) else: findGetter(cx.outer)
@@ -988,7 +988,7 @@ trait Applications extends Compatibility:
                 isCompatible(argtpe, formal) or wildcardArgOK or (not formal.isRef(defn.PartialFunctionClass) or ctx.mode.`is`(Mode.ImplicitsEnabled)) and SAMargOK or argMatch == ArgMatch.CompatibleCAP and:
                     argtpe1 = argtpe.widen
                     captured = captureWildcardsCompat(argtpe1, formal.widenExpr)
-                    captured `ne` argtpe1
+                    captured is not argtpe1
 
         protected def argType(arg: Arg, formal: Type): Type
         """ The type of the given argument"""
@@ -1053,7 +1053,7 @@ trait Applications extends Compatibility:
 
             args1 = args.mapConserve(wrapSpread)
             seqLit = SeqLiteral(args1, elemtpt)
-            if args1 `ne` args: seqLit.putAttachment(HasSpreads, ())
+            if args1 is not args: seqLit.putAttachment(HasSpreads, ())
             typedArgBuf += seqToRepeated(seqLit)
 
         def harmonizeArgs(args: List[TypedArg]): List[Tree] =
@@ -1088,7 +1088,7 @@ trait Applications extends Compatibility:
             match xs:
             case x :: xs1:
                 match ys:
-                case y :: ys1: if (x `ne` y): n else: firstDiff(xs1, ys1, n + 1)
+                case y :: ys1: if (x is not y): n else: firstDiff(xs1, ys1, n + 1)
                 case nil: n
             case nil:
                 match ys:
@@ -1399,7 +1399,7 @@ trait Applications extends Compatibility:
                                 # or not was already taken but might have to be revised when an implicit
                                 # is inserted on the qualifier.
                                 tryWithImplicitOnQualifier(fun1, originalProto).getOrElse:
-                                    if (proto `eq` originalProto): fail else: tryWithImplicitOnQualifier(fun1, proto).getOrElse(fail)
+                                    if (proto is originalProto): fail else: tryWithImplicitOnQualifier(fun1, proto).getOrElse(fail)
 
             if result.tpe.isNothingType:
                 nnInfo = result.notNullInfo
@@ -1527,7 +1527,7 @@ trait Applications extends Compatibility:
                     typedDynamicSelect(typedFn, typedArgs.map(untpd.TypedSplice(_)), pt)
                 case _: tree.withType(TryDynamicCallType)
 
-            if (typedFn.tpe `eq` TryDynamicCallType): tryDynamicTypeApply()
+            if (typedFn.tpe is TryDynamicCallType): tryDynamicTypeApply()
             else: assignType(cpy.TypeApply(tree)(typedFn, typedArgs), typedFn, typedArgs)
 
     def convertNewGenericArray(tree: Tree)(using Context): Tree =
@@ -1940,7 +1940,7 @@ trait Applications extends Compatibility:
                     ownType
                 )
 
-            if (ownType.stripped `eq` selType.stripped) or selType.isBottomType or ownType.isError: result
+            if (ownType.stripped is selType.stripped) or selType.isBottomType or ownType.isError: result
             else: tryWithTypeTest(Typed(result, TypeTree(ownType)), selType)
         case tp:
             unapplyErr = if (tp.isError): unapplyFn else: notAnExtractor(unapplyFn)
@@ -2332,8 +2332,8 @@ trait Applications extends Compatibility:
                 strippedType2 = stripImplicit(fullType2)
                 result = compareWithTypes(strippedType1, strippedType2)
                 if (result != 0): result  # no implicits either side: its' a draw  # prefer 1st alternative with no implicits  # prefer 2nd alternative with no implicits
-                else if (strippedType1 `eq` fullType1): if (strippedType2 `eq` fullType2): 0 else: 1
-                else if (strippedType2 `eq` fullType2): -1
+                else if (strippedType1 is fullType1): if (strippedType2 is fullType2): 0 else: 1
+                else if (strippedType2 is fullType2): -1
                 else: compareWithTypes(fullType1, fullType2)
                 # continue by comparing implicits parameters
     end compare
@@ -2404,7 +2404,7 @@ trait Applications extends Compatibility:
             case (pt: FunProto) if not explore(resultConforms(chosen.symbol, chosen, pt.resultType)):
                 conformingAlts =
                     alts.filterConserve: alt =>
-                        (alt `ne` chosen) and explore(resultConforms(alt.symbol, alt, pt.resultType))
+                        (alt is not chosen) and explore(resultConforms(alt.symbol, alt, pt.resultType))
 
                 match conformingAlts:
                 case Nil: chosen
@@ -2420,7 +2420,7 @@ trait Applications extends Compatibility:
             case (pt: FunProto):
                 if pt.applyKind == ApplyKind.Using:
                     alts0 = alts.filterConserve(_.widen.stripPoly.isImplicitMethod)
-                    if alts0 `ne` alts: return resolve(alts0)
+                    if alts0 is not alts: return resolve(alts0)
                 else if alts.exists(_.widen.stripPoly.isContextualMethod):
                     return resolveMapped(alts, alt => stripImplicit(alt.widen), pt)
             case _: ()
@@ -2709,7 +2709,7 @@ trait Applications extends Compatibility:
                             noDefaultsCount = noDefaults.length
                             if noDefaultsCount == 1: noDefaults
                             else if noDefaultsCount > 1 and noDefaultsCount < alts.length: resolveOverloaded1(noDefaults, pt)
-                            else if deepPt `ne` pt:
+                            else if deepPt is not pt:
                                 # try again with a deeper known expected type
                                 resolveOverloaded1(alts, deepPt)
                             else: candidates
@@ -2888,7 +2888,7 @@ trait Applications extends Compatibility:
             origConstraint = ctx.typerState.constraint
             origElems = op
             harmonizedElems = harmonize(origElems)
-            if (harmonizedElems `ne` origElems): ctx.typerState.constraint := origConstraint
+            if (harmonizedElems is not origElems): ctx.typerState.constraint := origConstraint
             harmonizedElems
         else: op
 
@@ -2980,4 +2980,4 @@ trait Applications extends Compatibility:
 
     def captureWildcardsCompat(tp: Type, pt: Type)(using Context): Type =
         captured = captureWildcards(tp)
-        if (captured `ne` tp) and isCompatible(captured, pt): captured else: tp
+        if (captured is not tp) and isCompatible(captured, pt): captured else: tp

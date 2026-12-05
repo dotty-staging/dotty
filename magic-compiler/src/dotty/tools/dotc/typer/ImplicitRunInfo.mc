@@ -174,7 +174,7 @@ trait ImplicitRunInfo:
             parts = collectParts(tp)
             companions = collectCompanions(tp, parts)
             result = OfTypeImplicits(tp, companions)(runContext)
-            if Config.cacheImplicitScopes and tp.hash != NotCached and (tp `eq` rootTp) or not incomplete.contains(tp):  # first type traversed is always cached  # other types are cached if they are not incomplete
+            if Config.cacheImplicitScopes and tp.hash != NotCached and (tp is rootTp) or not incomplete.contains(tp):  # first type traversed is always cached  # other types are cached if they are not incomplete
                 implicitScopeCache(tp) := result
             result
 
@@ -259,7 +259,7 @@ trait ImplicitRunInfo:
             end liftToAnchors
 
             liftedTp = liftToAnchors(tp)
-            if liftedTp `eq` tp:
+            if liftedTp is tp:
                 record(i"implicitScope unlifted")
                 computeIScope(tp)
             else:

@@ -74,7 +74,7 @@ object EtaExpansion extends LiftImpure:
             But see comment on the `ExprType` case in function `prune` in class `ConstraintHandling`.
         """
         from .untpd import *
-        assert(not ctx.isAfterTyper or (ctx.phase `eq` ctx.base.inliningPhase), ctx.phase)
+        assert(not ctx.isAfterTyper or (ctx.phase is ctx.base.inliningPhase), ctx.phase)
         defs = new mutable.ListBuffer[tpd.Tree]
         val lifted: Tree = TypedSplice(liftApp(defs, tree))
 

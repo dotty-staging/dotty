@@ -8,7 +8,7 @@ class EqHashMap[Key, Value](initialCapacity: Int = 8, capacityMultiple: Int = 2)
         when taking the index.
     """
 
-    def isEqual(x: Key, y: Key): Boolean = x.asInstanceOf[AnyRef] `eq` y.asInstanceOf[AnyRef]
+    def isEqual(x: Key, y: Key): Boolean = x.asInstanceOf[AnyRef] is y.asInstanceOf[AnyRef]
     """ Equality, by default `eq`,  but can be overridden"""
 
     # The following methods are duplicated from GenericHashMap

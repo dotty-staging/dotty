@@ -136,7 +136,7 @@ open class Path #[private[io]]# (open val jpath: JPath):
     def changeExtension(ext: String): Path =
         name0 = name
         dropExtension = Path.fileName(name0)
-        if dropExtension `eq` name0: addExtension(ext)
+        if dropExtension is name0: addExtension(ext)
         else: new Path(jpath.resolveSibling(dropExtension + "." + ext))
 
     # Boolean tests

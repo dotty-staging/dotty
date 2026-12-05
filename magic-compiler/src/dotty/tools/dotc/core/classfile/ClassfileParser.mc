@@ -75,10 +75,10 @@ object ClassfileParser:
                     tp.derivedAppliedType(mapOver(tycon), args.mapConserve(self))
                 case TempPolyType(_, tpe) as tp:
                     tpe1 = self(tpe)
-                    if (tpe1 `eq` tpe): tp else: tp.copy(tpe = tpe1)
+                    if (tpe1 is tpe): tp else: tp.copy(tpe = tpe1)
                 case TempClassInfoType(parents, _, _) as tp:
                     parents1 = parents.mapConserve(self)
-                    if (parents `eq` parents1): tp else: tp.copy(parentTypes = parents1)
+                    if (parents is parents1): tp else: tp.copy(parentTypes = parents1)
                 case _: mapOver(tp)
 
     private[classfile] def parseHeader(classfile: AbstractFile)(using `in`: DataReader): Header.Version =
@@ -160,7 +160,7 @@ object ClassfileParser:
         def getConstant(index: Int)(using ctx: Context, `in`: DataReader): Constant =
             if (index <= 0 or len <= index): errorBadIndex(index)
             var value := values(index)
-            if (value `eq` None):
+            if (value is None):
                 start = starts(index)
                 value :=
                     match (`in`.getByte(start).toInt: @switch):
@@ -186,7 +186,7 @@ object ClassfileParser:
         def getBytes(index: Int)(using `in`: DataReader): Array[Byte] =
             if (index <= 0 or len <= index): errorBadIndex(index)
             var value := values(index).asInstanceOf[Array[Byte]]
-            if (value `eq` None):
+            if (value is None):
                 start = starts(index)
                 if (`in`.getByte(start).toInt != CONSTANT_UTF8): errorBadTag(start)
                 len = `in`.getChar(start + 1)
@@ -199,7 +199,7 @@ object ClassfileParser:
         def getBytes(indices: List[Int])(using `in`: DataReader): Array[Byte] =
             assert(not indices.isEmpty, indices)
             var value := values(indices.head).asInstanceOf[Array[Byte]]
-            if (value `eq` None):
+            if (value is None):
                 bytesBuffer = ArrayBuffer.empty[Byte]
                 for index in indices:
                     if (index <= 0 or self[AbstractConstantPool].len <= index): errorBadIndex(index)
@@ -298,7 +298,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     innerName = innerNameStr.toTypeName
 
                     r =
-                        if outerSym `eq` classRoot.symbol:
+                        if outerSym is classRoot.symbol:
                             instanceScope.lookup(innerName).orElse(staticScope.lookup(innerName))
                         else:
                             outerSym.info.member(innerName).orElse(outerSym.asClass.companionModule.info.member(innerName)).symbol
@@ -411,7 +411,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             isNative = (jflags & JAVA_ACC_NATIVE) != 0
             isTransient = (jflags & JAVA_ACC_TRANSIENT) != 0
             isVolatile = (jflags & JAVA_ACC_VOLATILE) != 0
-            isConstructor = name `eq` nme.CONSTRUCTOR
+            isConstructor = name is nme.CONSTRUCTOR
 
             def normalizeConstructorParams() =
                 """ Strip leading outer param from constructor and trailing access tag for
@@ -488,7 +488,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             conversion in the `values` cache, because the same constant might
             be used for annotation arguments of different type.
         """
-        if (pt `eq` defn.BooleanType) and ct.tag == IntTag: Constant(ct.value != 0)
+        if (pt is defn.BooleanType) and ct.tag == IntTag: Constant(ct.value != 0)
         else:
             cst = ct.convertTo(pt)
             assert(cst != None, i"Cannot convert constant {ct} to type {pt}")
@@ -565,7 +565,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                         tp
 
                 classSym = classNameToSymbol(subName(c => c == c';' or c == c'<'))
-                classTpe = if (classSym `eq` defn.ObjectClass): defn.FromJavaObjectType else: innerType(classSym)
+                classTpe = if (classSym is defn.ObjectClass): defn.FromJavaObjectType else: innerType(classSym)
                 var tpe := processTypeArgs(classTpe)
                 while (sig(index) == c'.'):
                     accept(c'.')
@@ -575,7 +575,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     # If we are already in a class, we manually lookup instead of
                     # tpe.select to avoid cyclic errors. See #26646
                     tp =
-                        if tpe.typeSymbol `eq` classRoot.symbol:
+                        if tpe.typeSymbol is classRoot.symbol:
                             # classRoot is being completed - we have to use classRoot's instanceScope
                             # e.g. case: `class CyclicSignature<S extends CyclicSignature<S>.Nested>`
                             member = instanceScope.lookup(name)
@@ -937,7 +937,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     New(defn.DeprecatedAnnot.typeRef, msg :: since :: Nil)
             case tpnme.ConstantValueATTR:
                 c = pool.getConstant(`in`.nextChar)
-                if (c `ne` None): res.constant := c
+                if (c is not None): res.constant := c
                 else:
                     report.warning(em"Invalid constant in attribute of {sym.showLocated} while parsing {classfile}")
             case tpnme.MethodParametersATTR:
@@ -1283,7 +1283,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
                     if typerPhase.period == Periods.Nowhere: getMember(owner, innerName.toTypeName)
                     else: atPhase(typerPhase)(getMember(owner, innerName.toTypeName))
 
-            if result `eq` NoSymbol: dependencyStub(owner, entry) else: result
+            if result is NoSymbol: dependencyStub(owner, entry) else: result
 
     def skipAttributes()(using `in`: DataReader): Unit =
         attrCount = `in`.nextChar
@@ -1320,7 +1320,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         def getClassSymbol(index: Int)(using ctx: Context, `in`: DataReader): Symbol =
             if (index <= 0 or len <= index): errorBadIndex(index)
             var c := values(index).asInstanceOf[Symbol]
-            if (c `eq` None):
+            if (c is None):
                 start = starts(index)
                 if (`in`.getByte(start).toInt != CONSTANT_CLASS): errorBadTag(start)
                 name = getExternalName(`in`.getChar(start + 1))
@@ -1331,7 +1331,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
         def getClassOrArrayType(index: Int)(using ctx: Context, `in`: DataReader): Type =
             if (index <= 0 or len <= index): errorBadIndex(index)
             value = values(index)
-            if (value `eq` None):
+            if (value is None):
                 start = starts(index)
                 if (`in`.getByte(start).toInt != CONSTANT_CLASS): errorBadTag(start)
                 name = getExternalName(`in`.getChar(start + 1))
@@ -1352,7 +1352,7 @@ class ClassfileParser(classfile: AbstractFile, classRoot: ClassDenotation, modul
             sigToType(getExternalName(index).value, isVarargs = isVarargs)
 
     def getClassSymbol(name: SimpleName)(using Context): Symbol =
-        if (name.endsWith("$") and (name `ne` nme.nothingRuntimeClass) and (name `ne` nme.nullRuntimeClass)):
+        if (name.endsWith("$") and (name is not nme.nothingRuntimeClass) and (name is not nme.nullRuntimeClass)):
             # Null$ and Nothing$ ARE classes
             requiredModule(name.dropRight(1))
         else: classNameToSymbol(name)

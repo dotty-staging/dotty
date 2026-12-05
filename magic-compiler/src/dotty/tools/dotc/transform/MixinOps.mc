@@ -64,7 +64,7 @@ class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context):
              In D the forwarder is needed, the interfaces U1 and U2 are unrelated at the JVM level.
         """
         lazy val competingMethods =
-            cls.baseClasses.iterator.filter(_ `ne` meth.owner).map(base => meth.overriddenSymbol(base, cls)).filter:
+            cls.baseClasses.iterator.filter(_ is not meth.owner).map(base => meth.overriddenSymbol(base, cls)).filter:
                 _.exists
 
         lazy val mixinSuperTraits = mixin.baseClasses.filter(_.`is`(Trait))

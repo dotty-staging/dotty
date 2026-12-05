@@ -176,8 +176,8 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
     # Subtype testing `<:<`
 
     def topLevelSubType(tp1: Type, tp2: Type): Boolean =
-        if (tp2 `eq` NoType): return False
-        if ((tp2 `eq` tp1) or (tp2 `eq` WildcardType)): return True
+        if (tp2 is NoType): return False
+        if ((tp2 is tp1) or (tp2 is WildcardType)): return True
         try: isSubType(tp1, tp2)
         finally:
             monitored := False
@@ -362,10 +362,10 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                                 # For convenience we want X$ <:< X.type
                                 # This is safe because X$ self-type is X.type
                                 sym1 := sym1.companionModule
-                            if (sym1 `ne` NoSymbol) and (sym1 `eq` sym2):  # class types don't subtype each other
+                            if (sym1 is not NoSymbol) and (sym1 is sym2):  # class types don't subtype each other
                                 ctx.erasedTypes or sym1.isStaticOwner or isSubPrefix(tp1.prefix, tp2.prefix) or thirdTryNamed(tp2)
                             else:
-                                (tp1.name `eq` tp2.name) and not sym1.`is`(Private) and tp2.isPrefixDependentMemberRef and isSubPrefix(tp1.prefix, tp2.prefix) and tp1.signature == tp2.signature and not (sym1.isClass and sym2.isClass)
+                                (tp1.name is tp2.name) and not sym1.`is`(Private) and tp2.isPrefixDependentMemberRef and isSubPrefix(tp1.prefix, tp2.prefix) and tp1.signature == tp2.signature and not (sym1.isClass and sym2.isClass)
                                 or thirdTryNamed(tp2)
                         case _: secondTry
                     end compareNamed
@@ -390,7 +390,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     def compareThis =
                         cls2 = tp2.cls
                         match tp1:
-                        case (tp1: ThisType): tp1.cls `eq` cls2
+                        case (tp1: ThisType): tp1.cls is cls2
                         case (tp1: NamedType) if cls2.`is`(Module) and cls2.eq(tp1.typeSymbol):
                             cls2.isStaticOwner or recur(tp1.prefix, cls2.owner.thisType) or secondTry
                         case _: secondTry
@@ -405,12 +405,12 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     compareSuper
                 case AndType(tp21, tp22): recur(tp1, tp21) and recur(tp1, tp22)
                 case OrType(tp21, tp22):
-                    if (tp21.stripTypeVar `eq` tp22.stripTypeVar): recur(tp1, tp21) else: secondTry
+                    if (tp21.stripTypeVar is tp22.stripTypeVar): recur(tp1, tp21) else: secondTry
                 case TypeErasure.ErasedValueType(tycon1, underlying2):
                     def compareErasedValueType =
                         match tp1:
                         case TypeErasure.ErasedValueType(tycon2, underlying1):
-                            (tycon1.symbol `eq` tycon2.symbol) and isSubType(underlying1, underlying2)
+                            (tycon1.symbol is tycon2.symbol) and isSubType(underlying1, underlying2)
                         case _: secondTry
 
                     compareErasedValueType
@@ -439,7 +439,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     case _:
                         if isCaptureVarComparison:
                             return CCState.withGlobalCapAsRoot(subCaptures(tp1.captureSet, tp2.captureSet))
-                        if (tp1 `eq` NothingType) or isBottom(tp1): return True
+                        if (tp1 is NothingType) or isBottom(tp1): return True
                     thirdTry
                 case (tp1: TypeParamRef):
                     def flagNothingBound =
@@ -480,15 +480,14 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     # because that would cause an assertionError. Return false instead.
                     # See i859.scala for an example where we hit this case.
                     tp2.isAny or not tp1.evaluating and recur(tp1.ref, tp2)
-                case AndType(tp11, tp12):
-                    if tp11.stripTypeVar `eq` tp12.stripTypeVar: recur(tp11, tp2) else: thirdTry
+                case AndType(tp11, tp12): if tp11.stripTypeVar is tp12.stripTypeVar: recur(tp11, tp2) else: thirdTry
                 case OrType(tp11, tp12) as tp1:
                     match compareAtoms(tp1, tp2):
                     case Some(b): return b
                     case `None`: ()
 
                     def widenOK =
-                        (tp2.widenSingletons `eq` tp2) and (tp1.widenSingletons `ne` tp1)
+                        (tp2.widenSingletons is tp2) and (tp1.widenSingletons is not tp1)
                         and inFrozenGadtAndConstraint(recur(tp1.widenSingletons(), tp2))
 
                     def joinOK =
@@ -525,7 +524,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                 case CapturingType(parent1, refs1) as tp1:
                     def compareCapturing =
                         if tp2.isAny: True
-                        else if compareCaptures(tp1, refs1, tp2) or not ctx.mode.`is`(Mode.CheckBoundsOrSelfType) and tp1.isAlwaysPure or parent1.isSingleton and refs1.elems.forall(parent1 `eq` _):
+                        else if compareCaptures(tp1, refs1, tp2) or not ctx.mode.`is`(Mode.CheckBoundsOrSelfType) and tp1.isAlwaysPure or parent1.isSingleton and refs1.elems.forall(parent1 is _):
                             def remainsBoxed1 =
                                 parent1.hasBoxedCapset or parent1.dealias.matchWith:
                                     case (parent1: TypeRef): parent1.superType.hasBoxedCapset
@@ -571,13 +570,13 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     cls2 = tp2.symbol
                     if (cls2.isClass):
                         if (cls2.typeParams.isEmpty):
-                            if (cls2 `eq` AnyKindClass): return True
+                            if (cls2 is AnyKindClass): return True
                             if (isBottom(tp1)): return True
                             if (tp1.isLambdaSub): return False
                             # Note: We would like to replace this by `if (tp1.hasHigherKind)`
                             # but right now we cannot since some parts of the standard library rely on the
                             # idiom that e.g. `List <: Any`. We have to bootstrap without scalac first.
-                            if cls2 `eq` AnyClass: return True
+                            if cls2 is AnyClass: return True
                             if cls2 == defn.SingletonClass and tp1.isStable: return True
                             return tryBaseType(cls2)
                         else if (cls2.`is`(JavaDefined)):
@@ -650,7 +649,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                                                 isSubInfo(tp1.refinedInfo, tp2.refinedInfo)
                                     case _: ()
                         skipped2 = skipMatching(tp1w, tp2)
-                        if (skipped2 `eq` tp2) or not Config.fastPathForRefinedSubtype:
+                        if (skipped2 is tp2) or not Config.fastPathForRefinedSubtype:
                             if containsAnd(tp1):
                                 match tp2.parent:
                                 case (_: RefinedType) | (_: AndType):
@@ -730,9 +729,9 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     # That second path is important to handle comparisons with unions of singletons,
                     # as in `1 <:< 1 | 2`.
                     tp1w = tp1.widen
-                    if ((tp1w `ne` tp1) and recur(tp1w, tp2)): return True
+                    if ((tp1w is not tp1) and recur(tp1w, tp2)): return True
                     tp1a = tp1.dealiasKeepRefiningAnnots
-                    if (tp1a `ne` tp1):
+                    if (tp1a is not tp1):
                         # Follow the alias; this might lead to an OrType on the left which needs to be split
                         return recur(tp1a, tp2)
                     # Rewrite T1 <: (T211 & T212) | T22 to T1 <: (T211 | T22) and T1 <: (T212 | T22)
@@ -790,8 +789,8 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     def compareTypeBounds =
                         match tp1:
                         case TypeBounds(lo1, hi1) as tp1:
-                            ((lo2 `eq` NothingType) or isSubType(lo2, lo1))
-                            and ((hi2 `eq` AnyType) and not hi1.isLambdaSub or (hi2 `eq` AnyKindType) or isSubType(hi1, hi2))
+                            ((lo2 is NothingType) or isSubType(lo2, lo1))
+                            and ((hi2 is AnyType) and not hi1.isLambdaSub or (hi2 is AnyKindType) or isSubType(hi1, hi2))
                         case (tp1: ClassInfo): tp2.contains(tp1)
                         case _: False
 
@@ -828,7 +827,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                 case ClassInfo(pre2, cls2, _, _, _):
                     def compareClassInfo =
                         match tp1:
-                        case ClassInfo(pre1, cls1, _, _, _): (cls1 `eq` cls2) and isSubType(pre1, pre2)
+                        case ClassInfo(pre1, cls1, _, _, _): (cls1 is cls2) and isSubType(pre1, pre2)
                         case _: False
 
                     compareClassInfo
@@ -850,7 +849,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                         override def apply(x: Boolean, t: Type) =
                             x and t.matchWith:
                                 case (t: TypeParamRef):
-                                    variance == 0 or (t.binder `ne` caseLambda) or t.paramName.`is`(WildcardParamName) or:
+                                    variance == 0 or (t.binder is not caseLambda) or t.paramName.`is`(WildcardParamName) or:
                                         poisoned += t
                                         True
                                 case _: foldOver(x, t)
@@ -863,7 +862,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                 # is unreliabe since nonDependentResultApprox does not yield a true supertype
                 # for LocalCaps and ResultCaps. We should go the alternative route of widening
                 # in fourthTry instead.
-                if base.exists and (base `ne` tp1) and (not caseLambda.exists or widenAbstractOKFor(tp2) or tp1.widen.underlyingClassRef(refinementOK = True).exists) and not (isCaptureCheckingOrSetup and tp1.isSingleton and defn.isRefinedFunction(tp1.widen.stripCapturing)):
+                if base.exists and (base is not tp1) and (not caseLambda.exists or widenAbstractOKFor(tp2) or tp1.widen.underlyingClassRef(refinementOK = True).exists) and not (isCaptureCheckingOrSetup and tp1.isSingleton and defn.isRefinedFunction(tp1.widen.stripCapturing)):
                     def checkBase =
                         isSubType(base, tp2, if tp1.isRef(cls2): approx else: approx.addLow)
                         and recordGadtUsageIf(MatchType.thatReducesUsingGadt(tp1))
@@ -917,7 +916,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                             case _: False
 
                         sym1 = tp1.symbol
-                        (sym1 `eq` NothingClass) and tp2.isValueTypeOrLambda or (sym1 `eq` NullClass) and isNullable(tp2)
+                        (sym1 is NothingClass) and tp2.isValueTypeOrLambda or (sym1 is NullClass) and isNullable(tp2)
                 case AppliedType(tycon1, args1) as tp1:
                     # Special case: Java arrays are covariant.
                     # When checking overrides (frozenConstraint) of Java methods, allow B[] <: A[] if B <: A.
@@ -972,7 +971,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                     compareHKLambda
                 case AndType(tp11, tp12) as tp1:
                     tp2a = tp2.dealiasKeepRefiningAnnots
-                    if (tp2a `ne` tp2): #[ Follow the alias; this might avoid truncating the search space in the either below ]# return recur(tp1, tp2a)
+                    if (tp2a is not tp2): #[ Follow the alias; this might avoid truncating the search space in the either below ]# return recur(tp1, tp2a)
                     # Rewrite (T111 | T112) & T12 <: T2 to (T111 & T12) <: T2 and (T112 & T12) <: T2
                     # and analogously for T11 & (T121 | T122) & T12 <: T2
                     # `&' types to the left of <: are problematic, because
@@ -987,7 +986,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                         return recur(AndType(tp11, tp121), tp2) and recur(AndType(tp11, tp122), tp2)
                     case _: ()
                     tp1norm = trySimplify(tp1)
-                    if tp1 `ne` tp1norm: recur(tp1norm, tp2) else: either(recur(tp11, tp2), recur(tp12, tp2))
+                    if tp1 is not tp1norm: recur(tp1norm, tp2) else: either(recur(tp11, tp2), recur(tp12, tp2))
                 case (tp1: MatchType):
                     inline def compareMatch =
                         match tp2:
@@ -1003,7 +1002,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                             def checkScrutinee(scrutinee1: Type): Boolean =
                                 isSameType(scrutinee1, tp2.scrutinee) or:
                                     widenScrutinee1 = widenScrutinee(scrutinee1)
-                                    (widenScrutinee1 `ne` scrutinee1) and checkScrutinee(widenScrutinee1)
+                                    (widenScrutinee1 is not scrutinee1) and checkScrutinee(widenScrutinee1)
 
                             checkScrutinee(tp1.scrutinee) and tp1.cases.corresponds(tp2.cases)(isSubType)
                         case _: False
@@ -1324,7 +1323,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                             case _: False
                         else: tycon2bounds.isMatchAlias
 
-                    if ((tycon2bounds.lo `eq` tycon2bounds.hi) and not tyconKeepsMatchAlias):
+                    if ((tycon2bounds.lo is tycon2bounds.hi) and not tyconKeepsMatchAlias):
                         if (tyconIsTypeRef):
                             recur(tp1, tp2.superTypeNormalized) and recordGadtUsageIf(MatchType.thatReducesUsingGadt(tp2))
                         else: isSubApproxHi(tp1, tycon2bounds.lo.applyIfParameterized(args2))
@@ -1442,13 +1441,13 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
 
             def tryLiftedToThis1: Boolean =
                 tp1a = liftToThis(tp1)
-                (tp1a `ne` tp1) and recur(tp1a, tp2) and:
+                (tp1a is not tp1) and recur(tp1a, tp2) and:
                     opaquesUsed := True
                     True
 
             def tryLiftedToThis2: Boolean =
                 tp2a = liftToThis(tp2)
-                (tp2a `ne` tp2) and recur(tp1, tp2a) and:
+                (tp2a is not tp2) and recur(tp1, tp2a) and:
                     opaquesUsed := True
                     True
 
@@ -1456,8 +1455,8 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                 isCaptureCheckingOrSetup and tp1.derivesFromCapSet and tp2.derivesFromCapSet
 
             # begin recur
-            if tp2 `eq` NoType: False
-            else if tp1 `eq` tp2: True
+            if tp2 is NoType: False
+            else if tp1 is tp2: True
             else:
                 savedCstr = constraint
                 savedGadt = ctx.gadt
@@ -1550,26 +1549,26 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
             but in this case the retries in tryLiftedToThis would be redundant.
         """
         def findEnclosingThis(moduleClass: Symbol, `from`: Symbol): Type =
-            if ((`from`.owner `eq` moduleClass) and `from`.isPackageObject and `from`.`is`(Opaque)):
+            if ((`from`.owner is moduleClass) and `from`.isPackageObject and `from`.`is`(Opaque)):
                 `from`.thisType
             else if (`from`.`is`(Package)): tp
-            else if ((`from` `eq` moduleClass) and `from`.`is`(Opaque)): `from`.thisType
-            else if (`from` `eq` NoSymbol): tp
+            else if ((`from` is moduleClass) and `from`.`is`(Opaque)): `from`.thisType
+            else if (`from` is NoSymbol): tp
             else: findEnclosingThis(moduleClass, `from`.owner)
 
         match tp:
         case (tp: TermRef) if tp.symbol.`is`(Module): findEnclosingThis(tp.symbol.moduleClass, ctx.owner)
         case (tp: TypeRef):
             pre1 = liftToThis(tp.prefix)
-            if ((pre1 `ne` tp.prefix) and pre1.exists): tp.withPrefix(pre1) else: tp
+            if ((pre1 is not tp.prefix) and pre1.exists): tp.withPrefix(pre1) else: tp
         case (tp: ThisType) if tp.cls.`is`(Package): findEnclosingThis(tp.cls, ctx.owner)
         case (tp: AppliedType):
             tycon1 = liftToThis(tp.tycon)
-            if (tycon1 `ne` tp.tycon): tp.derivedAppliedType(tycon1, tp.args) else: tp
+            if (tycon1 is not tp.tycon): tp.derivedAppliedType(tycon1, tp.args) else: tp
         case (tp: TypeVar) if tp.isInstantiated: liftToThis(tp.instanceOpt)
         case (tp: AnnotatedType):
             parent1 = liftToThis(tp.parent)
-            if (parent1 `ne` tp.parent): tp.derivedAnnotatedType(parent1, tp.annot) else: tp
+            if (parent1 is not tp.parent): tp.derivedAnnotatedType(parent1, tp.annot) else: tp
         case _: tp
 
     def natValue(tp: Type): Option[Int] =
@@ -1753,7 +1752,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                                 else if v > 0:
                                     isValidSubtype = isSubType(arg1, arg2)
                                     # Specialized traits have special variance rules because they have special erasure
-                                    if tp1.classSymbol.isSpecializedTrait and Specialization.traitParamIsSpecialized(tp1.classSymbol, tparam.paramRef.typeSymbol) and isValidSubtype and (arg1 `ne` arg2) and (arg1.classSymbol == defn.NothingClass):
+                                    if tp1.classSymbol.isSpecializedTrait and Specialization.traitParamIsSpecialized(tp1.classSymbol, tparam.paramRef.typeSymbol) and isValidSubtype and (arg1 is not arg2) and (arg1.classSymbol == defn.NothingClass):
                                         addErrorNote(IllegalVarianceInSpecializedTraitsNote())
                                         False
                                     else: #[ Normal covariance case ]# isValidSubtype
@@ -1812,7 +1811,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
 
         def fixOrElse(tp: Type, fallback: Type) =
             tp1 = fix(tp)
-            if (tp1 `ne` tp): tp1 else: fallback
+            if (tp1 is not tp): tp1 else: fallback
 
         fix(tp)
 
@@ -1874,7 +1873,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
             If that's the case, replace the current constraint with the
             constraint generated by `op`.
         """
-        if constraint `ne` preConstraint:
+        if constraint is not preConstraint:
             # check whether `op2` generates a weaker constraint than `op1`
             leftConstraint = constraint
             constraint := preConstraint
@@ -2064,7 +2063,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
             # where TV is a type variable. See i2397.scala for an example of the latter.
             def matchAbstractTypeMember(info1: Type): Boolean =
                 match info1:
-                case TypeBounds(lo, hi) if lo `ne` hi:
+                case TypeBounds(lo, hi) if lo is not hi:
                     match tp2.refinedInfo:
                     case (rinfo2: TypeBounds) if tp1.isStable:
                         ref1 = tp1.widenExpr.select(name)
@@ -2164,7 +2163,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
             The precondition is established by `skipMatching`.
         """
         isSubType(tp1.refinedInfo, tp2.refinedInfo)
-        and ((tp2.parent `eq` limit) or isSubRefinements(tp1.parent.asInstanceOf[RefinedType], tp2.parent.asInstanceOf[RefinedType], limit))
+        and ((tp2.parent is limit) or isSubRefinements(tp1.parent.asInstanceOf[RefinedType], tp2.parent.asInstanceOf[RefinedType], limit))
 
     def isMatchedByProto(proto: ProtoType, tp: Type): Boolean =
         """ Defer constraining type variables when compared against prototypes"""
@@ -2265,9 +2264,9 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
             we cache successes once the stack of outstanding isSameTypes reaches
             depth `startSameTypeTrackingLevel`. See pos/i15525.scala, where this matters.
         """
-        if tp1 `eq` NoType: False
-        else if tp1 `eq` tp2: True
-        else if sames != None and (sames.nn.lookup(tp1) `eq` tp2): True
+        if tp1 is NoType: False
+        else if tp1 is tp2: True
+        else if sames != None and (sames.nn.lookup(tp1) is tp2): True
         else:
             savedSames = sames
             sameLevel += 1
@@ -2328,18 +2327,18 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
     open def glb(tp1: Type, tp2: Type): Type =
         """ The greatest lower bound of two types"""
         ctx.handleRecursive("find the greatest lower bound of", () => i"{tp1} and {tp2}"):
-            #[ trace(s"glb(${tp1.show}, ${tp2.show})", subtyping, show = true): ]# if tp1 `eq` tp2: tp1
-            else if not tp1.exists or (tp1 `eq` WildcardType): tp2
-            else if not tp2.exists or (tp2 `eq` WildcardType): tp1
+            #[ trace(s"glb(${tp1.show}, ${tp2.show})", subtyping, show = true): ]# if tp1 is tp2: tp1
+            else if not tp1.exists or (tp1 is WildcardType): tp2
+            else if not tp2.exists or (tp2 is WildcardType): tp1
             else if tp1.isAny and not tp2.isLambdaSub or tp1.isAnyKind or isBottom(tp2): tp2
             else if tp2.isAny and not tp1.isLambdaSub or tp2.isAnyKind or isBottom(tp1): tp1
             else:
                 def mergedGlb(tp1: Type, tp2: Type): Type =
                     tp1a = dropIfSuper(tp1, tp2)
-                    if tp1a `ne` tp1: glb(tp1a, tp2)
+                    if tp1a is not tp1: glb(tp1a, tp2)
                     else:
                         tp2a = dropIfSuper(tp2, tp1)
-                        if tp2a `ne` tp2: glb(tp1, tp2a)  # normalize to disjunctive normal form if possible.
+                        if tp2a is not tp2: glb(tp1, tp2a)  # normalize to disjunctive normal form if possible.
                         else:
                             match tp2:
                             case OrType(tp2L, tp2R) as tp2: lub(tp1 & tp2L, tp1 & tp2R, isSoft = tp2.isSoft)
@@ -2372,9 +2371,9 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
             @param canConstrain  If true, new constraints might be added to simplify the lub.
             @param isSoft        If the lub is a union, this determines whether it's a soft union.
         """
-        #[ trace(s"lub(${tp1.show}, ${tp2.show}, canConstrain=$canConstrain, isSoft=$isSoft)", subtyping, show = true): ]# if tp1 `eq` tp2: tp1
-        else if not tp1.exists or (tp2 `eq` WildcardType): tp1
-        else if not tp2.exists or (tp1 `eq` WildcardType): tp2
+        #[ trace(s"lub(${tp1.show}, ${tp2.show}, canConstrain=$canConstrain, isSoft=$isSoft)", subtyping, show = true): ]# if tp1 is tp2: tp1
+        else if not tp1.exists or (tp2 is WildcardType): tp1
+        else if not tp2.exists or (tp1 is WildcardType): tp2
         else if tp1.isAny and not tp2.isLambdaSub or tp1.isAnyKind or isBottom(tp2): tp1
         else if tp2.isAny and not tp1.isLambdaSub or tp2.isAnyKind or isBottom(tp1): tp2
         else:
@@ -2934,7 +2933,7 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
                             commonBaseClasses = cls1.classDenot.baseClasses.filter(cls2BaseClassSet.contains(_))
 
                             def isAncestorOfOtherBaseClass(cls: ClassSymbol): Boolean =
-                                commonBaseClasses.exists(other => (other `ne` cls) and other.mayDeriveFrom(cls))
+                                commonBaseClasses.exists(other => (other is not cls) and other.mayDeriveFrom(cls))
 
                             result =
                                 commonBaseClasses.exists: baseClass =>

@@ -140,11 +140,11 @@ class MutableIdentitySetTest:
         assert(s.add(id1))
         assert(not s.add(id1))
         # put returns the argument and inserts if absent
-        assert(s.put(id2) `eq` id2)
-        assert(s.put(id1) `eq` id1)
+        assert(s.put(id2) is id2)
+        assert(s.put(id1) is id1)
         assert(s.size == 2)
         # lookup returns the stored element or null
-        assert(s.lookup(id2) `eq` id2)
+        assert(s.lookup(id2) is id2)
         assert(s.lookup(id3) == None)
         assert(s.lookup(Id("b")) == None)  # structural equality is ignored
         # iterator follows insertion order

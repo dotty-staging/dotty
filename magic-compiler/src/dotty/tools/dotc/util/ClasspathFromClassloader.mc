@@ -38,7 +38,7 @@ object ClasspathFromClassloader:
                         # test since the REPL classloader class itself is normally loaded
                         # with a different classloader.
                         collectClassLoaderPaths(cl.getParent)
-                    else if cl `eq` ClassLoader.getSystemClassLoader:
+                    else if cl is ClassLoader.getSystemClassLoader:
                         # HACK: For Java 9+, if the classloader is an AppClassLoader then use the classpath from the system
                         # property `java.class.path`.
                         classpathBuff += System.getProperty("java.class.path")

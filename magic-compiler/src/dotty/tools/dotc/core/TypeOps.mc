@@ -74,7 +74,7 @@ object TypeOps:
                         @param  thiscls The prefix `C` of the `C.this` type.
                     """
                     #[>|>]# trace.conditionally(track, s"toPrefix({pre}, {cls}, {thiscls})", show = True) #[<|<]#:
-                        if ((pre `eq` NoType) or (pre `eq` NoPrefix) or cls.`is`(PackageClass)): tp
+                        if ((pre is NoType) or (pre is NoPrefix) or cls.`is`(PackageClass)): tp
                         else:
                             match pre:
                             case (pre: SuperType): toPrefix(pre.thistpe, cls, thiscls)
@@ -94,7 +94,7 @@ object TypeOps:
                     #[ !!! DEBUG ]# match tp:
                     case (tp: NamedType):
                         sym = tp.symbol
-                        if sym.isStatic and not sym.maybeOwner.seesOpaques or (tp.prefix `eq` NoPrefix): tp
+                        if sym.isStatic and not sym.maybeOwner.seesOpaques or (tp.prefix is NoPrefix): tp
                         else: derivedSelect(tp, atVariance(variance `max` 0)(self(tp.prefix)))
                     case (tp: LambdaType): mapOverLambda(tp)  # special cased common case
                     case (tp: ThisType): toPrefix(pre, cls, tp.cls)
@@ -120,7 +120,7 @@ object TypeOps:
         def mapOver = (if (theMap != None): theMap else: new SimplifyMap).mapOver(tp)
         match tp:
         case (tp: NamedType):
-            if (tp.symbol.isStatic or (tp.prefix `eq` NoPrefix)): tp
+            if (tp.symbol.isStatic or (tp.prefix is NoPrefix)): tp
             else:
                 match tp.derivedSelect(simplify(tp.prefix, theMap)):
                 case (tp1: NamedType) if tp1.denotationIsCurrent:
@@ -232,7 +232,7 @@ object TypeOps:
                 case AndType(tp21, tp22): mergeRefinedOrApplied(tp1, tp21) & mergeRefinedOrApplied(tp1, tp22)
                 case _: fail
 
-            if tp1 `eq` tp2: tp1
+            if tp1 is tp2: tp1
             else:
                 match tp1:
                 case RefinedType(parent1, name1, rinfo1) as tp1:
@@ -250,7 +250,7 @@ object TypeOps:
                     case _: fallback
                 case TypeRef(pre1, _) as tp1:
                     match tp2:
-                    case TypeRef(pre2, _) as tp2 if tp1.name `eq` tp2.name: tp1.derivedSelect(pre1 | pre2)
+                    case TypeRef(pre2, _) as tp2 if tp1.name is tp2.name: tp1.derivedSelect(pre1 | pre2)
                     case _: fallback
                 case AndType(tp11, tp12): mergeRefinedOrApplied(tp11, tp2) & mergeRefinedOrApplied(tp12, tp2)
                 case (tp1: TypeParamRef):
@@ -331,12 +331,12 @@ object TypeOps:
                 case (tp2: TypeProxy) if not isClassRef(tp2): tp2.superType.widenExpr
                 case _: tp2
 
-            if ((tp1w `ne` tp1) or (tp2w `ne` tp2)):
+            if ((tp1w is not tp1) or (tp2w is not tp2)):
                 isSingle1 = tp1.isInstanceOf[SingletonType]
                 isSingle2 = tp2.isInstanceOf[SingletonType]
                 return:  # 2.1  # 2.1  # 2.2  # 2.2  # 2.3  # 2.3  # 2.4  # 2.5  # 2.6
-                    if (tp2w `eq` tp2): orDominator(tp1w | tp2)
-                    else if (tp1w `eq` tp1): orDominator(tp1 | tp2w)
+                    if (tp2w is tp2): orDominator(tp1w | tp2)
+                    else if (tp1w is tp1): orDominator(tp1 | tp2w)
                     else if (tp1w `frozen_<:<` tp2w): orDominator(tp1w | tp2)
                     else if (tp2w `frozen_<:<` tp1w): orDominator(tp1 | tp2w)
                     else if (isSingle1 and not isSingle2): orDominator(tp1w | tp2)
@@ -456,7 +456,7 @@ object TypeOps:
                  3. Finally, we need to handle the case where the prefix type does not have a member
                     named `tp.name` anymmore. In that case, we need to fall back to Bot..Top.
             """
-            if (pre `eq` tp.prefix): tp
+            if (pre is tp.prefix): tp
             else:
                 (if pre.isSingleton: NoType else: tryWiden(tp, tp.prefix)).orElse:
                     if (tp.isTerm and variance > 0 and not pre.isSingleton):
@@ -509,7 +509,7 @@ object TypeOps:
                         case Some(replacement): replacement
                         case `None`: super.apply(tp)
                     case (tp: TypeVar) if mapCtx.typerState.constraint.contains(tp):
-                        if pendingTypeVars.exists(_ `eq` tp): tp
+                        if pendingTypeVars.exists(_ is tp): tp
                         else:
                             pendingTypeVars := tp :: pendingTypeVars
 
@@ -518,7 +518,7 @@ object TypeOps:
 
                             lo1 = apply(lo)
                             pendingTypeVars := pendingTypeVars.tail
-                            if (lo1 `ne` lo): lo1 else: tp
+                            if (lo1 is not lo): lo1 else: tp
                     case _: super.apply(tp)
                 end apply
 
@@ -567,7 +567,7 @@ object TypeOps:
                 #println(i" = ${instantiate(bounds.hi, argTypes)}")
 
                 var checkCtx := ctx  # the context to be used for bounds checking
-                if (argTypes `ne` skolemizedArgTypes):  # some of the arguments are wildcards
+                if (argTypes is not skolemizedArgTypes):  # some of the arguments are wildcards
                     def isLazyIn(sym: Symbol, tp: Type): Boolean =
                         """ Is there a `LazyRef(TypeRef(_, sym))` reference in `tp`?"""
                         def isReference(tp: Type) =
@@ -601,8 +601,8 @@ object TypeOps:
 
                         def narrowBound(bound: Type, fromBelow: Boolean): Unit =
                             bound1 = massage(bound)
-                            if (bound1 `ne` bound):
-                                if (checkCtx `eq` ctx): checkCtx := ctx.fresh.setFreshGADTBounds
+                            if (bound1 is not bound):
+                                if (checkCtx is ctx): checkCtx := ctx.fresh.setFreshGADTBounds
                                 if (not checkCtx.gadt.contains(sym)): checkCtx.gadtState.addToConstraint(sym)
                                 checkCtx.gadtState.addBound(sym, bound1, fromBelow)
                                 typr.println("install GADT bound $bound1 for when checking F-bounded $sym")
@@ -712,7 +712,7 @@ object TypeOps:
                 def traverse(tp: Type) =
                     ctx.handleRecursive("traverseTp2", tp):
                         tpd = tp.dealias
-                        if tpd `ne` tp: traverse(tpd)
+                        if tpd is not tp: traverse(tpd)
                         else:
                             match tp:
                             case (tp: ThisType) if not singletons.contains(tp.tref.symbol) and not tp.tref.symbol.isStaticOwner:
@@ -982,7 +982,7 @@ object TypeOps:
 
         def stripCommonPrefix(xs: List[Symbol], ys: List[Symbol]): (List[Symbol], List[Symbol]) =
             match (xs, ys):
-            case (x :: xs1, y :: ys1) if x `eq` y: stripCommonPrefix(xs1, ys1)
+            case (x :: xs1, y :: ys1) if x is y: stripCommonPrefix(xs1, ys1)
             case _: (xs, ys)
 
         val (parentRest, childRest) =

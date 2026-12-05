@@ -29,7 +29,7 @@ class ReplPrinter(_ctx: Context) extends RefinedPrinter(_ctx):
         if isRootImport(owner): sym.name.toTermName
         else:
             var c := ctx
-            while c `ne` NoContext:
+            while c is not NoContext:
                 importInfo = c.importInfoIfImportContext
                 if importInfo != None and importSiteMatches(importInfo.site, owner):
                     result = importedNameFrom(importInfo, sym.name)

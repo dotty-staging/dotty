@@ -27,8 +27,8 @@ class DecompilationPrinter extends Phase:
                 ps := new PrintStream(os, #[ autoFlush = ]# False, StandardCharsets.UTF_8.name)
                 printToOutput(ps)
             finally:
-                if (os `ne` None): os.close()
-                if (ps `ne` None): ps.close()
+                if (os is not None): os.close()
+                if (ps is not None): ps.close()
 
     private def printToOutput(out: PrintStream)(using Context): Unit =
         unit = ctx.compilationUnit

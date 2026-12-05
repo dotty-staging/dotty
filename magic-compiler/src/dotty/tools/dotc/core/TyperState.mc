@@ -153,7 +153,7 @@ class TyperState():
         assert(isCommittable, s"{self} is not committable")
         assert(not isCommitted, s"{self} is already committed")
         targetState = ctx.typerState
-        nothingToCommit = (constraint `eq` targetState.constraint) and not reporter.hasUnreportedMessages
+        nothingToCommit = (constraint is targetState.constraint) and not reporter.hasUnreportedMessages
         # Committing into an already committed TyperState usually doesn't make
         # sense since it means the constraints and messages we're committing won't be propagated
         # further, but it can happen if the targetState gets captured in a reported
@@ -165,11 +165,11 @@ class TyperState():
         )
         reporter.flush()
         setCommittable(False)
-        if constraint `ne` targetState.constraint:
+        if constraint is not targetState.constraint:
             Stats.record("typerState.commit.new constraint")
             constr.println:
                 i"committing {self} to {targetState}, fromConstr = {constraint}, toConstr = {targetState.constraint}"
-            if targetState.constraint `eq` previousConstraint:
+            if targetState.constraint is previousConstraint:
                 targetState.constraint := constraint
                 if not ownedVars.isEmpty: ownedVars.foreach(targetState.includeVar)
             else: targetState.mergeConstraintWith(self)
@@ -212,7 +212,7 @@ class TyperState():
                  does not exist in `this` (in other words, all its type variables must
                  be owned by a common parent of `this` and `that`).
         """
-        if self `eq` that: return self
+        if self is that: return self
         that.ensureNotConflicting(constraint)
         comparingCtx = ctx.withTyperState(self)
         inContext(comparingCtx):
@@ -240,8 +240,8 @@ class TyperState():
                         otherLos = other.lower(p)
                         otherHis = other.upper(p)
                         otherEntry = other.entry(p)
-                        ((otherLos `eq` constraint.lower(p)) or otherLos.forall(_ <:< p)) and ((otherHis `eq` constraint.upper(p)) or otherHis.forall(p <:< _)) and:
-                            (otherEntry `eq` constraint.entry(p)) or otherEntry.matchWith:
+                        ((otherLos is constraint.lower(p)) or otherLos.forall(_ <:< p)) and ((otherHis is constraint.upper(p)) or otherHis.forall(p <:< _)) and:
+                            (otherEntry is constraint.entry(p)) or otherEntry.matchWith:
                                 case NoType: True
                                 case (tp: TypeBounds): tp.contains(tv)
                                 case tp: tv =:= tp
@@ -283,7 +283,7 @@ class TyperState():
             for tvar in ownedVars:
                 tvarState = tvar.owningState.nn.get
                 assert(
-                    tvarState `eq` self,
+                    tvarState is self,
                     s"Inconsistent state in {self}: it owns {tvar} whose owningState is {tvarState}"
                 )
                 assert(

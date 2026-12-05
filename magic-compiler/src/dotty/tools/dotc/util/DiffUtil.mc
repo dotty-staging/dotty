@@ -72,7 +72,7 @@ object DiffUtil:
             hirschberg(lastTokens, tokens)
 
         expectedDiff =
-            if (expected `eq` EOF): eof()
+            if (expected is EOF): eof()
             else:
                 diff.collect:
                     case Unmodified(str): str
@@ -82,7 +82,7 @@ object DiffUtil:
                 .mkString
 
         actualDiff =
-            if (actual `eq` EOF): eof()
+            if (actual is EOF): eof()
             else:
                 diff.collect:
                     case Unmodified(str): str

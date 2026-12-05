@@ -51,7 +51,7 @@ object Nullables:
             If lo is `Null`, `| Null` is added to hi
         """
         hiTpe = nullifiedHi(lo.typeOpt, hi.typeOpt)
-        hiTree = if (hiTpe `eq` hi.typeOpt): hi else: TypeTree(hiTpe)
+        hiTree = if (hiTpe is hi.typeOpt): hi else: TypeTree(hiTpe)
         TypeBoundsTree(lo, hiTree, alias)
 
     case class NotNullInfo(asserted: Set[TermRef] | Null, retracted: Set[TermRef]):
@@ -61,7 +61,7 @@ object Nullables:
             and may therefore be null if execution of the tree is interrupted
             by an exception.
         """
-        def isEmpty = self `eq` NotNullInfo.empty
+        def isEmpty = self is NotNullInfo.empty
         def retractedInfo = NotNullInfo(Set.empty, retracted)
         def terminatedInfo = NotNullInfo(None, retracted)
 
@@ -100,7 +100,7 @@ object Nullables:
 
     case class NotNullConditional(ifTrue: Set[TermRef], ifFalse: Set[TermRef]):
         """ A pair of not-null sets, depending on whether a condition is `true` or `false`"""
-        def isEmpty = self `eq` NotNullConditional.empty
+        def isEmpty = self is NotNullConditional.empty
 
     object NotNullConditional:
         val empty = new NotNullConditional(Set.empty, Set.empty)
@@ -209,7 +209,7 @@ object Nullables:
 
         ref.isStable or isNullStableField or:
             unit = ctx.compilationUnit
-            not ref.usedOutOfOrder and sym.span.exists and (unit `ne` NoCompilationUnit)  # could be null under -Ytest-pickler
+            not ref.usedOutOfOrder and sym.span.exists and (unit is not NoCompilationUnit)  # could be null under -Ytest-pickler
             and unit.assignmentSpans.contains(sym.span.start)
 
     def afterPatternContext(sel: Tree, pat: Tree)(using Context) =
@@ -633,7 +633,7 @@ object Nullables:
                             if formal.isInstanceOf[ExprType]: postProcess(formal.widenExpr.repeatedToSingle, arg) else: arg
 
                         argsRest1 = recur(if formal.isRepeatedParam: formals else: formalsRest, argsRest)
-                        if (arg1 `eq` arg) and (argsRest1 `eq` argsRest): args else: arg1 :: argsRest1
+                        if (arg1 is arg) and (argsRest1 is argsRest): args else: arg1 :: argsRest1
                     case _: args
 
                 tpd.cpy.Apply(app)(fn, recur(mt.paramInfos, args))

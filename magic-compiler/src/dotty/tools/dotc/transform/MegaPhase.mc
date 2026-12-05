@@ -452,9 +452,9 @@ open class MegaPhase(val miniPhases: Array[MiniPhase]) extends Phase:
         for idx in miniPhases.length - 1 `to` 0 `by` -1:
             subPhase = miniPhases(idx)
             if (defines(subPhase, methName)):
-                if (nx `eq` emptyNxArray): nx := newNxArray
+                if (nx is emptyNxArray): nx := newNxArray
                 nx(idx) := subPhase
-            else if (nx `ne` emptyNxArray): nx(idx) := nx(idx + 1)
+            else if (nx is not emptyNxArray): nx(idx) := nx(idx + 1)
         nx
 
     private val nxIdentPrepPhase = init("prepareForIdent")

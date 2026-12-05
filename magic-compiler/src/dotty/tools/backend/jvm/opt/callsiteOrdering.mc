@@ -23,7 +23,7 @@ object callsiteOrdering extends Ordering[KnownCallsite]:
          - Perform inlinings in a consistent order
     """
     override def compare(x: KnownCallsite, y: KnownCallsite): Int =
-        if (x `eq` y): return 0
+        if (x is y): return 0
         cls = x.callsiteClass.internalName.compareTo(y.callsiteClass.internalName)
         if (cls != 0): return cls
         name = x.callsiteMethod.name.compareTo(y.callsiteMethod.name)

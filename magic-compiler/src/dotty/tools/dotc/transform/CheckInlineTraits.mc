@@ -31,7 +31,7 @@ class CheckInlineTraits extends MiniPhase:
     override open def transformIdent(tree: Ident)(using Context): Tree =
         if not tree.name.isTypeName:
             sym = tree.symbol
-            if sym == defn.SpecializedModule and (ctx.owner `ne` defn.SpecializedModule.moduleClass):
+            if sym == defn.SpecializedModule and (ctx.owner is not defn.SpecializedModule.moduleClass):
                 report.error(IllegalUseOfSpecialized(), tree.srcPos)
             if sym == defn.SpecializedModule_apply: registerSpecializationsInUnit
         tree
@@ -74,7 +74,7 @@ class CheckInlineTraits extends MiniPhase:
         sym = tree.symbol
         if sym.isInlineTrait: registerSpecializationsInUnit
         containUseOfSpecialized = tree.rhs.tpe.existsPart(t => t.typeSymbol == defn.SpecializedClass.asType)
-        if containUseOfSpecialized and (sym `ne` defn.SpecializedClass):
+        if containUseOfSpecialized and (sym is not defn.SpecializedClass):
             report.error(IllegalUseOfSpecialized(), tree.srcPos)
         tree
 

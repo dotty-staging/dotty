@@ -152,7 +152,7 @@ object Cache:
 
         override def equals(other: Any): Boolean =
             match other:
-            case (that: TreeWrapper): self.tree `eq` that.tree
+            case (that: TreeWrapper): self.tree is that.tree
             case _: False
 
         override def hashCode = tree.hashCode

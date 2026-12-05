@@ -69,7 +69,7 @@ private[profile] object FileUtils:
         #    allocate or reuse a CharArray which is guaranteed to have a backing array
         private def allocate: CharBuffer =
             reused = background.reuseBuffer
-            if (reused `eq` None): CharBuffer.allocate(bufferSize)
+            if (reused is None): CharBuffer.allocate(bufferSize)
             else:
                 #we don't care about race conditions
                 background.reuseBuffer := None
@@ -138,8 +138,8 @@ private[profile] object FileUtils:
                 try:
                     while (not pending.isEmpty):
                         next = pending.poll()
-                        if (next `eq` AsyncBufferedWriter.Flush): underlying.flush()
-                        else if (next `eq` AsyncBufferedWriter.Close):
+                        if (next is AsyncBufferedWriter.Flush): underlying.flush()
+                        else if (next is AsyncBufferedWriter.Close):
                             underlying.flush()
                             underlying.close()
                             asyncStatus.trySuccess(())

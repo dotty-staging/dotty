@@ -1445,7 +1445,7 @@ trait ParallelTesting extends RunnerOrchestration, CoverageSupport:
             )
 
         require(
-            sourceFile.exists and not sourceFile.isDirectory and (parent `ne` None) and parent.exists and parent.isDirectory,
+            sourceFile.exists and not sourceFile.isDirectory and (parent is not None) and parent.exists and parent.isDirectory,
             s"Source file: {f}, didn't exist"
         )
 

@@ -208,7 +208,7 @@ class ExplicitJSClasses extends MiniPhase, InfoTransformer:
             else: tree.parents.mapConserve(unwrapWithContextualJSClassValue(_))
 
         if (not mayNeedJSClassOrJSObjectFields(cls)):
-            if (fixedParents `eq` tree.parents): tree else: cpy.Template(tree)(parents = fixedParents)
+            if (fixedParents is tree.parents): tree else: cpy.Template(tree)(parents = fixedParents)
         else:
             newStats = List.newBuilder[Tree]
             for stat in tree.body:

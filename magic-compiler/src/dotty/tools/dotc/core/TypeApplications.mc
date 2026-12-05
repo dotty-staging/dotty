@@ -47,7 +47,7 @@ object TypeApplications:
         match underlyingMatchAlias(tr):
         case (underlying: TypeRef):
             match underlying.info:
-            case (ab: AliasingBounds): not ab.alias.existsPart(_.typeSymbol `eq` underlying.symbol)
+            case (ab: AliasingBounds): not ab.alias.existsPart(_.typeSymbol is underlying.symbol)
             case _: False
         case _: False
 
@@ -194,10 +194,10 @@ trait TypeApplications:
 
             def isTrivial(prefix: Type, tycon: Symbol) =
                 match prefix:
-                case (prefix: ThisType): prefix.cls `eq` tycon.owner
+                case (prefix: ThisType): prefix.cls is tycon.owner
                 case (prefix: TermRef):
                     sym = prefix.symbol
-                    sym.`is`(Module) and sym.isStatic and (sym.moduleClass `eq` tycon.owner)
+                    sym.`is`(Module) and sym.isStatic and (sym.moduleClass is tycon.owner)
                 case NoPrefix: True
                 case _: False
 
@@ -261,7 +261,7 @@ trait TypeApplications:
             """ Is self type of kind "*"?"""
             typeParams.isEmpty and not _self_.hasAnyKind or:
                 alias = _self_.dealias
-                (alias `ne` _self_) and alias.hasSimpleKind
+                (alias is not _self_) and alias.hasSimpleKind
 
         def topType(using Context): Type =
             """ The top type with the same kind as `self`. This is largest type capturing
@@ -400,7 +400,7 @@ trait TypeApplications:
                                         dealiased.paramRefs == dealiasedArgs or defn.isCompiletimeAppliedType(tyconBody.typeSymbol)
                                     case _: False
 
-                            if (dealiased `eq` stripped) or followAlias:
+                            if (dealiased is stripped) or followAlias:
                                 paramsWithoutArg = dealiased.typeParams.drop(args.length).map(_.paramRef)
 
                                 hasParamsWithoutArg =
@@ -419,7 +419,7 @@ trait TypeApplications:
                             case (tr: TypeRef) if isNonRecursiveMatchAlias(tr): dealiased.instantiate(args).normalized
                             case _:
                                 match dealiased.resType:
-                                case AppliedType(tycon, args1) if tycon.safeDealias `ne` tycon:
+                                case AppliedType(tycon, args1) if tycon.safeDealias is not tycon:
                                     dealiased.derivedLambdaType(resType = tycon.safeDealias.appliedTo(args1)).appliedTo(args)
                                 case _:
                                     reducer = new Reducer(dealiased, args)
@@ -536,7 +536,7 @@ trait TypeApplications:
                 So hopefully our grand-children will not have to deal with this non-sense!
             """
             # A type parameter upper-bounded solely by `FromJavaObject` has `ObjectClass` as its classSymbol
-            if _self_.typeSymbol.isAbstractOrParamType and (_self_.classSymbol `eq` defn.ObjectClass):
+            if _self_.typeSymbol.isAbstractOrParamType and (_self_.classSymbol is defn.ObjectClass):
                 # The order is important here since Java intersections erase to their first operand
                 AndType(defn.ObjectType, _self_)
             else: _self_

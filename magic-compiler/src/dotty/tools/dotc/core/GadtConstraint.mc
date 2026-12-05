@@ -116,7 +116,7 @@ object GadtConstraint:
             result =
                 match internalizedBound:
                 case (boundTvar: TypeVar):
-                    if boundTvar `eq` symTvar: True
+                    if boundTvar is symTvar: True
                     else if isUpper: addLess(symTvar.origin, boundTvar.origin)
                     else: addLess(boundTvar.origin, symTvar.origin)
                 case bound: addBoundTransitively(symTvar.origin, bound, isUpper)
@@ -125,7 +125,7 @@ object GadtConstraint:
                 descr = if isUpper: "upper" else: "lower"
                 op = if isUpper: "<:" else: ">:"
                 i"adding {descr} bound {sym} {op} {bound} = {result}"
-            if constraint `ne` saved: gadt := gadt.withWasConstrained
+            if constraint is not saved: gadt := gadt.withWasConstrained
             result
 
         def replace(param: TypeParamRef, tp: Type)(using Context) = gadt := gadt.replace(param, tp)
@@ -194,7 +194,7 @@ class GadtConstraint #[private]# (private val myConstraint: Constraint, private 
             for paramRef in poly.paramRefs:
                 entry0 = constr.entry(paramRef)
                 entry1 = entry0.substParam(param, tp)
-                if entry1 `ne` entry0: constr := constr.updateEntry(paramRef, entry1)
+                if entry1 is not entry0: constr := constr.updateEntry(paramRef, entry1)
         withConstraint(constr)
 
     def isLess(sym1: Symbol, sym2: Symbol)(using Context): Boolean =

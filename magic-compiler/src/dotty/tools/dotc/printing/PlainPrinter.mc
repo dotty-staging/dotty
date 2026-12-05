@@ -105,7 +105,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
         (sym.`is`(Param) and sym.owner.isSetter or sym.isClassConstructor or (sym.name == nme.PACKAGE))
 
     open def nameString(name: Name): String =
-        if (name `eq` tpnme.FromJavaObject) and not printDebug: nameString(tpnme.Object) else: name.toString
+        if (name is tpnme.FromJavaObject) and not printDebug: nameString(tpnme.Object) else: name.toString
 
     open def toText(name: Name): Text = Str(nameString(name))
 
@@ -349,7 +349,7 @@ open class PlainPrinter(_ctx: Context) extends Printer:
     open def nameString(sym: Symbol): String = simpleNameString(sym) + idString(sym)  # + "<" + (if (sym.exists) sym.owner else "") + ">"
 
     open def fullNameString(sym: Symbol): String =
-        if (sym `eq` defn.FromJavaObjectSymbol) and not printDebug: fullNameString(defn.ObjectClass)
+        if (sym is defn.FromJavaObjectSymbol) and not printDebug: fullNameString(defn.ObjectClass)
         else if sym.isRoot or sym == NoSymbol or sym.owner.isEffectiveRoot: nameString(sym)
         else: fullNameString(fullNameOwner(sym)) + "." + nameString(sym)
 

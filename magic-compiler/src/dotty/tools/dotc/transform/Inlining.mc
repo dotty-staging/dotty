@@ -155,7 +155,7 @@ class Inlining extends MacroTransform, IdentityDenotTransformer:
                 # Perform inlining on the expansion of the annotations
                 trees1 = trees.map(super.transform)
                 trees1.foreach(updateTracked)
-                if newCompanion `ne` companion: newCompanion.map(super.transform).foreach(updateTracked)
+                if newCompanion is not companion: newCompanion.map(super.transform).foreach(updateTracked)
                 # Find classes added to the top level from a package object
                 val (topClasses, trees2) =
                     if ctx.owner.isPackageObject: trees1.partition(_.symbol.owner == ctx.owner.owner)

@@ -45,7 +45,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
             registerCleanup(monCleanup)
             genLoad(args.head, expectedType #[ toTypeKind(tree.tpe.resultType) ]#)
             unregisterCleanup(monCleanup)
-            if (monitorResult `ne` None): locals.store(monitorResult)
+            if (monitorResult is not None): locals.store(monitorResult)
             nopIfNeeded(startProtected)
             endProtected = currProgramPoint()
             # ------ (3) monitor-exit after normal, non-early-return, termination of (2).
@@ -54,7 +54,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
             # ------
             locals.load(monitor)
             emit(asm.Opcodes.MONITOREXIT)
-            if (monitorResult `ne` None): locals.load(monitorResult)
+            if (monitorResult is not None): locals.load(monitorResult)
             postHandler = new asm.Label
             bc.goTo(postHandler)
             # ------ (4) exception-handler version of monitor-exit code.
@@ -402,7 +402,7 @@ trait BCodeSyncAndTry extends BCodeBodyBuilder:
             if (tmp != None): locals.store(tmp)
             genLoad(finalizer, UNIT)
             if (tmp != None): locals.load(tmp)
-            if (saved `ne` None): jumpDest := saved
+            if (saved is not None): jumpDest := saved
 
         # Does this tree have a try-catch block?
         private def mayCleanStack(tree: Tree)(using Context): Boolean =  # TODO: use existsSubTree

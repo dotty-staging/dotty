@@ -21,16 +21,16 @@ private[profile] object JsonNameTransformer:
         var i := 0
         while (i < len):
             c = name(i)
-            if (c < nops and (op2code(c.toInt) `ne` None)):
-                if (buf `eq` None):
+            if (c < nops and (op2code(c.toInt) is not None)):
+                if (buf is None):
                     buf := new java.lang.StringBuilder
                     buf.append(name, 0, i)
                 buf.append(op2code(c.toInt))
             else if (c <= 0x1F or c >= 0x7F):
-                if (buf `eq` None):
+                if (buf is None):
                     buf := new java.lang.StringBuilder
                     buf.append(name, 0, i)
                 buf.append("\\u%04X".format(c.toInt))
-            else if (buf `ne` None): buf.append(c)
+            else if (buf is not None): buf.append(c)
             i += 1
-        if (buf `eq` None): name else: buf.toString
+        if (buf is None): name else: buf.toString

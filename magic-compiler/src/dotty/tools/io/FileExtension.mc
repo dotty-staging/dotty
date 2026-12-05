@@ -21,7 +21,7 @@ enum FileExtension(val toLowerCase: String):
     # `External` can never equal a singleton case, so `==` and `eq` agree while
     # `eq` avoids the virtual `equals` dispatch on this very hot path.
 
-    def isEmpty: Boolean = self `eq` Empty
+    def isEmpty: Boolean = self is Empty
     """ represents an empty file extension."""
 
     val withDot: String = "." + toLowerCase
@@ -29,34 +29,34 @@ enum FileExtension(val toLowerCase: String):
 
     override def toString: String = toLowerCase
 
-    def isTasty = self `eq` Tasty
+    def isTasty = self is Tasty
     """ represents `".tasty"`"""
 
-    def isBetasty = self `eq` Betasty
+    def isBetasty = self is Betasty
     """ represents `".betasty"`"""
 
-    def isClass = self `eq` Class
+    def isClass = self is Class
     """ represents `".class"`"""
 
-    def isSig = self `eq` Sig
+    def isSig = self is Sig
     """ represents `".sig"`, a class signature in the JDK's `ct.sym`"""
 
-    def isScala = self `eq` Scala
+    def isScala = self is Scala
     """ represents `".scala"`"""
 
-    def isScalaScript = self `eq` ScalaScript
+    def isScalaScript = self is ScalaScript
     """ represents `".sc"`"""
 
-    def isJava = self `eq` Java
+    def isJava = self is Java
     """ represents `".java"`"""
 
-    def isMagic = self `eq` Magic
+    def isMagic = self is Magic
     """ represents `".mc"`"""
 
-    def isJar: Boolean = self `eq` Jar
+    def isJar: Boolean = self is Jar
     """ represents `".jar"`"""
 
-    def isZip: Boolean = self `eq` Zip
+    def isZip: Boolean = self is Zip
     """ represents `".zip"`"""
 
     def isJarOrZip: Boolean = isJar or isZip

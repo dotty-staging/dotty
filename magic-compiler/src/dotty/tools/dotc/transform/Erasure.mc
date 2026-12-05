@@ -68,7 +68,7 @@ class Erasure extends Phase, DenotTransformer:
                     else: ref.targetName
 
                 assert(ctx.phase == self, s"transforming {ref} at {ctx.phase}")
-                if (ref.symbol `eq` defn.ObjectClass):
+                if (ref.symbol is defn.ObjectClass):
                     # After erasure, all former Any members are now Object members
                     val ClassInfo(pre, _, ps, decls, selfInfo) = (ref.info: @unchecked)
                     extendedScope = decls.cloneScope
@@ -78,7 +78,7 @@ class Erasure extends Phase, DenotTransformer:
                     oldSymbol = ref.symbol
 
                     newSymbol =
-                        if ((oldSymbol.owner `eq` defn.AnyClass) and oldSymbol.isConstructor):
+                        if ((oldSymbol.owner is defn.AnyClass) and oldSymbol.isConstructor):
                             #assert(false)
                             defn.ObjectClass.primaryConstructor
                         else: oldSymbol
@@ -101,7 +101,7 @@ class Erasure extends Phase, DenotTransformer:
                         newFlags := newFlags &~ Flags.Inline
                         newAnnotations := newAnnotations.filterConserve(not _.isInstanceOf[BodyAnnotation])
                     # TODO: define derivedSymDenotation?
-                    if ref.`is`(Flags.PackageClass) or not ref.isClass and (oldSymbol `eq` newSymbol) and (oldOwner `eq` newOwner) and (oldName `eq` newName) and (oldInfo `eq` newInfo) and (oldFlags == newFlags) and (oldAnnotations `eq` newAnnotations):  # non-package classes are always copied since their base types change
+                    if ref.`is`(Flags.PackageClass) or not ref.isClass and (oldSymbol is newSymbol) and (oldOwner is newOwner) and (oldName is newName) and (oldInfo is newInfo) and (oldFlags == newFlags) and (oldAnnotations is newAnnotations):  # non-package classes are always copied since their base types change
                         ref
                     else:
                         ref.copySymDenotation(
@@ -261,10 +261,10 @@ object Erasure:
                     case _: New(tycon, arg :: Nil)
                 case tp:
                     cls = tp.classSymbol
-                    if (cls `eq` defn.UnitClass): constant(tree, ref(defn.BoxedUnit_UNIT))  # a non-terminating expression doesn't need boxing
-                    else if (cls `eq` defn.NothingClass): tree
+                    if (cls is defn.UnitClass): constant(tree, ref(defn.BoxedUnit_UNIT))  # a non-terminating expression doesn't need boxing
+                    else if (cls is defn.NothingClass): tree
                     else:
-                        assert(cls `ne` defn.ArrayClass)
+                        assert(cls is not defn.ArrayClass)
                         arg = safelyRemovableUnboxArg(tree)
                         if (arg.isEmpty): ref(boxMethod(cls.asClass)).appliedTo(tree)
                         else:
@@ -293,9 +293,9 @@ object Erasure:
                     cast(tree1, pt)
                 case _:
                     cls = pt.classSymbol
-                    if (cls `eq` defn.UnitClass): constant(tree, unitLiteral)
+                    if (cls is defn.UnitClass): constant(tree, unitLiteral)
                     else:
-                        assert(cls `ne` defn.ArrayClass)
+                        assert(cls is not defn.ArrayClass)
                         ref(unboxMethod(cls.asClass)).appliedTo(tree)
 
         def cast(tree: Tree, pt: Type)(using Context): Tree =
@@ -374,7 +374,7 @@ object Erasure:
             implType = meth.tpe.widen.asInstanceOf[MethodType]
             implParamTypes = implType.paramInfos
             implResultType = implType.resultType
-            implReturnsUnit = implResultType.classSymbol `eq` defn.UnitClass
+            implReturnsUnit = implResultType.classSymbol is defn.UnitClass
             # The SAM that this closure should implement.
             # At this point it should be already guaranteed that there's only one method to implement
             val Seq(sam: MethodType) = (lambdaType.possibleSamMethods.map(_.info): @unchecked)
@@ -584,7 +584,7 @@ object Erasure:
             owner = mapOwner(origSym)
 
             sym =
-                (if (owner `eq` origSym.maybeOwner): origSym else: owner.info.decl(tree.name).symbol).orElse:
+                (if (owner is origSym.maybeOwner): origSym else: owner.info.decl(tree.name).symbol).orElse:
                     # We fail the sym.exists test for pos/i15158.scala, where we pass an infinitely
                     # recurring match type to an overloaded constructor. An equivalent test
                     # with regular apply methods succeeds. It's at present unclear whether
@@ -633,13 +633,13 @@ object Erasure:
                     erasure(inContext(preErasureCtx)(tree.qualifier.typeOpt.widen.finalResultType))
 
                 def hasImmediateInlineParent: Boolean =
-                    owner.isInlineTrait and (qual1Type.classSymbol `ne` sym.owner)
-                    and qual1Type.classSymbol.info.parents.exists(_.classSymbol `eq` sym.owner)
+                    owner.isInlineTrait and (qual1Type.classSymbol is not sym.owner)
+                    and qual1Type.classSymbol.info.parents.exists(_.classSymbol is sym.owner)
 
                 if qualIsPrimitive and not symIsPrimitive or qual.tpe.widenDealias.isErasedValueType:
                     recur(box(qual))
                 else if not qualIsPrimitive and symIsPrimitive: recur(unbox(qual, sym.owner.typeRef))
-                else if sym.owner `eq` defn.ArrayClass: selectArrayMember(qual, originalQual)
+                else if sym.owner is defn.ArrayClass: selectArrayMember(qual, originalQual)
                 else:
                     match adaptIfSuper(qual):
                     case (qual1: Super): select(qual1, sym)
@@ -771,7 +771,7 @@ object Erasure:
                     #[ the outer reference parameter(s) ]# if fun1.isInstanceOf[Apply]: (mt, fun1.removeAttachment(BunchedArgs).isDefined, Nil)
                     else:
                         xmt = expandedMethodType(mt, origFun)
-                        (xmt, xmt `ne` mt, outer.args(origFun))
+                        (xmt, xmt is not mt, outer.args(origFun))
                 args0 = outers ::: ownArgs
                 args1 = args0.zipWithConserve(xmt.paramInfos)(typedExpr)
 
@@ -1030,7 +1030,7 @@ object Erasure:
 
                     tree.symbol.`is`(Flags.Trait) or isTraitConstructor
 
-            newParents = if impl.parents.tail `eq` newTraits: impl.parents else: impl.parents.head :: newTraits
+            newParents = if impl.parents.tail is newTraits: impl.parents else: impl.parents.head :: newTraits
             cpy.TypeDef(typedTree)(rhs = cpy.Template(impl)(parents = newParents))
 
         override def typedAnnotated(tree: untpd.Annotated, pt: Type)(using Context): Tree =

@@ -164,7 +164,7 @@ class SuperAccessors(thisPhase: DenotTransformer):
         """ Disallow some super.XX calls targeting Any methods which would
             otherwise lead to either a compiler crash or runtime failure.
         """
-        sym.isTypeTestOrCast or (sym `eq` defn.Any_==) or (sym `eq` defn.Any_!=) or (sym `eq` defn.`Any_##`)
+        sym.isTypeTestOrCast or (sym is defn.Any_==) or (sym is defn.Any_!=) or (sym is defn.`Any_##`)
 
     open def transformSelect(tree: Tree, targs: List[Tree])(using Context): Tree =
         """ Transform select node, adding super and protected accessors as needed"""

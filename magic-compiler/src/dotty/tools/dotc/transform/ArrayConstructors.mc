@@ -31,10 +31,10 @@ class ArrayConstructors extends MiniPhase:
                 JavaSeqLiteral(dims, TypeTree(defn.IntClass.typeRef))
             )
 
-        if (tree.fun.symbol `eq` defn.ArrayConstructor):
+        if (tree.fun.symbol is defn.ArrayConstructor):
             val TypeApply(tycon, targ :: Nil) = (tree.fun: @unchecked)
             expand(targ.tpe, tree.args)
-        else if ((tree.fun.symbol.maybeOwner `eq` defn.ArrayModuleClass) and (tree.fun.symbol.name `eq` nme.ofDim) and not tree.tpe.isInstanceOf[MethodicType]):
+        else if ((tree.fun.symbol.maybeOwner is defn.ArrayModuleClass) and (tree.fun.symbol.name is nme.ofDim) and not tree.tpe.isInstanceOf[MethodicType]):
             val Apply(Apply(TypeApply(_, List(tp)), _), _) = (tree: @unchecked)
             cs = tp.tpe.classSymbol
             match tree.fun:

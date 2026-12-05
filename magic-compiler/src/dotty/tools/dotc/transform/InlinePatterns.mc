@@ -41,7 +41,7 @@ class InlinePatterns extends MiniPhase:
             match app:
             case App(Select(fn, name), argss):
                 app1 = betaReduce(app, fn, name, argss)
-                if app1 `ne` app: report.log(i"beta reduce {app} -> {app1}")
+                if app1 is not app: report.log(i"beta reduce {app} -> {app1}")
                 app1
             case _: app
         else: app

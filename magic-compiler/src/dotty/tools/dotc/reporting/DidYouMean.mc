@@ -42,7 +42,7 @@ object DidYouMean:
         acc = collection.mutable.Set[Binding]()
 
         def nextInteresting(ctx: Context): Context =
-            if ctx.outer.isImportContext or ctx.outer.scope != ctx.scope or ctx.outer.owner.isClass and ctx.outer.owner != ctx.owner or (ctx.outer `eq` NoContext):
+            if ctx.outer.isImportContext or ctx.outer.scope != ctx.scope or ctx.outer.owner.isClass and ctx.outer.owner != ctx.owner or (ctx.outer is NoContext):
                 ctx.outer
             else: nextInteresting(ctx.outer)
 
@@ -50,7 +50,7 @@ object DidYouMean:
 
         def recur()(using Context): Unit =
             imp = ctx.importInfoIfImportContext
-            if imp `ne` None:
+            if imp is not None:
                 if imp.isRootImport and not rootImportOK: ()  # done
                 else:
                     match imp.importSym.info:
@@ -71,7 +71,7 @@ object DidYouMean:
                         if imp.unimported.exists: ignoredRootImports += imp.unimported
                     case _: ()
                 recur()(using nextInteresting(ctx))
-            else if ctx `ne` NoContext:
+            else if ctx is not NoContext:
                 if ctx.owner.isClass:
                     for sym in memberCandidates(ctx.owner.typeRef, isType, isApplied):
                         acc += Binding(sym.name, sym, ctx.owner.thisType)
