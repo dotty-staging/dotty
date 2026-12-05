@@ -49,10 +49,15 @@ object Diagnostic:
     open class Error(msg: Message, pos: SourcePosition) extends Diagnostic(msg, pos, ERROR)
 
     def Error(msg: Message, pos: SourcePosition): Error =
+        """ An error with message `msg`, which is replaced by its Magic-specific version
+            if `pos` is in a Magic source.
+        """
         msg1 =
-            match magic.reportingOverlay.messages.byID.get(msg.errorId):
-            case Some(msgFn): msgFn(msg)
-            case `None`: msg
+            if pos.source.ext.isMagic:
+                match magic.reportingOverlay.messages.byID.get(msg.errorId):
+                case Some(msgFn): msgFn(msg)
+                case `None`: msg
+            else: msg
 
         new Error(msg1, pos)
 

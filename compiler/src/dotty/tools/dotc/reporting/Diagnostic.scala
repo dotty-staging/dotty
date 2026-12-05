@@ -55,10 +55,16 @@ object Diagnostic:
     pos: SourcePosition
   ) extends Diagnostic(msg, pos, ERROR)
 
+  /** An error with message `msg`, which is replaced by its Magic-specific version
+   *  if `pos` is in a Magic source.
+   */
   def Error(msg: Message, pos: SourcePosition): Error =
-    val msg1 = magic.reportingOverlay.messages.byID.get(msg.errorId) match
-      case Some(msgFn) => msgFn(msg)
-      case None => msg
+    val msg1 =
+      if pos.source.ext.isMagic then
+        magic.reportingOverlay.messages.byID.get(msg.errorId) match
+          case Some(msgFn) => msgFn(msg)
+          case None => msg
+      else msg
     new Error(msg1, pos)
 
   def Error(str: => String, pos: SourcePosition): Error = new Error(str.toMessage, pos)
