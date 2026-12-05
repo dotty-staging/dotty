@@ -1583,5 +1583,5 @@ object tpd extends Trees.Instance[Type], TypedTreeInfo:
         """
         ref(defn.ListModule).select(nme.apply).appliedToTypeTree(tpt).appliedToVarargs(trees, tpt)
 
-    protected def funProto(args: List[Tree], resType: Type)(using Context) =
+    protected def FunProto(args: List[Tree], resType: Type)(using Context) =
         ProtoTypes.FunProtoTyped(args, resType)(ctx.typer, ApplyKind.Regular)

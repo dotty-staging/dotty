@@ -1752,7 +1752,7 @@ object Trees:
             assert(isTermOnly(paramss))
             paramss.asInstanceOf[List[List[ValDef]]]
 
-        protected def funProto(args: List[Tree], resType: Type)(using Context): ProtoTypes.FunProto
+        protected def FunProto(args: List[Tree], resType: Type)(using Context): ProtoTypes.FunProto
         """ Delegate to FunProto or FunProtoTyped depending on whether the prefix is `untpd` or `tpd`."""
 
         def applyOverloaded(receiver: tpd.Tree, method: TermName, args: List[Tree], targs: List[Type], expectedType: Type)(using parentCtx: Context): tpd.Tree =
@@ -1766,7 +1766,7 @@ object Trees:
             witness val ctx: Context = parentCtx.retractMode(Mode.ImplicitsEnabled)
             from .dotty.tools.dotc.ast.tpd import select, appliedToTypes
             typer = ctx.typer
-            proto = funProto(args, expectedType)
+            proto = FunProto(args, expectedType)
             denot = receiver.tpe.member(method)
             if not denot.exists:
                 overload.println(i"members = {receiver.tpe.decls}")
