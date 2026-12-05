@@ -1329,11 +1329,7 @@ extends MagicPrinterComments(sourceComments):
     case Literal(const) => Doc(literalStr(const))
     case Number(digits, kind) => Doc(numberStr(digits, kind))
     case tree @ InterpolatedString(id, segments) =>
-      val hasMultiLineSplice = segments.exists:
-        case Thicket(_ :: e :: Nil) => !spliceDoc(e).isSingleLine
-        case _ => false
-      if fromScala && hasMultiLineSplice then untranslatable(tree) // a splice is on a single line
-      else if fromScala && isRawString(id) && !isTranslatableRaw(segments) then untranslatable(tree)
+      if fromScala && isRawString(id) && !isTranslatableRaw(segments) then untranslatable(tree)
       else interpolated(id, segments)
     case tree: Apply => applyDoc(tree)
     case TypeApply(fn, args) => funDoc(fn) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
@@ -1811,28 +1807,15 @@ extends MagicPrinterComments(sourceComments):
     && !text.contains("\"\"\"")
     && !(isMultiLineRaw(segments) && startsWithBlankLine)
 
-  /** A splice of an interpolated string, which must be on a single line */
-  private def spliceDoc(e: Tree): Doc = singleLineMatch(e).getOrElse(noBreaks(expr(e)))
-
-  /** A match whose cases are all on a single line, as in `match x: case p1: e1 case p2: e2`.
-   *  This is used in the splices of interpolated strings, which end at the closing `}`.
-   *  Guards and case bodies must not contain matches, which would take the following cases.
+  /** The interpolated string `name"..."`. A splice that spans several lines is laid
+   *  out as a doc of its own, so that the text after it continues on the splice's
+   *  last line.
    */
-  private def singleLineMatch(tree: Tree): Option[Doc] = tree match
-    case Block(Nil, m: Match) => singleLineMatch(m)
-    case tree @ Match(selector, cases) if !selector.isEmpty && !tree.isInline =>
-      def hasMatch(t: Tree) = t.existsSubTree(_.isInstanceOf[Match])
-      if cases.exists(c => hasMatch(c.guard) || hasMatch(c.body)) then None
-      else
-        val doc = noBreaks:
-          colon(condDoc("match", beforeColon(selector))) ~ " " ~ commaSep(cases.map(caseDef), " ")
-        if doc.isSingleLine then Some(doc) else None
-    case _ => None
-
   private def interpolated(name: TermName, segments: List[Tree]): Doc =
     val isRaw = isRawString(name)
     val quote = if isRaw && isMultiLineRaw(segments) then "\"\"\"" else "\""
-    val sb = StringBuilder((if isRaw then "r" else nameStr(name)) + quote)
+    var doc = Doc((if isRaw then "r" else nameStr(name)) + quote)
+    val sb = StringBuilder()
     def addString(str: String) =
       var i = 0
       while i < str.length do
@@ -1849,18 +1832,24 @@ extends MagicPrinterComments(sourceComments):
               else "\\" + str(i)
             case _ => escaped(ch)
         i += 1
+    // Append the text read so far to `doc`. The lines of a multi-line `r` string
+    // are printed as they are, without indentation.
+    def flushString() =
+      val first :: rest = sb.toString.split("\n", -1).toList: @unchecked
+      doc = rest.foldLeft(doc ~ first)((d, line) => d.over(Doc.raw(line)))
+      sb.clear()
     for segment <- segments do
       segment match
         case Thicket((lit @ Literal(Constant(str: String))) :: e :: Nil) =>
           addString(str)
-          sb.append("{").append(spliceDoc(e).text).append("}")
+          flushString()
+          doc = doc ~ "{" ~ noBreaks(expr(e)) ~ "}"
         case Literal(Constant(str: String)) =>
           addString(str)
         case _ =>
     sb.append(quote)
-    // The lines of a multi-line `r` string are printed as they are, without indentation
-    val first :: rest = sb.toString.split("\n", -1).toList: @unchecked
-    rest.foldLeft(Doc(first))((doc, line) => doc.over(Doc.raw(line)))
+    flushString()
+    doc
 
   /** `keyword cond: thenp`, followed by the else part of `tree` if it has one. If it
    *  has one and `thenp` ends in an `if` without `else`, `thenp` is a block on its own

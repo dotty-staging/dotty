@@ -482,6 +482,15 @@ object Guards {
 object Splices {
   val previous: Any = null
   def str = s"${previous match { case null => ""; case p => p.toString }}"
+  def nested(x: Any) = s"${x match { case x: Int => x match { case 1 => "one" }; case _ => "" }}"
+  def multiLine(x: Any) = s"value: ${x match {
+    case 1 => "one"
+    case _ => "other"
+  }} and more"
+  def multiLineIf(b: Boolean) = s"a${if b then {
+    val y = 1
+    y
+  } else 2}b"
 }
 
 object Tuples {

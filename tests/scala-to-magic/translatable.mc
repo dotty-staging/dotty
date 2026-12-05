@@ -668,7 +668,29 @@ object Guards:
 
 object Splices:
     val previous: Any = None
-    def str = s"{match previous: case None: "" case p: p.toString}"
+
+    def str =
+        s"{match previous:
+        case None: ""
+        case p: p.toString}"
+
+    def nested(x: Any) =
+        s"{match x:
+        case (x: Int):
+            match x:
+            case 1: "one"
+        case _: ""}"
+
+    def multiLine(x: Any) =
+        s"value: {match x:
+        case 1: "one"
+        case _: "other"} and more"
+
+    def multiLineIf(b: Boolean) =
+        s"a{if b:
+            y = 1
+            y
+        else: 2}b"
 
 object Tuples:
     case class Known(instruction: Int, method: String, owner: String, callee: Int, args: List[Int], height: Int)

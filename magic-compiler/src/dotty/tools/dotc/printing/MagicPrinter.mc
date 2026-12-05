@@ -1405,13 +1405,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         case Literal(const): Doc(literalStr(const))
         case Number(digits, kind): Doc(numberStr(digits, kind))
         case InterpolatedString(id, segments) as tree:
-            hasMultiLineSplice =
-                segments.exists:
-                    case Thicket(_ :: e :: Nil): not spliceDoc(e).isSingleLine
-                    case _: False
-
-            if fromScala and hasMultiLineSplice: untranslatable(tree)  # a splice is on a single line
-            else if fromScala and isRawString(id) and not isTranslatableRaw(segments): untranslatable(tree)
+            if fromScala and isRawString(id) and not isTranslatableRaw(segments): untranslatable(tree)
             else: interpolated(id, segments)
         case (tree: Apply): applyDoc(tree)
         case TypeApply(fn, args): funDoc(fn) ~ "[" ~ commaSep(args.map(typeArg)) ~ "]"
@@ -1911,30 +1905,15 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         not text.exists(ch => ch != c'\n' and ch != c'\t' and (ch < c' ' or Character.isISOControl(ch))) and not text.contains("\"\"\"")
         and not (isMultiLineRaw(segments) and startsWithBlankLine)
 
-    private def spliceDoc(e: Tree): Doc = singleLineMatch(e).getOrElse(noBreaks(expr(e)))
-    """ A splice of an interpolated string, which must be on a single line"""
-
-    private def singleLineMatch(tree: Tree): Option[Doc] =
-        """ A match whose cases are all on a single line, as in `match x: case p1: e1 case p2: e2`.
-            This is used in the splices of interpolated strings, which end at the closing `}`.
-            Guards and case bodies must not contain matches, which would take the following cases.
-        """
-        match tree:
-        case Block(Nil, m: Match): singleLineMatch(m)
-        case Match(selector, cases) as tree if not selector.isEmpty and not tree.isInline:
-            def hasMatch(t: Tree) = t.existsSubTree(_.isInstanceOf[Match])
-            if cases.exists(c => hasMatch(c.guard) or hasMatch(c.body)): `None`
-            else:
-                doc =
-                    noBreaks(colon(condDoc("match", beforeColon(selector))) ~ " " ~ commaSep(cases.map(caseDef), " "))
-
-                if doc.isSingleLine: Some(doc) else: `None`
-        case _: `None`
-
     private def interpolated(name: TermName, segments: List[Tree]): Doc =
+        """ The interpolated string `name"..."`. A splice that spans several lines is laid
+            out as a doc of its own, so that the text after it continues on the splice's
+            last line.
+        """
         isRaw = isRawString(name)
         quote = if isRaw and isMultiLineRaw(segments): "\"\"\"" else: "\""
-        sb = StringBuilder((if isRaw: "r" else: nameStr(name)) + quote)
+        var doc := Doc((if isRaw: "r" else: nameStr(name)) + quote)
+        sb = StringBuilder()
 
         def addString(str: String) =
             var i := 0
@@ -1952,17 +1931,24 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
                     case _: escaped(ch)
                 i += 1
 
+        # Append the text read so far to `doc`. The lines of a multi-line `r` string
+        # are printed as they are, without indentation.
+        def flushString() =
+            val first :: rest = (sb.toString.split("\n", -1).toList: @unchecked)
+            doc := rest.foldLeft(doc ~ first)((d, line) => d.over(Doc.raw(line)))
+            sb.clear()
+
         for segment in segments:
             match segment:
             case Thicket((Literal(Constant(str: String)) as lit) :: e :: Nil):
                 addString(str)
-                sb.append("{").append(spliceDoc(e).text).append("}")
+                flushString()
+                doc := doc ~ "{" ~ noBreaks(expr(e)) ~ "}"
             case Literal(Constant(str: String)): addString(str)
             case _: ()
         sb.append(quote)
-        # The lines of a multi-line `r` string are printed as they are, without indentation
-        val first :: rest = (sb.toString.split("\n", -1).toList: @unchecked)
-        rest.foldLeft(Doc(first))((doc, line) => doc.over(Doc.raw(line)))
+        flushString()
+        doc
 
     private def ifDoc(tree: If, keyword: String): Doc =
         """ `keyword cond: thenp`, followed by the else part of `tree` if it has one. If it
