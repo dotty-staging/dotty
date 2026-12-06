@@ -1319,6 +1319,20 @@ object Symbols extends SymUtils {
     staticRef(name).requiredSymbol("object", name)(_.is(Module)).asTerm
   }
 
+  /** The module named `path` from the Magic library.
+   *
+   *  We cannot use `requiredModule` here: if `path` is not on the classpath,
+   *  `missingHook` enters an empty *package* of that name, and a package is a
+   *  module, so `requiredModule` accepts it. The failure then only surfaces at
+   *  each use site, as "package <path> does not have a member method <name>".
+   */
+  def requiredMagicModule(path: String)(using Context): Symbol =
+    val sym = getModuleIfDefined(path)
+    if !sym.exists || sym.is(Package) then
+      throw TypeError(em"""Could not find object $path from the Magic library.
+                          |Make sure the Magic library is on the classpath.""")
+    sym
+
   /** Get module symbol if the module is either defined in current compilation run
    *  or present on classpath. Returns NoSymbol otherwise.
    */
