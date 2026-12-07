@@ -79,7 +79,7 @@ end SourceLanguage
  */
 object TypeErasure:
 
-  private val DisallowSpecialized = Property.Key[Unit]
+  private val DisallowSpecialized = Property.Key[Unit]()
 
   private def erasureDependsOnArgs(sym: Symbol)(using Context) =
     sym == defn.ArrayClass || sym == defn.PairClass || sym.isDerivedValueClass || sym.isSpecializedTrait

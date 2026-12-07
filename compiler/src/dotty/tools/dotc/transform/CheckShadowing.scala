@@ -18,7 +18,7 @@ import dotty.tools.dotc.core.Names.SimpleName
 class CheckShadowing extends MiniPhase:
   import CheckShadowing.*
 
-  private val _key = Property.Key[ShadowingData]
+  private val _key = Property.Key[ShadowingData]()
 
   private def shadowingDataApply[U](f: ShadowingData => U)(using Context): Context =
     ctx.property(_key).foreach(f)

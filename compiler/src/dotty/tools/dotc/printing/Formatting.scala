@@ -8,6 +8,7 @@ import Decorators.*
 import reporting.Message
 import util.{Chars, DiffUtil, SimpleIdentitySet}
 import Highlighting.*
+import annotation.nowarn
 
 object Formatting {
 
@@ -49,9 +50,10 @@ object Formatting {
     trait CtxShow:
       def run(using Context): Shown
 
+    @nowarn("id=E197") // suppress warning about duplicated anonymous class
     private inline def CtxShow(inline x: Context ?=> Shown) =
-      class InlinedCtxShow extends CtxShow { def run(using Context) = x(using ctx) }
-      new InlinedCtxShow
+      new CtxShow:
+        def run(using Context) = x(using ctx)
     private def toStr[A: Show](x: A)(using Context): String = Shown.toStr(toShown(x))
     private def toShown[A: Show](x: A)(using Context): Shown = Show[A].show(x).runCtxShow
 

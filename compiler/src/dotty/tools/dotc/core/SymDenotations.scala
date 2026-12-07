@@ -2847,24 +2847,26 @@ object SymDenotations {
   def canBeLocal(name: Name, flags: FlagSet)(using Context) =
     !name.isConstructorName && !flags.is(Param) && !flags.is(ParamAccessor)
 
-  /** Factory method for SymDenotion creation. All creations
-   *  should be done via this method.
-   */
-  def SymDenotation(
-    symbol: Symbol,
-    owner: Symbol,
-    name: Name,
-    initFlags: FlagSet,
-    initInfo: Type,
-    initPrivateWithin: Symbol = NoSymbol)(using Context): SymDenotation = {
-    val result =
-      if (symbol.isClass)
-        if (initFlags.is(Package)) new PackageClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
-        else new ClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
-      else new SymDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
-    result.validFor = currentStablePeriod
-    result
-  }
+  object SymDenotation:
+    /** Factory method for SymDenotion creation. All creations
+     *  should be done via this method.
+     */
+    def apply(
+      symbol: Symbol,
+      owner: Symbol,
+      name: Name,
+      initFlags: FlagSet,
+      initInfo: Type,
+      initPrivateWithin: Symbol = NoSymbol)(using Context): SymDenotation = {
+      val result =
+        if (symbol.isClass)
+          if (initFlags.is(Package)) new PackageClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
+          else new ClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
+        else new SymDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
+      result.validFor = currentStablePeriod
+      result
+    }
+  end SymDenotation
 
   def stillValid(denot: SymDenotation)(using Context): Boolean =
     if (denot.isOneOf(ValidForeverFlags) || denot.isRefinementClass || denot.isImport) true

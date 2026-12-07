@@ -97,6 +97,14 @@ object desugar {
   def isDesugaredCaseClassMethodName(name: Name)(using Context): Boolean =
     isRetractableCaseClassMethodName(name) || name.isSelectorName
 
+  private val NoApplyNeededFlags = NamerOps.NoConstructorProxyNeededFlags &~ Case
+
+  def needsApply(cdef: TypeDef)(using Context): Boolean =
+    (cdef.mods.is(Case) || ctx.compilationUnit.isMagic)
+      && !cdef.mods.isOneOf(NoApplyNeededFlags)
+      && !cdef.name.isAnonymousClassName
+      && !cdef.mods.isEnumClass
+
 // ----- DerivedTypeTrees -----------------------------------
 
   class SetterParamTree(implicit @constructorOnly src: SourceFile) extends DerivedTypeTree {
@@ -526,7 +534,7 @@ object desugar {
       params :: mparamss
     case ValDefs(mparams @ (mparam :: _)) :: Nil if mparam.mods.isOneOf(GivenOrImplicit) =>
       val normParams =
-        if params.head.mods.flags.is(Given) != mparam.mods.flags.is(Given) then
+        if params.head.mods.is(Given) != mparam.mods.is(Given) then
           params.map: param =>
             val normFlags = param.mods.flags &~ GivenOrImplicit | (mparam.mods.flags & (GivenOrImplicit))
             param.withMods(param.mods.withFlags(normFlags))
@@ -902,18 +910,24 @@ object desugar {
         appliedTypeTree(enumClassRef, constrTparams map (_ => anyRef))
       }
 
+    /** `vparamss` with the empty parameter clause that the class constructor gets if
+     *  its parameters are all implicit or all given: a leading `()` before an
+     *  `implicit` clause, or a trailing `()` after `using` clauses.
+     */
+    def withUnitClause(vparamss: List[List[ValDef]]): List[List[ValDef]] = vparamss match
+      case (vparam :: _) :: _ if vparam.mods.is(Implicit) =>
+        Nil :: vparamss
+      case _ =>
+        if vparamss.nonEmpty && vparamss.forall {
+          case vparam :: _ => vparam.mods.is(Given)
+          case _ => false
+        }
+        then vparamss :+ Nil
+        else vparamss
+
     // new C[Ts](paramss)
     lazy val creatorExpr =
-      val vparamss = constrVparamss match
-        case (vparam :: _) :: _ if vparam.mods.is(Implicit) => // add a leading () to match class parameters
-          Nil :: constrVparamss
-        case _ =>
-          if constrVparamss.nonEmpty && constrVparamss.forall {
-            case vparam :: _ => vparam.mods.is(Given)
-            case _ => false
-          }
-          then constrVparamss :+ Nil // add a trailing () to match class parameters
-          else constrVparamss
+      val vparamss = withUnitClause(constrVparamss)
       val nu = vparamss.foldLeft(makeNew(classTypeRef)) { (nu, vparams) =>
         val app = Apply(nu, vparams.map(refOfDef))
         vparams match {
@@ -997,7 +1011,7 @@ object desugar {
     val (clsDerived, companionDerived) =
       if (mods.is(Module)) (implDerived, Nil) else (Nil, implDerived)
 
-    // The thicket which is the desugared version of the companion object
+    // The desugared version of the companion object
     //     synthetic object C extends parentTpt derives class-derived { defs }
     def companionDefs(parentTpt: Tree, defs: List[Tree]) = {
       val mdefs = moduleDef(
@@ -1011,7 +1025,25 @@ object desugar {
       mdefs
     }
 
-    val companionMembers = defaultGetters ::: enumCases
+    val applyMeths: List[DefDef] =
+      if needsApply(cdef) then
+        val appMods =
+          var flags = Synthetic | constr1.mods.flags & copiedAccessFlags
+          if Feature.shouldBehaveAsScala2 then flags &~= Private
+          if ctx.compilationUnit.isMagic then flags |= Inline
+          Modifiers(flags).withPrivateWithin(constr1.mods.privateWithin)
+        // The apply method has the parameter clauses of the constructor, including
+        // the empty one that `withUnitClause` adds, so that `C(...)` can be written
+        // wherever `new C(...)` can.
+        val appParamss = withUnitClause:
+          derivedVparamss.nestedZipWithConserve(constrVparamss):(ap, cp) =>
+            ap.withMods(ap.mods | (cp.mods.flags & HasDefault))
+              .withConsumeIf(cp.mods.annotations.exists(isConsumeAnnot(_)))
+        DefDef(nme.apply, joinParams(derivedTparams, appParamss), TypeTree(), creatorExpr)
+          .withMods(appMods) :: Nil
+      else Nil
+
+    val companionMembers = applyMeths ::: defaultGetters ::: enumCases
 
     // The companion object definitions, if a companion is needed, Nil otherwise.
     // companion definitions include:
@@ -1025,20 +1057,6 @@ object desugar {
     // For all other classes, the parent is AnyRef.
     val companions =
       if (isCaseClass) {
-        val applyMeths =
-          if (mods.is(Abstract)) Nil
-          else {
-            val appMods =
-              var flags = Synthetic | constr1.mods.flags & copiedAccessFlags
-              if Feature.shouldBehaveAsScala2 then flags &~= Private
-              Modifiers(flags).withPrivateWithin(constr1.mods.privateWithin)
-            val appParamss =
-              derivedVparamss.nestedZipWithConserve(constrVparamss):(ap, cp) =>
-                ap.withMods(ap.mods | (cp.mods.flags & HasDefault))
-                  .withConsumeIf(cp.mods.annotations.exists(isConsumeAnnot(_)))
-            DefDef(nme.apply, joinParams(derivedTparams, appParamss), TypeTree(), creatorExpr)
-              .withMods(appMods) :: Nil
-          }
         val unapplyMeth = {
           def scala2LibCompatUnapplyRhs(unapplyParamName: Name) =
             assert(arity <= Definitions.MaxTupleArity, "Unexpected case class with tuple larger than 22: "+ cdef.show)
@@ -1070,7 +1088,7 @@ object desugar {
         val toStringMeth =
           DefDef(nme.toString_, Nil, TypeTree(), Literal(Constant(className.toString))).withMods(Modifiers(Override | Synthetic))
 
-        companionDefs(anyRef, applyMeths ::: unapplyMeth :: toStringMeth :: companionMembers)
+        companionDefs(anyRef, unapplyMeth :: toStringMeth :: companionMembers)
       }
       else if (companionMembers.nonEmpty || companionDerived.nonEmpty || isEnum)
         companionDefs(anyRef, companionMembers)

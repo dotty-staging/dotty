@@ -5,7 +5,7 @@ object Test:
     class Bob2:
         override def equals(other: Any) = True
 
-    val Bob2 = new Bob2
+    object Bob2 extends Bob2
 
     def f0(x: Any) =
         match x:

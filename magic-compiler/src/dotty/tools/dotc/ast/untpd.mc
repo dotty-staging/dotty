@@ -246,12 +246,13 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd:
 
         def withoutFlags(flags: FlagSet): Modifiers =
             if (self.isOneOf(flags)):
-                Modifiers(
-                    self.flags &~ flags,
-                    self.privateWithin,
-                    self.annotations,
-                    self.mods.filterNot(_.flags.isOneOf(flags))
-                )
+                # `&~` keeps the term/type applicability of the flags it removes, so dropping
+                # the last flag can leave a flag set that holds no flag but still claims to
+                # apply only to terms, or only to types. Combining that with a flag of the
+                # other kind then fails, so make it `EmptyFlags`, which applies to both.
+                flags1 = self.flags &~ flags
+                flags2 = if flags1.isEmpty: EmptyFlags else: flags1
+                Modifiers(flags2, self.privateWithin, self.annotations, self.mods.filterNot(_.flags.isOneOf(flags)))
             else: self
 
         def withAddedMod(mod: Mod): Modifiers = if (mods.exists(_ is mod)): self else: withMods(mods :+ mod)

@@ -2440,23 +2440,27 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
   // Tests around `matches`
 
-  /** A function implementing `tp1` matches `tp2`. */
-  final def matchesType(tp1: Type, tp2: Type, relaxed: Boolean): Boolean = tp1.widen match {
+  /** A function implementing `tp1` matches `tp2`.
+   *   @param  relaxed   if true, treat all non-methodic types as identical
+   *   @param  firstOnly if true, compare only up to the first method parameter
+   *                     list, assume the types match beyond that.
+   */
+  final def matchesType(tp1: Type, tp2: Type, relaxed: Boolean, firstOnly: Boolean = false): Boolean = tp1.widen match {
     case tp1: MethodType =>
       tp2.widen match {
         case tp2: MethodType =>
           // implicitness is ignored when matching
           matchingMethodParams(tp1, tp2) &&
-          matchesType(tp1.resultType, tp2.resultType.subst(tp2, tp1), relaxed)
+          (firstOnly || matchesType(tp1.resultType, tp2.resultType.subst(tp2, tp1), relaxed, firstOnly))
         case tp2 =>
           relaxed && tp1.paramNames.isEmpty &&
-            matchesType(tp1.resultType, tp2, relaxed)
+            matchesType(tp1.resultType, tp2, relaxed, firstOnly)
       }
     case tp1: PolyType =>
       tp2.widen match {
         case tp2: PolyType =>
           tp1.paramNames.hasSameLengthAs(tp2.paramNames) &&
-          matchesType(tp1.resultType, tp2.resultType.subst(tp2, tp1), relaxed)
+          matchesType(tp1.resultType, tp2.resultType.subst(tp2, tp1), relaxed, firstOnly)
         case _ =>
           false
       }
@@ -2466,7 +2470,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
           false
         case tp2: MethodType =>
           relaxed && tp2.paramNames.isEmpty &&
-            matchesType(tp1, tp2.resultType, relaxed)
+            matchesType(tp1, tp2.resultType, relaxed, firstOnly)
         case tp2 =>
           relaxed || isSameType(tp1, tp2)
       }
@@ -3569,8 +3573,8 @@ object TypeComparer {
   def isSameRef(tp1: Type, tp2: Type)(using Context): Boolean =
     comparing(_.isSameRef(tp1, tp2))
 
-  def matchesType(tp1: Type, tp2: Type, relaxed: Boolean)(using Context): Boolean =
-    comparing(_.matchesType(tp1, tp2, relaxed))
+  def matchesType(tp1: Type, tp2: Type, relaxed: Boolean, firstOnly: Boolean = false)(using Context): Boolean =
+    comparing(_.matchesType(tp1, tp2, relaxed, firstOnly))
 
   def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType)(using Context): Boolean =
     comparing(_.hasMatchingMember(name, tp1, tp2))

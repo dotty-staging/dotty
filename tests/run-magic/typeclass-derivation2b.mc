@@ -46,10 +46,10 @@ object Lst:
 
         transparent inline def alternative(inline n: Int): GenericProduct[? <: Lst[T]] =
             inline match n:
-            case 0: Cons.GenericCons[T]
-            case 1: Nil.GenericNil
+            case 0: Cons.genericCons[T]
+            case 1: Nil.genericNil
 
-    witness def GenericLst[T]: GenericLst[T] = new GenericLst[T]
+    witness def genericLst[T]: GenericLst[T] = new GenericLst[T]
     case class Cons[T](hd: T, tl: Lst[T]) extends Lst[T]
 
     object Cons:
@@ -60,7 +60,7 @@ object Lst:
             def fromProduct(p: Product): Cons[T] =
                 Cons(p.productElement(0).asInstanceOf[T], p.productElement(1).asInstanceOf[Cons[T]])
 
-        witness def GenericCons[T]: GenericCons[T] = new GenericCons[T]
+        witness def genericCons[T]: GenericCons[T] = new GenericCons[T]
 
     case object Nil extends Lst[Nothing]:
         class GenericNil extends GenericProduct[{Nil}]:
@@ -68,7 +68,7 @@ object Lst:
             def toProduct(x: {Nil}): Product = EmptyProduct
             def fromProduct(p: Product): {Nil} = Nil
 
-        witness def GenericNil: GenericNil = new GenericNil
+        witness def genericNil: GenericNil = new GenericNil
 
     # three clauses that could be generated from a `derives` clause
     witness def derived$Eq[T: Eq]: Eq[Lst[T]] = Eq.derived

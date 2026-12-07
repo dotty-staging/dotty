@@ -113,14 +113,12 @@ object Show:
 
     inline def show[T](x: T): String = summonInline[Show[T]].show(x)
 
-    transparent inline def derived[T](using ev: Mirror.Of[T]): Show[T] =
-        class InlinedShow extends Show[T]:  # provide name to anonymous class
+    @annotation.nowarn transparent inline def derived[T](using ev: Mirror.Of[T]): Show[T] =
+        new Show[T]:
             def show(x: T): String =
                 inline match ev:
                 case (m: Mirror.ProductOf[T]): showProduct(x.asInstanceOf[Product], m)
                 case (m: Mirror.SumOf[T]): showCases[m.MirroredElemTypes](0)(x, m.ordinal(x))
-
-        new InlinedShow
 
     transparent inline def showProduct[T](x: Product, m: Mirror.ProductOf[T]): String =
         constValue[m.MirroredLabel] + showElems[m.MirroredElemTypes, m.MirroredElemLabels](0, Nil)(x)

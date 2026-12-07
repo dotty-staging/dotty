@@ -1724,8 +1724,13 @@ trait Applications extends Compatibility:
 
                 match qual:
                 case TypeApply(qual1, targs):
+                    # If `qual1` has no `unapply` that takes the type arguments, they are the
+                    # type arguments of the class: `C[Ts](pats)` calls the `unapply` of the
+                    # instance `C[Ts]()`. The `()` is explicit, since it is needed when the
+                    # instance is created by an `apply` method rather than a constructor proxy.
+                    instance = untpd.Apply(qual, Nil).withSpan(qual.span)
                     tryWithTypeArgs(qual1, targs.mapconserve(typedType(_))): (t, ts) =>
-                        tryWithTypeArgs(qual, Nil)(fallBack)
+                        tryWithTypeArgs(instance, Nil)(fallBack)
                 case _: tryWithTypeArgs(qual, Nil)(fallBack)
             end tryWithName
 

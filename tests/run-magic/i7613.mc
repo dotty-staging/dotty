@@ -37,10 +37,10 @@ class F(using I) extends A, C2
 @main def Test =
     D(using new I:
         def show(x: String) = println(s"D: {x}")
-    )
+    )()
     E(using new I:
         def show(x: String) = println(s"E: {x}")
-    )
+    )()
     F(using new I:
         def show(x: String) = println(s"F: {x}")
-    )
+    )()

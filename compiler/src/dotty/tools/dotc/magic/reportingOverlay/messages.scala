@@ -14,7 +14,12 @@ import printing.Formatting.{delay, hl}
 
 object messages:
     val byID: Map[ErrorMessageID, Message => Message] = Map(
-        AmbiguousReferenceID -> { case msg: reporting.AmbiguousReference => new AmbiguousReference(msg) }
+        AmbiguousReferenceID -> {
+            case msg: reporting.AmbiguousReference => new AmbiguousReference(msg)
+        },
+        DoesNotConformToSelfTypeCantBeInstantiatedID -> {
+            case msg: reporting.DoesNotConformToSelfTypeCantBeInstantiated => new DoesNotConformToSelfTypeCantBeInstantiated(msg)
+        },
     )
 
     class AmbiguousReference(original: reporting.AmbiguousReference)
@@ -45,6 +50,11 @@ object messages:
                 |   ${hl("from")} ... import $name as ${name.show}Tick
                 |"""
 
+    class DoesNotConformToSelfTypeCantBeInstantiated(original: reporting.DoesNotConformToSelfTypeCantBeInstantiated)
+    extends TypeMismatchMsg(original.tp, original.selfType)(DoesNotConformToSelfTypeCantBeInstantiatedID)(using original.msgContext) {
+        def msg(using Context) = original.msg + ".\nThe class should be declared `abstract`."
+    }
+
     class UnableToExtendNonOpenClass(pclazz: Symbol)(using Context)
     extends SyntaxMsg(UnableToExtendSealedClassID):
         // We re-use an existingErrID for now. Should be changed when we start to have Magic-specific ErrIDs.
@@ -59,3 +69,4 @@ object messages:
               |
               |See the documentation of adhocExtensions for possible use cases.
               """
+

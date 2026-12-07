@@ -370,5 +370,5 @@ trait Deriving:
 object Deriving:
     from .dotty.tools.dotc.util import Property
 
-    val OriginalTypeClass = Property.StickyKey[tpd.Tree]
+    val OriginalTypeClass = Property.StickyKey[tpd.Tree]()
     """ Attachment holding the name of a type class as written by the user."""

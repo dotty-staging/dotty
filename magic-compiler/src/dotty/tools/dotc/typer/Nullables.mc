@@ -109,12 +109,12 @@ object Nullables:
             if ifTrue.isEmpty and ifFalse.isEmpty: empty else: new NotNullConditional(ifTrue, ifFalse)
     end NotNullConditional
 
-    private[typer] val NNConditional = Property.StickyKey[NotNullConditional]
+    private[typer] val NNConditional = Property.StickyKey[NotNullConditional]()
     """ An attachment that represents conditional flow facts established
         by this tree, which represents a condition.
     """
 
-    private[typer] val NNInfo = Property.StickyKey[NotNullInfo]
+    private[typer] val NNInfo = Property.StickyKey[NotNullInfo]()
     """ An attachment that represents unconditional flow facts established
         by this tree.
     """

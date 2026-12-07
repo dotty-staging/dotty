@@ -126,9 +126,9 @@ class Injected:
         def runQuery(query: String): Unit = println(s"Executing query: {query}")
 
     def test() =
-        witness val given_Provider_EmailService: Provider[EmailService] = provide(EmailService())
-        witness val given_Provider_ConnectionPool: Provider[ConnectionPool] = provide(ConnectionPool(10))
-        witness val given_Provider_UserDatabase: Provider[UserDatabase] = provide(UserDatabase())
+        witness val EmailService_has_Provider_EmailService: Provider[EmailService] = provide(EmailService())
+        witness val ConnectionPool_has_Provider: Provider[ConnectionPool] = provide(ConnectionPool(10))
+        witness val UserDataBase_has_Provider: Provider[UserDatabase] = provide(UserDatabase())
 
         witness val given_Provider_UserSubscription: Provider[UserSubscription] =
             provide(UserSubscription())
@@ -144,7 +144,7 @@ class Injected:
     # explicit version, not used here
     object explicit:
         val subscriptionService =
-            UserSubscription(using provide(EmailService(), UserDatabase(using provide(ConnectionPool(10)))))
+            UserSubscription(using provide(EmailService(), UserDatabase(using provide(ConnectionPool(10)))()))()
 
         witness val given_Provider_UserSubscription: Provider[UserSubscription] =
             provide(subscriptionService)
@@ -173,7 +173,7 @@ class Injected2:
             pool.get().runQuery(s"insert into subscribers(name, email) values {user.name} {user.email}")
 
     object UserDatabase:
-        def apply()(using Provider[(ConnectionPool)]): UserDatabase =
+        def apply(using Provider[(ConnectionPool)])(): UserDatabase =
             new UserDatabase(provided[ConnectionPool])
 
     class ConnectionPool(n: Int):

@@ -32,7 +32,7 @@ object NameKinds:
         type ThisInfo <: Info
         """ The info class defined by this kind"""
 
-        class Info extends NameInfo:
+        abstract class Info extends NameInfo:
             """ A simple info type; some subclasses of Kind define more refined versions"""
             val self: ThisInfo
             open def kind: NameKind = _self_
@@ -63,14 +63,21 @@ object NameKinds:
     object SimpleNameKind extends NameKind(UTF8):
         private val _self_ : {self} = self
         type ThisInfo = Info
-        val info: Info = new Info
+
+        val info: Info =
+            new Info:
+                pass
+
         def mkString(underlying: TermName, info: ThisInfo): Nothing = unsupported("mkString")
         def infoString: Nothing = unsupported("infoString")
 
     abstract class ClassifiedNameKind(tag: Int, val infoString: String) extends NameKind(tag):
         """ The kind of names that add a simple classification to an underlying name."""
         type ThisInfo = Info
-        open val info: Info = new Info
+
+        open val info: Info =
+            new Info:
+                pass
 
         open def apply(underlying: TermName): TermName = underlying.derived(info)
         """ Build a new name of this kind from an underlying name"""

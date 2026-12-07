@@ -1,1 +1,2 @@
+public static Bar$Inner$ Foo.Inner()
 public static int Foo.hi()

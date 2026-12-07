@@ -109,12 +109,12 @@ object Nullables:
   /** An attachment that represents conditional flow facts established
    *  by this tree, which represents a condition.
    */
-  private[typer] val NNConditional = Property.StickyKey[NotNullConditional]
+  private[typer] val NNConditional = Property.StickyKey[NotNullConditional]()
 
    /** An attachment that represents unconditional flow facts established
     *  by this tree.
     */
-  private[typer] val NNInfo = Property.StickyKey[NotNullInfo]
+  private[typer] val NNInfo = Property.StickyKey[NotNullInfo]()
 
   /** An extractor for null comparisons */
   object CompareNull:

@@ -351,4 +351,4 @@ object Deriving:
   import dotty.tools.dotc.util.Property
 
   /** Attachment holding the name of a type class as written by the user. */
-  val OriginalTypeClass = Property.StickyKey[tpd.Tree]
+  val OriginalTypeClass = Property.StickyKey[tpd.Tree]()

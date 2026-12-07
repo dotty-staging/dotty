@@ -52,7 +52,7 @@ import scala.compiletime.uninitialized
  *  The scheme is designed to allow sharing of nodes, as long as each duplicate appears
  *  in a different method.
  */
-class Namer { typer: Typer =>
+abstract class Namer { typer: Typer =>
 
   import untpd.*
 
@@ -877,6 +877,37 @@ class Namer { typer: Typer =>
     sym.resetFlag(GivenOrImplicit)
   }
 
+  /** Is denot a synthesized class member that should be retracted because it
+   *  would clash with an explicitly declared or inherited member?
+   */
+  def isClashing(denot: SymDenotation)(using Context): Boolean =
+
+    def isCaseClassOrCompanion(owner: Symbol) =
+      owner.isClass && {
+        if (owner.is(Module)) owner.linkedClass.is(CaseClass)
+        else owner.is(CaseClass)
+      }
+
+    def definesMember =
+      denot.owner.info.decls.lookupAll(denot.name).exists(alt =>
+        alt != denot.symbol && alt.info.matchesLoosely(denot.info))
+
+    def inheritsConcreteMember =
+      denot.owner.asClass.info.parents.exists(parent =>
+        parent.member(denot.name).hasAltWith(sd =>
+          !sd.symbol.is(Deferred) && sd.matches(denot)))
+
+    (desugar.isRetractableCaseClassMethodName(denot.name)
+      && isCaseClassOrCompanion(denot.owner)
+      && (definesMember || inheritsConcreteMember)
+    )
+    || // remove synthetic constructor or method of a java Record if it clashes with a non-synthetic constructor
+    (denot.owner.isJavaRecord
+      && denot.is(Method)
+      && denot.owner.unforcedDecls.lookupAll(denot.name).exists(c => c != denot.symbol && c.info.matches(denot.info))
+    )
+  end isClashing
+
   /** The completer of a symbol defined by a member def or import (except ClassSymbols) */
   class Completer(val original: Tree)(ictx: Context) extends LazyType with SymbolLoaders.SecondCompleter {
 
@@ -994,42 +1025,9 @@ class Namer { typer: Typer =>
      *  with a user-defined method in the same scope with a matching type.
      */
     private def invalidateIfClashingSynthetic(denot: SymDenotation): Unit =
-
-
-      def isCaseClassOrCompanion(owner: Symbol) =
-        owner.isClass && {
-          if (owner.is(Module)) owner.linkedClass.is(CaseClass)
-          else owner.is(CaseClass)
-        }
-
-      def definesMember =
-        denot.owner.info.decls.lookupAll(denot.name).exists(alt =>
-          alt != denot.symbol && alt.info.matchesLoosely(denot.info))
-
-      def inheritsConcreteMember =
-        denot.owner.asClass.info.parents.exists(parent =>
-          parent.member(denot.name).hasAltWith(sd =>
-            !sd.symbol.is(Deferred) && sd.matches(denot)))
-
-      val isClashingSynthetic =
-        denot.is(Synthetic, butNot = PhantomSymbol) &&
-        (
-          (desugar.isRetractableCaseClassMethodName(denot.name)
-            && isCaseClassOrCompanion(denot.owner)
-            && (definesMember || inheritsConcreteMember)
-          )
-          ||
-          // remove synthetic constructor or method of a java Record if it clashes with a non-synthetic constructor
-          (denot.owner.isJavaRecord
-            && denot.is(Method)
-            && denot.owner.unforcedDecls.lookupAll(denot.name).exists(c => c != denot.symbol && c.info.matches(denot.info))
-          )
-        )
-
-      if isClashingSynthetic then
+      if denot.is(Synthetic, butNot = PhantomSymbol) && isClashing(denot) then
         typr.println(i"invalidating clashing $denot in ${denot.owner}")
         denot.markAbsent()
-    end invalidateIfClashingSynthetic
 
     /** Intentionally left without `using Context` parameter.
      *  This action should be performed in the context of where the completer was created.

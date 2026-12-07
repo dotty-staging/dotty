@@ -10,4 +10,4 @@ object Test extends App:
     new Foo
     new Foo(using tc)
     Foo()
-    Foo(using tc)
+    Foo(using tc)()

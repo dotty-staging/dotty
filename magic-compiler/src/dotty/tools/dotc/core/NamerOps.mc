@@ -144,7 +144,7 @@ object NamerOps:
         if not alternate.isEmpty: it ++= scope.lookupAll(alternate).filter(_.`is`(Module))
         if it.hasNext: it.next() else: NoSymbol.assertingErrorsReported(em"no companion {name} in {scope}")
 
-    private val NoConstructorProxyNeededFlags = Abstract | Trait | Case | Synthetic | Module | Invisible
+    val NoConstructorProxyNeededFlags = Abstract | Trait | Case | Synthetic | Module | Invisible
     """ If a class has one of these flags, it does not get a constructor companion"""
 
     private val ConstructorCompanionFlags = Synthetic | PhantomSymbol

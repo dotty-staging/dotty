@@ -995,7 +995,7 @@ class DoesNotConformToSelfType(category: String, selfType: Type, cls: Symbol, ot
     open def msg(using Context) =
         i"{category}: self type {selfType} of {cls} does not conform to self type {otherSelf}\n                |of {relation} {other}"
 
-class DoesNotConformToSelfTypeCantBeInstantiated(tp: Type, selfType: Type)(using ctx: Context) extends TypeMismatchMsg(tp, selfType)(DoesNotConformToSelfTypeCantBeInstantiatedID):
+class DoesNotConformToSelfTypeCantBeInstantiated(val tp: Type, val selfType: Type)(using ctx: Context) extends TypeMismatchMsg(tp, selfType)(DoesNotConformToSelfTypeCantBeInstantiatedID):
     open def msg(using Context) =
         i"{tp} does not conform to its self type {selfType}; cannot be instantiated"
 

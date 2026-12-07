@@ -21,14 +21,14 @@ object MatchTypeTrace:
   private class MatchTrace:
     var entries: List[TraceEntry] = Nil
 
-  private val MatchTrace = new Property.Key[MatchTrace]
+  private val MatchTraceKey = new Property.Key[MatchTrace]
 
   /** Execute `op` and if it involves a failed match type reduction
    *  return the trace of that reduction. Otherwise return the empty string.
    */
   def record(op: Context ?=> Any)(using Context): String =
     val trace = new MatchTrace
-    inContext(ctx.fresh.setProperty(MatchTrace, trace)) {
+    inContext(ctx.fresh.setProperty(MatchTraceKey, trace)) {
       op
       if trace.entries.isEmpty then ""
       else
@@ -41,10 +41,10 @@ object MatchTypeTrace:
 
   /** Are we running an operation that records a match type trace? */
   def isRecording(using Context): Boolean =
-    ctx.property(MatchTrace).isDefined
+    ctx.property(MatchTraceKey).isDefined
 
   private def matchTypeFail(entry: TraceEntry)(using Context) =
-    ctx.property(MatchTrace) match
+    ctx.property(MatchTraceKey) match
       case Some(trace) =>
         trace.entries match
           case (e: TryReduce) :: es => trace.entries = entry :: trace.entries
@@ -77,7 +77,7 @@ object MatchTypeTrace:
    *  If `op` succeeds the entry is removed after exit. If `op` fails, it stays.
    */
   def recurseWith(scrut: Type)(op: => Type)(using Context): Type =
-    ctx.property(MatchTrace) match
+    ctx.property(MatchTraceKey) match
       case Some(trace) if !trace.entries.contains(TryReduce(scrut)) =>
         val prev = trace.entries
         trace.entries = TryReduce(scrut) :: prev

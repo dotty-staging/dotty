@@ -1,0 +1,7 @@
+-- [E059] Type Mismatch Error: tests/neg-magic/cannot-instantiate.mc:1:0 -----------------------------------------------
+1 |class A():   # error
+  |^
+  |cannot-instantiate.A does not conform to its self type cannot-instantiate.B; cannot be instantiated.
+  |The class should be declared `abstract`.
+  |
+  | longer explanation available when compiling with `-explain`

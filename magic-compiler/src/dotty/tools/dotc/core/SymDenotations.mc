@@ -2595,19 +2595,21 @@ object SymDenotations:
         """
         not name.isConstructorName and not flags.`is`(Param) and not flags.`is`(ParamAccessor)
 
-    def SymDenotation(symbol: Symbol, owner: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol = NoSymbol)(using Context): SymDenotation =
-        """ Factory method for SymDenotion creation. All creations
-            should be done via this method.
-        """
-        result =
-            if (symbol.isClass):
-                if (initFlags.`is`(Package)):
-                    new PackageClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
-                else: new ClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
-            else: new SymDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
+    object SymDenotation:
+        def apply(symbol: Symbol, owner: Symbol, name: Name, initFlags: FlagSet, initInfo: Type, initPrivateWithin: Symbol = NoSymbol)(using Context): SymDenotation =
+            """ Factory method for SymDenotion creation. All creations
+                should be done via this method.
+            """
+            result =
+                if (symbol.isClass):
+                    if (initFlags.`is`(Package)):
+                        new PackageClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
+                    else: new ClassDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
+                else: new SymDenotation(symbol, owner, name, initFlags, initInfo, initPrivateWithin)
 
-        result.validFor := currentStablePeriod
-        result
+            result.validFor := currentStablePeriod
+            result
+    end SymDenotation
 
     def stillValid(denot: SymDenotation)(using Context): Boolean =
         if (denot.isOneOf(ValidForeverFlags) or denot.isRefinementClass or denot.isImport): True

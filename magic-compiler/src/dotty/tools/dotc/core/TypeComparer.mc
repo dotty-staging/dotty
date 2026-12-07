@@ -2186,27 +2186,32 @@ open class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHan
 
     # Tests around `matches`
 
-    def matchesType(tp1: Type, tp2: Type, relaxed: Boolean): Boolean =
-        """ A function implementing `tp1` matches `tp2`."""
+    def matchesType(tp1: Type, tp2: Type, relaxed: Boolean, firstOnly: Boolean = False): Boolean =
+        """ A function implementing `tp1` matches `tp2`.
+             @param  relaxed   if true, treat all non-methodic types as identical
+             @param  firstOnly if true, compare only up to the first method parameter
+                               list, assume the types match beyond that.
+        """
         match tp1.widen:
         case (tp1: MethodType):
             match tp2.widen:
             case (tp2: MethodType):
                 # implicitness is ignored when matching
                 matchingMethodParams(tp1, tp2)
-                and matchesType(tp1.resultType, tp2.resultType.subst(tp2, tp1), relaxed)
-            case tp2: relaxed and tp1.paramNames.isEmpty and matchesType(tp1.resultType, tp2, relaxed)
+                and (firstOnly or matchesType(tp1.resultType, tp2.resultType.subst(tp2, tp1), relaxed, firstOnly))
+            case tp2:
+                relaxed and tp1.paramNames.isEmpty and matchesType(tp1.resultType, tp2, relaxed, firstOnly)
         case (tp1: PolyType):
             match tp2.widen:
             case (tp2: PolyType):
                 tp1.paramNames.hasSameLengthAs(tp2.paramNames)
-                and matchesType(tp1.resultType, tp2.resultType.subst(tp2, tp1), relaxed)
+                and matchesType(tp1.resultType, tp2.resultType.subst(tp2, tp1), relaxed, firstOnly)
             case _: False
         case _:
             match tp2.widen:
             case (_: PolyType): False
             case (tp2: MethodType):
-                relaxed and tp2.paramNames.isEmpty and matchesType(tp1, tp2.resultType, relaxed)
+                relaxed and tp2.paramNames.isEmpty and matchesType(tp1, tp2.resultType, relaxed, firstOnly)
             case tp2: relaxed or isSameType(tp1, tp2)
 
     def matchingMethodParams(tp1: MethodType, tp2: MethodType, precise: Boolean = True): Boolean =
@@ -3177,8 +3182,8 @@ object TypeComparer:
 
     def isSameRef(tp1: Type, tp2: Type)(using Context): Boolean = comparing(_.isSameRef(tp1, tp2))
 
-    def matchesType(tp1: Type, tp2: Type, relaxed: Boolean)(using Context): Boolean =
-        comparing(_.matchesType(tp1, tp2, relaxed))
+    def matchesType(tp1: Type, tp2: Type, relaxed: Boolean, firstOnly: Boolean = False)(using Context): Boolean =
+        comparing(_.matchesType(tp1, tp2, relaxed, firstOnly))
 
     def hasMatchingMember(name: Name, tp1: Type, tp2: RefinedType)(using Context): Boolean =
         comparing(_.hasMatchingMember(name, tp1, tp2))

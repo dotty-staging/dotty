@@ -36,7 +36,7 @@ object NameKinds {
     type ThisInfo <: Info
 
     /** A simple info type; some subclasses of Kind define more refined versions */
-    class Info extends NameInfo { this: ThisInfo =>
+    abstract class Info extends NameInfo { this: ThisInfo =>
       def kind: NameKind = self
       def mkString(underlying: TermName): String = self.mkString(underlying, this)
       override def toString: String = infoString
@@ -65,7 +65,7 @@ object NameKinds {
 
   object SimpleNameKind extends NameKind(UTF8) { self =>
     type ThisInfo = Info
-    val info: Info = new Info
+    val info: Info = new Info {}
     def mkString(underlying: TermName, info: ThisInfo): Nothing = unsupported("mkString")
     def infoString: Nothing = unsupported("infoString")
   }
@@ -74,7 +74,7 @@ object NameKinds {
    */
   abstract class ClassifiedNameKind(tag: Int, val infoString: String) extends NameKind(tag) {
     type ThisInfo = Info
-    val info: Info = new Info
+    val info: Info = new Info {}
 
     /** Build a new name of this kind from an underlying name */
     def apply(underlying: TermName): TermName = underlying.derived(info)

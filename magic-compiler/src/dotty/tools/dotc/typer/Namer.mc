@@ -46,7 +46,7 @@ from .rewrites.Rewrites import patch
 from .magic.reportingOverlay.messages import UnableToExtendNonOpenClass
 from scala.compiletime import uninitialized
 
-open class Namer:
+abstract class Namer:
     """ This class creates symbols from definitions and imports and gives them
         lazy types.
 
@@ -812,6 +812,26 @@ open class Namer:
         report.error(em"{modifier}type of implicit definition needs to be given explicitly", sym.srcPos)
         sym.resetFlag(GivenOrImplicit)
 
+    open def isClashing(denot: SymDenotation)(using Context): Boolean =
+        """ Is denot a synthesized class member thet should be retracted because it
+            would clash with an explicitly declared or inherited member?
+        """
+        def isCaseClassOrCompanion(owner: Symbol) =
+            owner.isClass
+            and (if (owner.`is`(Module)): owner.linkedClass.`is`(CaseClass) else: owner.`is`(CaseClass))
+
+        def definesMember =
+            denot.owner.info.decls.lookupAll(denot.name).exists: alt =>
+                alt != denot.symbol and alt.info.matchesLoosely(denot.info)
+
+        def inheritsConcreteMember =
+            denot.owner.asClass.info.parents.exists: parent =>
+                parent.member(denot.name).hasAltWith(sd => not sd.symbol.`is`(Deferred) and sd.matches(denot))
+
+        (desugar.isRetractableCaseClassMethodName(denot.name) and isCaseClassOrCompanion(denot.owner) and (definesMember or inheritsConcreteMember))
+        or #[ remove synthetic constructor or method of a java Record if it clashes with a non-synthetic constructor ]# (denot.owner.isJavaRecord and denot.`is`(Method) and denot.owner.unforcedDecls.lookupAll(denot.name).exists(c => c != denot.symbol and c.info.matches(denot.info)))
+    end isClashing
+
     open class Completer(val original: Tree)(ictx: Context) extends LazyType, SymbolLoaders.SecondCompleter:
         """ The completer of a symbol defined by a member def or import (except ClassSymbols)"""
         protected def localContext(owner: Symbol): FreshContext =
@@ -928,27 +948,9 @@ open class Namer:
                 `denot` is a compiler generated case class method that clashes
                 with a user-defined method in the same scope with a matching type.
             """
-            def isCaseClassOrCompanion(owner: Symbol) =
-                owner.isClass
-                and (if (owner.`is`(Module)): owner.linkedClass.`is`(CaseClass) else: owner.`is`(CaseClass))
-
-            def definesMember =
-                denot.owner.info.decls.lookupAll(denot.name).exists: alt =>
-                    alt != denot.symbol and alt.info.matchesLoosely(denot.info)
-
-            def inheritsConcreteMember =
-                denot.owner.asClass.info.parents.exists: parent =>
-                    parent.member(denot.name).hasAltWith(sd => not sd.symbol.`is`(Deferred) and sd.matches(denot))
-
-            # remove synthetic constructor or method of a java Record if it clashes with a non-synthetic constructor
-            isClashingSynthetic =
-                denot.`is`(Synthetic, butNot = PhantomSymbol)
-                and ((desugar.isRetractableCaseClassMethodName(denot.name) and isCaseClassOrCompanion(denot.owner) and (definesMember or inheritsConcreteMember)) or (denot.owner.isJavaRecord and denot.`is`(Method) and denot.owner.unforcedDecls.lookupAll(denot.name).exists(c => c != denot.symbol and c.info.matches(denot.info))))
-
-            if isClashingSynthetic:
+            if denot.`is`(Synthetic, butNot = PhantomSymbol) and isClashing(denot):
                 typr.println(i"invalidating clashing {denot} in {denot.owner}")
                 denot.markAbsent()
-        end invalidateIfClashingSynthetic
 
         def registerIfChildInCreationContext(denot: SymDenotation): Unit =
             """ Intentionally left without `using Context` parameter.

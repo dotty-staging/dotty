@@ -42,7 +42,7 @@ object TypeErasure:
 
         only for isInstanceOf, asInstanceOf: PolyType, TypeParamRef, TypeBounds
     """
-    private val DisallowSpecialized = Property.Key[Unit]
+    private val DisallowSpecialized = Property.Key[Unit]()
 
     private def erasureDependsOnArgs(sym: Symbol)(using Context) =
         sym == defn.ArrayClass or sym == defn.PairClass or sym.isDerivedValueClass or sym.isSpecializedTrait

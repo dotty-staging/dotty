@@ -1719,7 +1719,7 @@ class DoesNotConformToSelfType(category: String, selfType: Type, cls: Symbol,
                 |of $relation $other"""
 }
 
-class DoesNotConformToSelfTypeCantBeInstantiated(tp: Type, selfType: Type)(
+class DoesNotConformToSelfTypeCantBeInstantiated(val tp: Type, val selfType: Type)(
   implicit ctx: Context)
   extends TypeMismatchMsg(tp, selfType)(DoesNotConformToSelfTypeCantBeInstantiatedID) {
   def msg(using Context) = i"""$tp does not conform to its self type $selfType; cannot be instantiated"""

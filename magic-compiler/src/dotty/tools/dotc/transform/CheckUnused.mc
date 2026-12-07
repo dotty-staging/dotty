@@ -522,10 +522,10 @@ object CheckUnused:
         case Resolve  # no new defs, only additional references
         case Report  # report when done
 
-    val refInfosKey = Property.StickyKey[RefInfos]
+    val refInfosKey = Property.StickyKey[RefInfos]()
     inline def refInfos(using Context): RefInfos = ctx.property(refInfosKey).get
 
-    private val EnclosingAssigns = Property.Key[List[Assign]]
+    private val EnclosingAssigns = Property.Key[List[Assign]]()
     """ The assignments enclosing the tree being traversed, innermost first.
         Typed, unlike Context.tree, which is untyped-generic.
     """
@@ -533,7 +533,7 @@ object CheckUnused:
     private def enclosingAssigns(using Context): List[Assign] =
         ctx.property(EnclosingAssigns).getOrElse(Nil)
 
-    val OriginalName = Property.StickyKey[Name]
+    val OriginalName = Property.StickyKey[Name]()
     """ Attachment holding the name of an Ident as written by the user."""
 
     def withOriginalName(tree: Tree, written: Name)(using Context): {tree} =
@@ -544,13 +544,13 @@ object CheckUnused:
         if tree.symbol.name != written: tree.withAttachment(OriginalName, written)
         tree
 
-    val NoWarn = Property.StickyKey[Unit]
+    val NoWarn = Property.StickyKey[Unit]()
     """ Suppress warning in a tree, such as a patvar name allowed by special convention."""
 
-    val Ignore = Property.StickyKey[Unit]
+    val Ignore = Property.StickyKey[Unit]()
     """ Ignore reference."""
 
-    val InlinedParameter = Property.StickyKey[Unit]
+    val InlinedParameter = Property.StickyKey[Unit]()
     """ Tree is an inlined parameter."""
 
     def PostTyper() = CheckUnused(PhaseMode.Aggregate, "PostTyper")

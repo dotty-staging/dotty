@@ -650,6 +650,31 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
     case _ =>
       tree
 
+  /** A synthetic magic apply method clashes with an existing concrete method if
+   *  the two types match up to the first term parameter section, or
+   *  the two types have the same erasure.
+   */
+  override def isClashing(denot: SymDenotation)(using Context): Boolean =
+
+    def clashWith(alt: SingleDenotation): Boolean =
+      alt.symbol != denot.symbol
+      && !alt.symbol.is(Deferred)
+      && (TypeComparer.matchesType(denot.info, alt.info, relaxed = true, firstOnly = true)
+          || denot.matches(alt)  // full match, rejects denots with same erasure
+         )
+
+    def definesMember =
+      denot.owner.info.decls.lookupAll(denot.name).exists(clashWith)
+
+    def inheritsConcreteMember =
+      denot.owner.asClass.info.parents.exists(parent =>
+        parent.member(denot.name).hasAltWith(clashWith))
+
+    super.isClashing(denot)
+    || denot.name == nme.apply && denot.symbol.isMagic
+        && (definesMember || inheritsConcreteMember)
+  end isClashing
+
   /** In addition to what Typer does:
    *   - Given a `inline val x: T = rhs` if `rhs` is and `T` is a matching non-constant type,
    *     narrow `T` to the type of `rhs`.

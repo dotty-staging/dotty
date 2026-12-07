@@ -5,10 +5,11 @@ object Nat:
     case class S[N <: Nat](pred: N) extends Nat:
         def toInt = pred.toInt + 1
 
-    class Z extends Nat:
+    abstract class Z extends Nat:
         def toInt = 0
 
-    val Z = new Z
+    val Z: Z = new Z:
+        pass
 
 trait Plus[X <: Nat, Y <: Nat, R <: Nat]:
     def add(x: X, y: Y): R

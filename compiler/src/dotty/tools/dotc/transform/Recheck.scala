@@ -30,7 +30,7 @@ object Recheck:
   /** Attachment key for a toplevel tree of a unit that contains a map
    *  from nodes in that tree to their rechecked "new" types
    */
-  val RecheckedTypes = Property.Key[util.EqHashMap[Tree, Type]]
+  val RecheckedTypes = Property.Key[util.EqHashMap[Tree, Type]]()
 
   /** If tree carries a RecheckedTypes attachment, use the associated `nuTypes`
    *  map to produce a new tree that contains at each node the type in the
