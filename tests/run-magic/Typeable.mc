@@ -35,7 +35,7 @@ object Typeable:
 
         def describe = "Int"
 
-    witness class list[T: Typeable] extends Typeable[List[T]]:
+    witness def list[T: Typeable]: Typeable[List[T]] = new Typeable[List[T]]:
         def cast(x: Any): Option[List[T]] =
             match x:
             case (x: List[_]) if x.forall(Typeable[T].cast(_).isDefined): Some(x.asInstanceOf[List[T]])

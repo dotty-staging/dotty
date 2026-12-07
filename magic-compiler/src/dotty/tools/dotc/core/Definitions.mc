@@ -338,7 +338,7 @@ class Definitions:
     @tu lazy val MagicComptimePackage: Symbol = requiredPackage("magic.comptime")
 
     @tu lazy val MagicInternalModuleClass: Symbol =
-        requiredModule("magic.comptime.internal").moduleClass
+        requiredMagicModule("magic.comptime.internal").moduleClass
 
     @tu lazy val Magic_not: Symbol = MagicInternalModuleClass.requiredMethod("not")
     @tu lazy val Magic_and: Symbol = MagicInternalModuleClass.requiredMethod("and")

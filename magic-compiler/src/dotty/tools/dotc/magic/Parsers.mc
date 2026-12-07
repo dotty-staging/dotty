@@ -2181,8 +2181,46 @@ object Parsers:
 
         # -------- DEFS -------------------------------------------
 
+        def applicableMods(md: MemberDef, mods: Modifiers): Modifiers =
+            def applicableFlags(md: MemberDef): FlagSet =
+                match md:
+                case (md: ValDef):
+                    AccessFlags | Mutable | Given | Erased | Open | Override | Lazy | Inline | Tracked | MagicConsume | Case
+                case (md: DefDef):
+                    AccessFlags | Mutable | Given | Open | Override | Inline | Transparent | MagicConsume
+                case (md: TypeDef) if md.isClassDef:
+                    AccessFlags | Sealed | Open | Override | Abstract | Inline | Transparent | Into | Case
+                case (md: TypeDef): AccessFlags | Opaque | Override | Into
+                case (md: ModuleDef): AccessFlags | Erased | Override | Case | Given
+                case _: ModifierFlags
+
+            def modString(flags: FlagSet): String =
+                if flags.`is`(Given): "witness"
+                else if flags.`is`(MagicConsume): "consume"
+                else if flags.`is`(Mutable): "update"
+                else: i"{flags}"
+
+            def defString =
+                match md:
+                case (md: ValDef): if mods.`is`(Mutable): "variable" else: "value"
+                case (md: DefDef): "method"
+                case (md: TypeDef) if md.isClassDef: "class"
+                case (md: TypeDef): "type"
+                case (md: ModuleDef): "object"
+                case _: "this kind of"
+
+            mods.mods.foldLeft(mods): (mods, mod) =>
+                if mod.flags.isOneOf(applicableFlags(md)): mods
+                else:
+                    syntaxError(
+                        em"modifier `{modString(mod.flags)}` not applicable for {defString} definition.",
+                        mod.span
+                    )
+                    mods.withoutFlags(mod.flags)
+        end applicableMods
+
         def finalizeDef(md: MemberDef, mods: Modifiers): md.ThisTree[Untyped] =
-            retrieveDocString(md.withMods(mods)).asInstanceOf[md.ThisTree[Untyped]]
+            retrieveDocString(md.withMods(applicableMods(md, mods))).asInstanceOf[md.ThisTree[Untyped]]
 
         def retrieveDocString(md: MemberDef): MemberDef =
             match md:

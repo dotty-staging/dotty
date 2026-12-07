@@ -17,34 +17,34 @@ class Foo[T](val i: Int)
 
 object Foo:
     def apply[T](using fooT: Foo[T]): Int = fooT.i
-    witness class foo[T](using Low) extends Foo[T](0)
-    witness class foobar[T](using Low) extends Foo[Bar[T]](1)
-    witness class foobarbaz(using Low) extends Foo[Bar[Baz]](2)
+    witness def foo[T](using Low): Foo[T] = new Foo[T](0)
+    witness def foobar[T](using Low): Foo[Bar[T]] = new Foo[Bar[T]](1)
+    witness def foobarbaz(using Low): Foo[Bar[Baz]] = new Foo[Bar[Baz]](2)
 
 class Bar[T]
 
 object Bar:
-    witness class foobar[T](using Medium) extends Foo[Bar[T]](3)
-    witness class foobarbaz(using Medium) extends Foo[Bar[Baz]](4)
+    witness def foobar[T](using Medium): Foo[Bar[T]] = new Foo[Bar[T]](3)
+    witness def foobarbaz(using Medium): Foo[Bar[Baz]] = new Foo[Bar[Baz]](4)
 
 class Baz
 
 object Baz:
-    witness class baz(using High) extends Foo[Bar[Baz]](5)
+    witness def baz(using High): Foo[Bar[Baz]] = new Foo[Bar[Baz]](5)
 
 class Arg
 witness object given_Arg extends Arg()
 class Bam(val str: String)
-witness class lo(using Low) extends Bam("lo")
-witness class hi(using High)(using Arg) extends Bam("hi")
+witness def lo(using Low): Bam = new Bam("lo")
+witness def hi(using High)(using Arg): Bam = new Bam("hi")
 class Bam2(val str: String)
-witness class lo2(using Low) extends Bam2("lo")
-witness class mid2(using High)(using Arg) extends Bam2("mid")
+witness def lo2(using Low): Bam2 = new Bam2("lo")
+witness def mid2(using High)(using Arg): Bam2 = new Bam2("mid")
 witness object hi2 extends Bam2("hi")
 class Arg2
 class Red(val str: String)
-witness class normal(using Arg2) extends Red("normal")
-witness class reduced(using val ev: Arg2 | Low) extends Red("reduced")
+witness def normal(using Arg2): Red = new Red("normal")
+witness def reduced(using ev: Arg2 | Low): Red = new Red("reduced")
 
 object Test extends App:
     assert(Foo[Int] == 0)

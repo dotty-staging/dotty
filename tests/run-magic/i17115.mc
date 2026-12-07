@@ -4,7 +4,7 @@ trait A[T <: Tuple]:
 witness object empty extends A[EmptyTuple]:
     val x = 1
 
-witness class inductive[Tup <: NonEmptyTuple](using A[Tuple.Tail[Tup]]) extends A[Tup]:
+witness def inductive[Tup <: NonEmptyTuple](using A[Tuple.Tail[Tup]]): A[Tup] = new A[Tup]:
     val x = summon[A[Tuple.Tail[Tup]]].x + 1
 
 object Test:

@@ -168,7 +168,7 @@ object Test extends App:
     enum NCtx:
         case Pos, Neg
 
-    witness class given_Exp_Function[T](using val e: Exp[T]) extends Exp[NCtx => T]:
+    witness def given_Exp_Function[T](using e: Exp[T]): Exp[NCtx => T] = new Exp[NCtx => T]:
         from .NCtx import *
 
         def lit(i: Int) =
@@ -186,7 +186,7 @@ object Test extends App:
     println(pushNeg(tf1[NCtx => String]))
     println(pushNeg(pushNeg(pushNeg(tf1))): String)
 
-    witness class given_Mult_Function[T](using val e: Mult[T]) extends Mult[NCtx => T]:
+    witness def given_Mult_Function[T](using e: Mult[T]): Mult[NCtx => T] = new Mult[NCtx => T]:
         from .NCtx import *
 
         def mul(l: NCtx => T, r: NCtx => T): NCtx => T =

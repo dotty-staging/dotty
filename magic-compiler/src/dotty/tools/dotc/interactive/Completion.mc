@@ -319,13 +319,14 @@ object Completion:
         except Exception as ex: False
     end isValidCompletionSymbol
 
-    witness class ScopeOrdering(using Context) extends Ordering[Seq[SingleDenotation]]:
-        val order = List(defn.ScalaPredefModuleClass, defn.ScalaPackageClass, defn.JavaLangPackageClass)
+    witness def ScopeOrdering(using Context): Ordering[Seq[SingleDenotation]] =
+        new Ordering[Seq[SingleDenotation]]:
+            val order = List(defn.ScalaPredefModuleClass, defn.ScalaPackageClass, defn.JavaLangPackageClass)
 
-        override open def compare(x: Seq[SingleDenotation], y: Seq[SingleDenotation]): Int =
-            owner0 = x.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
-            owner1 = y.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
-            order.indexOf(owner0) - order.indexOf(owner1)
+            override def compare(x: Seq[SingleDenotation], y: Seq[SingleDenotation]): Int =
+                owner0 = x.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
+                owner1 = y.headOption.map(_.symbol.effectiveOwner).getOrElse(NoSymbol)
+                order.indexOf(owner0) - order.indexOf(owner1)
 
     open class Completer(val mode: Mode, pos: SourcePosition, untpdPath: List[untpd.Tree], matches: Name => Boolean)(using Context):
         """ Computes code completions depending on the context in which completion is requested

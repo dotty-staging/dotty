@@ -2070,6 +2070,7 @@ class MagicPrinter(scalaPrinter: RefinedPrinter, fromScala: Boolean = False, sou
         """ Can `tree` be printed as a Magic definition?"""
         match tree:
         case (tree: DefDef) if tree.name == nme.CONSTRUCTOR: False  # secondary constructor
+        case (tree: TypeDef) if tree.mods.`is`(Given): False  # a given class `ScalaNormalizer` kept
         case _: True
 
     private def isLogicalOp(op: Ident, name: Name): Boolean =
@@ -2503,12 +2504,15 @@ object MagicPrinter:
             by `()`. A postfix match `e.match { cases }` becomes `e.matchWith({ cases })`.
             An instance creation `new A with B { body }` with several parents becomes a block
             that defines a local class `_anonymous_` with these parents and body, followed
-            by `_anonymous_()`.
+            by `_anonymous_()`. A given class becomes a witness def that creates an
+            anonymous class, see `givenWitness`.
         """
         override def transform(tree: Tree)(using Context): Tree =
             match tree:
             case Block(Nil, EmptyTree): Literal(Constant(()))(using tree.source).withSpan(tree.span)
             case Block(Nil, expr): transform(expr)
+            case (tree: TypeDef) if tree.mods.`is`(Given):
+                givenWitness(tree).map(transform).getOrElse(super.transform(tree))
             case New(impl: Template) as tree if impl.parents.length > 1:
                 # `new A with B { body }` becomes a local class `_anonymous_` that is instantiated
                 witness val given_SourceFile: util.SourceFile = tree.source
@@ -2535,6 +2539,60 @@ object MagicPrinter:
                 params = tree.args.asInstanceOf[List[ValDef]]
                 transform(withNamedParams(params, tree.body).withSpan(tree.span))
             case _: super.transform(tree)
+
+        private def givenWitness(tree: TypeDef)(using Context): Option[DefDef] =
+            """ A Scala given class
+
+                    given c[Ts](using ...): B with { ... }
+
+                as the witness def that creates an anonymous class
+
+                    witness def c[Ts](using ...): B = new B:
+                        ...
+
+                Magic has no witness classes. What implicit search sees is the declared result
+                type, so this works only as long as the parent accounts for the body. That rules
+                out `AnyRef`, which declares none of the members the body defines, and parents
+                that cannot be instantiated. The result is `None` for a given class that has to
+                stay one, which `isTranslatableDef` then rejects.
+            """
+            match tree.rhs:
+            case (impl: Template):
+                match impl.parents:
+                case parent :: Nil if not isAnyRefParent(parent) and isClassParent(parent):
+                    witness val given_SourceFile: util.SourceFile = tree.source
+                    templ = cpy.Template(impl)(constr = emptyConstructor, parents = parent :: Nil)
+                    rhs = New(templ).withSpan(impl.span)
+                    ddef = DefDef(tree.name.toTermName, impl.constr.paramss, parentType(parent), rhs)
+                    Some(ddef.withMods(tree.mods).withSpan(tree.span).withAttachmentsFrom(tree))
+                case _: `None`
+            case _: `None`
+
+        private def parentType(parent: Tree): Tree =
+            """ The parent `parent` without its constructor arguments."""
+            match parent:
+            case Apply(fn, _): parentType(fn)
+            case Annotated(arg, _): parentType(arg)
+            case Select(New(tpt), nme.CONSTRUCTOR): tpt
+            case _: parent
+
+        private def isAnyRefParent(parent: Tree): Boolean =
+            """ Is `parent` the parent `AnyRef`, which declares none of the members that the
+                body of a given instance defines?
+            """
+            match parentType(parent):
+            case Ident(name): name == tpnme.AnyRef or name == tpnme.Object
+            case Select(_, name): name == tpnme.AnyRef or name == tpnme.Object
+            case _: False
+
+        private def isClassParent(parent: Tree): Boolean =
+            """ Can `parent` be instantiated with `new`? An infix type such as `Int is Ord`
+                cannot: it stands for a refinement, which is a legal parent of a given instance
+                but not of an anonymous class.
+            """
+            match parentType(parent):
+            case (_: Ident) | (_: Select) | (_: AppliedTypeTree): True
+            case _: False
 
         private def isPair(tree: Tree)(using Context): Boolean =
             """ Is `tree` a pair `a -> b`?"""

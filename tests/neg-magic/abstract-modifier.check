@@ -1,10 +1,14 @@
+-- Error: tests/neg-magic/abstract-modifier.mc:6:0 ---------------------------------------------------------------------
+6 |abstract def h: Int  # error # error
+  |^^^^^^^^
+  |modifier `abstract` not applicable for method definition.
 -- [E006] Not Found Error: tests/neg-magic/abstract-modifier.mc:4:8 ----------------------------------------------------
 4 |val a = A()  # error
   |        ^
   |        class A is abstract, cannot be instantiated
   |
   | longer explanation available when compiling with `-explain`
--- [E063] Syntax Error: tests/neg-magic/abstract-modifier.mc:6:13 ------------------------------------------------------
-6 |abstract def h: Int  # error
+-- [E067] Syntax Error: tests/neg-magic/abstract-modifier.mc:6:13 ------------------------------------------------------
+6 |abstract def h: Int  # error # error
   |             ^
-  |             abstract modifier can be used only for classes; it should be omitted for abstract members
+  |             Declaration of method h not allowed here: only classes can have declared but undefined members

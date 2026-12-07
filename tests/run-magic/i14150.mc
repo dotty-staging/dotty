@@ -19,18 +19,20 @@ object GetConstValue:
         type Out = EmptyTuple
         def get: Out = EmptyTuple
 
-    witness class nonEmpty[H, HRes, Tail <: Tuple, TRes <: Tuple](using val head: GetConstValue.Aux[H, HRes], val tail: GetConstValue.Aux[Tail, TRes]) extends GetConstValue[H *: Tail]:
-        type Out = HRes *: TRes
-        def get: Out = head.get *: tail.get
+    witness def nonEmpty[H, HRes, Tail <: Tuple, TRes <: Tuple](using head: GetConstValue.Aux[H, HRes], tail: GetConstValue.Aux[Tail, TRes]): GetConstValue.Aux[H *: Tail, HRes *: TRes] =
+        new GetConstValue[H *: Tail]:
+            type Out = HRes *: TRes
+            def get: Out = head.get *: tail.get
 
 trait MirrorNamesDeriver[T]:
     type Derived <: Tuple
     def `derive`: Derived
 
 object MirrorNamesDeriver:
-    witness class mirDeriver[T, ElemLabels <: NonEmptyTuple](using val mir: {_: Mirror.SumOf[T] with type MirroredElemLabels = ElemLabels}, val ev: GetConstValue.Aux[ElemLabels, ElemLabels]) extends MirrorNamesDeriver[T]:
-        type Derived = ElemLabels
-        def `derive`: ElemLabels = ev.get
+    witness def mirDeriver[T, ElemLabels <: NonEmptyTuple](using mir: {_: Mirror.SumOf[T] with type MirroredElemLabels = ElemLabels}, ev: GetConstValue.Aux[ElemLabels, ElemLabels]): {_: MirrorNamesDeriver[T] with type Derived = ElemLabels} =
+        new MirrorNamesDeriver[T]:
+            type Derived = ElemLabels
+            def `derive`: ElemLabels = ev.get
 
     def `derive`[T](using d: MirrorNamesDeriver[T]): d.Derived = d.`derive`
 

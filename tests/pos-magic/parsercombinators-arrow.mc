@@ -15,15 +15,19 @@ end Combinator
 case class Apply[C, E](action: C => Option[E])
 case class Combine[A, B](first: A, second: B)
 
-witness class given_is_Apply_Combinator[C, E] extends (Apply[C, E] `is` Combinator):
-    type Context = C
-    type Element = E
-    extension (_self_ : Apply[C, E]) def parse(context: C): Option[E] = _self_.action(context)
+witness def given_is_Apply_Combinator[C, E]: {_: Combinator with type Self = Apply[C, E]; type Context = C; type Element = E} =
+    new Combinator:
+        type Self = Apply[C, E]
+        type Context = C
+        type Element = E
+        extension (_self_ : Apply[C, E]) def parse(context: C): Option[E] = _self_.action(context)
 
-witness class given_is_Combine_Combinator[A: Combinator, B: ({_: Combinator with type Context = A.Context})] extends (Combine[A, B] `is` Combinator):
-    type Context = A.Context
-    type Element = (A.Element, B.Element)
-    extension (_self_ : Combine[A, B]) def parse(context: Context): Option[Element] = ???
+witness def given_is_Combine_Combinator[A: Combinator, B: ({_: Combinator with type Context = A.Context})]: {_: Combinator with type Self = Combine[A, B]; type Context = A.Context; type Element = (A.Element, B.Element)} =
+    new Combinator:
+        type Self = Combine[A, B]
+        type Context = A.Context
+        type Element = (A.Element, B.Element)
+        extension (_self_ : Combine[A, B]) def parse(context: Context): Option[Element] = ???
 
 extension [A](buf: mutable.ListBuffer[A]):
     def popFirst() =

@@ -1,6 +1,7 @@
 # package dotty.tools
 # package dotc
 # package core
+from .TypeErrors import TypeError
 from .Periods import *
 from .Names import *
 from .Scopes import *
@@ -1312,6 +1313,21 @@ object Symbols extends SymUtils:
     def requiredModule(path: PreName)(using Context): TermSymbol =
         name = path.toTermName
         staticRef(name).requiredSymbol("object", name)(_.`is`(Module)).asTerm
+
+    def requiredMagicModule(path: String)(using Context): Symbol =
+        """ The module named `path` from the Magic library.
+
+            We cannot use `requiredModule` here: if `path` is not on the classpath,
+            `missingHook` enters an empty *package* of that name, and a package is a
+            module, so `requiredModule` accepts it. The failure then only surfaces at
+            each use site, as "package <path> does not have a member method <name>".
+        """
+        sym = getModuleIfDefined(path)
+        if not sym.exists or sym.`is`(Package):
+            raise:
+                TypeError:
+                    em"Could not find object {path} from the Magic library.\n                          |Make sure the Magic library is on the classpath."
+        sym
 
     def getModuleIfDefined(path: PreName)(using Context): Symbol =
         """ Get module symbol if the module is either defined in current compilation run

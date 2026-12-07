@@ -1,0 +1,88 @@
+-- Error: tests/neg-magic/applicable-modifiers.mc:8:4 ------------------------------------------------------------------
+8 |    opaque val a = 1  # error
+  |    ^^^^^^
+  |    modifier `opaque` not applicable for value definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:9:4 ------------------------------------------------------------------
+9 |    sealed val b = 1  # error
+  |    ^^^^^^
+  |    modifier `sealed` not applicable for value definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:10:4 -----------------------------------------------------------------
+10 |    transparent val c = 1  # error
+   |    ^^^^^^^^^^^
+   |    modifier `transparent` not applicable for value definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:13:4 -----------------------------------------------------------------
+13 |    opaque var a := 1  # error
+   |    ^^^^^^
+   |    modifier `opaque` not applicable for variable definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:14:4 -----------------------------------------------------------------
+14 |    transparent var b := 2  # error
+   |    ^^^^^^^^^^^
+   |    modifier `transparent` not applicable for variable definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:15:4 -----------------------------------------------------------------
+15 |    abstract var c := 3  # error
+   |    ^^^^^^^^
+   |    modifier `abstract` not applicable for variable definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:18:4 -----------------------------------------------------------------
+18 |    lazy def f = 1  # error
+   |    ^^^^
+   |    modifier `lazy` not applicable for method definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:19:4 -----------------------------------------------------------------
+19 |    erased def g = 1  # error
+   |    ^^^^^^
+   |    modifier `erased` not applicable for method definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:20:4 -----------------------------------------------------------------
+20 |    opaque def h = 1  # error
+   |    ^^^^^^
+   |    modifier `opaque` not applicable for method definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:22:0 -----------------------------------------------------------------
+22 |witness class C  # error
+   |^^^^^^^
+   |modifier `witness` not applicable for class definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:23:0 -----------------------------------------------------------------
+23 |update class D  # error
+   |^^^^^^
+   |modifier `update` not applicable for class definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:24:0 -----------------------------------------------------------------
+24 |consume class E  # error
+   |^^^^^^^
+   |modifier `consume` not applicable for class definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:25:0 -----------------------------------------------------------------
+25 |lazy class F  # error
+   |^^^^
+   |modifier `lazy` not applicable for class definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:27:0 -----------------------------------------------------------------
+27 |inline type T = Int  # error
+   |^^^^^^
+   |modifier `inline` not applicable for type definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:28:0 -----------------------------------------------------------------
+28 |sealed type U = Int  # error
+   |^^^^^^
+   |modifier `sealed` not applicable for type definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:29:0 -----------------------------------------------------------------
+29 |update type V = Int  # error
+   |^^^^^^
+   |modifier `update` not applicable for type definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:30:0 -----------------------------------------------------------------
+30 |witness type W = Int  # error
+   |^^^^^^^
+   |modifier `witness` not applicable for type definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:31:0 -----------------------------------------------------------------
+31 |consume type X = Int  # error
+   |^^^^^^^
+   |modifier `consume` not applicable for type definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:33:0 -----------------------------------------------------------------
+33 |lazy object O  # error
+   |^^^^
+   |modifier `lazy` not applicable for object definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:34:0 -----------------------------------------------------------------
+34 |inline object P  # error
+   |^^^^^^
+   |modifier `inline` not applicable for object definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:35:0 -----------------------------------------------------------------
+35 |abstract object Q  # error
+   |^^^^^^^^
+   |modifier `abstract` not applicable for object definition.
+-- Error: tests/neg-magic/applicable-modifiers.mc:36:0 -----------------------------------------------------------------
+36 |transparent object R  # error
+   |^^^^^^^^^^^
+   |modifier `transparent` not applicable for object definition.

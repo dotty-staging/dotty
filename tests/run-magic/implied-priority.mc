@@ -10,10 +10,10 @@ class Arg[T]  # An argument that we use as a given for some given instances belo
  * Traditional scheme: prioritize with location in class hierarchy
 ]#
 class LowPriorityImplicits:
-    witness class t1[T] extends E[T]("low")
+    witness def t1[T]: E[T] = new E[T]("low")
 
 object NormalImplicits extends LowPriorityImplicits:
-    witness class t2[T](using Arg[T]) extends E[T]("norm")
+    witness def t2[T](using Arg[T]): E[T] = new E[T]("norm")
 
 def test1 =
     from .NormalImplicits import witness *
@@ -36,8 +36,8 @@ object Priority:
         witness object given_High extends High()
 
 object Impl2:
-    witness class t1[T](using Priority.Low) extends E[T]("low")
-    witness class t2[T](using Priority.High)(using Arg[T]) extends E[T]("norm")
+    witness def t1[T](using Priority.Low): E[T] = new E[T]("low")
+    witness def t2[T](using Priority.High)(using Arg[T]): E[T] = new E[T]("norm")
 
 def test2 =
     from .Impl2 import witness *
@@ -55,7 +55,7 @@ def test2 =
  * an alternative without implicit arguments would override all of them.
 ]#
 object Impl2a:
-    witness class t3[T] extends E[T]("hi")
+    witness def t3[T]: E[T] = new E[T]("hi")
 
 def test2a =
     from .Impl2 import witness *
@@ -68,10 +68,11 @@ def test2a =
 ]#
 object Impl3:
     trait LowPriority  # A marker trait to indicate a lower priority
-    witness class t1[T] extends E[T]("low"), LowPriority
+    class ELow[T](str: String) extends E[T](str), LowPriority
+    witness def t1[T]: ELow[T] = new ELow[T]("low")
 
 object Override:
-    witness class over[T] extends E[T]("hi")
+    witness def over[T]: E[T] = new E[T]("hi")
 
 def test3 =
     from .Impl3 import witness *
@@ -89,7 +90,7 @@ def test3 =
 ]#
 object Impl4:
     witness object t1 extends E[String]("string")
-    witness class t2[T](using Arg[T]) extends E[T]("generic")
+    witness def t2[T](using Arg[T]): E[T] = new E[T]("generic")
 
 object fallback4:
     def withFallback[T](using ev: E[T] = new E[T]("fallback")): E[T] = ev

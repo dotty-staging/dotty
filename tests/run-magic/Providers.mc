@@ -15,7 +15,7 @@ object TupleUtils:
         """ A trait describing a selection from a tuple `Xs` returning an element of type `X`"""
         def apply(xs: Xs): X
 
-    witness class given_Select_Xs_X[Xs <: NonEmptyTuple, X](using val idx: ValueOf[IndexOf[Xs, X]]) extends Select[Xs, X]:
+    witness def given_Select_Xs_X[Xs <: NonEmptyTuple, X](using idx: ValueOf[IndexOf[Xs, X]]): Select[Xs, X] = new Select[Xs, X]:
         """ A given implementing `Select` to return the first element of tuple `Xs`
             that has a static type matching `X`.
         """

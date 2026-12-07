@@ -3,4 +3,4 @@ abstract class A:
 
 val a = A()  # error
 
-abstract def h: Int  # error
+abstract def h: Int  # error # error

@@ -284,7 +284,13 @@ object untpd extends Trees.Instance[Untyped], UntypedTreeInfo, magic.Untpd {
 
     def withoutFlags(flags: FlagSet): Modifiers =
       if (this.isOneOf(flags))
-        Modifiers(this.flags &~ flags, this.privateWithin, this.annotations, this.mods.filterNot(_.flags.isOneOf(flags)))
+        // `&~` keeps the term/type applicability of the flags it removes, so dropping
+        // the last flag can leave a flag set that holds no flag but still claims to
+        // apply only to terms, or only to types. Combining that with a flag of the
+        // other kind then fails, so make it `EmptyFlags`, which applies to both.
+        val flags1 = this.flags &~ flags
+        val flags2 = if flags1.isEmpty then EmptyFlags else flags1
+        Modifiers(flags2, this.privateWithin, this.annotations, this.mods.filterNot(_.flags.isOneOf(flags)))
       else this
 
     def withAddedMod(mod: Mod): Modifiers =

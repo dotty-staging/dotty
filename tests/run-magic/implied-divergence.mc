@@ -4,5 +4,5 @@ case class E(x: E | Null)
 witness object e extends E(None)
 
 object Test extends App:
-    witness class f(using val e: E) extends E(e)
+    witness def f(using e: E): E = new E(e)
     assert(summon[E].toString == "E(E(null))")

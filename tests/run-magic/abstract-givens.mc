@@ -7,7 +7,7 @@ object Test extends T, App:
     witness val x: Int = 22
     override witness def y(using Int): String = summon[Int].toString
 
-    witness class z[T](using T) extends Seq[T]:
+    witness def z[T](using T): Seq[T] = new Seq[T]:
         override def apply(x: Int) = ???
         override def length = ???
         override def iterator = ???

@@ -1965,6 +1965,7 @@ extends MagicPrinterComments(sourceComments):
   /** Can `tree` be printed as a Magic definition? */
   private def isTranslatableDef(tree: MemberDef): Boolean = tree match
     case tree: DefDef if tree.name == nme.CONSTRUCTOR => false // secondary constructor
+    case tree: TypeDef if tree.mods.is(Given) => false // a given class `ScalaNormalizer` kept
     case _ => true
 
   /** Is `op` the Scala operator `name` (`&&` or `||`) with its standard meaning,
@@ -2366,12 +2367,15 @@ object MagicPrinter:
    *  by `()`. A postfix match `e.match { cases }` becomes `e.matchWith({ cases })`.
    *  An instance creation `new A with B { body }` with several parents becomes a block
    *  that defines a local class `_anonymous_` with these parents and body, followed
-   *  by `_anonymous_()`.
+   *  by `_anonymous_()`. A given class becomes a witness def that creates an
+   *  anonymous class, see `givenWitness`.
    */
   private object ScalaNormalizer extends UntypedTreeMap:
     override def transform(tree: Tree)(using Context): Tree = tree match
       case Block(Nil, EmptyTree) => Literal(Constant(()))(using tree.source).withSpan(tree.span)
       case Block(Nil, expr) => transform(expr)
+      case tree: TypeDef if tree.mods.is(Given) =>
+        givenWitness(tree).map(transform).getOrElse(super.transform(tree))
       case tree @ New(impl: Template) if impl.parents.length > 1 =>
         // `new A with B { body }` becomes a local class `_anonymous_` that is instantiated
         given util.SourceFile = tree.source
@@ -2398,6 +2402,56 @@ object MagicPrinter:
         val params = tree.args.asInstanceOf[List[ValDef]]
         transform(withNamedParams(params, tree.body).withSpan(tree.span))
       case _ => super.transform(tree)
+
+    /** A Scala given class
+     *
+     *      given c[Ts](using ...): B with { ... }
+     *
+     *  as the witness def that creates an anonymous class
+     *
+     *      witness def c[Ts](using ...): B = new B:
+     *          ...
+     *
+     *  Magic has no witness classes. What implicit search sees is the declared result
+     *  type, so this works only as long as the parent accounts for the body. That rules
+     *  out `AnyRef`, which declares none of the members the body defines, and parents
+     *  that cannot be instantiated. The result is `None` for a given class that has to
+     *  stay one, which `isTranslatableDef` then rejects.
+     */
+    private def givenWitness(tree: TypeDef)(using Context): Option[DefDef] = tree.rhs match
+      case impl: Template =>
+        impl.parents match
+          case parent :: Nil if !isAnyRefParent(parent) && isClassParent(parent) =>
+            given util.SourceFile = tree.source
+            val templ = cpy.Template(impl)(constr = emptyConstructor, parents = parent :: Nil)
+            val rhs = New(templ).withSpan(impl.span)
+            val ddef = DefDef(tree.name.toTermName, impl.constr.paramss, parentType(parent), rhs)
+            Some(ddef.withMods(tree.mods).withSpan(tree.span).withAttachmentsFrom(tree))
+          case _ => None
+      case _ => None
+
+    /** The parent `parent` without its constructor arguments. */
+    private def parentType(parent: Tree): Tree = parent match
+      case Apply(fn, _) => parentType(fn)
+      case Annotated(arg, _) => parentType(arg)
+      case Select(New(tpt), nme.CONSTRUCTOR) => tpt
+      case _ => parent
+
+    /** Is `parent` the parent `AnyRef`, which declares none of the members that the
+     *  body of a given instance defines?
+     */
+    private def isAnyRefParent(parent: Tree): Boolean = parentType(parent) match
+      case Ident(name) => name == tpnme.AnyRef || name == tpnme.Object
+      case Select(_, name) => name == tpnme.AnyRef || name == tpnme.Object
+      case _ => false
+
+    /** Can `parent` be instantiated with `new`? An infix type such as `Int is Ord`
+     *  cannot: it stands for a refinement, which is a legal parent of a given instance
+     *  but not of an anonymous class.
+     */
+    private def isClassParent(parent: Tree): Boolean = parentType(parent) match
+      case _: Ident | _: Select | _: AppliedTypeTree => true
+      case _ => false
 
     /** Is `tree` a pair `a -> b`? */
     private def isPair(tree: Tree)(using Context): Boolean = tree match

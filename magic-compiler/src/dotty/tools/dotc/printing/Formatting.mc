@@ -70,8 +70,9 @@ object Formatting:
             def show(x: Any): Shown = x
 
         class ShowImplicits4:
-            witness class given_Show_|[X: Show] extends Show[X | Null]:
-                open def show(x: X | Null) = if x == None: "null" else: CtxShow(toStr(x))
+            witness def given_Show_|[X: Show]: Show[X | Null] =
+                new Show[X | Null]:
+                    def show(x: X | Null) = if x == None: "null" else: CtxShow(toStr(x))
 
         class ShowImplicits3 extends ShowImplicits4:
             witness val given_Show_Product: Show[Product] = ShowAny
@@ -87,12 +88,14 @@ object Formatting:
         object Show extends ShowImplicits1:
             inline def apply[A](using inline z: Show[A]): Show[A] = z
 
-            witness class given_Show_Option[X: Show] extends Show[Option[X]]:
-                open def show(x: Option[X]) = CtxShow(x.map(toStr))
+            witness def given_Show_Option[X: Show]: Show[Option[X]] =
+                new Show[Option[X]]:
+                    def show(x: Option[X]) = CtxShow(x.map(toStr))
             end given_Show_Option
 
-            witness class given_Show_Seq[X: Show] extends Show[Seq[X]]:
-                open def show(x: Seq[X]) = CtxShow(x.map(toStr))
+            witness def given_Show_Seq[X: Show]: Show[Seq[X]] =
+                new Show[Seq[X]]:
+                    def show(x: Seq[X]) = CtxShow(x.map(toStr))
 
             witness def given_Show_Delay[X: Show]: Show[Delay[X]] =
                 new Show:
@@ -101,14 +104,17 @@ object Formatting:
             witness object given_Show_Seq extends Show[Seq[Nothing]]:
                 def show(x: Seq[Nothing]) = CtxShow(x)
 
-            witness class given_Show_Map[K: Show, V: Show] extends Show[Map[K, V]]:
-                open def show(x: Map[K, V]) = CtxShow(x.map((k, v) => s"{toStr(k)} => {toStr(v)}"))
+            witness def given_Show_Map[K: Show, V: Show]: Show[Map[K, V]] =
+                new Show[Map[K, V]]:
+                    def show(x: Map[K, V]) = CtxShow(x.map((k, v) => s"{toStr(k)} => {toStr(v)}"))
 
-            witness class given_Show_*:[H: Show, T <: Tuple: Show] extends Show[H *: T]:
-                open def show(x: H *: T) = CtxShow(toStr(x.head) *: toShown(x.tail).asInstanceOf[Tuple])
+            witness def given_Show_*:[H: Show, T <: Tuple: Show]: Show[H *: T] =
+                new Show[H *: T]:
+                    def show(x: H *: T) = CtxShow(toStr(x.head) *: toShown(x.tail).asInstanceOf[Tuple])
 
-            witness class given_Show_SimpleIdentitySet[X <: AnyRef: Show] extends Show[SimpleIdentitySet[X]]:
-                open def show(x: SimpleIdentitySet[X]) = summon[Show[List[X]]].show(x.toList)
+            witness def given_Show_SimpleIdentitySet[X <: AnyRef: Show]: Show[SimpleIdentitySet[X]] =
+                new Show[SimpleIdentitySet[X]]:
+                    def show(x: SimpleIdentitySet[X]) = summon[Show[List[X]]].show(x.toList)
 
             witness object given_Show_FlagSet extends Show[FlagSet]:
                 def show(x: FlagSet) = x.flagsString

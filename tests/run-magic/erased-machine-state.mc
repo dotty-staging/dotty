@@ -6,12 +6,12 @@ class Off extends State
 @implicitNotFound("State must be Off") class IsOff[S <: State]
 
 object IsOff:
-    inline witness class given_IsOff_Off extends IsOff[Off]()
+    inline witness def given_IsOff_Off: IsOff[Off] = new IsOff[Off]()
 
 @implicitNotFound("State must be On") class IsOn[S <: State]
 
 object IsOn:
-    inline witness class given_IsOn_On extends IsOn[On]()
+    inline witness def given_IsOn_On: IsOn[On] = new IsOn[On]()
 
 class Machine[S <: State]:
     def turnOn(using isoff: IsOff[S]): Machine[On] =

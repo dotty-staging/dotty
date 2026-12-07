@@ -24,7 +24,7 @@ class Monoid[T]
 
 object Instances:
     witness object intOrd extends Ordering[Int]()
-    witness class listOrd[T](using Ordering[T]) extends Ordering[List[T]]()
+    witness def listOrd[T](using Ordering[T]): Ordering[List[T]] = new Ordering[List[T]]()
     witness object ec extends ExecutionContext()
     witness object im extends Monoid[Int]()
 
