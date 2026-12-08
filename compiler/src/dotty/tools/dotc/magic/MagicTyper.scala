@@ -27,6 +27,7 @@ import annotation.constructorOnly
 import util.Stats.*
 import config.Printers.typr
 import typer.*
+import typer.Inferencing.*
 import reporting.*
 import ErrorReporting.*
 import scala.collection.mutable
@@ -505,11 +506,67 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
    *  of the lambda does not propagate through the type parameter of `local`.
    */
   override def typedApply(tree: untpd.Apply, pt: Type)(using Context): Tree = tree match
-    case untpd.Apply(fn @ untpd.Ident(nme.local), arg :: Nil) if !arg.isInstanceOf[untpd.NamedArg] =>
+    case Apply(fn @ untpd.Ident(nme.local), arg :: Nil) if !arg.isInstanceOf[untpd.NamedArg] =>
       val fn1 = typedUnadapted(fn, WildcardType)
       if fn1.symbol == defn.Magic_local then typed(arg, pt)
       else super.typedApply(cpy.Apply(tree)(untpd.TypedSplice(fn1), arg :: Nil), pt)
-    case _ => super.typedApply(tree, pt)
+    case _ =>
+      untpd.methPart(tree.fun) match
+        case Select(_, nme.CONSTRUCTOR) =>
+          super.typedApply(fillInNew(tree, pt, asParent = false).asInstanceOf[Apply], pt)
+        case _ =>
+          super.typedApply(tree, pt)
+
+  private def inferredForEmpty(pt: Type, asParent: Boolean, hasArgs: Boolean, pos: SrcPos)(using Context): untpd.Tree =
+    def reduce(tp: Type): Type = tp match
+      case OrNull(tp1) => reduce(tp1)
+      case AppliedType(tycon, args)
+      if hasArgs && args.exists(arg => arg.isInstanceOf[TypeBounds] || !isFullyDefined(arg, ForceDegree.none)) =>
+        tycon
+      case _ => tp
+    val pt1 = reduce(pt)
+    val whyNotEligibleForNew: Option[Message] =
+      if !pt1.isValueType
+          || !isFullyDefined(pt1, ForceDegree.flipBottom)
+          || !isSkolemFree(pt1)
+      then
+        Some(em"no expected type for new; a type has to be given explicitly")
+      else
+        val cref = pt1.underlyingClassRef(refinementOK = asParent)
+        val csym = cref.classSymbol
+        if !cref.exists then
+          Some(em"$pt1 is not a class type; cannot be instantiated")
+        else if csym.isPrimitiveValueClass || cref.isTopType && !cref.isAnyRef then
+          Some(em"$csym cannot be instantiated")
+        else if asParent && csym.is(Final) then
+          Some(em"$csym is final; cannot create an anonymous subclass")
+        else
+          None
+    val inferredType = whyNotEligibleForNew match
+      case Some(msg) => errorType(msg, pos)
+      case None => pt1
+    untpd.TypedSplice(TypeTree(inferredType).withSpan(pos.span))
+
+  private def fillInNew(tree: untpd.Tree, pt: Type, asParent: Boolean)(using Context): untpd.Tree =
+    tree match
+    case New(EmptyTree) =>
+      cpy.New(tree)(inferredForEmpty(pt, asParent, hasArgs = true, tree.srcPos))
+    case tree @ Apply(fn, args) =>
+      cpy.Apply(tree)(fillInNew(fn, pt, asParent), args)
+    case tree @ Select(qual, name) =>
+      cpy.Select(tree)(fillInNew(qual, pt, asParent), name)
+    case _ => tree
+
+  override def typedNew(tree: untpd.New, pt: Type)(using Context): Tree = tree.tpt match
+    case impl: untpd.Template =>
+      val parents1 =
+        if impl.parents.isEmpty
+        then inferredForEmpty(pt, asParent = true, hasArgs = false, tree.srcPos) :: Nil
+        else impl.parents.mapConserve(fillInNew(_, pt, asParent = true))
+      val impl1 = cpy.Template(impl)(parents = parents1)
+      super.typedNew(cpy.New(tree)(impl1), pt)
+    case _ =>
+      super.typedNew(tree, pt)
 
   /** In Magic, `l op (a, b)` always passes the tuple `(a, b)` as a single argument */
   override protected def infixOperandIsSingle(using Context): Boolean = true
@@ -549,8 +606,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
       case _ =>
         super.typedThrow(tree)
 
-  override
-  def typedRefinedTypeTree(tree: untpd.RefinedTypeTree)(using Context): TypTree =
+  override def typedRefinedTypeTree(tree: untpd.RefinedTypeTree)(using Context): TypTree =
     val RefinedTypeTree(tpt, refinements) = tree.runtimeChecked
 
     val refineCls = newRefinedClassSymbol(tree.span).asClass

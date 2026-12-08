@@ -13,7 +13,7 @@ object Test:
     type NatShape = Sum[Nat, Z]
 
     witness def natShape: Nat `shaped` NatShape =
-        new (Nat `shaped` NatShape):
+        new shaped[Nat, NatShape]:
             def toShape(n: Nat) =
                 match n:
                 case S(m): Fst(m)

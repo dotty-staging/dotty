@@ -227,7 +227,7 @@ SimpleExpr        ::=  SimpleRef
                     |  Literal
                     |  interpolatedString
                     |  ‘_’
-                    |  ‘new’ [ConstrApp] [Module]
+                    |  ‘new’ [PathRef [TypeArgs]] {Arguments} [Module]
                     |  ‘(’ [ExprsInParens] ‘)’
                     |  ‘(’ [NamedExprsInParens] ‘)’
                     |  '[' [ListExpr] ']'

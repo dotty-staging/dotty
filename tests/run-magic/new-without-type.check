@@ -1,0 +1,17 @@
+Point(1, 2)
+Point3(1, 2, 3)
+Point(0, 0)
+Point(3, 4) at 7
+11 1
+true
+Hello, Magic
+Hi, Ada
+final
+Point(7, 8)
+boxed
+42
+1.5
+Box(anon)
+List(Point(1, 1), Point(2, 2))
+Point(6, 6)
+false

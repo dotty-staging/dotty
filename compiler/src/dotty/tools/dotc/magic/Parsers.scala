@@ -1663,7 +1663,7 @@ object Parsers {
      *                 |  Literal
      *                 |  interpolatedString(Expr)
      *                 |  '_'
-     *                 |  ‘new’ [ConstrApp] [Module]
+     *                 |  ‘new’ [PathRef [TypeArgs]] {Arguments} [Module]
      *                 |  '(' [ExprsInParens] ')'
      *                 |  '(' [NamedExprsInParens] ')'
      *                 |  '[' [ListExpr] ']'
@@ -1807,21 +1807,22 @@ object Parsers {
           val t = exprInParens()
           if in.token == FOR then generator(t) else t
 
-    /** SimpleExpr    ::=  ‘new’ [ConstrApp] [Module]
+    /** SimpleExpr    ::=  ‘new’ [PathRef [TypeArgs]] {Arguments} [Module]
      */
     def newExpr(): Tree =
       val start = in.skipToken()
-      val parents =
-        if canStartTypeTokens.contains(in.token) && in.token != LBRACE
-        then constrApp() :: Nil
-        else Nil
-      parents match
-        case parent :: Nil if in.token != COLON =>
-          (if parent.isType then ensureApplied(wrapNew(parent, start)) else parent)
-            .withSpan(Span(start, in.lastOffset))
-        case _ =>
-          val modul = moduleOpt(emptyConstructor, parents, stat(local = false))
-          New(modul.withSpan(modul.span.withStart(start)))
+      var parent: Tree = atSpan(start):
+        if canStartPathTokens.contains(in.token) then simpleType()
+        else EmptyTree
+      if in.token == LPAREN then
+        parent = argumentss(wrapNew(parent, start))
+      if in.token == COLON then
+        val parents = if parent.isEmpty then Nil else parent :: Nil
+        val modul = moduleOpt(emptyConstructor, parents, stat(local = false))
+        New(modul.withSpan(modul.span.withStart(start)))
+      else parent match
+        case parent: untpd.Apply => parent
+        case _ => ensureApplied(wrapNew(parent, start)).withSpan(Span(start, in.lastOffset))
 
     /** ConstrApp  ::=  SimpleType {Arguments} {Annotation}
      *  Note: Annotations come after arguments so that the following is unambiguous

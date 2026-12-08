@@ -1,6 +1,6 @@
 object Test:
     def negativeCharMaker =
-        new (Short => Char):
+        new Function1[Short, Char]:
             def apply(x: Short) = x.toChar
 
     def main(args: Array[String]): Unit =

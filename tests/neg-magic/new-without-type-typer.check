@@ -1,0 +1,55 @@
+-- Error: tests/neg-magic/new-without-type-typer.mc:12:12 --------------------------------------------------------------
+12 |    val a = new(1, 2)  # error
+   |            ^
+   |            no expected type for new; a type has to be given explicitly
+-- Error: tests/neg-magic/new-without-type-typer.mc:13:13 --------------------------------------------------------------
+13 |    val b = (new(1, 2)).toString  # error
+   |             ^
+   |             no expected type for new; a type has to be given explicitly
+-- Error: tests/neg-magic/new-without-type-typer.mc:14:12 --------------------------------------------------------------
+14 |    val c = new:  # error
+   |            ^
+   |            no expected type for new; a type has to be given explicitly
+   |
+15 |        def f = 1
+-- Error: tests/neg-magic/new-without-type-typer.mc:17:17 --------------------------------------------------------------
+17 |    val d = take(new(1, 2))  # error
+   |                 ^
+   |                 class Any cannot be instantiated
+-- Error: tests/neg-magic/new-without-type-typer.mc:18:29 --------------------------------------------------------------
+18 |    val e: Pair | Box[Int] = new(1, 2)  # error
+   |                             ^
+   |       new-without-type-typer.Pair | new-without-type-typer.Box[Int] is not a class type; cannot be instantiated
+-- Error: tests/neg-magic/new-without-type-typer.mc:19:20 --------------------------------------------------------------
+19 |    val f: String = new:  # error
+   |                    ^
+   |                    class String is final; cannot create an anonymous subclass
+   |
+20 |        pass
+-- Error: tests/neg-magic/new-without-type-typer.mc:21:20 --------------------------------------------------------------
+21 |    val g: String = new("abc"):  # error
+   |                    ^
+   |                    class String is final; cannot create an anonymous subclass
+-- Error: tests/neg-magic/new-without-type-typer.mc:23:17 --------------------------------------------------------------
+23 |    val h: Int = new(1)  # error
+   |                 ^
+   |                 class Int cannot be instantiated
+-- Error: tests/neg-magic/new-without-type-typer.mc:24:21 --------------------------------------------------------------
+24 |    val i: Boolean = new  # error
+   |                     ^
+   |                     class Boolean cannot be instantiated
+-- Error: tests/neg-magic/new-without-type-typer.mc:25:17 --------------------------------------------------------------
+25 |    val j: Any = new(1)  # error
+   |                 ^
+   |                 class Any cannot be instantiated
+-- Error: tests/neg-magic/new-without-type-typer.mc:26:20 --------------------------------------------------------------
+26 |    val k: AnyVal = new(1)  # error
+   |                    ^
+   |                    class AnyVal cannot be instantiated
+-- [E007] Type Mismatch Error: tests/neg-magic/new-without-type-typer.mc:30:34 -----------------------------------------
+30 |    val l: Box[? <: String] = new(1)  # error
+   |                                  ^
+   |                                  Found:    (1 : Int)
+   |                                  Required: String
+   |
+   | longer explanation available when compiling with `-explain`

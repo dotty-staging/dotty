@@ -1741,7 +1741,7 @@ abstract class Namer { typer: Typer =>
         if (cls.isRefinementClass) ptype
         else {
           val pt = checkClassType(
-              if Feature.enabled(modularity)
+              if Feature.enabled(modularity) || ctx.compilationUnit.isMagic
               then ptype.separateRefinements(cls, parentRefinements)
               else ptype,
               parent.srcPos,

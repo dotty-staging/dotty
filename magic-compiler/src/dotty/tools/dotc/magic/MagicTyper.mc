@@ -27,6 +27,7 @@ from .annotation import constructorOnly
 from .util.Stats import *
 from .config.Printers import typr
 from .typer import *
+from .typer.Inferencing import *
 from .reporting import *
 from .reporting.messages import AmbiguousReference, MissingIdent
 from .ErrorReporting import *
@@ -463,11 +464,63 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
             of the lambda does not propagate through the type parameter of `local`.
         """
         match tree:
-        case untpd.Apply(untpd.Ident(nme.local) as fn, arg :: Nil) if not arg.isInstanceOf[untpd.NamedArg]:
+        case Apply(untpd.Ident(nme.local) as fn, arg :: Nil) if not arg.isInstanceOf[untpd.NamedArg]:
             fn1 = typedUnadapted(fn, WildcardType)
             if fn1.symbol == defn.Magic_local: typed(arg, pt)
             else: super.typedApply(cpy.Apply(tree)(untpd.TypedSplice(fn1), arg :: Nil), pt)
-        case _: super.typedApply(tree, pt)
+        case _:
+            match untpd.methPart(tree.fun):
+            case Select(_, nme.CONSTRUCTOR):
+                super.typedApply(fillInNew(tree, pt, asParent = False).asInstanceOf[Apply], pt)
+            case _: super.typedApply(tree, pt)
+
+    private def whyNotEligibleForNew(pt: Type, asParent: Boolean)(using Context): Option[Message] =
+        if not pt.isValueType or not isFullyDefined(pt, ForceDegree.flipBottom) or not isSkolemFree(pt):
+            Some(em"no expected type for new; a type has to be given explicitly")
+        else:
+            cref = pt.underlyingClassRef(refinementOK = asParent)
+            csym = cref.classSymbol
+            if not cref.exists: Some(em"{pt} is not a class type; cannot be instantiated")
+            else if csym.isPrimitiveValueClass or cref.isTopType and not cref.isAnyRef:
+                Some(em"{csym} cannot be instantiated")
+            else if asParent and csym.`is`(Final):
+                Some(em"{csym} is final; cannot create an anonymous subclass")
+            else: `None`
+
+    private def inferredForEmpty(pt: Type, asParent: Boolean, hasArgs: Boolean, pos: SrcPos)(using Context): untpd.Tree =
+        def reduce(tp: Type): Type =
+            match tp:
+            case OrNull(tp1): reduce(tp1)
+            case AppliedType(tycon, args) if hasArgs and args.exists(arg => arg.isInstanceOf[TypeBounds] or not isFullyDefined(arg, ForceDegree.none)):
+                tycon
+            case _: tp
+
+        pt1 = reduce(pt)
+
+        inferredType =
+            match whyNotEligibleForNew(pt1, asParent):
+            case Some(msg): errorType(msg, pos)
+            case `None`: pt1
+
+        untpd.TypedSplice(TypeTree(inferredType).withSpan(pos.span))
+
+    private def fillInNew(tree: untpd.Tree, pt: Type, asParent: Boolean)(using Context): untpd.Tree =
+        match tree:
+        case New(EmptyTree): cpy.New(tree)(inferredForEmpty(pt, asParent, hasArgs = True, tree.srcPos))
+        case Apply(fn, args) as tree: cpy.Apply(tree)(fillInNew(fn, pt, asParent), args)
+        case Select(qual, name) as tree: cpy.Select(tree)(fillInNew(qual, pt, asParent), name)
+        case _: tree
+
+    override open def typedNew(tree: untpd.New, pt: Type)(using Context): Tree =
+        match tree.tpt:
+        case (impl: untpd.Template):
+            parents1 =
+                if impl.parents.isEmpty: inferredForEmpty(pt, asParent = True, hasArgs = False, tree.srcPos) :: Nil
+                else: impl.parents.mapConserve(fillInNew(_, pt, asParent = True))
+
+            impl1 = cpy.Template(impl)(parents = parents1)
+            super.typedNew(cpy.New(tree)(impl1), pt)
+        case _: super.typedNew(tree, pt)
 
     override protected def infixOperandIsSingle(using Context): Boolean = True
     """ In Magic, `l op (a, b)` always passes the tuple `(a, b)` as a single argument"""

@@ -1612,7 +1612,7 @@ abstract class Namer:
                 else:
                     pt =
                         checkClassType(
-                            if Feature.enabled(modularity): ptype.separateRefinements(cls, parentRefinements) else: ptype,
+                            if Feature.enabled(modularity) or ctx.compilationUnit.isMagic: ptype.separateRefinements(cls, parentRefinements) else: ptype,
                             parent.srcPos,
                             traitReq = parent is not parents.head,
                             stablePrefixReq = not isJava

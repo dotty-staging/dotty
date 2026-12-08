@@ -538,7 +538,7 @@ object TreeChecker:
             )
             super.typedSuper(tree, pt)
 
-        override def typedNew(tree: untpd.New, pt: Type)(using Context): Tree =
+        override open def typedNew(tree: untpd.New, pt: Type)(using Context): Tree =
             tree1 = super.typedNew(tree, pt).asInstanceOf[tpd.New]
             sym = tree1.tpe.typeSymbol
             if postTyperPhase <= ctx.phase:  # postTyper checks that `New` nodes can be instantiated

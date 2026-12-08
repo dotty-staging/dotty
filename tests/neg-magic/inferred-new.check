@@ -1,0 +1,8 @@
+-- Error: tests/neg-magic/inferred-new.mc:6:35 -------------------------------------------------------------------------
+6 |val x1: {_: A with type M = Int} = new  # error
+  |                                   ^
+  |                                   inferred-new.A{type M = Int} is not a class type; cannot be instantiated
+-- Error: tests/neg-magic/inferred-new.mc:11:35 ------------------------------------------------------------------------
+11 |val x3: {_: A with type M = Int} = new () # error
+   |                                   ^
+   |                                   inferred-new.A{type M = Int} is not a class type; cannot be instantiated

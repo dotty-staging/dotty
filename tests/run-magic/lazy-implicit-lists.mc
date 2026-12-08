@@ -14,7 +14,7 @@ object Test:
     type LShape = Sum[Prod[Int, L], Unit]
 
     witness def LShape: L `shaped` LShape =
-        new (L `shaped` LShape):
+        new shaped[L, LShape]:
             def toShape(xs: L) =
                 match xs:
                 case C(x, xs1): Fst(Prod(x, xs1))

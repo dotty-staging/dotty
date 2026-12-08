@@ -1513,7 +1513,7 @@ object Parsers:
                                |  Literal
                                |  interpolatedString(Expr)
                                |  '_'
-                               |  ‘new’ [ConstrApp] [Module]
+                               |  ‘new’ [PathRef [TypeArgs]] {Arguments} [Module]
                                |  '(' [ExprsInParens] ')'
                                |  '(' [NamedExprsInParens] ')'
                                |  '[' [ListExpr] ']'
@@ -1633,19 +1633,21 @@ object Parsers:
                     if `in`.token == FOR: generator(t) else: t
 
         def newExpr(): Tree =
-            """ SimpleExpr    ::=  ‘new’ [ConstrApp] [Module]"""
+            """ SimpleExpr    ::=  ‘new’ [PathRef [TypeArgs]] {Arguments} [Module]"""
             start = `in`.skipToken()
 
-            parents =
-                if canStartTypeTokens.contains(`in`.token) and `in`.token != LBRACE: constrApp() :: Nil else: Nil
+            var parent: Tree :=
+                atSpan(start)(if canStartPathTokens.contains(`in`.token): simpleType() else: EmptyTree)
 
-            match parents:
-            case parent :: Nil if `in`.token != COLON:
-                (if parent.isType: ensureApplied(wrapNew(parent, start)) else: parent).withSpan:
-                    Span(start, `in`.lastOffset)
-            case _:
+            if `in`.token == LPAREN: parent := argumentss(wrapNew(parent, start))
+            if `in`.token == COLON:
+                parents = if parent.isEmpty: Nil else: parent :: Nil
                 modul = moduleOpt(emptyConstructor, parents, stat(local = False))
                 New(modul.withSpan(modul.span.withStart(start)))
+            else:
+                match parent:
+                case (parent: untpd.Apply): parent
+                case _: ensureApplied(wrapNew(parent, start)).withSpan(Span(start, `in`.lastOffset))
 
         val constrApp: () => Tree =
             """ ConstrApp  ::=  SimpleType {Arguments} {Annotation}

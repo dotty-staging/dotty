@@ -161,8 +161,11 @@ object Tokens:
   final val canStartExprTokens: TokenSet =
     canStartInfixExprTokens | BitSet(INDENT, IF, WHILE, FOR, TRY, RAISE, WITH, MATCH, NOT)
 
+  final val canStartPathTokens: TokenSet =
+    BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, SUPER)
+
   final val canStartTypeTokens: TokenSet =
-    BitSet(IDENTIFIER, BACKQUOTED_IDENT, SELF, SUPER, LPAREN, LBRACE)
+    canStartPathTokens | BitSet(LPAREN, LBRACE)
 
   final val canStartInfixExprOrTypeTokens = canStartInfixExprTokens | canStartTypeTokens
     | BitSet() // to fool the Magic translator not to turn this into an inline val
@@ -192,7 +195,7 @@ object Tokens:
     | BitSet(AT, CASE, IMPORT, EXPORT, FROM, BREAK, CONTINUE, EXTENSION, DERIVE, USES)
 
   final val canEndStatTokens: TokenSet =
-      atomicExprTokens | BitSet(TYPE, RPAREN, RBRACE, RBRACKET, DEDENT, BREAK, CONTINUE, RAISE)
+      atomicExprTokens | BitSet(TYPE, NEW, RPAREN, RBRACE, RBRACKET, DEDENT, BREAK, CONTINUE, RAISE)
 
   final val numericLitTokens: TokenSet = BitSet(INTLIT, DECILIT, EXPOLIT)
 
