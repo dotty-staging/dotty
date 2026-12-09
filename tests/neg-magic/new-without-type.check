@@ -1,12 +1,8 @@
--- [E042] Type Error: tests/neg-magic/new-without-type.mc:9:15 ---------------------------------------------------------
+-- Error: tests/neg-magic/new-without-type.mc:9:15 ---------------------------------------------------------------------
 9 |    val t: T = new  # error
   |               ^
-  |               T is a trait; it cannot be instantiated
-  |
-  | longer explanation available when compiling with `-explain`
--- [E042] Type Error: tests/neg-magic/new-without-type.mc:10:15 --------------------------------------------------------
+  |               trait T is abstract; cannot be instantiated
+-- Error: tests/neg-magic/new-without-type.mc:10:15 --------------------------------------------------------------------
 10 |    val a: A = new  # error
    |               ^
-   |               A is abstract; it cannot be instantiated
-   |
-   | longer explanation available when compiling with `-explain`
+   |               class A is abstract; cannot be instantiated

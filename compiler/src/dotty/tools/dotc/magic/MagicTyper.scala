@@ -517,6 +517,27 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
         case _ =>
           super.typedApply(tree, pt)
 
+  private def checkEligibleForNew(tp: Type, asParent: Boolean, pos: SrcPos)(using Context): Type =
+    def fail(msg: Message) = errorType(msg, pos)
+    if !tp.isValueType
+        || !isFullyDefined(tp, ForceDegree.flipBottom)
+        || !isSkolemFree(tp)
+    then
+      fail(em"no expected type for new; a type has to be given explicitly")
+    else
+      val cref = tp.underlyingClassRef(refinementOK = asParent)
+      val csym = cref.typeSymbol
+      if !csym.isClass then
+        fail(em"$tp is not a class type; cannot be instantiated")
+      else if csym.isPrimitiveValueClass || cref.isTopType && !cref.isAnyRef then
+        fail(em"$csym cannot be instantiated")
+      else if asParent && csym.is(Final) then
+        fail(em"$csym is final; cannot create an anonymous subclass")
+      else if !asParent && csym.isOneOf(AbstractOrTrait) then
+        fail(em"$csym is abstract; cannot be instantiated")
+      else
+        tp
+
   private def inferredForEmpty(pt: Type, asParent: Boolean, hasArgs: Boolean, pos: SrcPos)(using Context): untpd.Tree =
     def reduce(tp: Type): Type = tp match
       case OrNull(tp1) => reduce(tp1)
@@ -524,27 +545,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
       if hasArgs && args.exists(arg => arg.isInstanceOf[TypeBounds] || !isFullyDefined(arg, ForceDegree.none)) =>
         tycon
       case _ => tp
-    val pt1 = reduce(pt)
-    val whyNotEligibleForNew: Option[Message] =
-      if !pt1.isValueType
-          || !isFullyDefined(pt1, ForceDegree.flipBottom)
-          || !isSkolemFree(pt1)
-      then
-        Some(em"no expected type for new; a type has to be given explicitly")
-      else
-        val cref = pt1.underlyingClassRef(refinementOK = asParent)
-        val csym = cref.classSymbol
-        if !cref.exists then
-          Some(em"$pt1 is not a class type; cannot be instantiated")
-        else if csym.isPrimitiveValueClass || cref.isTopType && !cref.isAnyRef then
-          Some(em"$csym cannot be instantiated")
-        else if asParent && csym.is(Final) then
-          Some(em"$csym is final; cannot create an anonymous subclass")
-        else
-          None
-    val inferredType = whyNotEligibleForNew match
-      case Some(msg) => errorType(msg, pos)
-      case None => pt1
+    val inferredType = checkEligibleForNew(reduce(pt), asParent, pos)
     untpd.TypedSplice(TypeTree(inferredType).withSpan(pos.span))
 
   private def fillInNew(tree: untpd.Tree, pt: Type, asParent: Boolean)(using Context): untpd.Tree =
