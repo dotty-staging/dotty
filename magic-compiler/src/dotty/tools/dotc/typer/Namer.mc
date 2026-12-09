@@ -813,7 +813,7 @@ abstract class Namer:
         sym.resetFlag(GivenOrImplicit)
 
     open def isClashing(denot: SymDenotation)(using Context): Boolean =
-        """ Is denot a synthesized class member thet should be retracted because it
+        """ Is denot a synthesized class member that should be retracted because it
             would clash with an explicitly declared or inherited member?
         """
         def isCaseClassOrCompanion(owner: Symbol) =

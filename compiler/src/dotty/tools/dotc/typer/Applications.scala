@@ -3192,8 +3192,10 @@ trait Applications extends Compatibility {
       None
 
   def isApplicableExtensionMethod(methodRef: TermRef, receiverType: Type)(using Context): Boolean =
-    methodRef.symbol.is(ExtensionMethod) && !receiverType.isBottomType &&
-      tryApplyingExtensionMethod(methodRef, nullLiteral.asInstance(receiverType)).nonEmpty
+    methodRef.symbol.is(ExtensionMethod)
+    && receiverType.exists
+    && !receiverType.isBottomType
+    && tryApplyingExtensionMethod(methodRef, nullLiteral.asInstance(receiverType)).nonEmpty
 
   def captureWildcardsCompat(tp: Type, pt: Type)(using Context): Type =
     val captured = captureWildcards(tp)

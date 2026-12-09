@@ -513,9 +513,23 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
     case _ =>
       untpd.methPart(tree.fun) match
         case Select(_, nme.CONSTRUCTOR) =>
-          super.typedApply(fillInNew(tree, pt, asParent = false).asInstanceOf[Apply], pt)
+          addMissingEmptyClause(
+            super.typedApply(mapNew(tree, pt, asParent = false).asInstanceOf[Apply], pt))
         case _ =>
           super.typedApply(tree, pt)
+
+  /** If `app` is an apply method call converted from a `new` expression,
+   *  add a missing () clause if the created class has only using parameters.
+   */
+  private def addMissingEmptyClause(app: Tree)(using Context): Tree =
+    def onlyUsingApps(app: Tree): Boolean = app match
+      case app @ Apply(fn, _) => app.applyKind == ApplyKind.Using && onlyUsingApps(fn)
+      case _ => true
+    app.tpe.widen match
+      case MethodType(Nil) if app.symbol.name == nme.apply && onlyUsingApps(app) =>
+        app.appliedToNone
+      case _ =>
+        app
 
   private def checkEligibleForNew(tp: Type, asParent: Boolean, pos: SrcPos)(using Context): Type =
     def fail(msg: Message) = errorType(msg, pos)
@@ -548,14 +562,54 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
     val inferredType = checkEligibleForNew(reduce(pt), asParent, pos)
     untpd.TypedSplice(TypeTree(inferredType).withSpan(pos.span))
 
-  private def fillInNew(tree: untpd.Tree, pt: Type, asParent: Boolean)(using Context): untpd.Tree =
+  /** Map a class instance creation expression new ...
+   *   - If the class is missing infer it from the expected type `pt`.
+   *   - If the class is defined in Magic, and we are not in an extends clause,
+   *     map it to a call of an apply method in the companion object of the class.
+   *     Excluded: Module classes, anonymous classes, and enum cases (because
+   *     enum's apply method widens the type, so `new Case()` has a more precise
+   *     type than `Case()`).
+   */
+  private def mapNew(tree: untpd.Tree, pt: Type, asParent: Boolean)(using Context): untpd.Tree =
     tree match
     case New(EmptyTree) =>
       cpy.New(tree)(inferredForEmpty(pt, asParent, hasArgs = true, tree.srcPos))
     case tree @ Apply(fn, args) =>
-      cpy.Apply(tree)(fillInNew(fn, pt, asParent), args)
-    case tree @ Select(qual, name) =>
-      cpy.Select(tree)(fillInNew(qual, pt, asParent), name)
+      cpy.Apply(tree)(mapNew(fn, pt, asParent), args)
+    case tree @ Select(qual, nme.CONSTRUCTOR) =>
+      val qual1 = mapNew(qual, pt, asParent)
+      qual1 match
+        case New(tpt)
+        if !asParent && !ctx.owner.isPrimaryConstructor
+          && !ctx.isAfterTyper && !ctx.mode.is(Mode.InAnnotation) =>
+          // convert to apply method call if it's a Magic constructor and we are outside its
+          // class or companion
+          val tpt1 = typedAheadType(tpt)
+          if tpt1.tpe.classSymbol.is(Magic, butNot = Module) then
+            //println(i"typed ahead: $tpt1: ${tpt1.tpe} ${tpt1.tpe.toString} in ${ctx.owner}")
+            val eligible = checkEligibleForNew(tpt1.tpe.etaCollapse, asParent = false, tree.srcPos)
+            val clsRef = eligible.underlyingClassRef(refinementOK = false)
+            val typeArgs = eligible.dealias.argInfos
+            clsRef match
+              case clsRef: TypeRef
+              if clsRef.symbol.is(Magic, butNot = Module)
+                 && !clsRef.symbol.isAnonymousClass
+                 && !clsRef.typeSymbol.isEnumCase =>
+                val cls = clsRef.symbol
+                val modul = cls.companionModule
+                if !ctx.owner.isContainedIn(modul.moduleClass) && !ctx.owner.isContainedIn(cls) then
+                  val companionRef = TermRef(clsRef.prefix, modul)
+                  try
+                    val constrRef = untpd.Select(untpd.ref(companionRef).withSpan(tree.span), nme.apply)
+                    return (
+                      if typeArgs.isEmpty then constrRef
+                      else untpd.TypeApply(constrRef, typeArgs.map(untpd.TypeTree))
+                    )//.showing(i"xpand $tree --> $result")
+                  catch case ex: TypeError =>
+                    report.error(em"No constructor method found for $clsRef:\n${ex.getMessage}", tree.srcPos)
+              case _ =>
+        case _ =>
+      cpy.Select(tree)(qual1, tree.name)
     case _ => tree
 
   override def typedNew(tree: untpd.New, pt: Type)(using Context): Tree = tree.tpt match
@@ -563,7 +617,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
       val parents1 =
         if impl.parents.isEmpty
         then inferredForEmpty(pt, asParent = true, hasArgs = false, tree.srcPos) :: Nil
-        else impl.parents.mapConserve(fillInNew(_, pt, asParent = true))
+        else impl.parents.mapConserve(mapNew(_, pt, asParent = true))
       val impl1 = cpy.Template(impl)(parents = parents1)
       super.typedNew(cpy.New(tree)(impl1), pt)
     case _ =>

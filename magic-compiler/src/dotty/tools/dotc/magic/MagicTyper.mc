@@ -2,6 +2,7 @@
 # package dotc
 # package magic
 from .core import *
+from .core.TypeErrors import TypeError
 from .ast import *
 from .ast.Desugar import desugar
 from .Trees import *
@@ -471,21 +472,37 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
         case _:
             match untpd.methPart(tree.fun):
             case Select(_, nme.CONSTRUCTOR):
-                super.typedApply(fillInNew(tree, pt, asParent = False).asInstanceOf[Apply], pt)
+                addMissingEmptyClause(super.typedApply(mapNew(tree, pt, asParent = False).asInstanceOf[Apply], pt))
             case _: super.typedApply(tree, pt)
 
-    private def whyNotEligibleForNew(pt: Type, asParent: Boolean)(using Context): Option[Message] =
-        if not pt.isValueType or not isFullyDefined(pt, ForceDegree.flipBottom) or not isSkolemFree(pt):
-            Some(em"no expected type for new; a type has to be given explicitly")
+    private def addMissingEmptyClause(app: Tree)(using Context): Tree =
+        """ If `app` is an apply method call converted from a `new` expression,
+            add a missing () clause if the created class has only using parameters.
+        """
+        def onlyUsingApps(app: Tree): Boolean =
+            match app:
+            case Apply(fn, _) as app: app.applyKind == ApplyKind.Using and onlyUsingApps(fn)
+            case _: True
+
+        match app.tpe.widen:
+        case MethodType(Nil) if app.symbol.name == nme.apply and onlyUsingApps(app): app.appliedToNone
+        case _: app
+
+    private def checkEligibleForNew(tp: Type, asParent: Boolean, pos: SrcPos)(using Context): Type =
+        def fail(msg: Message) = errorType(msg, pos)
+        if not tp.isValueType or not isFullyDefined(tp, ForceDegree.flipBottom) or not isSkolemFree(tp):
+            fail(em"no expected type for new; a type has to be given explicitly")
         else:
-            cref = pt.underlyingClassRef(refinementOK = asParent)
-            csym = cref.classSymbol
-            if not cref.exists: Some(em"{pt} is not a class type; cannot be instantiated")
+            cref = tp.underlyingClassRef(refinementOK = asParent)
+            csym = cref.typeSymbol
+            if not csym.isClass: fail(em"{tp} is not a class type; cannot be instantiated")
             else if csym.isPrimitiveValueClass or cref.isTopType and not cref.isAnyRef:
-                Some(em"{csym} cannot be instantiated")
+                fail(em"{csym} cannot be instantiated")
             else if asParent and csym.`is`(Final):
-                Some(em"{csym} is final; cannot create an anonymous subclass")
-            else: `None`
+                fail(em"{csym} is final; cannot create an anonymous subclass")
+            else if not asParent and csym.isOneOf(AbstractOrTrait):
+                fail(em"{csym} is abstract; cannot be instantiated")
+            else: tp
 
     private def inferredForEmpty(pt: Type, asParent: Boolean, hasArgs: Boolean, pos: SrcPos)(using Context): untpd.Tree =
         def reduce(tp: Type): Type =
@@ -495,20 +512,49 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
                 tycon
             case _: tp
 
-        pt1 = reduce(pt)
-
-        inferredType =
-            match whyNotEligibleForNew(pt1, asParent):
-            case Some(msg): errorType(msg, pos)
-            case `None`: pt1
-
+        inferredType = checkEligibleForNew(reduce(pt), asParent, pos)
         untpd.TypedSplice(TypeTree(inferredType).withSpan(pos.span))
 
-    private def fillInNew(tree: untpd.Tree, pt: Type, asParent: Boolean)(using Context): untpd.Tree =
+    private def mapNew(tree: untpd.Tree, pt: Type, asParent: Boolean)(using Context): untpd.Tree =
+        """ Map a class instance creation expression new ...
+             - If the class is missing infer it from the expected type `pt`.
+             - If the class is defined in Magic, and we are not in an extends clause,
+               map it to a call of an apply method in the companion object of the class.
+               Excluded: Module classes, anonymous classes, and enum cases (because
+               enum's apply method widens the type, so `new Case()` has a more precise
+               type than `Case()`).
+        """
         match tree:
         case New(EmptyTree): cpy.New(tree)(inferredForEmpty(pt, asParent, hasArgs = True, tree.srcPos))
-        case Apply(fn, args) as tree: cpy.Apply(tree)(fillInNew(fn, pt, asParent), args)
-        case Select(qual, name) as tree: cpy.Select(tree)(fillInNew(qual, pt, asParent), name)
+        case Apply(fn, args) as tree: cpy.Apply(tree)(mapNew(fn, pt, asParent), args)
+        case Select(qual, nme.CONSTRUCTOR) as tree:
+            qual1 = mapNew(qual, pt, asParent)
+            match qual1:
+            case New(tpt) if not asParent and not ctx.owner.isPrimaryConstructor and not ctx.isAfterTyper and not ctx.mode.`is`(Mode.InAnnotation):
+                # convert to apply method call if it's a Magic constructor and we are outside its
+                # class or companion
+                tpt1 = typedAheadType(tpt)
+                if tpt1.tpe.classSymbol.`is`(Magic, butNot = Module):
+                    #println(i"typed ahead: $tpt1: ${tpt1.tpe} ${tpt1.tpe.toString} in ${ctx.owner}")
+                    eligible = checkEligibleForNew(tpt1.tpe.etaCollapse, asParent = False, tree.srcPos)
+                    clsRef = eligible.underlyingClassRef(refinementOK = False)
+                    typeArgs = eligible.dealias.argInfos
+                    match clsRef:
+                    case (clsRef: TypeRef) if clsRef.symbol.`is`(Magic, butNot = Module) and not clsRef.symbol.isAnonymousClass and not clsRef.typeSymbol.isEnumCase:
+                        cls = clsRef.symbol
+                        modul = cls.companionModule
+                        if not ctx.owner.isContainedIn(modul.moduleClass) and not ctx.owner.isContainedIn(cls):
+                            companionRef = TermRef(clsRef.prefix, modul)
+                            try:
+                                constrRef = untpd.Select(untpd.ref(companionRef).withSpan(tree.span), nme.apply)
+                                return:
+                                    (if typeArgs.isEmpty: constrRef else: untpd.TypeApply(constrRef, typeArgs.map(untpd.TypeTree)))
+                                #.showing(i"xpand $tree --> $result")
+                            except TypeError as ex:
+                                report.error(em"No constructor method found for {clsRef}:\n{ex.getMessage}", tree.srcPos)
+                    case _: ()
+            case _: ()
+            cpy.Select(tree)(qual1, tree.name)
         case _: tree
 
     override open def typedNew(tree: untpd.New, pt: Type)(using Context): Tree =
@@ -516,7 +562,7 @@ class MagicTyper(nestingLevel: Int = 0, topNames: MagicTyper.TopLevelNameCache =
         case (impl: untpd.Template):
             parents1 =
                 if impl.parents.isEmpty: inferredForEmpty(pt, asParent = True, hasArgs = False, tree.srcPos) :: Nil
-                else: impl.parents.mapConserve(fillInNew(_, pt, asParent = True))
+                else: impl.parents.mapConserve(mapNew(_, pt, asParent = True))
 
             impl1 = cpy.Template(impl)(parents = parents1)
             super.typedNew(cpy.New(tree)(impl1), pt)

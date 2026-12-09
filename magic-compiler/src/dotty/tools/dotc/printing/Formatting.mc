@@ -57,7 +57,7 @@ object Formatting:
         trait CtxShow:
             def run(using Context): Shown
 
-        @nowarn private inline def CtxShow(inline x: Context ?=> Shown) =  # suppress warning about duplicated anonymous class
+        @nowarn("id=E197") private inline def CtxShow(inline x: Context ?=> Shown) =  # suppress warning about duplicated anonymous class
             new CtxShow:
                 def run(using Context) = x(using ctx)
 

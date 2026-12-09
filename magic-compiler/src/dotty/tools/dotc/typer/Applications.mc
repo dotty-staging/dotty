@@ -2980,7 +2980,7 @@ trait Applications extends Compatibility:
         else: `None`
 
     def isApplicableExtensionMethod(methodRef: TermRef, receiverType: Type)(using Context): Boolean =
-        methodRef.symbol.`is`(ExtensionMethod) and not receiverType.isBottomType
+        methodRef.symbol.`is`(ExtensionMethod) and receiverType.exists and not receiverType.isBottomType
         and tryApplyingExtensionMethod(methodRef, nullLiteral.asInstance(receiverType)).nonEmpty
 
     def captureWildcardsCompat(tp: Type, pt: Type)(using Context): Type =
