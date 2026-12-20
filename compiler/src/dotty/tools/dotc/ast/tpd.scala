@@ -207,6 +207,9 @@ object tpd extends Trees.Instance[Type] with TypedTreeInfo {
   def ByNameTypeTree(result: Tree)(using Context): ByNameTypeTree =
     ta.assignType(untpd.ByNameTypeTree(result), result)
 
+  def CapturingTypeTree(parent: Tree, refs: List[Tree], kind: CapturingKind = CapturingKind.Strict)(using Context): CapturingTypeTree =
+    ta.assignType(untpd.CapturingTypeTree(parent, refs, kind), parent, refs, kind)
+
   def LambdaTypeTree(tparams: List[TypeDef], body: Tree)(using Context): LambdaTypeTree =
     ta.assignType(untpd.LambdaTypeTree(tparams, body), tparams, body)
 
@@ -825,6 +828,16 @@ object tpd extends Trees.Instance[Type] with TypedTreeInfo {
       tree match {
         case tree: Annotated if (arg.tpe eq tree.arg.tpe) && (annot eq tree.annot) => tree1.withTypeUnchecked(tree.tpe)
         case _ => ta.assignType(tree1, arg, annot)
+      }
+    }
+
+    override def CapturingTypeTree(tree: Tree)(parent: Tree, refs: List[Tree], kind: CapturingKind)(using Context): CapturingTypeTree = {
+      val tree1 = untpdCpy.CapturingTypeTree(tree)(parent, refs, kind)
+      tree match {
+        case tree: CapturingTypeTree if (parent.tpe eq tree.parent.tpe) && sameTypes(refs, tree.refs) && kind == tree.kind =>
+          tree1.withTypeUnchecked(tree.tpe)
+        case _ =>
+          ta.assignType(tree1, parent, refs, kind)
       }
     }
 

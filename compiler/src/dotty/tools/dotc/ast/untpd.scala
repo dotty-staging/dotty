@@ -452,6 +452,8 @@ object untpd extends Trees.Instance[Untyped] with UntypedTreeInfo {
   def TermLambdaTypeTree(params: List[ValDef], body: Tree)(implicit src: SourceFile): TermLambdaTypeTree = new TermLambdaTypeTree(params, body)
   def MatchTypeTree(bound: Tree, selector: Tree, cases: List[CaseDef])(implicit src: SourceFile): MatchTypeTree = new MatchTypeTree(bound, selector, cases)
   def ByNameTypeTree(result: Tree)(implicit src: SourceFile): ByNameTypeTree = new ByNameTypeTree(result)
+  def CapturingTypeTree(parent: Tree, refs: List[Tree], kind: CapturingKind = CapturingKind.Strict)(implicit src: SourceFile): CapturingTypeTree =
+    new CapturingTypeTree(parent, refs, kind)
   def TypeBoundsTree(lo: Tree, hi: Tree, alias: Tree = EmptyTree)(implicit src: SourceFile): TypeBoundsTree = new TypeBoundsTree(lo, hi, alias)
   def Bind(name: Name, body: Tree)(implicit src: SourceFile): Bind = new Bind(name, body)
   def Alternative(trees: List[Tree])(implicit src: SourceFile): Alternative = new Alternative(trees)
@@ -572,6 +574,14 @@ object untpd extends Trees.Instance[Untyped] with UntypedTreeInfo {
       val annot = New(AppliedTypeTree(annotConstr, trefs :: Nil), Nil)
       annot.putAttachment(RetainsAnnot, ())
       annot
+
+  def makeCapturingTypeTree(parent: Tree, refs: List[Tree], kind: CapturingKind = CapturingKind.Strict)(using Context): CapturingTypeTree =
+    // Treat all capture references as singleton type trees before typing.
+    // A dummy term symbol will be created for each capture variable,
+    // and references to them will be replaced with the corresponding
+    // type references during typing.
+    val refTrees = refs.map(ref => SingletonTypeTree(ref).withSpan(ref.span))
+    CapturingTypeTree(parent, refTrees, kind)
 
   def makeRetaining(parent: Tree, refs: List[Tree], annotName: TypeName)(using Context): Annotated =
     Annotated(parent, makeRetainsAnnot(refs, annotName))

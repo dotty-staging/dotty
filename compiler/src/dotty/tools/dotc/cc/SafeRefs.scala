@@ -238,6 +238,8 @@ object SafeRefs {
         case Annotated(arg, annot) =>
           checkNotRejected(annot.symbol, annot.srcPos.orElse(tree.srcPos))
           traverseChildren(arg)
+        case CapturingTypeTree(parent, _, _) =>
+          traverse(parent)
         case tree: Import =>
           // skip imports, we want to be able to wildcard import from an unsafe
           // object as long as all used members are @assumeSafe

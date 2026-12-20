@@ -897,6 +897,20 @@ object Trees {
     type ThisTree[+T <: Untyped] = ByNameTypeTree[T]
   }
 
+  /** A capturing type tree `parent^{refs}`, `parent^`, or by-name `->{refs} parent` */
+  case class CapturingTypeTree[+T <: Untyped] private[ast] (
+      parent: Tree[T],
+      refs: List[Tree[T]],
+      kind: CapturingKind = CapturingKind.Strict
+    )(implicit @constructorOnly src: SourceFile)
+    extends ProxyTree[T] with TypTree[T] {
+    type ThisTree[+T <: Untyped] = CapturingTypeTree[T]
+    def forwardTo: Tree[T] = parent
+    def isUniversal: Boolean = kind == CapturingKind.Universal
+    def isByName: Boolean = kind == CapturingKind.ByName
+    def isStrict: Boolean = kind == CapturingKind.Strict
+  }
+
   /** >: lo <: hi
    *  >: lo <: hi = alias  for RHS of bounded opaque type
    */
@@ -1225,6 +1239,7 @@ object Trees {
     type TermLambdaTypeTree = Trees.TermLambdaTypeTree[T]
     type MatchTypeTree = Trees.MatchTypeTree[T]
     type ByNameTypeTree = Trees.ByNameTypeTree[T]
+    type CapturingTypeTree = Trees.CapturingTypeTree[T]
     type TypeBoundsTree = Trees.TypeBoundsTree[T]
     type Bind = Trees.Bind[T]
     type Alternative = Trees.Alternative[T]
@@ -1438,6 +1453,10 @@ object Trees {
         case tree: ByNameTypeTree if (result eq tree.result) => tree
         case _ => finalize(tree, untpd.ByNameTypeTree(result)(using sourceFile(tree)))
       }
+      def CapturingTypeTree(tree: Tree)(parent: Tree, refs: List[Tree], kind: CapturingKind)(using Context): CapturingTypeTree = tree match {
+        case tree: CapturingTypeTree if (parent eq tree.parent) && (refs eq tree.refs) && kind == tree.kind => tree
+        case _ => finalize(tree, untpd.CapturingTypeTree(parent, refs, kind)(using sourceFile(tree)))
+      }
       def TypeBoundsTree(tree: Tree)(lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree = tree match {
         case tree: TypeBoundsTree if (lo eq tree.lo) && (hi eq tree.hi) && (alias eq tree.alias) => tree
         case _ => finalize(tree, untpd.TypeBoundsTree(lo, hi, alias)(using sourceFile(tree)))
@@ -1616,6 +1635,8 @@ object Trees {
               cpy.MatchTypeTree(tree)(transform(bound), transform(selector), transformSub(cases))
             case ByNameTypeTree(result) =>
               cpy.ByNameTypeTree(tree)(transform(result))
+            case CapturingTypeTree(parent, refs, kind) =>
+              cpy.CapturingTypeTree(tree)(transform(parent), transform(refs), kind)
             case TypeBoundsTree(lo, hi, alias) =>
               cpy.TypeBoundsTree(tree)(transform(lo), transform(hi), transform(alias))
             case Bind(name, body) =>
@@ -1767,6 +1788,8 @@ object Trees {
               this(this(this(x, bound), selector), cases)
             case ByNameTypeTree(result) =>
               this(x, result)
+            case CapturingTypeTree(parent, refs, _) =>
+              this(this(x, parent), refs)
             case TypeBoundsTree(lo, hi, alias) =>
               this(this(this(x, lo), hi), alias)
             case Bind(name, body) =>

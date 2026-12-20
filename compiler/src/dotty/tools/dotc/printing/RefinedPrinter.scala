@@ -676,8 +676,22 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
         }
       case ImpureByNameTypeTree(tpt) =>
         "=> " ~ toTextLocal(tpt)
+      case ByNameTypeTree(CapturingTypeTree(tpt, refs, CapturingKind.ByName)) if Feature.ccEnabled && !printDebug =>
+        refs match
+          case (ref @ SingletonTypeTree(Select(_, nme.any))) :: Nil =>
+            "=> " ~ toTextLocal(tpt)
+          case ref :: Nil if ref.hasType && ref.typeOpt.isCapsAnyRef =>
+            "=> " ~ toTextLocal(tpt)
+          case _ =>
+            "->{" ~ toTextCaptureRefTrees(refs) ~ "} " ~ toTextLocal(tpt)
       case ByNameTypeTree(tpt) =>
         (if Feature.pureFunsEnabled then "-> " else "=> ") ~ toTextLocal(tpt)
+      case CapturingTypeTree(parent, refs, kind) =>
+        kind match
+          case CapturingKind.Universal =>
+            changePrec(GlobalPrec)(toTextLocal(parent) ~ "^")
+          case CapturingKind.Strict | CapturingKind.ByName =>
+            changePrec(GlobalPrec)(toTextLocal(parent) ~ "^{" ~ toTextCaptureRefTrees(refs) ~ "}")
       case TypeBoundsTree(lo, hi, alias) =>
         if (lo eq hi) && alias.isEmpty then optText(lo)(" = " ~ _)
         else optText(lo)(" >: " ~ _) ~ optText(hi)(" <: " ~ _) ~ optText(alias)(" = " ~ _)
@@ -877,6 +891,22 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
         tree.fallbackToText(this)
     }
   }
+
+  private def toTextCaptureRefTrees[T <: Untyped](refs: List[Tree[T]]): Text =
+    def refText(ref: Tree[T]): Text =
+      if ref.hasType && !printDebug && Phases.checkCapturesPhase.exists then
+        try
+          val elems = ref.typeOpt.retainedElements
+          if elems.nonEmpty then Text(elems.map(toTextCapability), ", ")
+          else toText(ref)
+        catch case _: IllegalCaptureRef =>
+          ref match
+            case SingletonTypeTree(inner) => toText(inner)
+            case _ => toText(ref)
+      else ref match
+        case SingletonTypeTree(inner) => toText(inner)
+        case _ => toText(ref)
+    Text(refs.map(refText), ", ")
 
   override protected def toTextCapturing(tp: Type, refs: GeneralCaptureSet, boxText: Text): Text = tp match
     case tp: AppliedType if defn.isFunctionSymbol(tp.typeSymbol) && !printDebug =>

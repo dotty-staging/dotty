@@ -562,6 +562,18 @@ trait TypeAssigner {
   def assignType(tree: untpd.ByNameTypeTree, result: Tree)(using Context): ByNameTypeTree =
     tree.withType(ExprType(result.tpe))
 
+  def assignType(tree: untpd.CapturingTypeTree, parent: Tree, refs: List[Tree], kind: CapturingKind)(using Context): CapturingTypeTree =
+    val annot = kind match
+      case CapturingKind.Universal =>
+        cc.RetainingAnnotation(defn.RetainsCapAnnot)
+      case CapturingKind.Strict | CapturingKind.ByName =>
+        val cls = if kind == CapturingKind.ByName then defn.RetainsByNameAnnot else defn.RetainsAnnot
+        val trefs =
+          if refs.isEmpty then defn.NothingType
+          else refs.map(_.tpe).reduce((a, b) => OrType(a, b, soft = false))
+        cc.RetainingAnnotation(cls, trefs)
+    tree.withType(AnnotatedType(parent.tpe, annot))
+
   def assignType(tree: untpd.TypeBoundsTree, lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree =
     tree.withType(
       if !alias.isEmpty then alias.tpe

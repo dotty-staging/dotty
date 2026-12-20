@@ -11,6 +11,7 @@ import Tokens.*
 import Scanners.*
 import xml.MarkupParsers.MarkupParser
 import core.*
+import Types.CapturingKind
 import Flags.*
 import Contexts.*
 import Names.*
@@ -559,6 +560,7 @@ object Parsers {
       case Ident(name1) => placeholderParams.nonEmpty && name1 == placeholderParams.head.name
       case Typed(t1, _) => isWildcard(t1)
       case Annotated(t1, _) => isWildcard(t1)
+      case CapturingTypeTree(t1, _, _) => isWildcard(t1)
       case Parens(t1) => isWildcard(t1)
       case _ => false
     }
@@ -2100,8 +2102,8 @@ object Parsers {
         atSpan(t.span.start):
           in.nextToken()
           if in.token == LBRACE
-          then makeRetaining(t, captureSet(), tpnme.retains)
-          else makeRetaining(t, Nil, tpnme.retainsCap)
+          then makeCapturingTypeTree(t, captureSet(), CapturingKind.Strict)
+          else CapturingTypeTree(t, Nil, CapturingKind.Universal)
       else
         t
     }
@@ -4560,7 +4562,7 @@ object Parsers {
     }
 
     private def concreteCapsType(refs: List[Tree]): Tree =
-      makeRetaining(Select(scalaDot(nme.caps), tpnme.CapSet), refs, tpnme.retains)
+      makeCapturingTypeTree(Select(scalaDot(nme.caps), tpnme.CapSet), refs, CapturingKind.Strict)
 
     /** TmplDef ::=  ([‘case’] ‘class’ | ‘trait’) ClassDef
      *            |  [‘case’] ‘object’ ObjectDef

@@ -1542,6 +1542,8 @@ trait Checking {
       checkFullyAppliedType(alias, prefix)
     case Annotated(arg, annot) =>
       checkFullyAppliedType(arg, prefix)
+    case CapturingTypeTree(parent, _, _) =>
+      checkFullyAppliedType(parent, prefix)
     case LambdaTypeTree(_, body) =>
       checkFullyAppliedType(body, prefix)
     case _: TypeTree =>

@@ -1856,8 +1856,8 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
     val untpd.Function(args, result) = tree
     result match
       case untpd.CapturesAndResult(refs, result1) =>
-        return typedUnadapted(untpd.makeRetaining(
-          cpy.Function(tree)(args, result1), refs, tpnme.retains), pt)
+        return typedUnadapted(untpd.makeCapturingTypeTree(
+          cpy.Function(tree)(args, result1), refs, CapturingKind.Strict), pt)
       case _ =>
     var funFlags = tree match
       case tree: untpd.FunctionWithMods => tree.mods.flags
@@ -1896,7 +1896,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             AppliedTypeTree(tycon, paramTpts :+ resTpt)
         val res = RefinedTypeTree(core, List(appDef), ctx.owner.asClass)
         if isImpure then
-          typed(untpd.makeRetaining(untpd.TypedSplice(res), Nil, tpnme.retainsCap), pt)
+          typed(untpd.CapturingTypeTree(untpd.TypedSplice(res), Nil, CapturingKind.Universal), pt)
         else
           res
     end typedDependent
@@ -2952,14 +2952,26 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
   def typedByNameTypeTree(tree: untpd.ByNameTypeTree)(using Context): ByNameTypeTree = tree.result match
     case untpd.CapturesAndResult(refs, tpe) =>
       typedByNameTypeTree(
-        cpy.ByNameTypeTree(tree)(untpd.makeRetaining(tpe, refs, tpnme.retainsByName)))
+        cpy.ByNameTypeTree(tree)(untpd.makeCapturingTypeTree(tpe, refs, CapturingKind.ByName).withSpan(tree.result.span)))
     case _ =>
       val result1 = typed(tree.result)
       assignType(cpy.ByNameTypeTree(tree)(result1), result1)
 
+  def typedCapturingTypeTree(tree: untpd.CapturingTypeTree, pt: Type)(using Context): Tree =
+    val refCtx = ctx.addMode(Mode.InCaptureSet)
+    val refs1 = tree.refs.mapconserve(ref => typedType(ref)(using refCtx))
+    val parent1 = typed(tree.parent, pt)
+    if Feature.ccEnabled then
+      CheckCaptures.checkWellformedCapturing(parent1, refs1, tree.kind)
+    if parent1.isType then
+      assignType(cpy.CapturingTypeTree(tree)(parent1, refs1, tree.kind), parent1, refs1, tree.kind)
+    else
+      assert(ctx.reporter.errorsReported)
+      TypeTree(UnspecifiedErrorType)
+
   def typedTypeBoundsTree(tree: untpd.TypeBoundsTree, pt: Type)(using Context): Tree =
     lazy val CapSetBot = untpd.TypeTree(defn.Caps_CapSet.typeRef)
-    lazy val CapSetTop = untpd.makeRetaining(untpd.TypeTree(defn.Caps_CapSet.typeRef), Nil, tpnme.retainsCap).withSpan(tree.span)
+    lazy val CapSetTop = untpd.CapturingTypeTree(untpd.TypeTree(defn.Caps_CapSet.typeRef), Nil, CapturingKind.Universal).withSpan(tree.span)
 
     val TypeBoundsTree(lo, hi, alias) = tree
     val lo1 = typed(lo)
@@ -4056,6 +4068,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
           case tree: untpd.TermLambdaTypeTree => typedTermLambdaTypeTree(tree)(using ctx.localContext(tree, NoSymbol).setNewScope)
           case tree: untpd.MatchTypeTree => typedMatchTypeTree(tree, pt)
           case tree: untpd.ByNameTypeTree => typedByNameTypeTree(tree)
+          case tree: untpd.CapturingTypeTree => typedCapturingTypeTree(tree, pt)
           case tree: untpd.TypeBoundsTree => typedTypeBoundsTree(tree, pt)
           case tree: untpd.Alternative => typedAlternative(tree, pt)
           case tree: untpd.PackageDef => typedPackageDef(tree)

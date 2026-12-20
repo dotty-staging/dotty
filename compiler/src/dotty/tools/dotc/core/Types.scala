@@ -5816,6 +5816,17 @@ object Types extends TypeUtils, TypeApplications {
 
   // ----- Annotated and Import types -----------------------------------------------
 
+  /** The syntactic/semantic kind of a capturing type tree (and capturing type).
+   *  Ordinal values are part of the TASTy encoding:
+   *   - 0 = Strict     (`T^{r1, ..., rN}`, including `T^{}`)
+   *   - 1 = Universal  (`T^`, shorthand for `T^{caps.any}`)
+   *   - 2 = ByName     (`->{r1, ..., rN} T`, inside `ByNameTypeTree` / `ExprType`)
+   */
+  enum CapturingKind:
+    case Strict
+    case Universal
+    case ByName
+
   /** An annotated type tpe @ annot */
   abstract case class AnnotatedType(parent: Type, annot: Annotation) extends CachedProxyType, ValueType {
 

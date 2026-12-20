@@ -112,47 +112,57 @@ object CheckCaptures:
    *  which is most likely unintended -- `CS` already stands for a capture set.
    *  See issue #24088. This check is performed at Typer.
    */
-  def checkWellformedRetains(parent: Tree, ann: Tree)(using Context): Unit =
-    if ann.symbol.maybeOwner == defn.RetainsCapAnnot
-        && parent.tpe.derivesFromCapSet
+  private def checkWellformedCaptureElem(elem: Type, pos: SrcPos)(using Context): Unit = elem match
+    case ref: TypeRef =>
+      val refSym = ref.symbol
+      if refSym.isType && !refSym.info.derivesFromCapSet then
+        report.error(em"$elem is not a legal element of a capture set", pos)
+    case ref: CoreCapability =>
+      if !ref.isTrackableRef && !ref.isLocalMutable then
+        report.error(em"$elem cannot be tracked since it is not a parameter or local value", pos)
+    case ReadOnlyCapability(ref) =>
+      checkWellformedCaptureElem(ref, pos)
+    case OnlyCapability(ref, cls) =>
+      if !cls.isClassifiedCapabilityClass && !cls.isTopClassifier then
+        report.error(
+          em"""${ref.showRef}.only[${cls.name}] is not well-formed since $cls is not a classifier class.
+              |A classifier class is a class extending `caps.Capability` and directly extending `caps.Classifier`.""",
+          pos)
+      checkWellformedCaptureElem(ref, pos)
+    case ExceptCapability(ref, cls) =>
+      if !cls.isClassifiedCapabilityClass && !cls.isTopClassifier then
+        // `ref` can itself carry an `.only` qualifier; show it as a capability
+        // if possible instead of in its raw annotated form.
+        val refStr =
+          try ref.toCapability.showAsCapability
+          catch case _: IllegalCaptureRef => ref.showRef
+        report.error(
+          em"""$refStr.except[${cls.name}] is not well-formed since $cls is not a classifier class.
+              |A classifier class is a class extending `caps.Capability` and directly extending `caps.Classifier`.""",
+          pos)
+      checkWellformedCaptureElem(ref, pos)
+    case elem =>
+      report.error(em"$elem is not a legal element of a capture set", pos)
+
+  private def checkNoPostfixCapOnCapSetVar(parent: Tree)(using Context): Unit =
+    if parent.tpe.derivesFromCapSet
         && parent.tpe.dealias.typeSymbol != defn.Caps_CapSet
     then
       report.error(
         em"""Postfix `^` is not allowed on the capture-set variable ${parent.tpe};
             |it adds the root capability `caps.any`. Write `${parent.tpe}` or `{${parent.tpe}}` to refer to its capture set.""",
         parent.srcPos)
-    def check(elem: Type): Unit = elem match
-      case ref: TypeRef =>
-        val refSym = ref.symbol
-        if refSym.isType && !refSym.info.derivesFromCapSet then
-          report.error(em"$elem is not a legal element of a capture set", ann.srcPos)
-      case ref: CoreCapability =>
-        if !ref.isTrackableRef && !ref.isLocalMutable then
-          report.error(em"$elem cannot be tracked since it is not a parameter or local value", ann.srcPos)
-      case ReadOnlyCapability(ref) =>
-        check(ref)
-      case OnlyCapability(ref, cls) =>
-        if !cls.isClassifiedCapabilityClass && !cls.isTopClassifier then
-          report.error(
-            em"""${ref.showRef}.only[${cls.name}] is not well-formed since $cls is not a classifier class.
-                |A classifier class is a class extending `caps.Capability` and directly extending `caps.Classifier`.""",
-            ann.srcPos)
-        check(ref)
-      case ExceptCapability(ref, cls) =>
-        if !cls.isClassifiedCapabilityClass && !cls.isTopClassifier then
-          // `ref` can itself carry an `.only` qualifier; show it as a capability
-          // if possible instead of in its raw annotated form.
-          val refStr =
-            try ref.toCapability.showAsCapability
-            catch case _: IllegalCaptureRef => ref.showRef
-          report.error(
-            em"""$refStr.except[${cls.name}] is not well-formed since $cls is not a classifier class.
-                |A classifier class is a class extending `caps.Capability` and directly extending `caps.Classifier`.""",
-            ann.srcPos)
-        check(ref)
-      case elem =>
-        report.error(em"$elem is not a legal element of a capture set", ann.srcPos)
-    ann.retainedSet.retainedElementsRaw.foreach(check)
+
+  def checkWellformedRetains(parent: Tree, ann: Tree)(using Context): Unit =
+    if ann.symbol.maybeOwner == defn.RetainsCapAnnot then
+      checkNoPostfixCapOnCapSetVar(parent)
+    ann.retainedSet.retainedElementsRaw.foreach(checkWellformedCaptureElem(_, ann.srcPos))
+
+  def checkWellformedCapturing(parent: Tree, refs: List[Tree], kind: CapturingKind)(using Context): Unit =
+    if kind == CapturingKind.Universal then
+      checkNoPostfixCapOnCapSetVar(parent)
+    for ref <- refs do
+      ref.tpe.retainedElementsRaw.foreach(checkWellformedCaptureElem(_, ref.srcPos))
 
   /** Disallow bad roots anywhere in type `tp``.
    *  @param  upto  controls up to which owner local LocalCap capabilities should be disallowed.

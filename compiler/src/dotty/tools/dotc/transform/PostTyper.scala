@@ -790,6 +790,9 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
           super.transform(tree)
         case tree @ Annotated(annotated, annot) =>
           cpy.Annotated(tree)(transform(annotated), transformAnnotTree(annot))
+        case tree @ CapturingTypeTree(parent, refs, kind) =>
+          val refCtx = ctx.addMode(Mode.InCaptureSet)
+          cpy.CapturingTypeTree(tree)(transform(parent), refs.mapconserve(transform(_)(using refCtx)), kind)
         case tree: AppliedTypeTree =>
           val sym = tree.tpt.symbol
           if (sym == defn.andType)

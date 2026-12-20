@@ -319,6 +319,9 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
       cases.foreach(transformAllDeep)
     case ByNameTypeTree(result) =>
       transformAllDeep(result)
+    case CapturingTypeTree(parent, refs, _) =>
+      transformAllDeep(parent)
+      refs.foreach(transformAllDeep)
     //case _: InferredTypeTree => // do nothing
     //case _ if tree.isType =>
     case _ =>

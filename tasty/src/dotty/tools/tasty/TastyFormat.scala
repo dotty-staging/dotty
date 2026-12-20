@@ -127,6 +127,7 @@ Standard-Section: "ASTs" TopLevelStat*
                   LAMBDAtpt      Length TypeParam* body_Term                       -- [TypeParams] => body
                   TYPEBOUNDStpt  Length low_Term high_Term?                        -- >: low <: high
                   ANNOTATEDtpt   Length underlying_Term fullAnnotation_Term        -- underlying @ annotation
+                  CAPTURINGtpt   Length kind_Nat parent_Term ref_Term*             -- parent^{refs} / parent^ / ->{refs} parent
                   MATCHtpt       Length bound_Term? sel_Term CaseDef*              -- sel match { CaseDef } where `bound` is optional upper bound of all rhs
                   BYNAMEtpt             underlying_Term                            -- => underlying
                   SHAREDterm            term_ASTRef                                -- Link to previously serialized term
@@ -630,6 +631,8 @@ object TastyFormat {
   final val MATCHtpt = 191
   final val MATCHCASEtype = 192
   final val FLEXIBLEtype = 193
+  // 194 reserved for CAPTURINGtype
+  final val CAPTURINGtpt = 195
 
   final val HOLE = 255
 
@@ -661,7 +664,7 @@ object TastyFormat {
     firstNatTreeTag <= tag && tag <= RENAMED ||
     firstASTTreeTag <= tag && tag <= BOUNDED ||
     firstNatASTTreeTag <= tag && tag <= NAMEDARG ||
-    firstLengthTreeTag <= tag && tag <= FLEXIBLEtype ||
+    firstLengthTreeTag <= tag && tag <= CAPTURINGtpt ||
     tag == HOLE
 
   def isParamTag(tag: Int): Boolean = tag == PARAM || tag == TYPEPARAM
@@ -721,6 +724,7 @@ object TastyFormat {
        | LAMBDAtpt
        | TYPEBOUNDStpt
        | ANNOTATEDtpt
+       | CAPTURINGtpt
        | BYNAMEtpt
        | MATCHtpt
        | EXPLICITtpt
@@ -836,6 +840,7 @@ object TastyFormat {
     case UNAPPLY => "UNAPPLY"
     case ANNOTATEDtype => "ANNOTATEDtype"
     case ANNOTATEDtpt => "ANNOTATEDtpt"
+    case CAPTURINGtpt => "CAPTURINGtpt"
     case CASEDEF => "CASEDEF"
     case IMPLICITarg => "IMPLICITarg"
     case TEMPLATE => "TEMPLATE"
@@ -896,7 +901,7 @@ object TastyFormat {
    */
   def numRefs(tag: Int): Int = tag match {
     case VALDEF | DEFDEF | TYPEDEF | TYPEPARAM | PARAM | NAMEDARG | RETURN | BIND |
-         SELFDEF | REFINEDtype | TERMREFin | TYPEREFin | SELECTin | HOLE => 1
+         SELFDEF | REFINEDtype | TERMREFin | TYPEREFin | SELECTin | CAPTURINGtpt | HOLE => 1
     case RENAMED | PARAMtype => 2
     case POLYtype | TYPELAMBDAtype | METHODtype => -1
     case _ => 0

@@ -749,6 +749,9 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
         case Annotated(tree, annot) =>
           writeByte(ANNOTATEDtpt)
           withLength { pickleTree(tree); pickleTree(annot) }
+        case CapturingTypeTree(parent, refs, kind) =>
+          writeByte(CAPTURINGtpt)
+          withLength { writeNat(kind.ordinal); pickleTree(parent); refs.foreach(pickleTree) }
         case LambdaTypeTree(tparams, body) =>
           writeByte(LAMBDAtpt)
           withLength { pickleParams(tparams); pickleTree(body) }

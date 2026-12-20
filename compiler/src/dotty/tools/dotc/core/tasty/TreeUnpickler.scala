@@ -1754,6 +1754,11 @@ class TreeUnpickler(reader: TastyReader,
               tree.withType(ownType)
             case ANNOTATEDtpt =>
               Annotated(readTpt(), readTree())
+            case CAPTURINGtpt =>
+              val kind = CapturingKind.fromOrdinal(readNat())
+              val parent = readTpt()
+              val refs = until(end)(readTpt())
+              CapturingTypeTree(parent, refs, kind)
             case LAMBDAtpt =>
               val tparams = readParams[TypeDef](TYPEPARAM)
               val body = readTpt()

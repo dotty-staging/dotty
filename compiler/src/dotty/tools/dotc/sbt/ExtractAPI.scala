@@ -855,6 +855,8 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
             h = constantHash(c, h)
           case n: Name =>
             h = nameHash(n, h)
+          case k: CapturingKind =>
+            h = MurmurHash3.mix(h, k.ordinal)
           case elem =>
             cannotHash(what = i"`${elem.tryToShow}` of unknown class ${elem.getClass}", elem, tree)
       h
