@@ -437,7 +437,7 @@ class TreeUnpickler(reader: TastyReader,
                   else
                     def splitOr(tp: Type): List[Type] = tp match
                       case OrType(tp1, tp2) => splitOr(tp1) ::: splitOr(tp2)
-                      case _ if tp.isDirectRef(defn.NothingClass) => Nil
+                      case _ if !tp.exists || tp.isDirectRef(defn.NothingClass) => Nil
                       case _ => tp :: Nil
                     val kind = if ann.symbol == defn.RetainsByNameAnnot then CapturingKind.ByName else CapturingKind.Strict
                     RawCapturingType(parent, splitOr(ann.retainedType), kind)

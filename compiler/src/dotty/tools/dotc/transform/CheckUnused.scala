@@ -164,8 +164,24 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
     tree
 
   override def transformTypeTree(tree: TypeTree)(using Context): tree.type =
+    def recordCaptureRefs(tp: Type): Unit = tp match
+      case tp: NamedType =>
+        if tp.symbol.exists then resolveUsage(tp.symbol, tp.name, tp.prefix, tree.srcPos)
+        recordCaptureRefs(tp.prefix)
+      case OrType(tp1, tp2) =>
+        recordCaptureRefs(tp1); recordCaptureRefs(tp2)
+      case AnnotatedType(parent, _) =>
+        recordCaptureRefs(parent)
+      case tp: RawCapturingType =>
+        tp.rawRefs.foreach(recordCaptureRefs)
+        recordCaptureRefs(tp.parent)
+      case _ =>
     tree.tpe match
     case AnnotatedType(_, annot) => transformAllDeep(annot.tree)
+    case tp: RawCapturingType =>
+      tp.rawRefs.foreach(recordCaptureRefs)
+      if !tree.isInferred && tp.parent.typeSymbol.exists then
+        resolveUsage(tp.parent.typeSymbol, tp.parent.typeSymbol.name, NoPrefix, tree.srcPos)
     case tpt if !tree.isInferred && tpt.typeSymbol.exists =>
       resolveUsage(tpt.typeSymbol, tpt.typeSymbol.name, NoPrefix, tree.srcPos)
     case _ =>

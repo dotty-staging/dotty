@@ -427,6 +427,8 @@ object TreeChecker {
       // case tree: PackageDef =>
       case Annotated(arg, _) =>
         assertIdentNotJavaClass(arg)
+      case CapturingTypeTree(parent, _, _) =>
+        assertIdentNotJavaClass(parent)
       case _ =>
     }
 

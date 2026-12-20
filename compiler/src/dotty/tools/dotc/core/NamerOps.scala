@@ -73,6 +73,8 @@ object NamerOps:
                 case None => rinfo1
         case tp @ AnnotatedType(tp1, ann) =>
           tp.derivedAnnotatedType(tp1.separateRefinements(cls, refinements), ann)
+        case tp: CapturingTypeBase =>
+          tp.derivedParent(tp.parent.separateRefinements(cls, refinements))
         case tp: RecType =>
           tp.parent.substRecThis(tp, cls.thisType).separateRefinements(cls, refinements)
         case tp =>

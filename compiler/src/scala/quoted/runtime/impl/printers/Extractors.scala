@@ -160,10 +160,10 @@ object Extractors {
         this += "Applied(" += tpt += ", " ++= args += ")"
       case ByName(result) =>
         this += "ByName(" += result += ")"
-      case Annotated(arg, annot) =>
-        this += "Annotated(" += arg += ", " += annot += ")"
       case tpt: tpd.CapturingTypeTree =>
         this += "CapturingTypeTree(" += tpt.parent.asInstanceOf[Tree] += ", " ++= tpt.refs.asInstanceOf[List[Tree]] += ", " += tpt.kind.toString += ")"
+      case Annotated(arg, annot) =>
+        this += "Annotated(" += arg += ", " += annot += ")"
       case LambdaTypeTree(tparams, body) =>
         this += "LambdaTypeTree(" ++= tparams += ", " += body += ")"
       case TypeBind(name, bounds) =>
@@ -222,10 +222,12 @@ object Extractors {
         this += "FlexibleType(" += tp += ")"
       case AppliedType(tycon, args) =>
         this += "AppliedType(" += tycon += ", " ++= args += ")"
-      case AnnotatedType(underlying, annot) =>
-        this += "AnnotatedType(" += underlying += ", " += annot += ")"
       case ct: Types.RawCapturingType =>
         this += "RawCapturingType(" += ct.parent.asInstanceOf[TypeRepr] += ", " ++= ct.rawRefs.asInstanceOf[List[TypeRepr]] += ", " += ct.kind.toString += ")"
+      case ct: Types.CheckedCapturingType =>
+        this += "CheckedCapturingType(" += ct.parent.asInstanceOf[TypeRepr] += ")"
+      case AnnotatedType(underlying, annot) =>
+        this += "AnnotatedType(" += underlying += ", " += annot += ")"
       case AndType(left, right) =>
         this += "AndType(" += left += ", " += right += ")"
       case OrType(left, right) =>

@@ -138,6 +138,8 @@ object Inliner:
               ctx.run.nn.suppressions.registerNowarn(tree.sourcePos, expr.span)(conf, argPos)
             else
               loop(parent)
+          case tp: CapturingTypeBase =>
+            loop(tp.parent)
           case _ =>
         loop(tpt.tpe)
       case _ =>

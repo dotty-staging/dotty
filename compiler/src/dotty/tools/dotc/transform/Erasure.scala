@@ -1173,6 +1173,9 @@ object Erasure {
     override def typedAnnotated(tree: untpd.Annotated, pt: Type)(using Context): Tree =
       typed(tree.arg, pt)
 
+    override def typedCapturingTypeTree(tree: untpd.CapturingTypeTree, pt: Type)(using Context): Tree =
+      typed(tree.parent, pt)
+
     override def typedStats(stats: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[Tree], Context) = {
       // discard Imports first, since Bridges will use tree's symbol
       val stats00 = stats.filter(!_.isInstanceOf[untpd.Import])

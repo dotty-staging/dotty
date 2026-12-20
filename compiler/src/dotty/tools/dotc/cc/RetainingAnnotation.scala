@@ -26,6 +26,9 @@ class RetainingAnnotation(tpe: Type) extends CompactAnnotation(tpe) {
   override protected def sanitize(tp: Type)(using Context): Type = tp match
     case SkolemType(_) =>
       SkolemType(defn.AnyType)
+    case tp @ RawCapturingType(parent, _, kind)
+    if parent.typeSymbol != defn.Caps_CapSet && kind != CapturingKind.Universal =>
+      RawCapturingType.universal(parent)
     case tp @ AnnotatedType(parent, ann: RetainingAnnotation)
     if parent.typeSymbol != defn.Caps_CapSet && ann.symbol != defn.RetainsCapAnnot =>
       AnnotatedType(parent, RetainingAnnotation(defn.RetainsCapAnnot))

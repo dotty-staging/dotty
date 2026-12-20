@@ -1352,11 +1352,48 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
       end extension
     end AppliedMethods
 
-    type Annotated = tpd.Annotated
+    type Annotated = tpd.Annotated | tpd.CapturingTypeTree
+
+    private def capturingTypeTreeToAnnotTerm(tpt: tpd.CapturingTypeTree): Term =
+      val cdefn = dotc.core.Symbols.defn
+      if tpt.kind == Types.CapturingKind.Universal then
+        tpd.New(cdefn.RetainsCapAnnot.typeRef, Nil).withSpan(tpt.span)
+      else
+        val cls = if tpt.isByName then cdefn.RetainsByNameAnnot else cdefn.RetainsAnnot
+        val tycon = cls.typeRef
+        val constr = cls.primaryConstructor.asTerm
+        val refTree: tpd.Tree = tpt.refs match
+          case Nil => tpd.TypeTree(cdefn.NothingType).withSpan(tpt.span)
+          case ref :: Nil => ref
+          case refs =>
+            val orIdent = tpd.Ident(cdefn.orType.typeRef).withSpan(tpt.span)
+            refs.reduce((a, b) => tpd.AppliedTypeTree(orIdent, a :: b :: Nil).withSpan(a.span.union(b.span)))
+        tpd.New(tycon)
+          .select(Types.TermRef(tycon, constr))
+          .appliedToTypeTrees(refTree :: Nil)
+          .appliedToTermArgs(Nil)
+          .withSpan(tpt.span)
+
+    private def extractCapturingFromAnnotTerm(annot: Term): Option[(List[tpd.Tree], Types.CapturingKind)] =
+      val cdefn = dotc.core.Symbols.defn
+      val cls = Annotations.annotClass(annot)
+      if !dotc.cc.isRetainsLike(cls) then None
+      else if cls == cdefn.RetainsCapAnnot then Some((Nil, Types.CapturingKind.Universal))
+      else
+        val kind = if cls == cdefn.RetainsByNameAnnot then Types.CapturingKind.ByName else Types.CapturingKind.Strict
+        def splitOrTrees(tree: tpd.Tree): List[tpd.Tree] = tree match
+          case tpd.AppliedTypeTree(tpt, a :: b :: Nil) if tpt.tpe.typeSymbol == cdefn.orType =>
+            splitOrTrees(a) ::: splitOrTrees(b)
+          case t if t.tpe.isDirectRef(cdefn.NothingClass) => Nil
+          case t => t :: Nil
+        annot match
+          case tpd.Apply(tpd.TypeApply(_, targ :: Nil), Nil) =>
+            Some((splitOrTrees(targ), kind))
+          case _ => None
 
     object AnnotatedTypeTest extends TypeTest[Tree, Annotated]:
       def unapply(x: Tree): Option[Annotated & x.type] = x match
-        case tpt: (tpd.Annotated & x.type) => Some(tpt)
+        case tpt: ((tpd.Annotated | tpd.CapturingTypeTree) & x.type) => Some(tpt)
         case _ => None
     end AnnotatedTypeTest
 
@@ -1364,15 +1401,30 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
       def apply(arg: TypeTree, annotation: Term): Annotated =
         withDefaultPos(tpd.Annotated(arg, annotation))
       def copy(original: Tree)(arg: TypeTree, annotation: Term): Annotated =
-        tpd.cpy.Annotated(original)(arg, annotation)
+        original match
+          case orig: tpd.CapturingTypeTree =>
+            extractCapturingFromAnnotTerm(annotation) match
+              case Some((newRefs, kind)) =>
+                val refs1 =
+                  if newRefs.corresponds(orig.refs)(_ eq _) then orig.refs
+                  else newRefs
+                tpd.cpy.CapturingTypeTree(orig)(arg, refs1, kind)
+              case None =>
+                tpd.cpy.Annotated(original)(arg, annotation)
+          case _ =>
+            tpd.cpy.Annotated(original)(arg, annotation)
       def unapply(x: Annotated): (TypeTree, Term) =
         (x.arg, x.annotation)
     end Annotated
 
     given AnnotatedMethods: AnnotatedMethods with
       extension (self: Annotated)
-        def arg: TypeTree = self.arg
-        def annotation: Term = self.annot
+        def arg: TypeTree = self match
+          case self: tpd.Annotated => self.arg
+          case self: tpd.CapturingTypeTree => self.parent
+        def annotation: Term = self match
+          case self: tpd.Annotated => self.annot
+          case self: tpd.CapturingTypeTree => capturingTypeTreeToAnnotTerm(self)
       end extension
     end AnnotatedMethods
 
@@ -1984,7 +2036,6 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
           case FlexibleType(tp) => tp.typeArgs
           case AppliedType(_, args) => args
           case AnnotatedType(parent, _) => parent.typeArgs
-          case tp: Types.CapturingTypeBase => tp.parent.typeArgs
           case _ => List.empty
       end extension
     end TypeReprMethods
@@ -2127,25 +2178,60 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
       end extension
     end AppliedTypeMethods
 
-    type AnnotatedType = dotc.core.Types.AnnotatedType
+    type AnnotatedType = dotc.core.Types.AnnotatedType | dotc.core.Types.CapturingTypeBase
+
+    private def capturingTypeToAnnotTerm(ct: Types.CapturingTypeBase): Term =
+      val cdefn = dotc.core.Symbols.defn
+      ct match
+        case ct: Types.RawCapturingType =>
+          if ct.isUniversal then
+            tpd.New(cdefn.RetainsCapAnnot.typeRef, Nil)
+          else
+            val cls = if ct.isByName then cdefn.RetainsByNameAnnot else cdefn.RetainsAnnot
+            val trefs =
+              if ct.rawRefs.isEmpty then cdefn.NothingType
+              else ct.rawRefs.reduce((a, b) => Types.OrType(a, b, soft = false))
+            tpd.New(cls.typeRef.appliedTo(trefs), Nil)
+        case ct: Types.CheckedCapturingType =>
+          val elems = ct.refs.elems.toList.map(_.toType)
+          val trefs =
+            if elems.isEmpty then cdefn.NothingType
+            else elems.reduce((a, b) => Types.OrType(a, b, soft = false))
+          tpd.New(cdefn.RetainsAnnot.typeRef.appliedTo(trefs), Nil)
 
     object AnnotatedTypeTypeTest extends TypeTest[TypeRepr, AnnotatedType]:
       def unapply(x: TypeRepr): Option[AnnotatedType & x.type] = x match
-        case tpe: (Types.AnnotatedType & x.type) => Some(tpe)
+        case tpe: ((Types.AnnotatedType | Types.CapturingTypeBase) & x.type) => Some(tpe)
         case _ => None
     end AnnotatedTypeTypeTest
 
     object AnnotatedType extends AnnotatedTypeModule:
       def apply(underlying: TypeRepr, annot: Term): AnnotatedType =
-        Types.AnnotatedType(underlying, Annotations.Annotation(annot))
+        val cdefn = dotc.core.Symbols.defn
+        val cls = Annotations.annotClass(annot)
+        if dotc.cc.isRetainsLike(cls) then
+          if cls == cdefn.RetainsCapAnnot then Types.RawCapturingType.universal(underlying)
+          else
+            val kind = if cls == cdefn.RetainsByNameAnnot then Types.CapturingKind.ByName else Types.CapturingKind.Strict
+            def splitOr(tp: Types.Type): List[Types.Type] = tp match
+              case Types.OrType(tp1, tp2) => splitOr(tp1) ::: splitOr(tp2)
+              case _ if !tp.exists || tp.isDirectRef(cdefn.NothingClass) => Nil
+              case _ => tp :: Nil
+            Types.RawCapturingType(underlying, splitOr(dotc.cc.retainedSet(annot)), kind)
+        else
+          Types.AnnotatedType(underlying, Annotations.Annotation(annot))
       def unapply(x: AnnotatedType): (TypeRepr, Term) =
-        (x.underlying.stripTypeVar, x.annot.tree)
+        (x.underlying, x.annotation)
     end AnnotatedType
 
     given AnnotatedTypeMethods: AnnotatedTypeMethods with
       extension (self: AnnotatedType)
-        def underlying: TypeRepr = self.underlying.stripTypeVar
-        def annotation: Term = self.annot.tree
+        def underlying: TypeRepr = self match
+          case self: Types.AnnotatedType => self.underlying.stripTypeVar
+          case self: Types.CapturingTypeBase => self.parent.stripTypeVar
+        def annotation: Term = self match
+          case self: Types.AnnotatedType => self.annot.tree
+          case self: Types.CapturingTypeBase => capturingTypeToAnnotTerm(self)
       end extension
     end AnnotatedTypeMethods
 

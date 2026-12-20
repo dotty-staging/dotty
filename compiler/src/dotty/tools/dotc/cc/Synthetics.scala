@@ -70,6 +70,10 @@ object Synthetics:
         info.derivedExprType(transformDefaultGetterCaptures(info.resType, owner, idx))
       case CapturingType(parent, _) =>
         transformDefaultGetterCaptures(parent, owner, idx)
+      case info: RawCapturingType if info.isStrict =>
+        transformDefaultGetterCaptures(info.parent, owner, idx)
+      case info: CapturingTypeBase =>
+        info.derivedParent(transformDefaultGetterCaptures(info.parent, owner, idx))
       case info @ AnnotatedType(parent, annot) =>
         info.derivedAnnotatedType(transformDefaultGetterCaptures(parent, owner, idx), annot)
       case _ if idx < owner.asClass.paramGetters.length =>

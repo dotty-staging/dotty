@@ -557,6 +557,8 @@ class OrderingConstraint(private val boundsMap: ParamBounds,
         if underlying1 ne tp.underlying then underlying1 else tp
       case CapturingType(parent, refs) =>
         tp.derivedCapturingType(recur(parent), refs)
+      case tp: CapturingTypeBase =>
+        tp.derivedParent(recur(tp.parent))
       case tp @ FlexibleType(hi) =>
         tp.derivedFlexibleType(recur(hi))
       case tp: AnnotatedType =>

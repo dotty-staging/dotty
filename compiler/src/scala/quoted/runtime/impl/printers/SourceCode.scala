@@ -447,6 +447,8 @@ object SourceCode {
               printTree(term)
               this += (if Chars.isOperatorPart(sb.charAt(sb.length - 1)) then " : " else ": ")
               def printTypeOrAnnots(tpe: TypeRepr): Unit = tpe match {
+                case ct: CoreTypes.CapturingTypeBase =>
+                  printType(ct.asInstanceOf[TypeRepr])
                 case AnnotatedType(tp, annot) if tp == term.tpe =>
                   printAnnotation(annot)
                 case AnnotatedType(tp, annot) =>
@@ -1008,6 +1010,8 @@ object SourceCode {
       case Inferred() =>
         // TODO try to move this logic into `printType`
         def printTypeAndAnnots(tpe: TypeRepr): this.type = tpe match {
+          case ct: CoreTypes.CapturingTypeBase =>
+            printType(ct.asInstanceOf[TypeRepr])
           case AnnotatedType(tp, annot) =>
             printTypeAndAnnots(tp)
             this += " "
@@ -1052,6 +1056,22 @@ object SourceCode {
         printTypeTree(tpt)
         inSquare(printTrees(args, ", "))
 
+      case tpt: tpd.CapturingTypeTree =>
+        val parent = tpt.parent.asInstanceOf[TypeTree]
+        val needsParens = parent match
+          case _: ByName | _: LambdaTypeTree | _: MatchTypeTree | _: Refined => true
+          case Applied(tycon, _) if tycon.tpe.typeSymbol == defn.FunctionClass(0) || tycon.tpe.typeSymbol.name == "|" || tycon.tpe.typeSymbol.name == "&" => true
+          case _ => false
+        if needsParens then inParens(printTypeTree(parent))
+        else printTypeTree(parent)
+        tpt.kind match
+          case CoreTypes.CapturingKind.Universal =>
+            this += highlightType("^")
+          case _ =>
+            this += highlightType("^{")
+            printCaptureRefTrees(tpt.refs.asInstanceOf[List[Tree]])
+            this += highlightType("}")
+
       case Annotated(tpt, annot) =>
         val Annotation(ref, args) = annot: @unchecked
         ref.tpe match {
@@ -1065,16 +1085,6 @@ object SourceCode {
             printAnnotation(annot)
         }
 
-      case tpt: tpd.CapturingTypeTree =>
-        printTypeTree(tpt.parent.asInstanceOf[TypeTree])
-        tpt.kind match
-          case CoreTypes.CapturingKind.Universal =>
-            this += highlightType("^")
-          case _ =>
-            this += highlightType("^{")
-            printTrees(tpt.refs.asInstanceOf[List[Tree]], ", ")
-            this += highlightType("}")
-
       case MatchTypeTree(bound, selector, cases) =>
         printTypeTree(selector)
         this += highlightKeyword(" match ")
@@ -1083,9 +1093,17 @@ object SourceCode {
       case ByName(result) =>
         result match
           case tpt: tpd.CapturingTypeTree if tpt.kind == CoreTypes.CapturingKind.ByName =>
-            this += highlightType("->{")
-            printTrees(tpt.refs.asInstanceOf[List[Tree]], ", ")
-            this += highlightType("} ")
+            val refs = tpt.refs.asInstanceOf[List[Tree]]
+            val isAny = refs match
+              case Singleton(Select(_, "any")) :: Nil => true
+              case (ref: TypeTree) :: Nil if ref.tpe.termSymbol.fullName == "scala.caps.any" => true
+              case _ => false
+            if isAny then
+              this += highlightType("=> ")
+            else
+              this += highlightType("->{")
+              printCaptureRefTrees(refs)
+              this += highlightType("} ")
             printTypeTree(tpt.parent.asInstanceOf[TypeTree])
           case _ =>
             this += highlightType("=> ")
@@ -1106,6 +1124,16 @@ object SourceCode {
         cannotBeShownAsSource(tree.show(using Printer.TreeStructure))
 
     }
+
+    private def printCaptureRefTrees(refs: List[Tree])(using elideThis: Option[Symbol]): this.type =
+      var first = true
+      for ref <- refs do
+        if !first then this += ", "
+        first = false
+        ref match
+          case Singleton(inner) => printTree(inner)
+          case _ => printTree(ref)
+      this
 
     /** Print type
       *
@@ -1194,14 +1222,13 @@ object SourceCode {
               inSquare(printTypesOrBounds(args, ", "))
         }
 
-      case AnnotatedType(tp, annot) =>
-        val Annotation(ref, args) = annot: @unchecked
-        printType(tp)
-        this += " "
-        printAnnotation(annot)
-
       case ct: CoreTypes.RawCapturingType =>
-        printType(ct.parent.asInstanceOf[TypeRepr])
+        val parent = ct.parent.asInstanceOf[TypeRepr]
+        val needsParens = parent match
+          case _: AndType | _: OrType | _: ByNameType | _: MatchType | _: PolyType | _: MethodType | _: TypeLambda => true
+          case _ => false
+        if needsParens then inParens(printType(parent))
+        else printType(parent)
         ct.kind match
           case CoreTypes.CapturingKind.Universal =>
             this += highlightType("^")
@@ -1213,6 +1240,12 @@ object SourceCode {
       case ct: CoreTypes.CheckedCapturingType =>
         printType(ct.parent.asInstanceOf[TypeRepr])
         this += highlightType("^")
+
+      case AnnotatedType(tp, annot) =>
+        val Annotation(ref, args) = annot: @unchecked
+        printType(tp)
+        this += " "
+        printAnnotation(annot)
 
       case AndType(left, right) =>
         printType(left)
@@ -1232,9 +1265,16 @@ object SourceCode {
       case ByNameType(tp) =>
         tp match
           case ct: CoreTypes.RawCapturingType if ct.isByName =>
-            this += highlightType(" ->{")
-            printTypes(ct.rawRefs.asInstanceOf[List[TypeRepr]], ", ")
-            this += highlightType("} ")
+            val refs = ct.rawRefs.asInstanceOf[List[TypeRepr]]
+            val isAny = refs match
+              case ref :: Nil if ref.termSymbol.fullName == "scala.caps.any" => true
+              case _ => false
+            if isAny then
+              this += highlightType(" => ")
+            else
+              this += highlightType(" ->{")
+              printTypes(refs, ", ")
+              this += highlightType("} ")
             printType(ct.parent.asInstanceOf[TypeRepr])
           case _ =>
             this += highlightType(" => ")
