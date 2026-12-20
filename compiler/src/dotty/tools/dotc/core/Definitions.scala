@@ -131,9 +131,7 @@ class Definitions {
           denot.info = TypeAlias(
             HKTypeLambda(argParamNames :+ "R".toTypeName, argVariances :+ Covariant)(
               tl => List.fill(arity + 1)(TypeBounds.empty),
-              tl => AnnotatedType(
-                      underlyingClass.typeRef.appliedTo(tl.paramRefs),
-                      RetainingAnnotation(defn.RetainsCapAnnot))
+              tl => RawCapturingType.universal(underlyingClass.typeRef.appliedTo(tl.paramRefs))
             ))
         else
           val cls = denot.asClass.classSymbol
@@ -1483,22 +1481,28 @@ class Definitions {
      *  such as `InlineParam` for inline parameters. These are kept on the result type.
      */
     def apply(tp: Type)(using Context): Type =
-      def splitByName(tp: Type): (Type, RetainingAnnotation | Null) = tp match
+      def splitByName(tp: Type): (Type, RawCapturingType | RetainingAnnotation | Null) = tp match
+        case tp: RawCapturingType if tp.isByName =>
+          (tp.parent, tp)
         case AnnotatedType(tp1, ann: RetainingAnnotation) if ann.symbol == RetainsByNameAnnot =>
           (tp1, ann)
         case tp @ AnnotatedType(tp1, ann) =>
-          val (tp2, byNameAnnot) = splitByName(tp1)
-          if byNameAnnot == null then (tp, null)
-          else (tp.derivedAnnotatedType(tp2, ann), byNameAnnot)
+          val (tp2, byNameCap) = splitByName(tp1)
+          if byNameCap == null then (tp, null)
+          else (tp.derivedAnnotatedType(tp2, ann), byNameCap)
         case _ =>
           (tp, null)
-      val (resType, byNameAnnot) = splitByName(tp)
+      val (resType, byNameCap) = splitByName(tp)
       val fnType = defn.ContextFunction0.typeRef.appliedTo(resType :: Nil)
-      if byNameAnnot == null then fnType
-      else AnnotatedType(fnType, RetainingAnnotation(defn.RetainsAnnot, byNameAnnot.argumentTypes*))
+      byNameCap match
+        case null => fnType
+        case cap: RawCapturingType => RawCapturingType(fnType, cap.rawRefs, CapturingKind.Strict)
+        case ann: RetainingAnnotation => AnnotatedType(fnType, RetainingAnnotation(defn.RetainsAnnot, ann.argumentTypes*))
     def unapply(tp: Type)(using Context): Option[Type] = tp match
       case tp @ AppliedType(tycon, arg :: Nil) if defn.isByNameFunctionClass(tycon.typeSymbol) =>
         Some(arg)
+      case tp: CapturingTypeBase =>
+        unapply(tp.parent)
       case tp @ AnnotatedType(parent, _) =>
         unapply(parent)
       case _ =>

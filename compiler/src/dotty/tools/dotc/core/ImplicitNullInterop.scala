@@ -272,6 +272,15 @@ object ImplicitNullInterop:
             OrNull(derivedAnnotatedType(tp, parent2a, tp.annot))
           case _ =>
             derivedAnnotatedType(tp, parent2, tp.annot)
+      case tp: RawCapturingType =>
+        val parent2 = apply(tp.parent)
+        parent2 match
+          case FlexibleType(parent2a) =>
+            FlexibleType(tp.derivedRawCapturingType(parent2a, tp.rawRefs))
+          case OrNull(parent2a) =>
+            OrNull(tp.derivedRawCapturingType(parent2a, tp.rawRefs))
+          case _ =>
+            tp.derivedRawCapturingType(parent2, tp.rawRefs)
       case FlexibleType(_) =>
         // A flexible type is already a fully-nullified result, so nullification must be
         // idempotent on it: leave it unchanged. Without this case it would match the

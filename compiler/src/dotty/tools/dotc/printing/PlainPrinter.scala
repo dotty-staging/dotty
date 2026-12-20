@@ -73,6 +73,8 @@ class PlainPrinter(_ctx: Context) extends Printer {
         if !ctx.mode.is(Mode.Type) && annot.symbol == defn.UncheckedVarianceAnnot
            || annot.symbol.isRetainsLike =>
           homogenize(parent)
+        case tp: CapturingTypeBase =>
+          homogenize(tp.parent)
         case tp: SkolemType =>
           homogenize(tp.info)
         case tp: LazyRef =>
@@ -327,14 +329,20 @@ class PlainPrinter(_ctx: Context) extends Printer {
           ~ CCState.inNewExistentialScope(tp)(toText(tp.resultType))
         }
       case ExprType(restp) =>
-        def arrowText: Text = restp match
-          case AnnotatedType(parent, ann: RetainingAnnotation) if !ann.isStrict =>
-            ann.retainedType.retainedElementsRaw match
+        val (arrowText, resText) = restp match
+          case tp: RawCapturingType if tp.isByName =>
+            val arrow = tp.effectiveRawRefs match
               case ref :: Nil if ref.isCapsAnyRef => Str("=>")
               case refs => Str("->") ~ toTextRetainedElems(refs)
+            (arrow, toText(tp.parent))
+          case AnnotatedType(parent, ann: RetainingAnnotation) if !ann.isStrict =>
+            val arrow = ann.retainedType.retainedElementsRaw match
+              case ref :: Nil if ref.isCapsAnyRef => Str("=>")
+              case refs => Str("->") ~ toTextRetainedElems(refs)
+            (arrow, toText(restp))
           case _ =>
-            if Feature.pureFunsEnabled then "->" else "=>"
-        changePrec(GlobalPrec)(arrowText ~ " " ~ toText(restp))
+            (Str(if Feature.pureFunsEnabled then "->" else "=>"), toText(restp))
+        changePrec(GlobalPrec)(arrowText ~ " " ~ resText)
       case tp: HKTypeLambda =>
         changePrec(GlobalPrec) {
           "[" ~ paramsText(tp) ~ "]" ~ hashStr(tp) ~ Str(" =>> ") ~ toTextGlobal(tp.resultType)
@@ -345,6 +353,14 @@ class PlainPrinter(_ctx: Context) extends Printer {
           (Str(": ") `provided` !tp.resultType.isInstanceOf[MethodOrPoly]) ~
           toTextGlobal(tp.resultType)
         }
+      case tp: RawCapturingType =>
+        if Feature.ccEnabledSomewhere then
+          toTextCapturing(tp.parent, tp.effectiveRawRefs, "")
+          ~ Str("R").provided(printDebug)
+        else toText(tp.parent)
+      case tp @ CheckedCapturingType(tpe, refs, boxed) =>
+        val boxText: Text = Str("box ") `provided` boxed && ccVerbose
+        toTextCapturing(tpe, refs, boxText)
       case AnnotatedType(tpe, annot) =>
         annot match
           case annot: RetainingAnnotation =>
@@ -352,9 +368,6 @@ class PlainPrinter(_ctx: Context) extends Printer {
               toTextCapturing(tpe, annot.retainedType.retainedElementsRaw, "")
               ~ Str("R").provided(printDebug)
             else toText(tpe)
-          case annot: CaptureAnnotation =>
-            val boxText: Text = Str("box ") `provided` annot.boxed && ccVerbose
-            toTextCapturing(tpe, annot.refs, boxText)
           case _ if defn.SilentAnnots.contains(annot.symbol) && !printDebug =>
             toText(tpe)
           case _ =>

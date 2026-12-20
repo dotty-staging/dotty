@@ -131,6 +131,8 @@ object Recheck:
         tp
     case tp @ AnnotatedType(parent, ann) =>
       tp.derivedAnnotatedType(normalizeByName(parent), ann)
+    case tp: CapturingTypeBase =>
+      tp.derivedParent(normalizeByName(tp.parent))
     case _ =>
       tp
 end Recheck
@@ -792,6 +794,7 @@ abstract class Recheck extends Phase, SymTransformer:
             apply(t.underlying)
           case t: LazyRef => t
           case t @ AnnotatedType(t1, ann) => t.derivedAnnotatedType(apply(t1), ann)
+          case t: CapturingTypeBase => t.derivedParent(apply(t.parent))
           case _ => mapOver(t)
       val tp1 = widenSkolems(tp)
       if widenSkolems.didWiden then tp1 else tp

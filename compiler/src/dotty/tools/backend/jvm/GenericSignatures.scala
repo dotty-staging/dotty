@@ -422,6 +422,9 @@ object GenericSignatures {
         case AnnotatedType(atp, _) =>
           jsig(atp, toplevel, vcBoxing)
 
+        case tp: CapturingTypeBase =>
+          jsig(tp.parent, toplevel, vcBoxing)
+
         case hktl: HKTypeLambda =>
           jsig(hktl.finalResultType, toplevel, vcBoxing)
 

@@ -141,6 +141,8 @@ object TypeErasure:
       isErasedType(elem)
     case AnnotatedType(tp, _) =>
       isErasedType(tp)
+    case tp: CapturingTypeBase =>
+      isErasedType(tp.parent)
     case ThisType(tref) =>
       isErasedType(tref)
     case tp: MethodType =>
@@ -1101,6 +1103,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
   private def nonClassEqUnit(tp: Type)(using Context): Boolean = tp.stripTypeVar match
     case tref: TypeRef if tref.symbol.isClass => false
     case AnnotatedType(tp1, _) => nonClassEqUnit(tp1)
+    case tp1: CapturingTypeBase => nonClassEqUnit(tp1.parent)
     case _ => tp frozen_=:= defn.UnitType
 
   /** The name of the type as it is used in `Signature`s.

@@ -133,6 +133,8 @@ object CapturingType:
   def unapply(using qctx: Quotes)(typ: qctx.reflect.TypeRepr): Option[(qctx.reflect.TypeRepr, List[qctx.reflect.TypeRepr])] =
     inCompiler:
       toType(typ) match
+        case tp: Types.RawCapturingType if tp.isStrict =>
+          Some((fromType(tp.parent), tp.effectiveRawRefs.map(fromType)))
         case Types.AnnotatedType(parent, ann: RetainingAnnotation) if dcc.isRetains(ann.symbol) =>
           Some((fromType(parent), retainedRefs(ann)))
         case _ => None
@@ -146,6 +148,8 @@ object ByNameCapturingType:
   def unapply(using qctx: Quotes)(typ: qctx.reflect.TypeRepr): Option[(qctx.reflect.TypeRepr, List[qctx.reflect.TypeRepr])] =
     inCompiler:
       toType(typ) match
+        case tp: Types.RawCapturingType if tp.isByName =>
+          Some((fromType(tp.parent), tp.effectiveRawRefs.map(fromType)))
         case Types.AnnotatedType(result, ann: RetainingAnnotation) if ann.symbol == defn.RetainsByNameAnnot =>
           Some((fromType(result), retainedRefs(ann)))
         case _ => None

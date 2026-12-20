@@ -96,13 +96,24 @@ class TastyToolsTest:
     assertTrue(decompiled, decompiled.contains("_*"))
 
   @Test def decompileCaptureAnnotations(): Unit =
-    val decompiled = decompile(compile("decompileCaptureAnnotations",
+    val classes = compile("decompileCaptureAnnotations",
       """import language.experimental.captureChecking
         |class C extends caps.SharedCapability
         |class Ref(val c: C):
         |  val get: () ->{c} Int = () => 1
+        |  def univ(x: Object^): Object^ = x
+        |  def inferred(x: Object^) = x
+        |  def byName(x: ->{c} Int): Int = x
         |def f(c: C) =
         |  val r = Ref(c)
         |  r.get
-        |""".stripMargin))
-    assertTrue(decompiled, decompiled.contains("retains"))
+        |""".stripMargin)
+    val printed = printTasty(classes)
+    assertTrue(printed, printed.contains("CAPTURINGtpt"))
+    assertTrue(printed, printed.contains("CAPTURINGtype"))
+    fromTasty(classes)
+    val decompiled = decompile(classes)
+    assertFalse(decompiled, decompiled.contains("does not have a source representation"))
+    assertTrue(decompiled, decompiled.contains("^{"))
+    assertTrue(decompiled, decompiled.contains("^"))
+    assertTrue(decompiled, decompiled.contains("->{"))

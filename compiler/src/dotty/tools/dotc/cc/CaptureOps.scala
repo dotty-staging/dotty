@@ -96,6 +96,8 @@ extension (tp: Type)
   def retainedElementsRaw(using Context): List[Type] = tp match
     case OrType(tp1, tp2) =>
       tp1.retainedElementsRaw ++ tp2.retainedElementsRaw
+    case tp: RawCapturingType if tp.parent.derivesFromCapSet =>
+      tp.effectiveRawRefs.flatMap(_.retainedElementsRaw)
     case AnnotatedType(tp1, ann: RetainingAnnotation) if tp1.derivesFromCapSet =>
       ann.retainedType.retainedElementsRaw
     case tp =>
@@ -213,11 +215,8 @@ extension (tp: Type)
    *  The identity for all other types.
    */
   def boxed(using Context): Type = tp.dealias match
-    case tp @ CapturingType(parent, refs) if !tp.isBoxed && !refs.isAlwaysEmpty =>
-      tp.annot match
-        case ann: CaptureAnnotation if !parent.derivesFromCapSet =>
-          AnnotatedType(parent, ann.boxedAnnot)
-        case ann => tp
+    case tp @ CheckedCapturingType(parent, refs, false) if !refs.isAlwaysEmpty && !parent.derivesFromCapSet =>
+      CheckedCapturingType(parent, refs, isBoxed = true)
     case tp: RealTypeBounds =>
       tp.derivedTypeBounds(tp.lo.boxed, tp.hi.boxed)
     case _ =>
@@ -243,6 +242,10 @@ extension (tp: Type)
       case tp @ CapturingType(parent, refs) =>
         if tp.isBoxed || parent.derivesFromCapSet then tp
         else tp.boxed
+      case tp: RawCapturingType if tp.isStrict && !tp.parent.derivesFromCapSet =>
+        CapturingType(tp.parent, tp.toCaptureSet, boxed = true)
+      case tp: RawCapturingType =>
+        tp.derivedRawCapturingType(tp.parent.boxDeeply, tp.rawRefs)
       case tp @ AnnotatedType(parent, ann: RetainingAnnotation)
       if !parent.derivesFromCapSet =>
         assert(ann.isStrict)
@@ -275,12 +278,10 @@ extension (tp: Type)
    *  skipping any capturing types with empty capsets)?
    */
   def isBoxed(using Context): Boolean = tp match
-    case tp @ CapturingType(parent, refs) =>
-      tp.annot match
-        case annot: CaptureAnnotation =>
-          annot.boxed && (!refs.isAlwaysEmpty || parent.isBoxed)
-        case _ =>
-          false
+    case tp @ CheckedCapturingType(parent, refs, boxed) if isCaptureCheckingOrSetup && !ctx.mode.is(Mode.IgnoreCaptures) =>
+      boxed && (!refs.isAlwaysEmpty || parent.isBoxed)
+    case tp @ CapturingType(_, _) =>
+      false
     case tp: TypeRef if tp.symbol.isAbstractOrParamType => false
     case tp: TypeProxy => tp.superType.isBoxed
     case tp: AndType => tp.tp1.isBoxed && tp.tp2.isBoxed
@@ -460,6 +461,8 @@ extension (tp: Type)
         else t match
           case CapturingType.OrRetains(_, refs) if refs.elems.exists(_.core == c) =>
             true
+          case t: CapturingTypeBase =>
+            this(x, t.parent)
           case t @ AnnotatedType(parent, ann) =>
             // Don't traverse annotations, which includes capture sets
             this(x, parent)
@@ -946,6 +949,12 @@ class PathSelectionProto(val selector: Symbol, val pt: Type, val tree: Tree) ext
 class CleanupRetains(using Context) extends TypeMap:
   var retainsFound: Boolean = false
   def apply(tp: Type): Type = tp match
+    case tp @ RawCapturingType(parent, _, kind) =>
+      if Feature.ccEnabled then
+        retainsFound = true
+        if kind == CapturingKind.Universal then tp
+        else RawCapturingType(this(parent), Nil, kind)
+      else this(parent)
     case tp @ AnnotatedType(parent, annot: RetainingAnnotation) =>
       if Feature.ccEnabled then
         retainsFound = true
@@ -1057,6 +1066,8 @@ abstract class DeepTypeAccumulator[T](using Context) extends TypeAccumulator[T]:
         abstractTypeCase(acc, t, t.info.bounds.hi)
       case AnnotatedType(parent, _) =>
         this(acc, parent)
+      case tp: CapturingTypeBase =>
+        this(acc, tp.parent)
       case t @ FunctionOrMethod(args, res) =>
         this(acc, res)
       case _ =>

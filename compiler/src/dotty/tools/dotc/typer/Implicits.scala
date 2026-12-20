@@ -567,6 +567,8 @@ object Implicits:
      */
     def captureSetNote(using Context): String =
       def asksForCaptureSet = expectedType.existsPart:
+        case tp: RawCapturingType =>
+          !tp.isUniversal && tp.rawRefs.forall(_.termSymbol != defn.Caps_any)
         case AnnotatedType(_, ann: cc.RetainingAnnotation) => ann.retainedType.termSymbol != defn.Caps_any
         case _ => false
       if Feature.ccEnabled && asksForCaptureSet then

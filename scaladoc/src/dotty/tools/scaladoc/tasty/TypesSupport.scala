@@ -175,6 +175,10 @@ trait TypesSupport:
           case t =>
             val capturing = emitCapturing(base, refs, skipThisTypePrefix)
             inner(base, skipThisTypePrefix) ++ ccToggle(capturing, hint = capturingHint(capturing))
+      case CapturingType(tpe, _) =>
+        inner(tpe, skipThisTypePrefix)
+      case ByNameCapturingType(tpe, _) =>
+        inner(tpe, skipThisTypePrefix)
       case AnnotatedType(tpe, _) =>
         inner(tpe, skipThisTypePrefix)
       case FlexibleType(tpe) =>
@@ -573,6 +577,8 @@ trait TypesSupport:
     import reflect.*
     tr match
       case AnnotatedType(tr, _) => stripAnnotated(tr)
+      case CapturingType(tr, _) => stripAnnotated(tr)
+      case ByNameCapturingType(tr, _) => stripAnnotated(tr)
       case other => other
 
   private def emitCapability(using Quotes)(ref: reflect.TypeRepr, skipThisTypePrefix: Boolean)(using elideThis: reflect.ClassDef, originalOwner: reflect.Symbol): SSignature =

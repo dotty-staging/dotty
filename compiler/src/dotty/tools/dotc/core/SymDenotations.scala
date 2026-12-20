@@ -1206,6 +1206,7 @@ object SymDenotations {
               case tp: Symbol => sourceOfSelf(tp.info)
               case tp: RefinedType => sourceOfSelf(tp.parent)
               case tp: AnnotatedType => sourceOfSelf(tp.parent)
+              case tp: CapturingTypeBase => sourceOfSelf(tp.parent)
               case tp: ThisType => tp.cls
             }
             sourceOfSelf(selfType)
@@ -1753,6 +1754,7 @@ object SymDenotations {
       case tp: LambdaType => tp.paramInfos.exists(hasSkolems) || hasSkolems(tp.resType)
       case tp: AndOrType => hasSkolems(tp.tp1) || hasSkolems(tp.tp2)
       case tp: AnnotatedType => hasSkolems(tp.parent)
+      case tp: CapturingTypeBase => hasSkolems(tp.parent)
       case _ => false
     }
 

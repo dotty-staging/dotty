@@ -930,6 +930,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         case tp: SingletonType => tp.widen
         case tp: AndOrType => tp.derivedAndOrType(widened(tp.tp1), widened(tp.tp2))
         case tp @ AnnotatedType(tp1, ann) => tp.derivedAnnotatedType(widened(tp1), ann)
+        case tp: CapturingTypeBase => tp.derivedParent(widened(tp.parent))
         case _ => tp
       val selType = recheck(tree.selector)
       val matchType = tree.nuType

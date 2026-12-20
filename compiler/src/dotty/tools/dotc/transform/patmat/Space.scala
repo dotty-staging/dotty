@@ -976,6 +976,7 @@ object SpaceEngine {
     case tp: SingletonType                          => toUnderlying(tp.underlying)
     case tp: ExprType                               => toUnderlying(tp.resultType)
     case AnnotatedType(tp, annot)                   => AnnotatedType(toUnderlying(tp), annot)
+    case tp: CapturingTypeBase                      => tp.derivedParent(toUnderlying(tp.parent))
     case tp @ FlexibleType(hi)                      => tp.derivedFlexibleType(toUnderlying(hi))
     case _                                          => tp
   })

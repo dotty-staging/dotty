@@ -1984,6 +1984,7 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
           case FlexibleType(tp) => tp.typeArgs
           case AppliedType(_, args) => args
           case AnnotatedType(parent, _) => parent.typeArgs
+          case tp: Types.CapturingTypeBase => tp.parent.typeArgs
           case _ => List.empty
       end extension
     end TypeReprMethods

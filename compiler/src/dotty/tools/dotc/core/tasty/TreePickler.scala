@@ -287,6 +287,14 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
           case ann =>
             pickleTree(ann.tree)
             annotatedTypeTrees += ann.tree
+    case tpe: RawCapturingType =>
+      writeByte(CAPTURINGtype)
+      withLength:
+        writeNat(tpe.kind.ordinal)
+        pickleType(tpe.parent, richTypes)
+        tpe.rawRefs.foreach(pickleType(_, richTypes = false))
+    case tpe: CheckedCapturingType =>
+      pickleType(tpe.parent, richTypes)
     case tpe: AndType =>
       writeByte(ANDtype)
       withLength { pickleType(tpe.tp1, richTypes); pickleType(tpe.tp2, richTypes) }

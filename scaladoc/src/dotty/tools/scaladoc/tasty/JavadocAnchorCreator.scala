@@ -38,6 +38,8 @@ object JavadocAnchorCreator:
   private def transformType(using Quotes)(tpe: reflect.TypeRepr): String =
     import reflect.*
     tpe.simplified match
+      case dotty.tools.scaladoc.cc.CapturingType(tpe, _) => transformType(tpe)
+      case dotty.tools.scaladoc.cc.ByNameCapturingType(tpe, _) => transformType(tpe)
       case FlexibleType(tpe) => transformType(tpe)
       case AppliedType(tpe, typeList) if tpe.classSymbol.fold(false)(_ == defn.ArrayClass) => transformType(typeList.head) + "[]"
       case AppliedType(tpe, typeList) if tpe.classSymbol.fold(false)(_ == defn.RepeatedParamClass) => transformType(typeList.head) + "..."

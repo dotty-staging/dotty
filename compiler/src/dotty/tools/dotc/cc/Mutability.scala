@@ -265,6 +265,8 @@ object Mutability:
           actual
     case actual @ AnnotatedType(parent, ann) =>
       actual.derivedAnnotatedType(adaptReadOnlyToExpected(parent, expected), ann)
+    case actual: CapturingTypeBase =>
+      actual.derivedParent(adaptReadOnlyToExpected(actual.parent, expected))
     case _ =>
       actual
   end adaptReadOnlyToExpected

@@ -439,6 +439,9 @@ private[semanticdb] class TypeOps:
           )
           s.AnnotatedType(sannots, sparent)
 
+        case tp: CapturingTypeBase =>
+          loop(tp.parent)
+
         case AppliedType(tycon, args) if tycon == defn.RepeatedParamType && args.length == 1 =>
           val stpe = loop(args(0))
           s.RepeatedType(stpe)

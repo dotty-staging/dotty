@@ -175,6 +175,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         if x then true
         else if tp.derivesFromCapabilityKeepOpaques && variance >= 0 then true
         else tp.dealiasKeepAnnots match
+          case _: CapturingTypeBase if variance >= 0 => true
           case AnnotatedType(_, ann) if ann.symbol.isRetainsLike && variance >= 0 => true
           case t: TypeRef if t.symbol.isAbstractOrParamType && !seen.contains(t.symbol) =>
             seen += t.symbol
@@ -219,7 +220,8 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             if sym.is(ModuleVal) then
               sym.moduleClass.getAnnotation(defn.RetainsAnnot) match
                 case Some(ann) =>
-                  AnnotatedType(sym.info, RetainingAnnotation.fromAnnotation(ann))
+                  val rann = RetainingAnnotation.fromAnnotation(ann)
+                  RawCapturingType(sym.info, rann.retainedType.retainedElementsRaw, CapturingKind.Strict)
                 case None => sym.info
             else if isByNameParam(sym) then Recheck.mapExprType(sym.info)
             else sym.info
@@ -434,6 +436,12 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
       def innerApply(tp: Type) =
         tp match
+          case tp: CheckedCapturingType =>
+            // Drop capturing types when inferring fresh variables
+            addVar(apply(tp.parent), tp)
+          case tp: RawCapturingType if tp.isStrict =>
+            // Drop explicit capturing types
+            addVar(apply(tp.parent), tp)
           case AnnotatedType(parent, annot)
           if annot.symbol.isRetains || annot.symbol == defn.InferredAnnot =>
             // Drop explicit retains and @inferred annotations
@@ -555,10 +563,21 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           case t @ CapturingType(parent, refs) =>
             finalizeCapturing:
               t.derivedCapturingType(stripImpliedCaptureSet(this(parent)), refs)
+          case t: RawCapturingType if t.isStrict =>
+            val parent1 = stripImpliedCaptureSet(this(t.parent))
+            if !tptToCheck.isEmpty then
+              checkWellformedLater(parent1, t.effectiveRawRefs, tptToCheck)
+            try
+              finalizeCapturing:
+                CapturingType(parent1, t.toCaptureSet)
+            catch case ex: IllegalCaptureRef =>
+              if !tptToCheck.isEmpty then
+                report.error(em"Illegal capture reference: ${ex.getMessage}", tptToCheck.srcPos)
+              parent1
           case t @ AnnotatedType(parent, ann: RetainingAnnotation) if ann.isStrict =>
             val parent1 = stripImpliedCaptureSet(this(parent))
             if !tptToCheck.isEmpty then
-              checkWellformedLater(parent1, ann, tptToCheck)
+              checkWellformedLater(parent1, ann.retainedType :: Nil, tptToCheck)
             try
               finalizeCapturing:
                 CapturingType(parent1, ann.toCaptureSet)
@@ -590,6 +609,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             // Copy all annotations and capturing sets of the original type to the new one.
             def copyAnnots(t: Type, from: Type): Type = from match
               case from @ AnnotatedType(from1, ann) => from.derivedAnnotatedType(copyAnnots(t, from1), ann)
+              case from: CapturingTypeBase => from.derivedParent(copyAnnots(t, from.parent))
               case _ => t
             apply(
               copyAnnots(
@@ -1143,6 +1163,8 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         needsVariable(parent)
         && refs.isConst       // if refs is a variable, no need to add another
         && !refs.isUniversal  // if refs is {caps.any}, an added variable would not change anything
+      case tp: CapturingTypeBase =>
+        needsVariable(tp.parent)
       case AnnotatedType(parent, _) =>
         needsVariable(parent)
       case _ =>
@@ -1238,6 +1260,12 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
     inContext(ctx.withPhase(thisPhase)):
       val tm = new TypeMap:
         def apply(t: Type) = t match
+          case t: RawCapturingType if t.isUniversal =>
+            transformExplicitType(t, sym, initialVariance = variance)
+          case t: RawCapturingType if t.isStrict =>
+            apply(t.parent)
+          case t: CheckedCapturingType =>
+            apply(t.parent)
           case AnnotatedType(_, annot) if annot.symbol == defn.RetainsCapAnnot =>
             transformExplicitType(t, sym, initialVariance = variance)
           case AnnotatedType(parent, annot) if annot.symbol.isRetains =>
@@ -1285,10 +1313,10 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
    *  @param ann      the original retains annotation
    *  @param tpt      the tree for which an error or warning should be reported
    */
-  private def checkWellformed(parent: Type, ann: RetainingAnnotation, tpt: Tree)(using Context): Unit =
-    capt.println(i"checkWF post $parent ${ann.retainedType} in $tpt")
+  private def checkWellformed(parent: Type, rawRefs: List[Type], tpt: Tree)(using Context): Unit =
+    capt.println(i"checkWF post $parent $rawRefs in $tpt")
     try
-      val retained = ann.retainedType.retainedElements.toArray
+      val retained = rawRefs.flatMap(_.retainedElements).toArray
 
       for i <- 0 until retained.length do
         val ref = retained(i)
@@ -1339,10 +1367,10 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
    *  recheck because we find out only then whether capture sets are empty or
    *  capabilities are redundant.
    */
-  private def checkWellformedLater(parent: Type, ann: RetainingAnnotation, tpt: Tree)(using Context): Unit =
+  private def checkWellformedLater(parent: Type, rawRefs: List[Type], tpt: Tree)(using Context): Unit =
     if !tpt.span.isZeroExtent && enclosingInlineds.isEmpty then
       todoAtPostCheck += (ctx1 =>
-        checkWellformed(parent, ann, tpt)(using ctx1.withOwner(ctx.owner)))
+        checkWellformed(parent, rawRefs, tpt)(using ctx1.withOwner(ctx.owner)))
 
   /** Run all well formedness tests that were deferred to post check */
   def postCheck()(using Context): Unit =

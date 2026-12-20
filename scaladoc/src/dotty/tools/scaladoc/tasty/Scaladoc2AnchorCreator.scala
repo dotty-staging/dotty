@@ -56,6 +56,10 @@ object Scaladoc2AnchorCreator:
             case tp: TypeBounds => "_" + signatureType(tp)
             case tp => signatureType(tp)
           }.mkString(signatureType(tycon) + "[", ",", "]")
+        case dotty.tools.scaladoc.cc.CapturingType(tpe, _) =>
+          signatureType(tpe)
+        case dotty.tools.scaladoc.cc.ByNameCapturingType(tpe, _) =>
+          signatureType(tpe)
         case tp: AnnotatedType =>
           signatureType(tp.underlying) + "@" + tp.annotation.symbol.owner.name
         case tp: ThisType =>

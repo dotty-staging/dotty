@@ -15,6 +15,7 @@ private object JavaEncoding:
       case JavaArrayType(el) => s"[${binaryName(el)}"
       case tpe: TypeRef => encode(tpe.symbol.asType)
       case AnnotatedType(t, _) => encode(t)
+      case tp: CapturingTypeBase => encode(tp.parent)
 
   def encode(sym: TypeSymbol)(using Context): String =
     /* When compiling Array.scala, the type parameter T is not erased and shows up in method
@@ -34,6 +35,7 @@ private object JavaEncoding:
         if tpe.symbol.isPrimitiveValueClass then primitiveBinaryName(tpe.symbol)
         else classBinaryName(tpe.symbol)
       case AnnotatedType(t, _) => binaryName(t)
+      case tp: CapturingTypeBase => binaryName(tp.parent)
 
   private def primitiveName(sym: Symbol)(using Context): String =
     if sym == defn.UnitClass then "void"

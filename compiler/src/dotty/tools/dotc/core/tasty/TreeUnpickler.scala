@@ -431,7 +431,23 @@ class TreeUnpickler(reader: TastyReader,
                 if isCompactAnnotTypeTag(nextByte)
                 then CompactAnnotation(readType())
                 else Annotation(readTree())
-              AnnotatedType(parent, ann)
+              ann match
+                case ann: cc.RetainingAnnotation =>
+                  if ann.symbol == defn.RetainsCapAnnot then RawCapturingType.universal(parent)
+                  else
+                    def splitOr(tp: Type): List[Type] = tp match
+                      case OrType(tp1, tp2) => splitOr(tp1) ::: splitOr(tp2)
+                      case _ if tp.isDirectRef(defn.NothingClass) => Nil
+                      case _ => tp :: Nil
+                    val kind = if ann.symbol == defn.RetainsByNameAnnot then CapturingKind.ByName else CapturingKind.Strict
+                    RawCapturingType(parent, splitOr(ann.retainedType), kind)
+                case _ =>
+                  AnnotatedType(parent, ann)
+            case CAPTURINGtype =>
+              val kind = CapturingKind.fromOrdinal(readNat())
+              val parent = readType()
+              val rawRefs = until(end)(readType())
+              RawCapturingType(parent, rawRefs, kind)
             case ANDtype =>
               AndType(readType(), readType())
             case ORtype =>

@@ -313,6 +313,10 @@ trait InkuireSupport(using DocContext) extends Resources:
         inner(tpe, vars) //TODO [Inkuire] Repeated types
       case AppliedType(repeatedClass, Seq(tpe)) if isRepeated(repeatedClass) =>
         inner(tpe, vars) //TODO [Inkuire] Repeated types
+      case dotty.tools.scaladoc.cc.CapturingType(tpe, _) =>
+        inner(tpe, vars)
+      case dotty.tools.scaladoc.cc.ByNameCapturingType(tpe, _) =>
+        inner(tpe, vars)
       case AnnotatedType(tpe, _) =>
         inner(tpe, vars)
       case FlexibleType(tpe) =>

@@ -356,6 +356,7 @@ object Checking {
             case OrType(tp1, tp2) => isInteresting(tp1) && isInteresting(tp2)
             case _: RefinedOrRecType | _: AppliedType => true
             case tp: AnnotatedType => isInteresting(tp.parent)
+            case tp: CapturingTypeBase => isInteresting(tp.parent)
             case _ => false
           }
 
@@ -820,6 +821,8 @@ object Checking {
             case ref: AppliedType => ref
             case AnnotatedType(parent, annot) =>
               AnnotatedType(transformedParent(parent), annot)
+            case tp: RawCapturingType =>
+              tp.derivedRawCapturingType(transformedParent(tp.parent), tp.rawRefs)
             case _ => defn.ObjectType // can happen if class files are missing
           }
           tp.derivedClassInfo(
@@ -827,6 +830,13 @@ object Checking {
             declaredParents =
               tp.declaredParents.map(p => transformedParent(apply(p)))
             )
+        case tp @ RawCapturingType(underlying, rawRefs, _) =>
+          val underlying1 = this(underlying)
+          val saved = inCaptureSet
+          inCaptureSet = true
+          val rawRefs1 = atVariance(0)(rawRefs.mapConserve(this))
+          inCaptureSet = saved
+          derivedRawCapturingType(tp, underlying1, rawRefs1)
         case tp @ AnnotatedType(underlying, annot: RetainingAnnotation) =>
           val underlying1 = this(underlying)
           val saved = inCaptureSet

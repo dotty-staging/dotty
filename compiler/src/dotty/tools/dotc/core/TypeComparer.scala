@@ -405,6 +405,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         || !tp2.evaluating && recur(tp1, tp2.ref)
       case CapturingType(_, _) =>
         secondTry
+      case tp2: CapturingTypeBase =>
+        recur(tp1, tp2.parent)
       case tp2: AnnotatedType if !tp2.isRefining =>
         recur(tp1, tp2.parent)
       case tp2: ThisType =>
@@ -597,6 +599,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             recur(parent1, tp2a)
           else thirdTry
         compareCapturing
+      case tp1: CapturingTypeBase =>
+        recur(tp1.parent, tp2)
       case tp1: AnnotatedType if !tp1.isRefining =>
         recur(tp1.parent, tp2)
       case tp1: MatchType =>
@@ -1041,6 +1045,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
               case AndType(tp1, tp2) => isNullable(tp1) && isNullable(tp2)
               case OrType(tp1, tp2) => isNullable(tp1) || isNullable(tp2)
               case AnnotatedType(tp1, _) => isNullable(tp1)
+              case tp1: CapturingTypeBase => isNullable(tp1.parent)
               case ConstantType(c) => c.tag == Constants.NullTag
               case _ => false
             val sym1 = tp1.symbol
@@ -1429,6 +1434,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
               loop(tycon1.underlying, args1)
             case tycon1: AnnotatedType if !tycon1.isRefining =>
               loop(tycon1.underlying, args1)
+            case tycon1: CapturingTypeBase =>
+              loop(tycon1.underlying, args1)
             case _ =>
               false
           }
@@ -1532,6 +1539,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
           else
             compareAppliedType2(tp2, tv.origin, args2)
         case tycon2: AnnotatedType if !tycon2.isRefining =>
+          recur(tp1, tp2.superType)
+        case tycon2: CapturingTypeBase =>
           recur(tp1, tp2.superType)
         case tycon2: AppliedType =>
           fallback(tycon2.lowerBound)
@@ -1768,6 +1777,9 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
       case tp: AnnotatedType =>
         val parent1 = liftToThis(tp.parent)
         if (parent1 ne tp.parent) tp.derivedAnnotatedType(parent1, tp.annot) else tp
+      case tp: CapturingTypeBase =>
+        val parent1 = liftToThis(tp.parent)
+        if (parent1 ne tp.parent) tp.derivedParent(parent1) else tp
       case _ =>
         tp
     }
@@ -2906,6 +2918,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
       else if tp1.isBoxCompatibleWith(tp2) then
         tp1.derivedCapturingType(parent1 & tp2, jointRefs)
       else NoType
+    case tp1: CapturingTypeBase =>
+      tp1.underlying & tp2
     case tp1: AnnotatedType if !tp1.isRefining =>
       tp1.underlying & tp2
     case _ =>
@@ -2934,6 +2948,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         tp1.derivedCapturingType(lub(parent1, tp2, isSoft = isSoft), refs1)
       else // TODO: Analyze cases where they are not box compatible
         NoType
+    case tp1: CapturingTypeBase =>
+      lub(tp1.underlying, tp2, isSoft = isSoft)
     case tp1: AnnotatedType if !tp1.isRefining =>
       lub(tp1.underlying, tp2, isSoft = isSoft)
     case _ =>

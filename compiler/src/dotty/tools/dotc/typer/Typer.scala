@@ -1840,7 +1840,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             // Nevertheless, the alternative would be to give up completely, so this is
             // defensible.
           // Strip inferred erased annotation, to avoid accidentally inferring erasedness
-          if !isErased then tp.stripAnnots(_.symbol != defn.ErasedParamAnnot) else tp
+          if !isErased then tp.dropAnnot(defn.ErasedParamAnnot) else tp
         else NoType
       case _ => NoType
     if target.exists then formal <:< target
@@ -2124,7 +2124,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             val paramType =
               // Strip inferred erased annotation, to avoid accidentally inferring erasedness
               val normalizedFormal = if !param.mods.is(Erased)
-                then formal.stripAnnots(_.symbol != defn.ErasedParamAnnot)
+                then formal.dropAnnot(defn.ErasedParamAnnot)
                 else formal
               if knownFormal && !isBottomFromWildcard then
                 normalizedFormal
@@ -2722,7 +2722,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       if typed(tparam).tpe.derivesFromCapSet then
         report.error(em"Capture variable `${tree.paramName}` cannot have a context bound.", tycon.srcPos)
       tycon.tpe match
-        case AnnotatedType(_, _ : RetainingAnnotation) =>
+        case _: RawCapturingType | AnnotatedType(_, _: RetainingAnnotation) =>
           report.error(em"Context bound `${tree.tycon}` cannot have a capture set.", tycon.srcPos)
         case _ =>
     if tycon.tpe.typeParams.nonEmpty then

@@ -1,6 +1,8 @@
 package scala.quoted
 package runtime.impl.printers
 
+import dotty.tools.dotc.ast.tpd
+import dotty.tools.dotc.core.Types as CoreTypes
 import dotty.tools.dotc.util.Chars
 
 import scala.annotation.switch
@@ -1063,14 +1065,31 @@ object SourceCode {
             printAnnotation(annot)
         }
 
+      case tpt: tpd.CapturingTypeTree =>
+        printTypeTree(tpt.parent.asInstanceOf[TypeTree])
+        tpt.kind match
+          case CoreTypes.CapturingKind.Universal =>
+            this += highlightType("^")
+          case _ =>
+            this += highlightType("^{")
+            printTrees(tpt.refs.asInstanceOf[List[Tree]], ", ")
+            this += highlightType("}")
+
       case MatchTypeTree(bound, selector, cases) =>
         printTypeTree(selector)
         this += highlightKeyword(" match ")
         inBlock(printTypeCases(cases, lineBreak()))
 
       case ByName(result) =>
-        this += highlightType("=> ")
-        printTypeTree(result)
+        result match
+          case tpt: tpd.CapturingTypeTree if tpt.kind == CoreTypes.CapturingKind.ByName =>
+            this += highlightType("->{")
+            printTrees(tpt.refs.asInstanceOf[List[Tree]], ", ")
+            this += highlightType("} ")
+            printTypeTree(tpt.parent.asInstanceOf[TypeTree])
+          case _ =>
+            this += highlightType("=> ")
+            printTypeTree(result)
 
       case LambdaTypeTree(tparams, body) =>
         printTargsDefs(tparams.zip(tparams), isDef = false)
@@ -1181,6 +1200,20 @@ object SourceCode {
         this += " "
         printAnnotation(annot)
 
+      case ct: CoreTypes.RawCapturingType =>
+        printType(ct.parent.asInstanceOf[TypeRepr])
+        ct.kind match
+          case CoreTypes.CapturingKind.Universal =>
+            this += highlightType("^")
+          case _ =>
+            this += highlightType("^{")
+            printTypes(ct.rawRefs.asInstanceOf[List[TypeRepr]], ", ")
+            this += highlightType("}")
+
+      case ct: CoreTypes.CheckedCapturingType =>
+        printType(ct.parent.asInstanceOf[TypeRepr])
+        this += highlightType("^")
+
       case AndType(left, right) =>
         printType(left)
         this += highlightType(" & ")
@@ -1197,8 +1230,15 @@ object SourceCode {
         inBlock(printTypes(cases, lineBreak()))
 
       case ByNameType(tp) =>
-        this += highlightType(" => ")
-        printType(tp)
+        tp match
+          case ct: CoreTypes.RawCapturingType if ct.isByName =>
+            this += highlightType(" ->{")
+            printTypes(ct.rawRefs.asInstanceOf[List[TypeRepr]], ", ")
+            this += highlightType("} ")
+            printType(ct.parent.asInstanceOf[TypeRepr])
+          case _ =>
+            this += highlightType(" => ")
+            printType(tp)
 
       case ThisType(tp) =>
         tp match {

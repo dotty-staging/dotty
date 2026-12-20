@@ -563,16 +563,7 @@ trait TypeAssigner {
     tree.withType(ExprType(result.tpe))
 
   def assignType(tree: untpd.CapturingTypeTree, parent: Tree, refs: List[Tree], kind: CapturingKind)(using Context): CapturingTypeTree =
-    val annot = kind match
-      case CapturingKind.Universal =>
-        cc.RetainingAnnotation(defn.RetainsCapAnnot)
-      case CapturingKind.Strict | CapturingKind.ByName =>
-        val cls = if kind == CapturingKind.ByName then defn.RetainsByNameAnnot else defn.RetainsAnnot
-        val trefs =
-          if refs.isEmpty then defn.NothingType
-          else refs.map(_.tpe).reduce((a, b) => OrType(a, b, soft = false))
-        cc.RetainingAnnotation(cls, trefs)
-    tree.withType(AnnotatedType(parent.tpe, annot))
+    tree.withType(RawCapturingType(parent.tpe, refs.tpes, kind))
 
   def assignType(tree: untpd.TypeBoundsTree, lo: Tree, hi: Tree, alias: Tree)(using Context): TypeBoundsTree =
     tree.withType(
@@ -617,8 +608,21 @@ trait TypeAssigner {
 
   def assignType(tree: untpd.Annotated, arg: Tree, annotTree: Tree)(using Context): Annotated =
     assert(tree.isType) // annotating a term is done via a Typed node, can't use Annotate directly
-    if annotClass(annotTree).exists then
-      tree.withType(AnnotatedType(arg.tpe, Annotation(annotTree)))
+    val cls = annotClass(annotTree)
+    if cls.exists then
+      if cc.isRetainsLike(cls) then
+        val tp =
+          if cls == defn.RetainsCapAnnot then RawCapturingType.universal(arg.tpe)
+          else
+            val kind = if cls == defn.RetainsByNameAnnot then CapturingKind.ByName else CapturingKind.Strict
+            def splitOr(tp: Type): List[Type] = tp match
+              case OrType(tp1, tp2) => splitOr(tp1) ::: splitOr(tp2)
+              case _ if tp.isDirectRef(defn.NothingClass) => Nil
+              case _ => tp :: Nil
+            RawCapturingType(arg.tpe, splitOr(cc.retainedSet(annotTree)), kind)
+        tree.withType(tp)
+      else
+        tree.withType(AnnotatedType(arg.tpe, Annotation(annotTree)))
     else
       // this can happen if cyclic reference errors occurred when typing the annotation
       tree.withType(

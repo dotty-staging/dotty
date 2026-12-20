@@ -696,6 +696,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
   def explicitRefs(tp: Type)(using Context): Refs = tp match
     case tp: (TermRef | ThisType) if tp.isTrackableRef => tp.singletonCaptureSet.elems
     case AnnotatedType(parent, _) => explicitRefs(parent)
+    case tp: CapturingTypeBase => explicitRefs(tp.parent)
     case AndType(tp1, tp2) => explicitRefs(tp1) ++ explicitRefs(tp2)
     case OrType(tp1, tp2) => explicitRefs(tp1) ** explicitRefs(tp2)
     case _ => emptyRefs

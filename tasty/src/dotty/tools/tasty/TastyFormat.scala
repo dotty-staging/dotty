@@ -177,6 +177,7 @@ Standard-Section: "ASTs" TopLevelStat*
                   APPLIEDtype    Length tycon_Type arg_Type*                       -- tycon[args]
                   TYPEBOUNDS     Length lowOrAlias_Type high_Type? Variance*       -- = alias or >: low <: high, possibly with variances of lambda parameters
                   ANNOTATEDtype  Length underlying_Type annotation_Term            -- underlying @ annotation
+                  CAPTURINGtype  Length kind_Nat parent_Type ref_Type*             -- parent^{refs} / parent^ / ->{refs} parent
                   ANDtype        Length left_Type right_Type                       -- left & right
                   ORtype         Length left_Type right_Type                       -- lefgt | right
                   MATCHtype      Length bound_Type sel_Type case_Type*             -- sel match {cases} with optional upper `bound`
@@ -631,7 +632,7 @@ object TastyFormat {
   final val MATCHtpt = 191
   final val MATCHCASEtype = 192
   final val FLEXIBLEtype = 193
-  // 194 reserved for CAPTURINGtype
+  final val CAPTURINGtype = 194
   final val CAPTURINGtpt = 195
 
   final val HOLE = 255
@@ -840,6 +841,7 @@ object TastyFormat {
     case UNAPPLY => "UNAPPLY"
     case ANNOTATEDtype => "ANNOTATEDtype"
     case ANNOTATEDtpt => "ANNOTATEDtpt"
+    case CAPTURINGtype => "CAPTURINGtype"
     case CAPTURINGtpt => "CAPTURINGtpt"
     case CASEDEF => "CASEDEF"
     case IMPLICITarg => "IMPLICITarg"
@@ -901,7 +903,7 @@ object TastyFormat {
    */
   def numRefs(tag: Int): Int = tag match {
     case VALDEF | DEFDEF | TYPEDEF | TYPEPARAM | PARAM | NAMEDARG | RETURN | BIND |
-         SELFDEF | REFINEDtype | TERMREFin | TYPEREFin | SELECTin | CAPTURINGtpt | HOLE => 1
+         SELFDEF | REFINEDtype | TERMREFin | TYPEREFin | SELECTin | CAPTURINGtype | CAPTURINGtpt | HOLE => 1
     case RENAMED | PARAMtype => 2
     case POLYtype | TYPELAMBDAtype | METHODtype => -1
     case _ => 0

@@ -1057,6 +1057,8 @@ object ProtoTypes {
         WildcardType(TypeBounds.upper(parentApprox))
       else
         parentApprox
+    case tp: CapturingTypeBase =>
+      wildApprox(tp.parent, theMap, seen, internal)
     case _ =>
       (if (theMap != null && seen.eq(theMap.seen)) theMap else new WildApproxMap(seen, internal))
         .mapOver(tp)

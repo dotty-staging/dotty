@@ -257,6 +257,9 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
   private val orMarker = marker("Or")
   private val byNameMarker = marker("ByName")
   private val matchMarker = marker("Match")
+  private val capturingStrictMarker = marker("CapturingStrict")
+  private val capturingUniversalMarker = marker("CapturingUniversal")
+  private val capturingByNameMarker = marker("CapturingByName")
   private val superMarker = marker("Super")
 
   /** Extract the API representation of a source file */
@@ -642,6 +645,15 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
         api.Constant.of(apiType(constant.tpe), constant.stringValue)
       case AnnotatedType(tpe, annot) =>
         api.Annotated.of(apiType(tpe), Array(apiAnnotation(annot)))
+      case RawCapturingType(parent, rawRefs, kind) =>
+        val s = combineApiTypes(apiType(parent) :: rawRefs.map(apiType)*)
+        val m = kind match
+          case CapturingKind.Strict => capturingStrictMarker
+          case CapturingKind.Universal => capturingUniversalMarker
+          case CapturingKind.ByName => capturingByNameMarker
+        withMarker(s, m)
+      case tp: CheckedCapturingType =>
+        apiType(tp.parent)
       case tp: ThisType =>
         apiThis(tp.cls)
       case tp: ParamRef =>

@@ -183,6 +183,7 @@ object Types extends TypeUtils, TypeApplications {
         // not on types. Allowing it on types is a Scala 3 extension. See:
         // https://www.scala-lang.org/files/archive/spec/2.11/11-annotations.html#scala-compiler-annotations
         tp.annot.symbol == defn.UncheckedStableAnnot || tp.parent.isStable
+      case tp: CapturingTypeBase => tp.parent.isStable
       case tp: AndType =>
         tp.tp1.isStable && (realizability(tp.tp2) eq Realizable) ||
         tp.tp2.isStable && (realizability(tp.tp1) eq Realizable)
@@ -213,6 +214,8 @@ object Types extends TypeUtils, TypeApplications {
       case this1: TypeVar =>
         this1.instanceOpt.isRef(sym, skipRefined)
       case this1: AnnotatedType =>
+        this1.parent.isRef(sym, skipRefined)
+      case this1: CapturingTypeBase =>
         this1.parent.isRef(sym, skipRefined)
       case _ => false
     }
@@ -437,6 +440,7 @@ object Types extends TypeUtils, TypeApplications {
     /** Does the type carry an annotation that is an instance of `cls`? */
     @tailrec final def hasAnnotation(cls: ClassSymbol)(using Context): Boolean = stripTypeVar match
       case AnnotatedType(tp, annot) => annot.matches(cls) || tp.hasAnnotation(cls)
+      case tp: CapturingTypeBase => tp.parent.hasAnnotation(cls)
       case _ => false
 
     /** Returns the annotation that is an instance of `cls` carried by the type. */
@@ -444,6 +448,8 @@ object Types extends TypeUtils, TypeApplications {
       case AnnotatedType(tp, annot) =>
         if annot.matches(cls) then Some(annot)
         else tp.getAnnotation(cls)
+      case tp: CapturingTypeBase =>
+        tp.parent.getAnnotation(cls)
       case _ =>
         None
     }
@@ -1366,6 +1372,7 @@ object Types extends TypeUtils, TypeApplications {
 
     def rewrapAnnots(tp: Type)(using Context): Type = tp.stripTypeVar match {
       case AnnotatedType(tp1, annot) => AnnotatedType(rewrapAnnots(tp1), annot)
+      case tp: CapturingTypeBase => tp.derivedParent(rewrapAnnots(tp.parent))
       case _ => this
     }
 
@@ -1574,8 +1581,12 @@ object Types extends TypeUtils, TypeApplications {
         if (keeps & KeepAnnots) != 0
             || (keeps & KeepRefiningAnnots) != 0 && tp.isRefining
         then tp.derivedAnnotatedType(parent1, tp.annot)
+        else parent1
+      case tp: CapturingTypeBase =>
+        val parent1 = tp.parent.dealias(keeps)
+        if (keeps & KeepAnnots) != 0 then tp.derivedParent(parent1)
         else tp match
-          case tp @ CapturingType(parent, refs) =>
+          case tp @ CapturingType(_, refs) =>
             tp.derivedCapturingType(parent1, refs)
           case _ =>
             parent1
@@ -1699,6 +1710,8 @@ object Types extends TypeUtils, TypeApplications {
         else tp.superType.underlyingClassRef(refinementOK)
       case tp: AnnotatedType =>
         tp.parent.underlyingClassRef(refinementOK)
+      case tp: CapturingTypeBase =>
+        tp.parent.underlyingClassRef(refinementOK)
       case tp: RefinedType =>
         if (refinementOK) tp.underlying.underlyingClassRef(refinementOK) else NoType
       case tp: RecType =>
@@ -1781,7 +1794,7 @@ object Types extends TypeUtils, TypeApplications {
             case TypeAlias(alias) => loop(alias)
             case _ => NoType
           }
-        case pre: (TypeVar | AnnotatedType) =>
+        case pre: (TypeVar | AnnotatedType | CapturingTypeBase) =>
           loop(pre.underlying)
         case _ =>
           NoType
@@ -2075,6 +2088,8 @@ object Types extends TypeUtils, TypeApplications {
       case self @ AnnotatedType(pre, annot) =>
         if (annot.symbol eq cls) pre
         else self.derivedAnnotatedType(pre.dropAnnot(cls), annot)
+      case self: CapturingTypeBase =>
+        self.derivedParent(self.parent.dropAnnot(cls))
       case _ =>
         this
     }
@@ -2089,6 +2104,8 @@ object Types extends TypeUtils, TypeApplications {
     def annotatedToRepeated(using Context): Type = this match {
       case tp @ ExprType(tp1) =>
         tp.derivedExprType(tp1.annotatedToRepeated)
+      case self: RawCapturingType if self.isByName =>
+        self.derivedRawCapturingType(self.parent.annotatedToRepeated, self.rawRefs)
       case self @ AnnotatedType(tp, annot) if annot.matches(defn.RetainsByNameAnnot) =>
         self.derivedAnnotatedType(tp.annotatedToRepeated, annot)
       case AnnotatedType(tp, annot) if annot.matches(defn.RepeatedAnnot) =>
@@ -4097,7 +4114,7 @@ object Types extends TypeUtils, TypeApplications {
           case tp: AppliedType => tp.fold(status, compute(_, _, theAcc))
           case tp: TypeVar if !tp.isInstantiated => combine(status, Provisional)
           case tp: TermParamRef if tp.binder eq thisLambdaType => TrueDeps
-          case tp: AnnotatedType =>
+          case tp: CapturingTypeBase =>
             tp match
               case CapturingType(parent, refs) =>
                 val status1 = (compute(status, parent, theAcc) /: refs.elems):
@@ -4107,9 +4124,15 @@ object Types extends TypeUtils, TypeApplications {
                 if refs.isConst || forParams // We assume capture set variables in parameters don't generate param dependencies
                 then status1
                 else combine(status1, Provisional)
-              case _ =>
-                if tp.annot.refersToParamOf(thisLambdaType) then TrueDeps
+              case tp: RawCapturingType =>
+                if tp.refersToParamOf(thisLambdaType) then TrueDeps
                 else compute(status, tp.parent, theAcc)
+              case tp: CheckedCapturingType =>
+                if tp.refersToParamOf(thisLambdaType) then TrueDeps
+                else compute(status, tp.parent, theAcc)
+          case tp: AnnotatedType =>
+            if tp.annot.refersToParamOf(thisLambdaType) then TrueDeps
+            else compute(status, tp.parent, theAcc)
           case _: ThisType | _: BoundType | NoPrefix => status
           case tp: LambdaType =>
             val status1 = tp.paramInfos.foldLeft(status)(compute(_, _, theAcc))
@@ -4182,12 +4205,17 @@ object Types extends TypeUtils, TypeApplications {
               range(defn.NothingType, atVariance(1)(apply(tp.underlying)))
             case CapturingType(_, _) =>
               mapOver(tp)
+            case tp @ RawCapturingType(parent, _, _) if tp.refersToParamOf(thisLambdaType) =>
+              val parent1 = mapOver(parent)
+              range(
+                RawCapturingType(parent1, Nil, CapturingKind.Strict),
+                RawCapturingType.universal(parent1))
             case AnnotatedType(parent, ann) if ann.refersToParamOf(thisLambdaType) =>
               val parent1 = mapOver(parent)
               if ann.symbol.isRetainsLike then
                 range(
-                  AnnotatedType(parent1, RetainingAnnotation(defn.RetainsAnnot, defn.NothingType)),
-                  AnnotatedType(parent1, RetainingAnnotation(defn.RetainsCapAnnot)))
+                  RawCapturingType(parent1, Nil, CapturingKind.Strict),
+                  RawCapturingType.universal(parent1))
               else
                 parent1
             case _ => mapOver(tp)
@@ -5562,6 +5590,10 @@ object Types extends TypeUtils, TypeApplications {
           else if (clsd.is(Module)) givenSelf
           else if (ctx.erasedTypes) appliedRef
           else givenSelf.dealiasKeepAnnots match
+            case givenSelf1: RawCapturingType if givenSelf1.isStrict =>
+              givenSelf1.derivedRawCapturingType(AndType.make(givenSelf1.parent, appliedRef), givenSelf1.rawRefs)
+            case givenSelf1: CheckedCapturingType =>
+              givenSelf1.derivedCheckedCapturingType(AndType.make(givenSelf1.parent, appliedRef), givenSelf1.refs)
             case givenSelf1 @ AnnotatedType(tp, ann) if ann.symbol.isRetains =>
               givenSelf1.derivedAnnotatedType(AndType.make(tp, appliedRef), ann)
             case _ =>
@@ -5826,6 +5858,137 @@ object Types extends TypeUtils, TypeApplications {
     case Strict
     case Universal
     case ByName
+
+  /** Common base class for first-class capturing types (`RawCapturingType` and `CheckedCapturingType`). */
+  sealed abstract class CapturingTypeBase(val parent: Type) extends CachedProxyType, ValueType {
+    override def underlying(using Context): Type = parent
+    override def stripped(using Context): Type = parent.stripped
+    override def stripAnnots(keep: Annotation => (Context) ?=> Boolean)(using Context): Type =
+      parent.stripAnnots(keep)
+    def derivedParent(parent: Type)(using Context): Type
+  }
+
+  /** A source-level / unpickled capturing type `parent^{rawRefs}` (or `parent^`, or by-name `->{rawRefs} parent`).
+   *  Transparent to subtyping and erasure outside of capture checking.
+   *  Pickled directly as `CAPTURINGtype` in TASTy.
+   */
+  abstract case class RawCapturingType(override val parent: Type, rawRefs: List[Type], kind: CapturingKind)
+    extends CapturingTypeBase(parent) {
+
+    def isStrict: Boolean = kind != CapturingKind.ByName
+    def isUniversal: Boolean = kind == CapturingKind.Universal
+    def isByName: Boolean = kind == CapturingKind.ByName
+
+    /** The raw capability types representing this capture set (`List(caps.any)` for Universal). */
+    def effectiveRawRefs(using Context): List[Type] =
+      if isUniversal then defn.Caps_any.termRef :: Nil
+      else rawRefs
+
+    private var myCaptureSet: CaptureSet | Null = null
+
+    def toCaptureSet(using Context): CaptureSet =
+      if myCaptureSet == null then
+        val elems = effectiveRawRefs.flatMap(_.retainedElements)
+        myCaptureSet = CaptureSet(elems*)
+      myCaptureSet.nn
+
+    def derivedRawCapturingType(parent: Type, rawRefs: List[Type], kind: CapturingKind = this.kind)(using Context): Type =
+      if (parent eq this.parent) && (rawRefs eq this.rawRefs) && kind == this.kind then this
+      else RawCapturingType(parent, rawRefs, kind)
+
+    override def derivedParent(parent: Type)(using Context): Type =
+      derivedRawCapturingType(parent, rawRefs, kind)
+
+    override def stripTypeVar(using Context): Type =
+      derivedRawCapturingType(parent.stripTypeVar, rawRefs, kind)
+
+    def refersToParamOf(tl: TermLambda)(using Context): Boolean =
+      rawRefs.exists(_.existsPart({
+        case TermParamRef(tl1, _) => tl eq tl1
+        case _ => false
+      }, stopAt = StopAt.Static))
+
+    override def computeHash(bs: Binders): Int =
+      doHash(bs, kind, parent, rawRefs)
+
+    override def hashIsStable: Boolean =
+      parent.hashIsStable && rawRefs.forall(_.hashIsStable)
+
+    override def iso(that: Any, bs: BinderPairs): Boolean = that match
+      case that: RawCapturingType =>
+        kind == that.kind
+        && parent.equals(that.parent, bs)
+        && rawRefs.corresponds(that.rawRefs)(_.equals(_, bs))
+      case _ => false
+  }
+  class CachedRawCapturingType(parent: Type, rawRefs: List[Type], kind: CapturingKind)
+    extends RawCapturingType(parent, rawRefs, kind)
+  object RawCapturingType:
+    def apply(parent: Type, rawRefs: List[Type], kind: CapturingKind = CapturingKind.Strict)(using Context): RawCapturingType =
+      unique(CachedRawCapturingType(parent, rawRefs, kind))
+    def universal(parent: Type)(using Context): RawCapturingType =
+      apply(parent, Nil, CapturingKind.Universal)
+
+    /** Sanitize capture reference types to approximate illegal types that could cause
+     *  a compilation-time blowup before they are dropped or detected. See i24556.scala.
+     */
+    def sanitize(tp: Type)(using Context): Type = tp match
+      case SkolemType(_) =>
+        SkolemType(defn.AnyType)
+      case tp @ RawCapturingType(parent, _, kind)
+      if parent.typeSymbol != defn.Caps_CapSet && kind != CapturingKind.Universal =>
+        RawCapturingType.universal(parent)
+      case tp @ AnnotatedType(parent, ann: RetainingAnnotation)
+      if parent.typeSymbol != defn.Caps_CapSet && ann.symbol != defn.RetainsCapAnnot =>
+        RawCapturingType.universal(parent)
+      case tp @ OrType(tp1, tp2) =>
+        tp.derivedOrType(sanitize(tp1), sanitize(tp2))
+      case _ =>
+        tp
+  end RawCapturingType
+
+  /** An active capture-checked type `parent^{refs}` (possibly boxed), created during Setup and CheckCaptures. */
+  abstract case class CheckedCapturingType(override val parent: Type, refs: CaptureSet, isBoxed: Boolean)
+    extends CapturingTypeBase(parent) {
+
+    def derivedCheckedCapturingType(parent: Type, refs: CaptureSet, isBoxed: Boolean = this.isBoxed)(using Context): Type =
+      if (parent eq this.parent) && (refs eq this.refs) && isBoxed == this.isBoxed then this
+      else cc.CapturingType(parent, refs, isBoxed)
+
+    override def derivedParent(parent: Type)(using Context): Type =
+      derivedCheckedCapturingType(parent, refs, isBoxed)
+
+    override def stripTypeVar(using Context): Type =
+      derivedCheckedCapturingType(parent.stripTypeVar, refs, isBoxed)
+
+    def refersToParamOf(tl: TermLambda)(using Context): Boolean =
+      refs.elems.exists {
+        case TermParamRef(tl1, _) => tl eq tl1
+        case _ => false
+      }
+
+    override def computeHash(bs: Binders): Int =
+      doHash(bs, (refs.hashCode << 1) | (if isBoxed then 1 else 0), parent)
+
+    override def hashIsStable: Boolean =
+      parent.hashIsStable
+
+    override def equals(that: Any): Boolean = that match
+      case that: CheckedCapturingType =>
+        (this.refs eq that.refs) && this.isBoxed == that.isBoxed && this.parent == that.parent
+      case _ => false
+
+    override def iso(that: Any, bs: BinderPairs): Boolean = that match
+      case that: CheckedCapturingType =>
+        (this.refs eq that.refs) && this.isBoxed == that.isBoxed && parent.equals(that.parent, bs)
+      case _ => false
+  }
+  class CachedCheckedCapturingType(parent: Type, refs: CaptureSet, isBoxed: Boolean)
+    extends CheckedCapturingType(parent, refs, isBoxed)
+  object CheckedCapturingType:
+    def apply(parent: Type, refs: CaptureSet, isBoxed: Boolean)(using Context): CheckedCapturingType =
+      unique(CachedCheckedCapturingType(parent, refs, isBoxed))
+  end CheckedCapturingType
 
   /** An annotated type tpe @ annot */
   abstract case class AnnotatedType(parent: Type, annot: Annotation) extends CachedProxyType, ValueType {
@@ -6096,6 +6259,8 @@ object Types extends TypeUtils, TypeApplications {
           samClass(tp.underlying)
         case tp: AnnotatedType =>
           samClass(tp.underlying)
+        case tp: CapturingTypeBase =>
+          samClass(tp.underlying)
         case _ =>
           NoSymbol
       }
@@ -6242,6 +6407,8 @@ object Types extends TypeUtils, TypeApplications {
       tp.derivedMatchType(bound, scrutinee, cases)
     protected def derivedAnnotatedType(tp: AnnotatedType, underlying: Type, annot: Annotation): Type =
       tp.derivedAnnotatedType(underlying, annot)
+    protected def derivedRawCapturingType(tp: RawCapturingType, parent: Type, rawRefs: List[Type]): Type =
+      tp.derivedRawCapturingType(parent, rawRefs)
     protected def derivedCapturingType(tp: Type, parent: Type, refs: CaptureSet): Type =
       tp.derivedCapturingType(parent, refs)
     protected def derivedWildcardType(tp: WildcardType, bounds: Type): Type =
@@ -6399,6 +6566,26 @@ object Types extends TypeUtils, TypeApplications {
 
         case CapturingType(parent, refs) =>
           mapCapturingType(tp, parent, refs, variance)
+
+        case tp @ RawCapturingType(parent, rawRefs, _) =>
+          if !config.Feature.ccEnabledSomewhere then this(parent)
+          else
+            val parent1 = this(parent)
+            val rawRefs1 = atVariance(0)(rawRefs.mapConserve(r => RawCapturingType.sanitize(this(r))))
+            derivedRawCapturingType(tp, parent1, rawRefs1)
+
+        case tp @ CheckedCapturingType(parent, refs, isBoxed) =>
+          if ctx.phase.id > Phases.checkCapturesPhase.id then this(parent)
+          else
+            val parent1 = this(parent)
+            val elems = refs.elems.toList
+            val elems1 = elems.mapConserve(mapCapability(_))
+            if elems1 eq elems then tp.derivedCheckedCapturingType(parent1, refs, isBoxed)
+            else if elems1.forall:
+              case elem1: Capability => elem1.isWellformed
+              case _ => false
+            then tp.derivedCheckedCapturingType(parent1, CaptureSet(elems1.asInstanceOf[List[Capability]]*), isBoxed)
+            else parent1
 
         case tp @ AnnotatedType(underlying, annot) =>
           derivedAnnotatedType(tp, this(underlying), annot.mapWith(this))
@@ -6770,6 +6957,15 @@ object Types extends TypeUtils, TypeApplications {
           else tp.derivedAnnotatedType(underlying, annot)
       }
 
+    override protected def derivedRawCapturingType(tp: RawCapturingType, parent: Type, rawRefs: List[Type]): Type =
+      if rawRefs.exists(isRange) then parent
+      else parent match
+        case Range(lo, hi) =>
+          range(tp.derivedRawCapturingType(lo, rawRefs), tp.derivedRawCapturingType(hi, rawRefs))
+        case _ =>
+          if parent.isExactlyNothing then parent
+          else tp.derivedRawCapturingType(parent, rawRefs)
+
     override protected def derivedCapturingType(tp: Type, parent: Type, refs: CaptureSet): Type =
       parent match // TODO ^^^ handle ranges in capture sets as well
         case Range(lo, hi) =>
@@ -6935,6 +7131,9 @@ object Types extends TypeUtils, TypeApplications {
       case CapturingType(parent, refs) =>
         (this(x, parent) /: refs.elems): (x, elem) =>
           this(x, elem.coreType)
+
+      case tp: CapturingTypeBase =>
+        this(x, tp.parent)
 
       case AnnotatedType(underlying, annot) =>
         this(applyToAnnot(x, annot), underlying)

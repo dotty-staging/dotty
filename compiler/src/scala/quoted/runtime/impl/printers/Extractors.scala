@@ -1,6 +1,8 @@
 package scala.quoted
 package runtime.impl.printers
 
+import dotty.tools.dotc.ast.tpd
+import dotty.tools.dotc.core.Types
 import scala.collection.mutable
 import scala.quoted.*
 
@@ -160,6 +162,8 @@ object Extractors {
         this += "ByName(" += result += ")"
       case Annotated(arg, annot) =>
         this += "Annotated(" += arg += ", " += annot += ")"
+      case tpt: tpd.CapturingTypeTree =>
+        this += "CapturingTypeTree(" += tpt.parent.asInstanceOf[Tree] += ", " ++= tpt.refs.asInstanceOf[List[Tree]] += ", " += tpt.kind.toString += ")"
       case LambdaTypeTree(tparams, body) =>
         this += "LambdaTypeTree(" ++= tparams += ", " += body += ")"
       case TypeBind(name, bounds) =>
@@ -220,6 +224,8 @@ object Extractors {
         this += "AppliedType(" += tycon += ", " ++= args += ")"
       case AnnotatedType(underlying, annot) =>
         this += "AnnotatedType(" += underlying += ", " += annot += ")"
+      case ct: Types.RawCapturingType =>
+        this += "RawCapturingType(" += ct.parent.asInstanceOf[TypeRepr] += ", " ++= ct.rawRefs.asInstanceOf[List[TypeRepr]] += ", " += ct.kind.toString += ")"
       case AndType(left, right) =>
         this += "AndType(" += left += ", " += right += ")"
       case OrType(left, right) =>

@@ -123,6 +123,8 @@ object Inferencing {
       couldInstantiateTypeVar(tp.tp1, applied) || couldInstantiateTypeVar(tp.tp2, applied)
     case tp: AnnotatedType =>
       couldInstantiateTypeVar(tp.parent, applied)
+    case tp: CapturingTypeBase =>
+      couldInstantiateTypeVar(tp.parent, applied)
     case _ =>
       false
 
@@ -627,6 +629,7 @@ object Inferencing {
     case tp: RecType => tp.derivedRecType(captureWildcards(tp.parent))
     case tp: LazyRef => captureWildcards(tp.ref)
     case tp: AnnotatedType => tp.derivedAnnotatedType(captureWildcards(tp.parent), tp.annot)
+    case tp: CapturingTypeBase => tp.derivedParent(captureWildcards(tp.parent))
     case tp @ FlexibleType(hi) => tp.derivedFlexibleType(captureWildcards(hi))
     case _ => tp
   }

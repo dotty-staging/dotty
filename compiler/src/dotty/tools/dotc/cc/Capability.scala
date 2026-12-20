@@ -1247,6 +1247,11 @@ object Capabilities:
       else t match
         case t @ CapturingType(_, _) =>
           mapOver(t)
+        case t: RawCapturingType
+        if t.isStrict && t.toCaptureSet.elems.exists(_.core.isInstanceOf[GlobalCap]) =>
+          mapOver(CapturingType(this(t.parent), t.toCaptureSet))
+        case t: RawCapturingType =>
+          t.derivedRawCapturingType(this(t.parent), t.rawRefs)
         case t @ AnnotatedType(parent, ann: RetainingAnnotation)
         if ann.isStrict && ann.toCaptureSet.elems.exists(_.core.isInstanceOf[GlobalCap]) =>
           // Applying `this` can cause infinite recursion in some cases during printing.

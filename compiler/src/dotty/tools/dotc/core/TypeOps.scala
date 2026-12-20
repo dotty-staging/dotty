@@ -177,6 +177,8 @@ object TypeOps:
             && !theMap.isInstanceOf[SimplifyKeepUnchecked]
         then parent1
         else tp.derivedAnnotatedType(parent1, annot)
+      case tp: RawCapturingType =>
+        tp.derivedRawCapturingType(simplify(tp.parent, theMap), tp.rawRefs)
       case _: MatchType =>
         val normed = tp.tryNormalize
         if (normed.exists) simplify(normed, theMap) else mapOver
@@ -1005,7 +1007,7 @@ object TypeOps:
         AnnotatedType(arg, Annotation(defn.SilentIntoAnnot, util.Spans.NoSpan))
       case _: MatchType | _: LazyRef =>
         t
-      case _: AnnotatedType =>
+      case _: AnnotatedType | _: CapturingTypeBase =>
         mapOver(t)
       case _ =>
         mapFollowingAliases(t)
@@ -1019,7 +1021,7 @@ object TypeOps:
           t1 :: Nil)
       case _: MatchType | _: LazyRef =>
         t
-      case _: AnnotatedType =>
+      case _: AnnotatedType | _: CapturingTypeBase =>
         mapOver(t)
       case _ =>
         mapFollowingAliases(t)

@@ -176,6 +176,9 @@ class TypeUtils:
       case self @ AnnotatedType(tp, annot) =>
         val tp1 = tp.stripNamedTuple
         if tp1 ne tp then AnnotatedType(tp1, annot) else self
+      case self: CapturingTypeBase =>
+        val tp1 = self.parent.stripNamedTuple
+        if tp1 ne self.parent then self.derivedParent(tp1) else self
       case _ =>
         self
 

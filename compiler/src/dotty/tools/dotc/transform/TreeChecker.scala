@@ -226,6 +226,11 @@ object TreeChecker {
         case tp: TypeVar =>
           assert(tp.isInstantiated, s"Uninstantiated type variable: ${tp.show}, tree = ${tree.show}")
           apply(tp.underlying)
+        case tp @ RawCapturingType(underlying, rawRefs, _) =>
+          val underlying1 = this(underlying)
+          val rawRefs1 = insideRetainingAnnot:
+            atVariance(0)(rawRefs.mapConserve(this))
+          derivedRawCapturingType(tp, underlying1, rawRefs1)
         case tp @ AnnotatedType(underlying, annot: RetainingAnnotation) =>
           val underlying1 = this(underlying)
           val annot1 = insideRetainingAnnot:
@@ -493,6 +498,7 @@ object TreeChecker {
     /** Check that all methods have MethodicType */
     def isMethodType(pt: Type)(using Context): Boolean = pt match {
       case at: AnnotatedType => isMethodType(at.parent)
+      case ct: CapturingTypeBase => isMethodType(ct.parent)
       case _: MethodicType => true  // MethodType, ExprType, PolyType
       case _ => false
     }
